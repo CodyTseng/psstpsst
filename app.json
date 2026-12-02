@@ -11,7 +11,7 @@
       "appleTeamId": "V8288WZJ27",
       "icon": "./assets/images/icon.png",
       "bundleIdentifier": "chat.psstpsst.app",
-      "buildNumber": "17",
+      "buildNumber": "18",
       "supportsTablet": true
     },
     "android": {
