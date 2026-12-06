@@ -401,8 +401,10 @@ loading so actions and metadata stay accessible.
   underlying surface blocked through dismissal, then run the selected command.
   Anchored and gesture-driven custom menus use one contoured panel. Use an
   inset capsule for hovered and pressed rows, with enough clearance from the
-  panel corners. Keep the full row as the hit target. Group related commands with separators only between groups and keep destructive
-  actions distinct. Use floating material for the menu panel, with smooth
+  panel corners. Keep the full row as the hit target. Group related commands
+  with separators only between groups, leaving 4 logical units above and
+  below each separator. Keep destructive actions distinct.
+  Use floating material for the menu panel, with smooth
   row highlights. Give the panel 4 logical units of padding on all
   sides, with row highlights starting at that inset. Within a highlighted row,
   match the horizontal padding to the space above and below the icon box. On

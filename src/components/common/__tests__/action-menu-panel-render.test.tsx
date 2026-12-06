@@ -174,14 +174,20 @@ describe('ActionMenuPanel interaction feedback', () => {
     expect(row.props.children({ pressed: true }).props.children[0]).toBeNull();
   });
 
-  it.each(['touch', 'pointer'] as const)('reserves height only for semantic %s separators', (density) => {
+  it.each(['touch', 'pointer'] as const)('renders and measures equal space around %s group separators', (density) => {
     const items = [
-      { key: 'a', title: 'Copy', icon: null, onPress: jest.fn() },
+      { key: 'a', title: 'Copy', icon: null, onPress: jest.fn(), separatorBefore: true },
       { key: 'b', title: 'Share', icon: null, onPress: jest.fn() },
       { key: 'c', title: 'Delete', icon: null, onPress: jest.fn(), separatorBefore: true },
     ];
+    act(() => { renderer = create(<ActionMenuPanel density={density} items={items} />); });
+    const separators = renderer!.root.findAllByType(View)
+      .map(view => StyleSheet.flatten(view.props.style))
+      .filter(style => style?.height === StyleSheet.hairlineWidth && style.marginHorizontal === spacing.sm);
+    expect(separators).toHaveLength(1);
+    expect(separators[0].marginVertical).toBe(4);
     expect(actionMenuHeight(items, density)).toBe(
-      actionMenuChromeHeight() + 3 * ACTION_MENU_METRICS[density].rowHeight + StyleSheet.hairlineWidth,
+      actionMenuChromeHeight() + 3 * ACTION_MENU_METRICS[density].rowHeight + StyleSheet.hairlineWidth + 8,
     );
   });
 

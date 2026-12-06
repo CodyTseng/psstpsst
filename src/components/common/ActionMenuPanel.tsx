@@ -56,6 +56,7 @@ export const ACTION_MENU_ICON_SIZE = {
 } as const;
 
 export const ACTION_MENU_PADDING = spacing.xs;
+const SEPARATOR_MARGIN = spacing.xs;
 
 export function actionMenuRowPadding(density: ActionMenuDensity): number {
   const { rowHeight, rowPaddingH } = ACTION_MENU_METRICS[density];
@@ -78,7 +79,7 @@ export function actionMenuHeight(
   return (
     actionMenuChromeHeight() +
     items.length * metrics.rowHeight +
-    separatorCount * StyleSheet.hairlineWidth
+    separatorCount * (StyleSheet.hairlineWidth + 2 * SEPARATOR_MARGIN)
   );
 }
 
@@ -122,6 +123,7 @@ export function ActionMenuPanel({
           style={{
             height: StyleSheet.hairlineWidth,
             marginHorizontal: spacing.sm,
+            marginVertical: SEPARATOR_MARGIN,
             backgroundColor: c.border,
           }}
         />
