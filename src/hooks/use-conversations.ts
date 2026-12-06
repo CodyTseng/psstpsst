@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gt, isNull, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gt, isNull, lt, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import { useLiveQuery } from '@/db/use-live-query';
 import { useEffect, useMemo, useState } from 'react';
@@ -79,6 +79,11 @@ function selectConversationsWithLast(accountPubkey: string, onlyReplied: boolean
         eq(previewReaction.id, conversations.reactionPreviewEventId),
         eq(previewReaction.deleted, false),
         or(isNull(previewReaction.expiresAt), gt(previewReaction.expiresAt, currentTimeMs)),
+        or(
+          isNull(messages.id),
+          gt(conversations.reactionPreviewOrderAt, messages.orderAt),
+          and(eq(conversations.reactionPreviewOrderAt, messages.orderAt), lt(previewReaction.id, messages.id)),
+        ),
       ),
     )
     .where(

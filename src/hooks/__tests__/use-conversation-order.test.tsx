@@ -1,8 +1,10 @@
+import { and, eq } from 'drizzle-orm';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import type { DatabaseSync } from 'node:sqlite';
 
 import { db } from '@/db/client';
 import { conversations, messages, savedGroups } from '@/db/schema';
+import { platform } from '@/platform';
 import { useMainInboxConversations, useRequestConversations, type ConversationWithLast } from '../use-conversations';
 import { useCommonGroups, useSavedGroups } from '../use-common-groups';
 
@@ -146,6 +148,59 @@ describe('conversation preview ordering', () => {
     await act(async () => { renderer?.update(<Harness account={otherAccount} />); });
     expect(rows.map(({ conversation }) => conversation.accountPubkey)).toEqual([otherAccount, otherAccount]);
     expect(rows[1].reactionPreviewEvent).toBeNull();
+  });
+
+  it.each([true, false])('replaces a pending reaction with a newer message on the live list (accepted=%s)', async (accepted) => {
+    const accountPubkey = `reaction-order-${accepted}`;
+    const conversationKey = 'peer';
+    const conversationFilter = and(eq(conversations.accountPubkey, accountPubkey), eq(conversations.conversationKey, conversationKey));
+    await db.insert(conversations).values({
+      accountPubkey, conversationKey, createdAt: 100, createdOrderAt: 100000,
+      updatedAt: 100, updatedOrderAt: 100000, hasReplied: accepted,
+      lastMessageId: 'original', lastMessageAt: 100, lastMessageOrderAt: 100000,
+      reactionPreviewPending: true, reactionPreviewEventId: 'reaction', reactionPreviewOrderAt: 200000,
+    });
+    for (const [id, content, kind, orderAt] of [
+      ['original', 'Original message', 14, 100000],
+      ['reaction', '👍', 7, 200000],
+      ['next-at-same-time', 'Message at the same time', 14, 200000],
+      ['later', 'Later message', 14, 201000],
+    ] as const) {
+      const createdAt = orderAt / 1000;
+      await db.insert(messages).values({
+        accountPubkey, conversationKey, id, content, kind, senderPubkey: conversationKey,
+        createdAt, orderAt, tags: [], rumor: { id, content, kind, pubkey: conversationKey, created_at: createdAt, tags: [] },
+      });
+    }
+
+    let row: ConversationWithLast | undefined;
+    const subscription = jest.mocked(platform.database.addChangeListener);
+    const firstCall = subscription.mock.calls.length;
+    function Harness() {
+      const inbox = useMainInboxConversations(accountPubkey);
+      const requests = useRequestConversations(accountPubkey);
+      row = (accepted ? inbox : requests).conversations[0];
+      return null;
+    }
+    await act(async () => { renderer = create(<Harness />); });
+    expect(row?.reactionPreviewEvent?.content).toBe('👍');
+
+    for (const [id, content, orderAt] of [
+      ['next-at-same-time', 'Message at the same time', 200000],
+      ['later', 'Later message', 201000],
+    ] as const) {
+      await act(async () => {
+        await db.update(conversations).set({
+          lastMessageId: id, lastMessageAt: orderAt / 1000, lastMessageOrderAt: orderAt,
+          updatedAt: orderAt / 1000, updatedOrderAt: orderAt, unreadCount: 1,
+        }).where(conversationFilter);
+        for (const [listener] of subscription.mock.calls.slice(firstCall)) listener({ tableName: 'conversations' });
+        await new Promise(resolve => setTimeout(resolve, 0));
+      });
+      expect(row?.lastMessageContent).toBe(content);
+      expect(row?.reactionPreviewEvent).toBeNull();
+      expect(row?.conversation.unreadCount).toBe(1);
+    }
   });
 
   it('includes previews and files with a future deadline and excludes expired and legacy timed messages', async () => {
