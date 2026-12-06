@@ -153,6 +153,7 @@
     "profile_switch": "เปลี่ยนเป็น {{address}}"
   },
   "conversations": {
+    "note_to_self": "โน้ตถึงตัวเอง",
     "select_chat_prompt": "เลือกแชทเพื่อเริ่มส่งข้อความ",
     "empty_title": "ยังไม่มีการสนทนา",
     "empty_hint": "แตะปุ่ม + ด้านบนเพื่อเริ่มแชทแบบเข้ารหัส",
@@ -421,6 +422,7 @@
     "unmute": "เปิดเสียง"
   },
   "voice": {
+    "start_recording": "เริ่มบันทึกเสียง",
     "permission": "ต้องเข้าถึงไมโครโฟนเพื่อบันทึกข้อความเสียง โปรดเปิดใช้ในการตั้งค่า",
     "preparing": "กำลังเตรียม…",
     "cancel": "ยกเลิกการบันทึก",
@@ -1192,7 +1194,6 @@
     "permissions_save": "บันทึกและโหลดใหม่",
     "new_window": "หน้าต่างใหม่",
     "open_window": "เปิดในหน้าต่างใหม่",
-    "runtime_forward": "ไปข้างหน้า",
     "runtime_more": "เมนูแอป",
     "runtime_reload": "โหลดใหม่",
     "update_available": "มีอัปเดต",
@@ -1200,7 +1201,7 @@
     "update_later": "ภายหลัง",
     "update_restart": "เริ่มใหม่",
     "runtime_access_reload": "การเปลี่ยนสิทธิ์จะโหลดแอปใหม่",
-    "title": "สำรวจ",
+    "title": "แอป",
     "recent": "ที่เยี่ยมชมล่าสุด",
     "remove_from_history": "นำออกจากประวัติ",
     "empty_title": "ยังไม่ได้เพิ่มแอป",

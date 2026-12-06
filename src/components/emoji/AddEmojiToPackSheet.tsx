@@ -76,6 +76,7 @@ export function AddEmojiToPackSheet({
           <AppButton
             label={t('emoji.create_pack')}
             variant="primary"
+            corner="full"
             fullWidth={false}
             iconLeft={<Plus strokeWidth={iconStrokeWidth.default} size={20} color={c.accentForeground} />}
             onPress={onCreatePack}
@@ -128,6 +129,7 @@ export function AddEmojiToPackSheet({
           <AppButton
             label={t('emoji.create_pack')}
             variant="secondary"
+            corner="full"
             iconLeft={<Plus strokeWidth={iconStrokeWidth.default} size={20} color={c.accent} />}
             onPress={onCreatePack}
           />

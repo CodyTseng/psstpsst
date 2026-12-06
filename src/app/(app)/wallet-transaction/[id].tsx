@@ -13,7 +13,6 @@ import { ListRow } from '@/components/common/ListRow';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
 import { InvalidRouteRedirect } from '@/components/navigation/InvalidRouteRedirect';
 import { WalletAmountDisplay } from '@/components/wallet/WalletAmountDisplay';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { useWalletTransaction } from '@/hooks/use-wallets';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { routeOpaqueIdParam } from '@/lib/navigation/route-params';
@@ -23,7 +22,6 @@ import { iconStrokeWidth } from '@/theme/icons';
 import { spacing, useThemeColors } from '@/theme';
 
 export default function WalletTransactionDetailScreen() {
-  const { scrolled, scrollProps } = useScrolled();
   const { t } = useTranslation();
   const dateTimeFormatPreferences = useDateTimePreferences();
   const { copyText, copiedKey: copiedField } = useClipboard({ toastTarget: 'detail' });
@@ -59,8 +57,12 @@ export default function WalletTransactionDetailScreen() {
   if (!parsedId) return <InvalidRouteRedirect />;
 
   return (
-    <AppScreen edges={[]}>
-      <ScrollView {...scrollProps} contentContainerStyle={{ padding: spacing.lg, paddingTop: titleClearance + spacing.lg, gap: spacing.xl }}>
+    <AppScreen edges={[]}
+      floatingHeader={
+        <ScreenHeader title={t('wallet.transaction')} />
+      }
+    >
+      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: titleClearance + spacing.lg, gap: spacing.xl }}>
         {!loaded ? (
           <View style={{ flex: 1 }} />
         ) : tx ? (
@@ -118,7 +120,6 @@ export default function WalletTransactionDetailScreen() {
           </AppText>
         )}
       </ScrollView>
-      <ScreenHeader bordered={scrolled} title={t('wallet.transaction')} />
     </AppScreen>
   );
 }

@@ -1,16 +1,20 @@
+import { useContext } from 'react';
 import {
   type GestureResponderEvent,
   type PressableProps,
   type StyleProp,
   type ViewStyle,
+  View,
 } from 'react-native';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
+import { IS_ANDROID, IS_ELECTRON } from '@/lib/platform';
 
 import { radius, uiDensity, useThemeColors } from '@/theme';
-import { InteractionOverlay } from './InteractionOverlay';
+import { FloatingMaterial, GlassSurface } from './FloatingMaterial';
+import { ButtonGroupFeedbackContext, InteractionOverlay } from './InteractionOverlay';
 
-type Variant = 'plain' | 'surface' | 'secondary' | 'accent' | 'danger' | 'dangerSoft' | 'warningSoft' | 'overlay';
+type Variant = 'plain' | 'surface' | 'secondary' | 'accent' | 'danger' | 'dangerSoft' | 'warningSoft' | 'overlay' | 'floating';
 type Shape = 'circle' | 'square' | 'rectangle';
 
 type Props = {
@@ -27,6 +31,8 @@ type Props = {
   width?: number;
   height?: number;
   variant?: Variant;
+  /** Use the accent fill as a Liquid Glass tint where supported. */
+  tintedGlass?: boolean;
   /** Circle for free-floating actions, square for framed controls, rectangle for utility handles. */
   shape?: Shape;
   disabled?: boolean;
@@ -41,7 +47,8 @@ type Props = {
 /**
  * The shared icon-button primitive (DESIGN §8), including rectangular utility handles.
  *
- * - `plain`     transparent, press → interactionOverlay. Title-bar and light actions.
+ * - `plain`     transparent, press → interactionOverlay. Inline actions.
+ * - `floating` outlined material for standalone toolbar and navigation actions.
  * - `surface`   sits on a surface chip. Composer attach and the like.
  * - `secondary` the one and only secondary icon action (profile action rows):
  *               the elevated list-row surface plus a hairline border. Matches
@@ -51,8 +58,8 @@ type Props = {
  * - `danger`    filled danger (destructive icon action); pair with a background-
  *               coloured glyph so the action reads as one solid control.
  * - `dangerSoft` quiet destructive action: a soft danger fill with a danger glyph.
- * - `warningSoft` recoverable status action: a soft warning fill without a border.
- * - `overlay`   mostly opaque neutral fill over media, lightened on hover/press
+ * - `warningSoft` recoverable status action with a soft warning fill.
+ * - `overlay`   outlined neutral fill over media, lightened on hover/press
  *               for visible feedback and legible white glyphs on any image.
  *
  * On Electron every variant shows pointer hover feedback through the same
@@ -66,6 +73,7 @@ export function IconButton({
   width = size,
   height = size,
   variant = 'plain',
+  tintedGlass = false,
   shape = 'circle',
   disabled,
   hoverFeedback = true,
@@ -74,6 +82,19 @@ export function IconButton({
   accessibilityLabel,
 }: Props) {
   const c = useThemeColors();
+  const buttonFeedbackInset = useContext(ButtonGroupFeedbackContext);
+  const floating = variant === 'floating';
+  const insetMediaFeedback = variant === 'overlay' && buttonFeedbackInset > 0;
+  const cornerRadius = shape === 'rectangle' ? 0 : shape === 'square' ? radius.lg : size / 2;
+  const coloredOutlines: Partial<Record<Variant, string>> = {
+    accent: c.accentForeground,
+    danger: c.background,
+    dangerSoft: c.danger,
+    warningSoft: c.warning,
+  };
+  const outlineColor = IS_ANDROID || IS_ELECTRON ? coloredOutlines[variant] : undefined;
+  const tintedSurface = tintedGlass && variant === 'accent' && !disabled && outlineColor === undefined;
+  const materialRadius = floating || tintedSurface || outlineColor !== undefined ? cornerRadius : undefined;
 
   function bg(pressed: boolean): string {
     switch (variant) {
@@ -100,7 +121,7 @@ export function IconButton({
 
   // `secondary` matches AppButton secondary: its elevated surface always
   // carries a 1px border hairline.
-  const bordered = variant === 'secondary';
+  const borderColor = variant === 'overlay' ? c.overlayControlBorder : variant === 'secondary' ? c.border : undefined;
 
   // The accent variant signals its disabled state through bg + icon color, so
   // it shouldn't also dim; other variants dim via opacity.
@@ -119,13 +140,15 @@ export function IconButton({
         {
           width,
           height,
-          borderRadius: shape === 'rectangle' ? 0 : shape === 'square' ? radius.lg : size / 2,
-          borderWidth: bordered ? 1 : 0,
-          borderColor: bordered ? c.border : undefined,
-          overflow: 'hidden',
+          borderRadius: cornerRadius,
+          borderWidth: borderColor ? 1 : 0,
+          borderColor,
+          overflow: materialRadius === undefined ? 'hidden' : 'visible',
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: bg(!disabled && pressed),
+          backgroundColor: tintedSurface || (!disabled && pressed && insetMediaFeedback)
+            ? 'transparent'
+            : bg(!disabled && pressed),
           opacity: dim ? 0.5 : 1,
         },
         style,
@@ -133,10 +156,24 @@ export function IconButton({
     >
       {({ pressed }) => (
         <>
-          {!disabled && pressed && variant !== 'overlay' ? (
-            <InteractionOverlay />
+          {tintedSurface ? (
+            <GlassSurface color={c.accent} tintColor={c.accent} cornerRadius={cornerRadius} />
+          ) : materialRadius !== undefined ? (
+            <FloatingMaterial cornerRadius={materialRadius} solid={disabled}
+              fillColor={outlineColor === undefined ? undefined : bg(false)} outlineColor={outlineColor} />
           ) : null}
-          {icon}
+          {!disabled && pressed && (variant !== 'overlay' || insetMediaFeedback) ? (
+            <InteractionOverlay
+              borderRadius={buttonFeedbackInset ? cornerRadius : materialRadius}
+              inset={buttonFeedbackInset}
+              color={insetMediaFeedback ? c.overlayControlActive : undefined}
+              restingColor={insetMediaFeedback ? c.overlayControl : undefined}
+            />
+          ) : null}
+          {materialRadius === undefined ? icon : (
+            // Keep SVG glyphs above the absolutely positioned surface on web.
+            <View style={{ zIndex: 1, pointerEvents: 'none' }}>{icon}</View>
+          )}
         </>
       )}
     </Pressable>

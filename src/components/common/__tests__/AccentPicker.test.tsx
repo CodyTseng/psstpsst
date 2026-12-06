@@ -235,6 +235,18 @@ it.each(['light', 'dark'] as const)('starts editing the active %s mode using its
   expect(selectedForeground()).toBe(defaultAccentForeground(ACCENTS.blue[scheme].accent));
 });
 
+it('restores the original mode when two mode changes arrive in one batch', () => {
+  mount('light');
+  open();
+  const segments = renderer.root.findByType(SegmentedControl);
+  act(() => {
+    segments.props.onChange('dark');
+    segments.props.onChange('light');
+  });
+  expect(segments.props.value).toBe('light');
+  expect(renderer.root.findByType(AppInput).props.value).toBe(ACCENTS.blue.light.accent);
+});
+
 it('shows physical light/dark halves even while the app is in dark mode', () => {
   mount('dark');
   const blue = renderer.root.findByProps({ accessibilityLabel: 'appearance.colors.blue' });

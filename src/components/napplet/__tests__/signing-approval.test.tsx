@@ -56,7 +56,8 @@ jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) =>
 jest.mock('@/components/common/ActionMenuPanel', () => ({ ActionMenuPanel: () => null }));
 jest.mock('@/hooks/use-display-name', () => ({ useDisplayName: () => ({ name: 'Alice', profile: null }) }));
 jest.mock('@/services/napplet/service', () => ({ nappletStore: { getState: () => ({ prompt: mockPrompt }) }, nappletService: { answer: jest.fn(), rejectAllRequests: jest.fn(), closeConfiguration: jest.fn(), overlayClosed: jest.fn() } }));
-jest.mock('@/platform', () => ({ platform: { napplet: {}, deviceCrypto: { sha256Hex: jest.fn() }, clipboard: { writeText: jest.fn().mockResolvedValue(undefined) } } }));
+let mockWindows: { isHost: boolean; action: jest.Mock } | undefined;
+jest.mock('@/platform', () => ({ platform: { napplet: { get windows() { return mockWindows; } }, deviceCrypto: { sha256Hex: jest.fn() }, clipboard: { writeText: jest.fn().mockResolvedValue(undefined) } } }));
 jest.mock('@/services/napplet/repository', () => ({ getData: jest.fn(), setData: jest.fn() }));
 
 jest.mock('@/components/common/Avatar', () => ({ Avatar: () => null }));
@@ -74,14 +75,14 @@ jest.mock('@/components/common/BottomSheet', () => ({
 let mockPrompt: QueuedPrompt | null = null;
 let mockApprovalClosing = false;
 jest.mock('../WalletApproval', () => ({ WalletApproval: () => null }));
-jest.mock('@/stores/napplet.store', () => ({ getNappletAccountPubkey: () => null, useNapplets: () => ({ prompt: mockPrompt, approvalClosing: mockApprovalClosing, configuration: null }) }));
+jest.mock('@/stores/napplet.store', () => ({ getNappletAccountPubkey: () => mockActiveAccount, useNapplets: () => ({ prompt: mockPrompt, approvalClosing: mockApprovalClosing, configuration: null }) }));
 
 let renderer: ReactTestRenderer;
 const prompt = {
   requestId: 'request-A', queued: 0, title: 'Game', detail: '',
   signing: { operation: 'publish', kind: 1, accountPubkey: 'a'.repeat(64), content: 'Hello from the app', tags: [], createdAt: 100, relays: ['wss://relay.example/'] },
 } satisfies QueuedPrompt;
-afterEach(() => { act(() => renderer?.unmount()); jest.clearAllMocks(); mockApprovalClosing = false; mockActiveAccount = 'a'.repeat(64); mockDiscovery = { entries: [], loaded: true, loading: false, loadingMore: false, error: false, hasMore: false, queryPages: 0 }; });
+afterEach(() => { act(() => renderer?.unmount()); jest.clearAllMocks(); mockApprovalClosing = false; mockActiveAccount = 'a'.repeat(64); mockWindows = undefined; mockDiscovery = { entries: [], loaded: true, loading: false, loadingMore: false, error: false, hasMore: false, queryPages: 0 }; });
 function selectDuration(value: string) {
   act(() => { renderer.root.findByType(SigningActions).props.onMenuChange({ x: 180, y: 700 }); });
   const menu = renderer.root.findByType(ActionMenuPanel);
@@ -473,6 +474,36 @@ it('prioritizes saved apps, deduplicates discovered apps and filters action and 
   expect(discoverApplications).not.toHaveBeenCalled();
 });
 
+it.each([
+  { isHost: true, sameAccount: true, sendsAction: true },
+  { isHost: false, sameAccount: true, sendsAction: false },
+  { isHost: true, sameAccount: false, sendsAction: false },
+])('hands off the Discover button only for the current app window account ($isHost, $sameAccount)', async ({ isHost, sameAccount, sendsAction }) => {
+  const accountPubkey = 'a'.repeat(64);
+  const discovery = { name: 'edit', auxiliary: true };
+  const action = jest.fn(async () => {});
+  mockWindows = { isHost, action };
+  mockPrompt = { requestId: 'choices', queued: 0, title: 'Timeline', detail: '', accountPubkey,
+    choices: [{ key: 'saved', title: 'Saved' }],
+    applicationSelection: { requester: 'Timeline', content: 'content', discovery } };
+  act(() => { renderer = create(<NappletOverlays />); });
+  const footerButton = renderer.root.findByType(BottomSheet).props.listProps.ListFooterComponent.props.children;
+  expect(footerButton.props.label).toBe('applications.view_more_apps');
+  expect(action).not.toHaveBeenCalled();
+  if (!sameAccount) mockActiveAccount = 'b'.repeat(64);
+
+  await act(async () => { footerButton.props.onPress(); });
+
+  if (sendsAction) {
+    expect(action).toHaveBeenCalledTimes(1);
+    expect(action).toHaveBeenCalledWith({ type: 'discover', accountPubkey, ...discovery });
+  } else {
+    expect(action).not.toHaveBeenCalled();
+  }
+  expect(nappletService.answer).not.toHaveBeenCalled();
+  expect(discoverApplications).toHaveBeenCalledWith(accountPubkey, false, 'napps');
+});
+
 it('keeps loading, retry and pagination inside the picker without showing premature empty state', async () => {
   mockPrompt = { requestId: 'choices', queued: 0, title: 'Timeline', detail: '',
     accountPubkey: 'a'.repeat(64), choices: [], applicationSelection: { requester: 'Timeline', content: 'content', discovery: { name: 'edit', auxiliary: false } } };
@@ -681,7 +712,8 @@ it.each([['light', 'profile'], ['dark', 'view:0']] as const)('offers opt-in defa
   act(() => { card().props.onPress(); });
   expect(row().props.remember).toBe(true);
   expect(card().props.accessibilityState).toEqual({ checked: true });
-  expect(card().props.trailing.props.style.pointerEvents).toBe('none');
+  expect(card().props.trailing.props.value).toBe(true);
+  expect(card().props.trailing.props.onValueChange).toBeUndefined();
   act(() => { card().props.onPress(); });
   expect(row().props.remember).toBe(false);
   act(() => { card().props.onPress(); });

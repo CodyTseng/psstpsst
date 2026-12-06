@@ -1,31 +1,35 @@
 import { router } from 'expo-router';
-import ChevronLeft from 'lucide-react-native/icons/chevron-left';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/common/Avatar';
 import { GroupAvatar } from '@/components/common/GroupAvatar';
-import { AppButton } from '@/components/common/AppButton';
 import { AppText } from '@/components/common/AppText';
-import { CountBadge } from '@/components/common/CountBadge';
 import { ChromeBackdrop } from '@/components/common/ChromeBackdrop';
+import { FloatingMaterial } from '@/components/common/FloatingMaterial';
+import { HeaderBackButton } from '@/components/common/HeaderBackButton';
+import { InteractivePressable } from '@/components/common/InteractivePressable';
+import { NoteToSelfAvatar } from '@/components/common/NoteToSelfAvatar';
 import { SelfBadge } from '@/components/common/SelfBadge';
 import { useContact } from '@/hooks/use-contacts';
-import { useTotalUnread } from '@/hooks/use-conversations';
 import { useProfile } from '@/hooks/use-profile';
 import { useGroupPresentation } from '@/hooks/use-group-presentation';
-import { useDirectionalIconStyle } from '@/i18n/direction';
+import { getSessionCachedConversation } from '@/lib/conversation/conversation-snapshot-cache';
 import { backSafely } from '@/lib/navigation';
 import { resolveDisplayName } from '@/lib/nostr/display-name';
 import { useActiveAccount } from '@/stores/active-account.store';
+import { useOtherConversationUnreadCount } from '@/stores/unread-count.store';
 import type { NearbyConnectionStatus } from '@/stores/proximity.store';
 import { useTranslation } from 'react-i18next';
-import { iconStrokeWidth } from '@/theme/icons';
-import { headerHeight, spacing, uiDensity, useThemeColors } from '@/theme';
+import { headerHeight, spacing, uiDensity } from '@/theme';
 
-const HEADER_AVATAR_SIZE = 32;
+const HEADER_AVATAR_INSET = 2;
+const HEADER_AVATAR_SIZE = uiDensity.headerActionSize - HEADER_AVATAR_INSET * 2;
+// Leave room for the circular outline around the corners of a group avatar cluster.
+const HEADER_GROUP_AVATAR_SIZE = uiDensity.headerActionSize - spacing.md;
+const HEADER_SIDE_CLEARANCE = spacing.lg + uiDensity.headerActionSize + spacing.xs;
 
 type Props = {
   counterpartyPubkey: string | null;
@@ -56,10 +60,9 @@ export function ChatHeader({
   liveDataEnabled = true,
   otherUnreadOverride,
 }: Props) {
-  const c = useThemeColors();
-  const directionalIconStyle = useDirectionalIconStyle();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
+  const [backWidth, setBackWidth] = useState(0);
   const accountPubkey = useActiveAccount((s) => s.activePubkey) ?? '';
   const isGroup = Array.isArray(groupMemberPubkeys);
   const groupPresentation = useGroupPresentation(
@@ -68,9 +71,8 @@ export function ChatHeader({
     groupMemberPubkeys,
     liveDataEnabled && isGroup,
   );
-  // The note-to-self conversation is a 1:1 with yourself — show your own name,
-  // resolved like any peer (the `SelfBadge` below marks that it's genuinely you).
   const isSelf =
+    !isGroup &&
     identityKind === 'relay' &&
     !!counterpartyPubkey &&
     counterpartyPubkey === accountPubkey;
@@ -78,16 +80,18 @@ export function ChatHeader({
   const profile = useProfile(relayPubkey, liveDataEnabled);
   // Private petname (1:1 alias) wins over the published name, like everywhere else.
   const contact = useContact(accountPubkey, relayPubkey ?? '', liveDataEnabled);
-  // Unread across *other* conversations — the open one is excluded from the
-  // total while viewed (and marked read on open), so it contributes 0. Same
-  // figure as the Chats-tab badge, shown next to Back so you can see other
-  // threads are waiting without leaving.
-  const liveOtherUnread = useTotalUnread(accountPubkey, liveDataEnabled);
-  const otherUnread = otherUnreadOverride ?? liveOtherUnread;
+  // Until the active aggregate catches up, the cached row can remove this chat
+  // from the published inbox count without waiting for profile data.
+  const conversationSnapshot = getSessionCachedConversation(accountPubkey, conversationKey ?? '');
+  const otherUnread = useOtherConversationUnreadCount(
+    accountPubkey,
+    otherUnreadOverride === undefined ? conversationKey : undefined,
+    conversationSnapshot,
+  );
 
   const name = isGroup
     ? groupPresentation.title
-    : resolveDisplayName(
+    : isSelf ? t('conversations.note_to_self') : resolveDisplayName(
         counterpartyPubkey ?? '',
         identityKind === 'relay'
           ? { petname: contact?.petname, displayName: profile?.displayName, name: profile?.name }
@@ -117,148 +121,63 @@ export function ChatHeader({
     router.push(`/profile/${encodeURIComponent(counterpartyPubkey)}?chat=1`);
   }
 
+  const height = headerHeight + insets.top;
+  const canOpenDetails = isGroup ? !!conversationKey : !!counterpartyPubkey;
+  const titleSideClearance = Math.max(HEADER_SIDE_CLEARANCE, backWidth + spacing.lg + spacing.xs);
+
   return (
-    // iOS-style title bar: the title is absolutely centered (true screen center,
-    // independent of how wide the back/avatar accessories are), with the
-    // accessories on a row above it. `box-none` lets taps fall through the title
-    // layer to the accessories except on the title text itself.
-    <View
-      style={{
-        height: headerHeight + insets.top,
-        justifyContent: 'center',
-        paddingTop: insets.top,
-        position: 'absolute',
-        top: 0,
-        start: 0,
-        end: 0,
-        zIndex: 1,
-        // Hairline, matching ScreenHeader's bottom border (a plain 1px read
-        // thicker than the tab/pushed headers' hairline).
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: c.border,
-      }}
-    >
-      <ChromeBackdrop scrollbarOcclusion="top" />
-      <View
-        style={{
-          position: 'absolute',
-          top: insets.top,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          alignItems: 'center',
-          justifyContent: 'center',
-          // Keep the centered title clear of the side accessories.
-          paddingHorizontal: 72,
-          pointerEvents: 'box-none',
-        }}
-      >
-        <Pressable
-          onPress={openDetails}
-          disabled={!counterpartyPubkey && !isGroup}
-          hitSlop={6}
-          style={{ maxWidth: '100%' }}
-        >
-          <View style={{ maxWidth: '100%', alignItems: 'center', gap: 2 }}>
-            <AppText
-              variant="subtitle"
-              weight="semibold"
-              numberOfLines={1}
-              style={{ maxWidth: '100%', userSelect: 'none' }}
-            >
-              {name}
-            </AppText>
-            {proximityConnectionStatus ? (
-              <AppText
-                variant="caption"
-                tone="muted"
-                style={[
-                  { userSelect: 'none' },
-                  proximityConnectionStatus === 'connected' ? { color: c.success } : undefined,
-                ]}
-              >
-                {proximityConnectionStatus === 'connected'
-                  ? t('nearby.list_connected')
-                  : proximityConnectionStatus === 'connecting'
-                    ? t('nearby.connecting')
-                    : t('nearby.disconnected')}
-              </AppText>
-            ) : null}
-            {isSelf ? <SelfBadge style={{ alignSelf: 'center' }} /> : null}
-          </View>
-        </Pressable>
+    <View style={[styles.header, { height }]}>
+      <ChromeBackdrop scrollbarOcclusion="top" floatingFadeHeight={height} />
+
+      <View style={[styles.backSlot, { top: insets.top }]}
+        onLayout={({ nativeEvent: { layout } }) => setBackWidth(layout.width)}>
+        <HeaderBackButton onBack={backSafely} unreadCount={otherUnreadOverride ?? otherUnread} />
       </View>
 
-      <View
-        style={{
-          position: 'absolute',
-          top: insets.top,
-          bottom: 0,
-          start: 0,
-          end: 0,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          // Align accessories to the 16px content gutter used below (message
-          // bubbles). Both platform controls sit on the 8px header rail. Back
-          // carries a compact inset; the 32px avatar adds the remaining logical end inset,
-          // so both visible accessories land on the 16px content gutter.
-          paddingStart: spacing.sm,
-          paddingEnd: spacing.sm,
-          pointerEvents: 'box-none',
-        }}
-      >
-        {/* Back chevron + the other-conversations unread count form one tap target
-            (a content-hugging ghost pill) — tapping the count goes back too. The
-            chevron is the normal text color (iOS back is the text tint, not grey);
-            the count is the `neutralStrong` badge — a *grey* (not red, not the
-            accent) ambient "other threads are waiting" cue: a translucent
-            medium-grey fill that reads against the header's grey background
-            (plain `neutral`'s soft fill was nearly invisible there), with the
-            number in the normal text color so it matches the chevron. The open
-            conversation is excluded from the total while viewed, so the figure
-            reads as *other* threads. The
-            plain wrapper keeps the pill vertically centered (AppButton's
-            content-hug sets `alignSelf: flex-start`, which would otherwise pin it
-            to the top of this row). */}
-        <View>
-          <AppButton
-            variant="ghost"
-            fullWidth={false}
-            corner="full"
-            compact
-            onPress={backSafely}
-            accessibilityLabel="Back"
-            iconLeft={
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1 }}>
-                <ChevronLeft
-                  strokeWidth={iconStrokeWidth.default}
-                  size={uiDensity.headerActionIconSize}
-                  color={c.text}
-                  style={directionalIconStyle}
-                />
-                {otherUnread > 0 ? <CountBadge count={otherUnread} tone="neutralStrong" /> : null}
-              </View>
-            }
-          />
-        </View>
-
-        {/* Avatar — iOS-style trailing accessory; opens the matching identity details. */}
-        <Pressable
+      <View style={[styles.titleSlot, { top: insets.top, start: titleSideClearance, end: titleSideClearance }]}>
+        <InteractivePressable
+          accessibilityRole={canOpenDetails ? 'button' : undefined}
           onPress={openDetails}
-          disabled={!counterpartyPubkey && !isGroup}
-          hitSlop={8}
-          style={{
-            // Keep the visible avatar on the content gutter at either density.
-            width: HEADER_AVATAR_SIZE + spacing.sm,
-            height: uiDensity.headerActionSize,
-            paddingEnd: spacing.sm,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
+          disabled={!canOpenDetails}
+          style={styles.title}
         >
+          <View style={styles.titleRow}>
+            <AppText variant="subtitle" weight="semibold" align="center" numberOfLines={1} style={styles.titleName}>
+              {name}
+            </AppText>
+            {isSelf ? <SelfBadge iconOnly /> : null}
+          </View>
+          {proximityConnectionStatus ? (
+            <AppText
+              variant="caption"
+              tone={proximityConnectionStatus === 'connected' ? 'success' : 'muted'}
+              align="center"
+              numberOfLines={1}
+              style={styles.titleLine}
+            >
+              {proximityConnectionStatus === 'connected'
+                ? t('nearby.list_connected')
+                : proximityConnectionStatus === 'connecting'
+                  ? t('nearby.connecting')
+                  : t('nearby.disconnected')}
+            </AppText>
+          ) : null}
+        </InteractivePressable>
+      </View>
+
+      <View style={[styles.avatarSlot, { top: insets.top }]}>
+        <InteractivePressable
+          accessibilityRole="button"
+          accessibilityLabel={t(isGroup ? 'group.info_title' : 'chat.view_profile')}
+          onPress={openDetails}
+          disabled={!canOpenDetails}
+          style={styles.avatarButton}
+        >
+          <FloatingMaterial />
           {isGroup ? (
-            <GroupAvatar members={groupPresentation.avatarMembers} size={HEADER_AVATAR_SIZE} />
+            <GroupAvatar members={groupPresentation.avatarMembers} size={HEADER_GROUP_AVATAR_SIZE} />
+          ) : isSelf ? (
+            <NoteToSelfAvatar size={HEADER_AVATAR_SIZE} />
           ) : (
             <Avatar
               pubkey={counterpartyPubkey ?? '0'.repeat(64)}
@@ -267,8 +186,66 @@ export function ChatHeader({
               size={HEADER_AVATAR_SIZE}
             />
           )}
-        </Pressable>
+        </InteractivePressable>
       </View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  header: {
+    position: 'absolute',
+    top: 0,
+    start: 0,
+    end: 0,
+    zIndex: 1,
+    pointerEvents: 'box-none',
+  },
+  titleSlot: {
+    position: 'absolute',
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    pointerEvents: 'box-none',
+  },
+  title: {
+    maxWidth: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: uiDensity.headerActionSize,
+    gap: 2,
+  },
+  titleLine: {
+    maxWidth: '100%',
+  },
+  titleRow: {
+    maxWidth: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  titleName: {
+    minWidth: 0,
+    flexShrink: 1,
+  },
+  avatarSlot: {
+    position: 'absolute',
+    end: spacing.lg,
+    bottom: 0,
+    justifyContent: 'center',
+    pointerEvents: 'box-none',
+  },
+  avatarButton: {
+    width: uiDensity.headerActionSize,
+    height: uiDensity.headerActionSize,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backSlot: {
+    position: 'absolute',
+    start: spacing.lg,
+    bottom: 0,
+    justifyContent: 'center',
+    pointerEvents: 'box-none',
+  },
+});

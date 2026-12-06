@@ -1,10 +1,12 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 import Check from 'lucide-react-native/icons/check';
-import ChevronLeft from 'lucide-react-native/icons/chevron-left';
+import { AppButton } from '../AppButton';
 import { AppText } from '../AppText';
 import { IconButton } from '../IconButton';
-import { SheetHeader } from '../SheetHeader';
+import { FloatingIconButton } from '../FloatingIconButton';
+import { HeaderBackButton } from '../HeaderBackButton';
+import { SheetHeader, SheetHeaderButton } from '../SheetHeader';
 import { darkPalette, lightPalette, uiDensity } from '@/theme';
 
 let mockPreference: 'light' | 'dark' = 'light';
@@ -12,6 +14,7 @@ let mockPreference: 'light' | 'dark' = 'light';
 jest.mock('lucide-react-native/icons/x', () => 'XIcon');
 jest.mock('lucide-react-native/icons/check', () => 'CheckIcon');
 jest.mock('lucide-react-native/icons/chevron-left', () => 'ChevronLeftIcon');
+jest.mock('../FloatingIconButton', () => ({ FloatingIconButton: () => null }));
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -51,8 +54,8 @@ describe('SheetHeader', () => {
       accessibilityRole: 'header',
     });
 
-    const close = renderer!.root.findByType(IconButton);
-    expect(close.props.accessibilityLabel).toBe('Close');
+    const close = renderer!.root.findByType(FloatingIconButton);
+    expect(close.props).toMatchObject({ accessibilityLabel: 'Close', size: uiDensity.headerActionSize });
     act(() => {
       void close.props.onPress();
     });
@@ -66,9 +69,10 @@ describe('SheetHeader', () => {
           title="Accounts"
           onClose={() => {}}
           action={
-            <IconButton
+            <SheetHeaderButton
+              accent
               accessibilityLabel="Done"
-              size={uiDensity.headerActionSize}
+              onPress={() => {}}
               icon={<Check size={uiDensity.headerActionIconSize} />}
             />
           }
@@ -76,9 +80,9 @@ describe('SheetHeader', () => {
       );
     });
 
-    const buttons = renderer!.root.findAllByType(IconButton);
-    expect(buttons).toHaveLength(2);
-    expect(buttons[1].props.accessibilityLabel).toBe('Done');
+    expect(renderer!.root.findByType(IconButton).props).toMatchObject({
+      accessibilityLabel: 'Done', variant: 'accent', size: uiDensity.headerActionSize,
+    });
   });
 
   it('uses the back action in place of close for a sheet step', () => {
@@ -87,9 +91,9 @@ describe('SheetHeader', () => {
     act(() => {
       renderer = create(<SheetHeader title="Custom duration" onClose={onClose} onBack={onBack} />);
     });
-    const button = renderer!.root.findByType(IconButton);
-    expect(button.props.accessibilityLabel).toBe('common.back');
-    expect(button.props.icon.type).toBe(ChevronLeft);
+    const button = renderer!.root.findByType(AppButton);
+    expect(button.props).toMatchObject({ accessibilityLabel: 'common.back', minimumSize: uiDensity.headerActionSize });
+    expect(renderer!.root.findByType(HeaderBackButton).props.onBack).toBe(onBack);
     act(() => { button.props.onPress(); });
     expect(onBack).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();
@@ -105,6 +109,6 @@ describe('SheetHeader', () => {
       renderer = create(<SheetHeader title="Accounts" onClose={() => {}} />);
     });
 
-    expect(renderer!.root.findByType(IconButton).props.icon.props.color).toBe(textColor);
+    expect(renderer!.root.findByType(FloatingIconButton).props.icon.props.color).toBe(textColor);
   });
 });

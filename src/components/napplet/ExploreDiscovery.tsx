@@ -6,6 +6,7 @@ import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native'
 import Animated, { useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useDiscovery } from '@/stores/explore-discovery.store';
+import type { ToastTarget } from '@/stores/toast.store';
 import { useTranslation } from 'react-i18next';
 import { Compass } from '@solar-icons/react-native/category/map/Linear/Compass';
 import { AppText } from '@/components/common/AppText';
@@ -22,14 +23,16 @@ import { ApplicationContextRow } from './ApplicationContextRow';
 
 const EMPTY_ENTRIES: ExploreEntry[] = [];
 
-export function ExploreDiscovery({ account, onDetails, onOpenWebsite, onFavorite, onPermissions, onShare, bottomInset, onScrollChange, query = '', suggestions, actionFilter, onClearAction, header, headerHeight = 0, onScrollBeginDrag, scope = 'discover', favorites = EMPTY_ENTRIES }: {
+export function ExploreDiscovery({ account, onDetails, onOpenWebsite, onFavorite, onPermissions, onShare, bottomInset, contentTopInset = 0, onScrollChange, query = '', suggestions, footer, actionFilter, onClearAction, header, headerHeight = 0, onScrollBeginDrag, scope = 'discover', favorites = EMPTY_ENTRIES, toastTarget = 'primary' }: {
   actionFilter?: ApplicationActionFilter; onClearAction?: () => void;
   suggestions?: ReactNode;
+  footer?: ReactNode;
+  toastTarget?: ToastTarget;
   onOpenWebsite?: (app: ExploreEntry) => void;
   header?: ReactNode; headerHeight?: number; onScrollBeginDrag?: () => void;
   account: string; onDetails: (app: ExploreEntry) => void;
   onFavorite: (app: ExploreEntry) => void | Promise<void>; onPermissions: (app: ExploreEntry) => void; onShare: (app: ExploreEntry) => void;
-  bottomInset: number; onScrollChange: (scrolled: boolean) => void; query?: string; scope?: 'my-apps' | 'discover'; favorites?: ExploreEntry[];
+  bottomInset: number; contentTopInset?: number; onScrollChange?: (scrolled: boolean) => void; query?: string; scope?: 'my-apps' | 'discover'; favorites?: ExploreEntry[];
 }) {
   const discoveryScope = actionFilter ? 'napps' : 'all';
   const state = useDiscovery(discoveryScope);
@@ -48,7 +51,7 @@ export function ExploreDiscovery({ account, onDetails, onOpenWebsite, onFavorite
   const scrollOffset = useSharedValue(0);
   const scroll = useAnimatedScrollHandler(event => { scrollOffset.set(event.contentOffset.y); });
   useAnimatedReaction(() => scrollOffset.get() > 0, (next, previous) => {
-    if (next !== previous) scheduleOnRN(onScrollChange, next);
+    if (onScrollChange && next !== previous) scheduleOnRN(onScrollChange, next);
   });
   // The search field lives above the native refresh viewport. It collapses
   // during positive scrolling, but bounce never moves or resizes it.
@@ -106,7 +109,7 @@ export function ExploreDiscovery({ account, onDetails, onOpenWebsite, onFavorite
     ? 'applications.request_failed' : undefined;
   const filteredPending = !!actionFilter && !address.active && scope === 'discover' && !state.error &&
     (state.loading || state.loadingMore || state.hasMore);
-  useErrorToast(error, 'primary');
+  useErrorToast(error, toastTarget);
   return <View style={{ flex: 1 }}>
     {header ? <Animated.View testID="explore-search-header" style={[{ overflow: 'hidden' }, headerContainerStyle]}>
       <Animated.View style={headerStyle}>{header}</Animated.View>
@@ -125,9 +128,9 @@ export function ExploreDiscovery({ account, onDetails, onOpenWebsite, onFavorite
     }} onEndReachedThreshold={0.3}
     onScrollBeginDrag={onScrollBeginDrag}
     keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-    ListFooterComponent={scope === 'discover' && (!searching || actionFilter) && state.loadingMore && (!actionFilter || data.length > 0) ? <ActivityIndicator size="small" color={c.textMuted} style={{ padding: spacing.lg }} /> : null}
+    ListFooterComponent={<>{scope === 'discover' && (!searching || actionFilter) && state.loadingMore && (!actionFilter || data.length > 0) ? <ActivityIndicator size="small" color={c.textMuted} style={{ padding: spacing.lg }} /> : null}{footer}</>}
     onScroll={scroll} scrollEventThrottle={1}
-    contentContainerStyle={{ paddingBottom: bottomInset, flexGrow: 1 }}
+    contentContainerStyle={{ paddingTop: contentTopInset, paddingBottom: bottomInset, flexGrow: 1 }}
     ListHeaderComponent={suggestions || actionFilter || error ? <>{suggestions}{actionFilter ? <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xs, alignItems: 'flex-start' }}>
       <AppButton variant="secondary" size="sm" fullWidth={false} corner="full" labelVariant="caption"
         label={filterLabel}

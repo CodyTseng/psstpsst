@@ -1,24 +1,51 @@
+import { createContext } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { useThemeColors } from '@/theme';
+import { IS_ANDROID, IS_ELECTRON } from '@/lib/platform';
+import { spacing, useThemeColors } from '@/theme';
 
-/** Shared hover/pressed layer above a resting fill and below its content. */
+export const ButtonGroupFeedbackContext = createContext(0);
+export const groupedButtonFeedbackInset = IS_ANDROID || IS_ELECTRON ? spacing.xs / 2 : 0;
+
+/** Shared hover/pressed layer below the control contents. */
 export function InteractionOverlay({
   borderRadius = 0,
+  inset = 0,
+  color,
+  restingColor,
 }: {
   borderRadius?: number;
+  inset?: number;
+  color?: string;
+  restingColor?: string;
 }) {
   const c = useThemeColors();
   return (
-    <View
-      style={[
-        StyleSheet.absoluteFill,
-        {
-          backgroundColor: c.interactionOverlay,
-          borderRadius,
-          pointerEvents: 'none',
-        },
-      ]}
-    />
+    <>
+      {restingColor !== undefined ? (
+        <View
+          style={[StyleSheet.absoluteFill, {
+            borderWidth: inset,
+            borderRadius,
+            borderColor: restingColor,
+            pointerEvents: 'none',
+          }]}
+        />
+      ) : null}
+      <View
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            top: inset,
+            right: inset,
+            bottom: inset,
+            left: inset,
+            backgroundColor: color ?? c.interactionOverlay,
+            borderRadius: Math.max(0, borderRadius - inset),
+            pointerEvents: 'none',
+          },
+        ]}
+      />
+    </>
   );
 }

@@ -10,11 +10,10 @@ import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/Scre
 import { ConversationListItem } from '@/components/conversation/ConversationListItem';
 import { useSavedGroups } from '@/hooks/use-common-groups';
 import { useMinuteClock } from '@/hooks/use-minute-clock';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { attachmentLabel } from '@/lib/nostr/attachment-label';
 import { useActiveAccount } from '@/stores/active-account.store';
 import { useUnreadIndicatorsEnabled } from '@/stores/unread-count.store';
-import { contentWidth, spacing, uiDensity, useThemeColors } from '@/theme';
+import { contentWidth, conversationRowTextInset, spacing, uiDensity, useThemeColors } from '@/theme';
 
 const ignoreRowAction = () => {};
 
@@ -27,7 +26,6 @@ export default function GroupsScreen() {
   const focused = useIsFocused();
   const currentMinute = useMinuteClock(focused);
   const clearance = useScreenHeaderClearance();
-  const { scrolled, scrollProps } = useScrolled();
   const attachmentLabels = useMemo(
     () => ({
       file: t('conversations.attachment_file_preview'),
@@ -39,7 +37,11 @@ export default function GroupsScreen() {
   );
 
   return (
-    <AppScreen edges={['bottom']}>
+    <AppScreen edges={['bottom']}
+      floatingHeader={
+        <ScreenHeader title={t('group.list_title')} />
+      }
+    >
       {loaded ? (
         <FlatList
           data={groups}
@@ -49,13 +51,11 @@ export default function GroupsScreen() {
             paddingTop: clearance,
             paddingBottom: spacing.lg,
           }}
-          {...scrollProps}
           ItemSeparatorComponent={() => (
             <View
               style={{
                 height: StyleSheet.hairlineWidth,
-                marginStart:
-                  spacing.lg + uiDensity.conversationAvatarSize + spacing.md,
+                marginStart: conversationRowTextInset,
                 backgroundColor: c.border,
               }}
             />
@@ -116,7 +116,6 @@ export default function GroupsScreen() {
       ) : (
         <View style={{ flex: 1, paddingTop: clearance }} />
       )}
-      <ScreenHeader bordered={scrolled} title={t('group.list_title')} />
     </AppScreen>
   );
 }

@@ -18,6 +18,8 @@ type Props = {
   titles: string[];
   /** Jump the list to this section index. */
   onJump: (index: number) => void;
+  /** Keep the rail below any overlaid header. */
+  topInset: number;
 };
 
 /**
@@ -32,7 +34,7 @@ type Props = {
  * `PanResponder` is created once (stable handlers) and reads the latest props
  * through refs.
  */
-export function ContactIndexRail({ titles, onJump }: Props) {
+export function ContactIndexRail({ titles, onJump, topInset }: Props) {
   const c = useThemeColors();
   const [active, setActive] = useState<number | null>(null);
   const [pill, setPill] = useState({ width: 0, height: 0 });
@@ -119,7 +121,7 @@ export function ContactIndexRail({ titles, onJump }: Props) {
   return (
     <View
       onLayout={(e: LayoutChangeEvent) => setWrapperHeight(e.nativeEvent.layout.height)}
-      style={{ position: 'absolute', end: 4, top: 0, bottom: 0, justifyContent: 'center', pointerEvents: 'box-none' }}
+      style={{ position: 'absolute', end: 4, top: topInset, bottom: 0, justifyContent: 'center', pointerEvents: 'box-none' }}
     >
       {active != null ? (
         <View

@@ -22,7 +22,7 @@ import { parseNostrInput } from '@/lib/nostr/keys';
 import { KEYBOARD_AVOIDING_BEHAVIOR } from '@/lib/platform';
 import { shareTargetId, type ShareTarget } from '@/lib/share/share-target';
 import { iconStrokeWidth } from '@/theme/icons';
-import { spacing, useThemeColors } from '@/theme';
+import { spacing, uiDensity, useThemeColors } from '@/theme';
 
 type Props = {
   accountPubkey: string;
@@ -179,7 +179,42 @@ export function ForwardRecipientScreen({
   }
 
   return (
-    <AppScreen edges={[]}>
+    <AppScreen edges={[]}
+      floatingHeader={
+        <ScreenHeader
+          title={creatingConversation ? t('new_chat.title') : title}
+          onBack={creatingConversation ? () => setCreatingConversation(false) : onBack}
+          right={
+            creatingConversation && !multiSelect ? null : multiSelect ? (
+              <AppButton
+                variant="floating"
+                compact
+                compactAxis="horizontal"
+                compactInset={uiDensity.button.sm.horizontalPadding}
+                labelNumberOfLines={1}
+                label={
+                  selectedTargets.length > 0
+                    ? `${t('share.next')} (${selectedTargets.length})`
+                    : t('share.next')
+                }
+                disabled={selectedTargets.length === 0}
+                onPress={() => setConfirmOpen(true)}
+              />
+            ) : (
+              <AppButton
+                variant="floating"
+                compact
+                compactAxis="horizontal"
+                compactInset={uiDensity.button.sm.horizontalPadding}
+                labelNumberOfLines={1}
+                label={t('share.multi_select')}
+                onPress={enableMultiSelect}
+              />
+            )
+          }
+        />
+      }
+    >
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_AVOIDING_BEHAVIOR}>
         <View style={{ height: titleClearance }} />
         {multiSelect ? (
@@ -260,30 +295,6 @@ export function ForwardRecipientScreen({
         )}
       </KeyboardAvoidingView>
 
-      <ScreenHeader
-        title={creatingConversation ? t('new_chat.title') : title}
-        onBack={creatingConversation ? () => setCreatingConversation(false) : onBack}
-        right={
-          creatingConversation && !multiSelect ? null : multiSelect ? (
-            <AppButton
-              variant="text"
-              label={
-                selectedTargets.length > 0
-                  ? `${t('share.next')} (${selectedTargets.length})`
-                  : t('share.next')
-              }
-              disabled={selectedTargets.length === 0}
-              onPress={() => setConfirmOpen(true)}
-            />
-          ) : (
-            <AppButton
-              variant="text"
-              label={t('share.multi_select')}
-              onPress={enableMultiSelect}
-            />
-          )
-        }
-      />
 
       <ShareConfirmSheet
         visible={confirmOpen}

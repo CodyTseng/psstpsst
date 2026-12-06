@@ -47,7 +47,14 @@ it('shows resolved controls on the first render of every visit while async refre
     const rows = renderer.root.findAllByType(ListRow);
     expect(rows.every(row => !row.props.loading)).toBe(true);
     const toggles = renderer.root.findAllByType(Toggle);
-    expect(toggles).toHaveLength(6);
+    expect(toggles.map(toggle => toggle.props.accessibilityLabel)).toEqual([
+      'notifications.enable_label',
+      'notifications.show_sender',
+      'notifications.show_message_content',
+      'notifications.dnd_label',
+      'notifications.quiet_requests_label',
+      'notifications.unread_indicators_label',
+    ]);
     expect(toggles.filter(toggle => toggle.props.accessibilityLabel !== 'notifications.quiet_requests_label').every(toggle => toggle.props.value === true)).toBe(true);
     expect(rows.find(row => row.props.title === 'notifications.dnd_from')!.props.value).toBe('1320');
     act(() => renderer.unmount());

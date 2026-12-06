@@ -26,9 +26,9 @@ import {
   contentWidth,
   headerHeight,
   radius,
-  shadow,
   spacing,
   uiDensity,
+  useSurfaceShadow,
   useThemeColors,
 } from '@/theme';
 import { useTranslation } from 'react-i18next';
@@ -148,6 +148,7 @@ function IncomingMessageBannerContent({
   attachmentLabels: Parameters<typeof attachmentLabel>[1];
 }) {
   const conversation = item.conversation;
+  const surfaceShadow = useSurfaceShadow('notice');
   const { t } = useTranslation();
   const reducedMotion = useReducedMotion();
   const translateY = useSharedValue(0);
@@ -259,10 +260,11 @@ function IncomingMessageBannerContent({
               width: '100%',
               maxWidth: contentWidth.toast,
               borderRadius: radius.lg,
+              overflow: 'hidden',
               borderWidth: StyleSheet.hairlineWidth,
               borderColor: colors.border,
               backgroundColor: colors.surfaceFloating,
-              ...shadow.notice,
+              ...surfaceShadow,
             }}
           >
             {({ pressed }) => (
@@ -276,7 +278,7 @@ function IncomingMessageBannerContent({
                   paddingVertical: spacing.sm,
                 }}
               >
-                {pressed ? <InteractionOverlay borderRadius={radius.lg} /> : null}
+                {pressed ? <InteractionOverlay /> : null}
                 <Avatar
                   pubkey={conversation.conversationKey}
                   picture={conversation.deliveryKind === 'relay' ? profile?.picture : null}

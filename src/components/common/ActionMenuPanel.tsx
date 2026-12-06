@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode, useState } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -8,10 +8,12 @@ import {
 } from 'react-native';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
-
-import { radius, shadow, spacing, useThemeColors } from '@/theme';
+import { IS_ANDROID, IS_ELECTRON, IS_IOS } from '@/lib/platform';
+import { iconSize } from '@/theme/icons';
+import { radius, spacing, useSurfaceShadow, useThemeColors } from '@/theme';
 
 import { AppText } from './AppText';
+import { FloatingMaterial, GlassSurface } from './FloatingMaterial';
 
 export type ActionMenuItem = {
   key: string;
@@ -20,7 +22,8 @@ export type ActionMenuItem = {
   onPress: () => void;
   tone?: 'default' | 'danger';
   selected?: boolean;
-  /** Start a new semantic action group above this item in pointer density. */
+  disabled?: boolean;
+  /** Start a new semantic action group above this item. */
   separatorBefore?: boolean;
 };
 
@@ -32,38 +35,48 @@ export const ACTION_MENU_METRICS = {
     rowHeight: 34,
     iconGap: 10,
     rowPaddingH: 12,
-    menuPaddingV: 0,
     edgeMargin: spacing.sm,
-    radius: radius.md,
+    radius: radius.xl,
+    highlightInset: spacing.xs / 2,
   },
   touch: {
     width: 216,
     rowHeight: 50,
     iconGap: 14,
     rowPaddingH: 18,
-    menuPaddingV: 0,
     edgeMargin: spacing.lg,
-    radius: radius.xl,
+    radius: radius['2xl'] + spacing.xs,
+    highlightInset: spacing.xs,
   },
 } as const;
 
 export const ACTION_MENU_ICON_SIZE = {
-  pointer: 16,
-  touch: 20,
+  pointer: iconSize.compact,
+  touch: iconSize.control,
 } as const;
+
+export const ACTION_MENU_PADDING = spacing.xs;
+
+export function actionMenuRowPadding(density: ActionMenuDensity): number {
+  const { rowHeight, rowPaddingH } = ACTION_MENU_METRICS[density];
+  return IS_ANDROID || IS_ELECTRON
+    ? (rowHeight - ACTION_MENU_ICON_SIZE[density]) / 2
+    : rowPaddingH - ACTION_MENU_PADDING;
+}
+
+export function actionMenuChromeHeight(): number {
+  const border = IS_ANDROID || IS_ELECTRON ? 0 : StyleSheet.hairlineWidth;
+  return (ACTION_MENU_PADDING + border) * 2;
+}
 
 export function actionMenuHeight(
   items: ActionMenuItem[],
   density: ActionMenuDensity,
 ): number {
   const metrics = ACTION_MENU_METRICS[density];
-  const separatorCount = items.filter(
-    (item, index) =>
-      index > 0 && (density === 'touch' || item.separatorBefore),
-  ).length;
+  const separatorCount = items.slice(1).filter((item) => item.separatorBefore).length;
   return (
-    StyleSheet.hairlineWidth * 2 +
-    metrics.menuPaddingV * 2 +
+    actionMenuChromeHeight() +
     items.length * metrics.rowHeight +
     separatorCount * StyleSheet.hairlineWidth
   );
@@ -86,50 +99,66 @@ export function ActionMenuPanel({
   scrollableHeight,
 }: Props) {
   const c = useThemeColors();
-  const [hoveredKey, setHoveredKey] = useState<string | null>(null);
+  const surfaceShadow = useSurfaceShadow();
   const metrics = ACTION_MENU_METRICS[density];
+  const uniformPadding = IS_ANDROID || IS_ELECTRON;
+  const contentInset = IS_IOS ? 0 : StyleSheet.hairlineWidth;
+  const highlightInset = uniformPadding ? 0 : metrics.highlightInset;
+  const highlightStyle: ViewStyle = {
+    position: 'absolute',
+    top: highlightInset,
+    bottom: highlightInset,
+    left: highlightInset,
+    right: highlightInset,
+    borderRadius: metrics.rowHeight / 2 - highlightInset,
+    backgroundColor: c.interactionOverlay,
+    pointerEvents: 'none',
+  };
 
   const rows = items.map((item, index) => (
     <Fragment key={item.key}>
-      {index > 0 && (density === 'touch' || item.separatorBefore) ? (
+      {index > 0 && item.separatorBefore ? (
         <View
           style={{
             height: StyleSheet.hairlineWidth,
-            marginStart: density === 'touch' ? 52 : spacing.sm,
-            marginEnd: density === 'touch' ? 0 : spacing.sm,
+            marginHorizontal: spacing.sm,
             backgroundColor: c.border,
           }}
         />
       ) : null}
       <Pressable
-        accessibilityRole="button"
-        accessibilityState={item.selected === undefined ? undefined : { selected: item.selected }}
+        accessibilityRole={item.selected === undefined ? 'button' : 'radio'}
+        aria-checked={item.selected}
+        accessibilityState={{ checked: item.selected, disabled: item.disabled }}
+        disabled={item.disabled}
         onPress={() => (onSelect ? onSelect(item) : item.onPress())}
-        onHoverIn={() => setHoveredKey(item.key)}
-        onHoverOut={() => setHoveredKey(null)}
-        style={({ pressed }) => ({
+        fallbackHoverOpacity={false}
+        style={{
           height: metrics.rowHeight,
           flexDirection: 'row',
           alignItems: 'center',
           gap: metrics.iconGap,
-          paddingHorizontal: metrics.rowPaddingH,
-          backgroundColor:
-            pressed || (density === 'pointer' && hoveredKey === item.key)
-              ? c.interactionOverlay
-              : 'transparent',
-        })}
+          marginHorizontal: uniformPadding ? 0 : ACTION_MENU_PADDING,
+          paddingHorizontal: actionMenuRowPadding(density),
+          opacity: item.disabled ? 0.5 : 1,
+        }}
       >
-        {item.icon}
-        <AppText
-          variant="body"
-          numberOfLines={1}
-          style={{
-            flex: 1,
-            color: item.tone === 'danger' ? c.danger : c.text,
-          }}
-        >
-          {item.title}
-        </AppText>
+        {({ pressed }) => (
+          <>
+            {pressed && !item.disabled ? <View style={highlightStyle} /> : null}
+            {item.icon}
+            <AppText
+              variant="body"
+              numberOfLines={1}
+              style={{
+                flex: 1,
+                color: item.tone === 'danger' ? c.danger : c.text,
+              }}
+            >
+              {item.title}
+            </AppText>
+          </>
+        )}
       </Pressable>
     </Fragment>
   ));
@@ -138,30 +167,29 @@ export function ActionMenuPanel({
     <View
       accessibilityViewIsModal
       style={[
-        styles.menu,
+        surfaceShadow,
         {
           width: metrics.width,
-          paddingVertical: metrics.menuPaddingV,
           borderRadius: metrics.radius,
-          backgroundColor: c.surfaceElevated,
-          borderColor: c.border,
         },
+        IS_IOS && { borderWidth: StyleSheet.hairlineWidth, borderColor: c.border, overflow: 'hidden' },
         style,
       ]}
     >
-      {scrollableHeight === undefined ? rows : (
-        <ScrollView style={{ maxHeight: scrollableHeight }} keyboardShouldPersistTaps="handled">
-          {rows}
-        </ScrollView>
-      )}
+      {IS_IOS ? <GlassSurface color={c.surfaceElevated} cornerRadius={metrics.radius} />
+        : <FloatingMaterial cornerRadius={metrics.radius} />}
+      <View style={{
+        borderRadius: metrics.radius,
+        overflow: 'hidden',
+        paddingHorizontal: uniformPadding ? ACTION_MENU_PADDING : contentInset,
+        paddingVertical: uniformPadding ? ACTION_MENU_PADDING : ACTION_MENU_PADDING + contentInset,
+      }}>
+        {scrollableHeight === undefined ? rows : (
+          <ScrollView style={{ maxHeight: scrollableHeight }} keyboardShouldPersistTaps="handled">
+            {rows}
+          </ScrollView>
+        )}
+      </View>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  menu: {
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
-    ...shadow.float,
-  },
-});

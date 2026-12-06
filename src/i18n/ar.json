@@ -153,6 +153,7 @@
     "profile_switch": "التبديل إلى {{address}}"
   },
   "conversations": {
+    "note_to_self": "ملاحظة لنفسي",
     "select_chat_prompt": "اختر محادثة لبدء المراسلة",
     "empty_title": "لا توجد دردشات بعد",
     "empty_hint": "اضغط على زر + أعلاه لبدء دردشة مشفرة.",
@@ -562,6 +563,7 @@
     "unmute": "إلغاء كتم الصوت"
   },
   "voice": {
+    "start_recording": "بدء التسجيل",
     "permission": "يلزم الوصول إلى الميكروفون لتسجيل الرسائل الصوتية. فعّله في الإعدادات.",
     "preparing": "جارٍ التجهيز…",
     "cancel": "إلغاء التسجيل",
@@ -1212,7 +1214,6 @@
     "permissions_save": "حفظ وإعادة تحميل",
     "new_window": "نافذة جديدة",
     "open_window": "فتح في نافذة جديدة",
-    "runtime_forward": "إلى الأمام",
     "runtime_more": "قائمة التطبيق",
     "runtime_reload": "إعادة تحميل",
     "update_available": "يتوفر تحديث",
@@ -1220,7 +1221,7 @@
     "update_later": "لاحقًا",
     "update_restart": "إعادة التشغيل",
     "runtime_access_reload": "يُعاد تحميل التطبيق عند تغيير صلاحياته.",
-    "title": "استكشاف",
+    "title": "التطبيقات",
     "recent": "الزيارات الأخيرة",
     "remove_from_history": "إزالة من السجل",
     "empty_title": "لم تتم إضافة تطبيقات بعد",

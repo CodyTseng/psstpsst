@@ -24,7 +24,6 @@ import {
   PersonalEmojiCollectionListRow,
 } from '@/components/emoji/EmojiPackCard';
 import { useCustomEmojis } from '@/hooks/use-custom-emojis';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { selectionTick } from '@/lib/haptics';
 import type { EmojiPack } from '@/lib/nostr/custom-emoji';
 import { platform } from '@/platform';
@@ -81,7 +80,6 @@ export default function EmojiPacksScreen() {
   const titleClearance = useScreenHeaderClearance();
   const accountPubkey = useActiveAccount((state) => state.activePubkey);
   const collection = useCustomEmojis(accountPubkey);
-  const { scrolled, scrollProps } = useScrolled();
   const [sessionPackPositions, setSessionPackPositions] = useState<SessionPackPosition[]>([]);
   const [editing, setEditing] = useState(false);
   const [editingPacks, setEditingPacks] = useState<EmojiPack[]>([]);
@@ -196,7 +194,45 @@ export default function EmojiPacksScreen() {
   }, [t, updatePackCollection]);
 
   return (
-    <AppScreen edges={[]}>
+    <AppScreen edges={[]}
+      floatingHeader={
+        <ScreenHeader
+          title={t('emoji.packs_title')}
+          right={
+            editing ? (
+              <AppButton
+                label={t('common.done')}
+                variant="floating"
+                labelNumberOfLines={1}
+                fullWidth={false}
+                onPress={() => updateEditing(false)}
+              />
+            ) : (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+                {collection.loaded && collection.packs.length > 1 ? (
+                  <View>
+                    <AppButton
+                      label={t('common.edit')}
+                      variant="floating"
+                      labelNumberOfLines={1}
+                      fullWidth={false}
+                      onPress={() => updateEditing(true)}
+                    />
+                  </View>
+                ) : null}
+                <IconButton
+                  variant="floating"
+                  size={uiDensity.headerActionSize}
+                  icon={<Plus strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={c.text} />}
+                  accessibilityLabel={t('emoji.create_pack')}
+                  onPress={() => router.push('/emoji-pack-editor')}
+                />
+              </View>
+            )
+          }
+        />
+      }
+    >
       <FlatList
         data={editing ? editingPacks : minePacks}
         keyExtractor={(pack) => pack.coordinate}
@@ -207,7 +243,6 @@ export default function EmojiPacksScreen() {
           paddingBottom: spacing['2xl'],
           flexGrow: 1,
         }}
-        {...scrollProps}
         ItemSeparatorComponent={() => (
           <View
             style={{
@@ -265,40 +300,6 @@ export default function EmojiPacksScreen() {
               <EmojiPackRowSkeleton />
             </View>
           ) : null
-        }
-      />
-      <ScreenHeader
-        bordered={scrolled}
-        title={t('emoji.packs_title')}
-        right={
-          editing ? (
-            <AppButton
-              label={t('common.done')}
-              variant="text"
-              fullWidth={false}
-              onPress={() => updateEditing(false)}
-            />
-          ) : (
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              {collection.loaded && collection.packs.length > 1 ? (
-                <View>
-                  <AppButton
-                    label={t('common.edit')}
-                    variant="text"
-                    fullWidth={false}
-                    onPress={() => updateEditing(true)}
-                  />
-                </View>
-              ) : null}
-              <IconButton
-                variant="plain"
-                size={uiDensity.headerActionSize}
-                icon={<Plus strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={c.text} />}
-                accessibilityLabel={t('emoji.create_pack')}
-                onPress={() => router.push('/emoji-pack-editor')}
-              />
-            </View>
-          )
         }
       />
     </AppScreen>

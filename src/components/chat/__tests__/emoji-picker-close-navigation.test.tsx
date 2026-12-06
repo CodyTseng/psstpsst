@@ -1,9 +1,12 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
+import { ChromeBlurTarget } from '@/components/common/ChromeBlurTarget';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { EmojiPickerSheet } from '../EmojiPickerSheet';
 import { overlayPresentation } from '@/services/presentation/overlays';
 
 const mockPush = jest.fn();
+const mockTrackBlurTarget = jest.fn();
 
 jest.mock('expo-router', () => ({
   router: { push: (...args: unknown[]) => mockPush(...args) },
@@ -89,8 +92,9 @@ jest.mock('@/theme', () => ({
   emojiPickerLayout: { horizontalGutter: 16 },
   emojiSize: { desktopGrid: {}, grid: {} },
   radius: { lg: 12, md: 8, '2xl': 24 },
-  shadow: { float: {} },
+  useSurfaceShadow: () => ({}),
   spacing: { sm: 8, md: 12, xl: 20 },
+  uiDensity: { segmentedControlHeight: 44 },
   useThemeColors: () => ({
     accent: '#000',
     accentSoft: '#000',
@@ -104,9 +108,18 @@ jest.mock('@/theme', () => ({
   }),
 }));
 
-jest.mock('@/components/common/SegmentedControl', () => ({
-  SegmentedControl: () => null,
-}));
+jest.mock('@/components/common/SegmentedControl', () => {
+  const { useContext } = jest.requireActual<typeof import('react')>('react');
+  const { ChromeBlurTarget } = jest.requireActual<typeof import('@/components/common/ChromeBlurTarget')>(
+    '@/components/common/ChromeBlurTarget',
+  );
+  return {
+    SegmentedControl: () => {
+      mockTrackBlurTarget(useContext(ChromeBlurTarget));
+      return null;
+    },
+  };
+});
 
 jest.mock('../EmojiPickerPanel', () => {
   const React = jest.requireActual('react') as typeof import('react');
@@ -135,6 +148,7 @@ describe('EmojiPickerSheet close navigation', () => {
     act(() => renderer?.unmount());
     renderer = null;
     mockPush.mockClear();
+    mockTrackBlurTarget.mockClear();
     jest.useRealTimers();
   });
 
@@ -158,12 +172,18 @@ describe('EmojiPickerSheet close navigation', () => {
     }
 
     act(() => {
-      renderer = create(<Owner />);
+      renderer = create(
+        <ChromeBlurTarget.Provider value={{ current: null }}>
+          <Owner />
+        </ChromeBlurTarget.Provider>,
+      );
     });
     act(() => {
       jest.runOnlyPendingTimers();
     });
 
+    expect(renderer!.root.findByType(SegmentedControl).props).toMatchObject({ compact: true, overContent: true });
+    expect(mockTrackBlurTarget).toHaveBeenLastCalledWith(undefined);
     expect(overlayPresentation.getSnapshot()).toBe(true);
     const packsTab = renderer!.root.findByProps({ accessibilityLabel: 'emoji.my_packs' });
     act(() => {

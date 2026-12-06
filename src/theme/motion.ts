@@ -26,13 +26,21 @@ export const noticeDismissal = {
   },
 } as const;
 
+const manipulationBezier = [1 / 3, 1, 2 / 3, 1] as const;
+
 /** Short, interruptible transitions for direct manipulation controls. */
 export const manipulationTiming = {
   duration: 200,
   // The x coordinates make x(t) = t; y(t) is exactly cubic ease-out.
   // Unlike Easing.out(), this also serializes for web layout animations.
-  easing: Easing.bezier(1 / 3, 1, 2 / 3, 1),
+  easing: Easing.bezier(...manipulationBezier),
   reduceMotion: ReduceMotion.System,
+} as const;
+
+/** A locally sent bubble rises from the composer to its timeline slot. */
+export const messageSendTiming = {
+  ...manipulationTiming,
+  duration: 150,
 } as const;
 
 /** Visible deleted messages fade and collapse together. */

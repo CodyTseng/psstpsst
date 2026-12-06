@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
 import Animated, {
   interpolate,
@@ -12,19 +12,18 @@ import Animated, {
 import { useIsRTL } from '@/i18n/direction';
 import { radius, uiDensity, useThemeColors } from '@/theme';
 
-type Props = {
-  value: boolean;
-  /** Omit when the parent row owns the switch interaction. */
-  onValueChange?: (value: boolean) => void;
-  disabled?: boolean;
-  accessibilityLabel?: string;
-};
+import { FloatingMaterial } from './FloatingMaterial';
 
-// iOS-proportioned switch, drawn from plain Views so it sits in the exact center
-// of its own box. The platform `<Switch>` can't: on Android it's a SwitchCompat
-// (a TextView under the hood) whose reported height is driven by font metrics,
-// so flex-centering centers a text box, not the visible track — leaving it
-// optically off by a font/density-dependent amount that no constant offset fixes.
+export type ToggleProps = {
+  value: boolean;
+  disabled?: boolean;
+} & (
+  | { onValueChange: (value: boolean) => void; accessibilityLabel: string }
+  /** The parent row owns both interaction and the accessible name. */
+  | { onValueChange?: undefined; accessibilityLabel?: never }
+);
+
+// Keep the custom track centred independently of Android SwitchCompat font metrics.
 const PAD = 2;
 const TRACK_W = uiDensity.toggleTrackWidth;
 const TRACK_H = uiDensity.toggleTrackHeight;
@@ -33,14 +32,14 @@ const TRAVEL = TRACK_W - THUMB - PAD * 2;
 
 /**
  * The single on/off control (DESIGN §8): a self-drawn switch so the track
- * stays vertically centered in any row and every color comes from a theme token
- * (track `accent` when on / `surfaceMuted` when off, thumb `accentForeground`).
+ * stays vertically centered in any row. The switch uses one floating track
+ * with an accent fill when on and a solid, contrasting thumb.
  * Use it as a {@link ListRow} `trailing` accessory for a boolean setting row
  * (normally the switch is the target). A tappable switch row owns accessibility
  * and pointer input, with this accessory hidden from both. Don't hand-roll a switch
  * elsewhere; route every toggle through this so they read identically.
  */
-export function Toggle({ value, onValueChange, disabled, accessibilityLabel }: Props) {
+export function Toggle({ value, onValueChange, disabled, accessibilityLabel }: ToggleProps) {
   const c = useThemeColors();
   const isRTL = useIsRTL();
   const progress = useSharedValue(value ? 1 : 0);
@@ -50,43 +49,42 @@ export function Toggle({ value, onValueChange, disabled, accessibilityLabel }: P
     progress.value = withTiming(value ? 1 : 0, { duration: 180 });
   }, [value, progress]);
 
-  const trackStyle = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(progress.value, [0, 1], [c.surfaceMuted, c.accent]),
+  const accentStyle = useAnimatedStyle(() => ({
+    opacity: progress.value * (disabled ? 0.44 : 0.88),
   }));
   const thumbStyle = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(progress.value, [0, 1], [c.text, c.accentForeground]),
     transform: [
       { translateX: interpolate(progress.value, [0, 1], [0, isRTL ? -TRAVEL : TRAVEL]) },
     ],
   }));
 
   const track = (
-    <Animated.View
-      style={[
-        {
-          width: TRACK_W,
-          height: TRACK_H,
-          borderRadius: radius.full,
-          padding: PAD,
-          direction: isRTL ? 'rtl' : 'ltr',
-        },
-        trackStyle,
-      ]}
-    >
+    <View style={{
+      width: TRACK_W,
+      height: TRACK_H,
+      borderRadius: radius.full,
+      padding: PAD,
+      direction: isRTL ? 'rtl' : 'ltr',
+    }}>
+      <FloatingMaterial />
+      <Animated.View pointerEvents="none" style={[styles.trackAccent, { backgroundColor: c.accent }, accentStyle]} />
       <Animated.View
         style={[
           {
             width: THUMB,
             height: THUMB,
             borderRadius: radius.full,
-            backgroundColor: c.accentForeground,
+            opacity: disabled ? 0.5 : 1,
           },
           thumbStyle,
         ]}
       />
-    </Animated.View>
+    </View>
   );
-  const style = { opacity: disabled ? 0.5 : 1 };
-  if (!onValueChange) return <View style={style}>{track}</View>;
+  if (!onValueChange) {
+    return <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{track}</View>;
+  }
 
   return (
     <Pressable
@@ -97,9 +95,19 @@ export function Toggle({ value, onValueChange, disabled, accessibilityLabel }: P
       aria-disabled={disabled}
       disabled={disabled}
       onPress={() => onValueChange(!value)}
-      style={style}
     >
       {track}
     </Pressable>
   );
 }
+
+const styles = StyleSheet.create({
+  trackAccent: {
+    ...StyleSheet.absoluteFill,
+    top: 1,
+    bottom: 1,
+    left: 1,
+    right: 1,
+    borderRadius: radius.full,
+  },
+});

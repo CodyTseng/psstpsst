@@ -21,6 +21,17 @@ html[data-psstpsst-electron] a {
   -webkit-user-drag: none;
 }
 
+html[data-psstpsst-electron] [role='tab']:hover:not(:active, [aria-selected='true']) > [data-psstpsst-tab-hover] {
+  opacity: 1;
+  transition: opacity 150ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-psstpsst-electron] [data-psstpsst-tab-hover] {
+    transition: none !important;
+  }
+}
+
 html[data-psstpsst-electron] *:focus,
 html[data-psstpsst-electron] *:focus-visible {
   outline: none !important;

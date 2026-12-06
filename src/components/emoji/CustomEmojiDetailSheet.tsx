@@ -24,7 +24,7 @@ import {
 import { useActiveAccount } from '@/stores/active-account.store';
 import { useCustomEmojiDetail } from '@/stores/custom-emoji-detail.store';
 import { useForwardDraftStore } from '@/stores/forward-draft.store';
-import { emojiSize, radius, shadow, spacing, useThemeColors } from '@/theme';
+import { emojiSize, radius, spacing, useSurfaceShadow, useThemeColors } from '@/theme';
 
 import { CustomEmojiGrid } from './custom-emoji-grid';
 import { CustomEmojiImage } from './CustomEmojiImage';
@@ -33,6 +33,7 @@ import { EmojiPackAuthorRow } from './EmojiPackAuthorRow';
 export function CustomEmojiDetailSheet() {
   const { t } = useTranslation();
   const c = useThemeColors();
+  const surfaceShadow = useSurfaceShadow();
   const insets = useSafeAreaInsets();
   const emoji = useCustomEmojiDetail((state) => state.emoji);
   const [shownEmoji, setShownEmoji] = useState<CustomEmoji | null>(emoji);
@@ -154,7 +155,7 @@ export function CustomEmojiDetailSheet() {
                   flex: 1,
                   backgroundColor: c.surfaceElevated,
                   borderRadius: radius.full,
-                  ...shadow.float,
+                  ...surfaceShadow,
                 }}
               >
                 <AppButton
@@ -170,7 +171,7 @@ export function CustomEmojiDetailSheet() {
                   flex: 1,
                   backgroundColor: c.surfaceElevated,
                   borderRadius: radius.full,
-                  ...shadow.float,
+                  ...surfaceShadow,
                 }}
               >
                 <AppButton

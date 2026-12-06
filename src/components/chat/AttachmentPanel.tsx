@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/common/AppText';
 import { IconButton } from '@/components/common/IconButton';
+import { IS_ANDROID, IS_IOS } from '@/lib/platform';
 import { spacing, typography, useThemeColors } from '@/theme';
 
 export type AttachmentSource = 'invoice' | 'camera' | 'library' | 'file' | 'card';
@@ -60,11 +61,7 @@ export function attachmentPanelHeight(
   );
 }
 
-/** The inline attachment tray that rises in place of the keyboard: white square
- * tiles over the composer's grey. Presentational —
- * `ChatInput` owns the open/close + keyboard coordination. Memoized (with a
- * stable `onPick`) so it never re-renders on keystrokes or when the tray
- * toggles — only the wrapping height animates, keeping the open frame cheap. */
+/** Attachment tiles over the composer canvas. ChatInput owns keyboard and tray motion. */
 export const AttachmentPanel = memo(function AttachmentPanel({ onPick, sources, width }: Props) {
   const { t } = useTranslation();
   const c = useThemeColors();
@@ -92,7 +89,7 @@ export const AttachmentPanel = memo(function AttachmentPanel({ onPick, sources, 
         return (
           <View key={o.key} style={{ width: tile, alignItems: 'center', gap: LABEL_GAP }}>
             <IconButton
-              variant="surface"
+              variant={IS_IOS || IS_ANDROID ? 'floating' : 'surface'}
               shape="square"
               size={tile}
               onPress={() => onPick(o.key)}

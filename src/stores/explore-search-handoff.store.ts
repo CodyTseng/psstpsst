@@ -8,7 +8,7 @@ type State = {
 };
 let nextId = 0;
 
-/** Hand scan input or an action filter to the Explore tab without putting URLs or addresses in route params. */
+/** Open Apps with scan input or a Discover capability filter without putting the payload in route params. */
 export const useExploreSearchHandoffStore = create<State>((set, get) => ({
   pending: null,
   start(input) {

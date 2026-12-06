@@ -10,13 +10,11 @@ import { AppContentColumn } from '@/components/common/AppContentColumn';
 import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
 import { OnboardingFormLayout } from '@/components/onboarding/OnboardingFormLayout';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { importAccountIdentity } from '@/services/account/account.service';
 import { useActiveAccount } from '@/stores/active-account.store';
 import { spacing } from '@/theme';
 
 export default function LoginNsec() {
-  const { scrolled, scrollProps } = useScrolled();
   const { t } = useTranslation();
   const [nsec, setNsec] = useState('');
   const inputRef = useFocusAfterTransition();
@@ -44,10 +42,9 @@ export default function LoginNsec() {
 
   return (
     <AppScreen edges={['bottom']}>
-      <OnboardingFormLayout bordered={scrolled} title={t('login.nsec.title')}>
+      <OnboardingFormLayout title={t('login.nsec.title')}>
         <AppContentColumn>
           <AppFormScrollView
-            {...scrollProps}
             contentContainerStyle={{
               flexGrow: 1,
               paddingHorizontal: spacing.lg,
@@ -67,7 +64,6 @@ export default function LoginNsec() {
             <AppButton
               label={t('login.nsec.submit')}
               variant="primary"
-              size="lg"
               loading={loading}
               disabled={!nsec.trim()}
               onPress={submit}

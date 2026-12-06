@@ -1,9 +1,11 @@
 import { forwardRef, type ReactNode, useImperativeHandle, useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
 
+import { IS_IOS } from '@/lib/platform';
 import { radius, spacing, typography, uiDensity, useThemeColors } from '@/theme';
 
 import { AppText } from './AppText';
+import { FloatingMaterial } from './FloatingMaterial';
 
 type Props = TextInputProps & {
   invalid?: boolean;
@@ -50,14 +52,20 @@ export const AppInput = forwardRef<TextInput, Props>(function AppInput(
 
   const hasError = invalid === true || error != null;
   const supportingText = error ?? description;
-  const borderColor = hasError ? c.danger : focused ? c.accent : c.border;
+  const showFocusOutline = focused && !IS_IOS;
+  const outlineColor = hasError ? c.danger : showFocusOutline ? c.accent : undefined;
   const multiline = rest.multiline ?? false;
   const currentValue = value ?? uncontrolledValue;
   const showTruncatedPlaceholder = !multiline && placeholder != null && currentValue.length === 0;
   const textAlign = StyleSheet.flatten(style)?.textAlign;
 
   const segment = variant === 'segment';
-  const inputTypography = segment ? typography.title : typography.body;
+  const fieldRadius = segment ? radius.md : multiline ? radius['2xl'] : radius.full;
+  // Keep the former border inset so the material change preserves text alignment.
+  const contentInset = segment ? 0 : 1;
+  const inputVariant = segment ? 'title' : 'body';
+  const inputTypography = typography[inputVariant];
+  const usesNativeLineHeight = !inputTypography.fontFamily;
 
   const input = (
     <Pressable
@@ -68,20 +76,43 @@ export const AppInput = forwardRef<TextInput, Props>(function AppInput(
         if (rest.editable !== false) inputRef.current?.focus();
       }}
       style={{
-        borderWidth: segment ? 0 : 1,
-        borderColor,
-        borderRadius: segment ? radius.md : radius.lg,
-        backgroundColor: segment ? 'transparent' : c.surfaceElevated,
-        paddingHorizontal: segment ? spacing.xs : uiDensity.inputHorizontalPadding,
+        borderRadius: fieldRadius,
+        backgroundColor: 'transparent',
+        paddingHorizontal: segment ? spacing.xs : uiDensity.inputHorizontalPadding + contentInset,
         height: multiline ? undefined : uiDensity.inputHeight,
         minHeight: multiline ? uiDensity.multilineInputMinHeight : undefined,
-        paddingVertical: multiline ? 12 : 0,
+        paddingVertical: (multiline ? spacing.md : 0) + contentInset,
         justifyContent: multiline ? 'flex-start' : 'center',
         flexDirection: 'row',
         alignItems: multiline ? 'stretch' : 'center',
       }}
     >
-      <View style={{ flex: 1, minWidth: 0, flexDirection: 'row' }}>
+      {segment ? null : <FloatingMaterial cornerRadius={fieldRadius} />}
+      {!segment && hasError && showFocusOutline ? (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, {
+          top: -2,
+          right: -2,
+          bottom: -2,
+          left: -2,
+          borderRadius: fieldRadius + 2,
+          borderWidth: contentInset,
+          borderColor: c.accent,
+        }]} />
+      ) : null}
+      {!segment && outlineColor != null ? (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, {
+          borderRadius: fieldRadius,
+          borderWidth: contentInset,
+          borderColor: outlineColor,
+        }]} />
+      ) : null}
+      <View style={{
+        flex: 1,
+        minWidth: 0,
+        flexDirection: 'row',
+        alignSelf: 'stretch',
+        alignItems: multiline ? 'stretch' : 'center',
+      }}>
         {showTruncatedPlaceholder ? (
           <View
             importantForAccessibility="no-hide-descendants"
@@ -89,10 +120,13 @@ export const AppInput = forwardRef<TextInput, Props>(function AppInput(
               position: 'absolute',
               insetBlock: 0,
               insetInline: 0,
-              justifyContent: 'center', pointerEvents: 'none' }}
+              justifyContent: 'center',
+              pointerEvents: 'none',
+            }}
           >
             <AppText
-              variant="body"
+              variant={inputVariant}
+              naturalLineHeight={usesNativeLineHeight}
               tone="muted"
               numberOfLines={1}
               ellipsizeMode="tail"
@@ -128,7 +162,7 @@ export const AppInput = forwardRef<TextInput, Props>(function AppInput(
             {
               color: c.text,
               fontSize: inputTypography.fontSize,
-              lineHeight: inputTypography.fontFamily ? inputTypography.lineHeight : undefined,
+              lineHeight: usesNativeLineHeight ? undefined : inputTypography.lineHeight,
               fontFamily: inputTypography.fontFamily,
               flex: 1,
               // HTML inputs have an intrinsic width; constrain them to the field shell.
@@ -140,8 +174,8 @@ export const AppInput = forwardRef<TextInput, Props>(function AppInput(
               paddingStart: 0,
               paddingEnd: 0,
               textAlignVertical: multiline ? 'top' : 'center',
-              outlineStyle: segment ? 'solid' : undefined,
-              outlineWidth: segment ? 0 : undefined,
+              outlineStyle: 'solid',
+              outlineWidth: 0,
             },
             style,
           ]}
@@ -157,7 +191,7 @@ export const AppInput = forwardRef<TextInput, Props>(function AppInput(
     trailingAccessory == null ? (
       input
     ) : (
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm }}>
         <View style={{ flex: 1 }}>{input}</View>
         {trailingAccessory}
       </View>

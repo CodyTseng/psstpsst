@@ -1,4 +1,4 @@
-import { and, eq, ne, sum } from 'drizzle-orm';
+import { and, eq, sql, sum } from 'drizzle-orm';
 import { createStore } from 'zustand/vanilla';
 
 import { db } from '@/db/client';
@@ -17,6 +17,8 @@ import { syncUnreadIndicator } from '@/services/unread-indicator.service';
 type UnreadCountState = {
   accountPubkey: string | null;
   count: number;
+  fullCount: number;
+  excludedConversationKey: string | null;
   indicatorsEnabled: boolean;
   indicatorsResolved: boolean;
 };
@@ -24,17 +26,23 @@ type UnreadCountState = {
 export const unreadCountStore = createStore<UnreadCountState>()(() => ({
   accountPubkey: null,
   count: 0,
+  fullCount: 0,
+  excludedConversationKey: null,
   indicatorsEnabled: true,
   indicatorsResolved: false,
 }));
 
-/** Read the same main-inbox total used by the Chats tab badge. */
-export async function getMainInboxUnreadCount(
-  accountPubkey: string,
-  excludeConversationKey?: string,
-): Promise<number> {
-  const rows = await db
-    .select({ total: sum(conversations.unreadCount) })
+/** Read both counts from one database snapshot so switching chats can rebase
+ * from the full inbox count even while the previous chat is still excluded. */
+async function getMainInboxUnreadTotals(accountPubkey: string, excludeConversationKey?: string) {
+  const [row] = await db
+    .select({
+      total: sum(conversations.unreadCount),
+      excluded: excludeConversationKey
+        ? sum(sql`CASE WHEN ${conversations.conversationKey} = ${excludeConversationKey}
+            THEN ${conversations.unreadCount} ELSE 0 END`)
+        : sql<number>`0`,
+    })
     .from(conversations)
     .where(
       and(
@@ -42,12 +50,17 @@ export async function getMainInboxUnreadCount(
         eq(conversations.deleted, false),
         eq(conversations.hasReplied, true),
         eq(conversations.muted, false),
-        excludeConversationKey
-          ? ne(conversations.conversationKey, excludeConversationKey)
-          : undefined,
       ),
     );
-  return Number(rows[0]?.total ?? 0);
+  const fullCount = Number(row?.total ?? 0);
+  return { fullCount, count: fullCount - Number(row?.excluded ?? 0) };
+}
+
+export async function getMainInboxUnreadCount(
+  accountPubkey: string,
+  excludeConversationKey?: string,
+): Promise<number> {
+  return (await getMainInboxUnreadTotals(accountPubkey, excludeConversationKey)).count;
 }
 
 /**
@@ -78,9 +91,12 @@ class UnreadCountService {
 
     this.configured = true;
     this.accountPubkey = accountPubkey;
-    this.activeConversation = null;
+    // A deep-linked chat can mount before the app's account effect.
+    if (this.activeConversation?.accountPubkey !== accountPubkey) {
+      this.activeConversation = null;
+    }
     this.generation += 1;
-    unreadCountStore.setState({ accountPubkey, count: 0 });
+    unreadCountStore.setState({ accountPubkey, count: 0, fullCount: 0, excludedConversationKey: null });
     this.scheduleRefresh();
   }
 
@@ -104,10 +120,11 @@ class UnreadCountService {
     const tracksActiveAccount = this.configured;
     if (tracksActiveAccount && accountPubkey !== this.accountPubkey) return;
 
-    const [count] = await Promise.all([
+    const excludedConversationKey = accountPubkey ? this.excludedConversationKey(accountPubkey) : undefined;
+    const [{ count, fullCount }] = await Promise.all([
       accountPubkey
-        ? getMainInboxUnreadCount(accountPubkey, this.excludedConversationKey(accountPubkey))
-        : Promise.resolve(0),
+        ? getMainInboxUnreadTotals(accountPubkey, excludedConversationKey)
+        : Promise.resolve({ count: 0, fullCount: 0 }),
       this.getIndicatorsEnabled(),
     ]);
     if (
@@ -119,8 +136,10 @@ class UnreadCountService {
 
     if (tracksActiveAccount) {
       const current = unreadCountStore.getState();
-      if (current.accountPubkey !== accountPubkey || current.count !== count) {
-        unreadCountStore.setState({ accountPubkey, count });
+      const exclusion = excludedConversationKey ?? null;
+      if (current.accountPubkey !== accountPubkey || current.count !== count ||
+        current.fullCount !== fullCount || current.excludedConversationKey !== exclusion) {
+        unreadCountStore.setState({ accountPubkey, count, fullCount, excludedConversationKey: exclusion });
       }
     }
     await syncUnreadIndicator(this.indicatorsEnabled ? count : 0);

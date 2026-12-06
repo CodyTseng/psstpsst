@@ -2,7 +2,7 @@
 export function desktopChromeForPlatform(os: string | undefined) {
   return {
     titlebarHeight: os === 'darwin' ? 28 : 40,
-    applicationTitlebarHeight: 44,
+    titlebarButtonSize: 24,
     nativeControlsWidth: os === 'darwin' ? 80 : 144,
   } as const;
 }

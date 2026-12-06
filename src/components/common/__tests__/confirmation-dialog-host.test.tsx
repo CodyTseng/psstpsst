@@ -1,4 +1,5 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { Modal } from 'react-native';
 
 import { getDialogPresenter } from '@/platform/dialog-presenter';
 import { ActionRow } from '../ActionRow';
@@ -54,7 +55,7 @@ describe('ConfirmationDialogHost', () => {
     expect(getDialogPresenter()).toBeNull();
   });
 
-  it('presents a destructive confirm with danger/secondary roles and resolves true on confirm', async () => {
+  it('presents a destructive confirm with danger/floating roles and resolves true on confirm', async () => {
     const presenter = mount();
     let result: boolean | undefined;
     act(() => {
@@ -64,7 +65,7 @@ describe('ConfirmationDialogHost', () => {
     });
     const buttons = dialogButtons(renderer!);
     expect(buttons.map((b) => ({ label: b.props.label, variant: b.props.variant }))).toEqual([
-      { label: 'Cancel', variant: 'secondary' },
+      { label: 'Cancel', variant: 'floating' },
       { label: 'Remove', variant: 'danger' },
     ]);
     await act(async () => {
@@ -97,6 +98,57 @@ describe('ConfirmationDialogHost', () => {
     });
 
     expect(renderer!.root.findByType(ActionRow).props.layout).toBe('vertical');
+  });
+
+  it('handles Enter defaults and lets Modal dismiss only one queued dialog per Escape', async () => {
+    const originalDocument = Object.getOwnPropertyDescriptor(globalThis, 'document');
+    let onKeyDown: ((event: KeyboardEvent) => void) | undefined;
+    Object.defineProperty(globalThis, 'document', {
+      configurable: true,
+      value: {
+        addEventListener: (_type: string, listener: typeof onKeyDown) => { onKeyDown = listener; },
+        removeEventListener: () => { onKeyDown = undefined; },
+      },
+    });
+    try {
+      const presenter = mount();
+      const results: boolean[] = [];
+      act(() => {
+        void presenter.confirm(CONFIRM_OPTIONS).then((value) => { results.push(value); });
+        void presenter.confirm({ ...CONFIRM_OPTIONS, destructive: false })
+          .then((value) => { results.push(value); });
+      });
+      const preventDefault = jest.fn();
+      const enter = (overrides: Partial<KeyboardEvent> = {}) =>
+        ({ key: 'Enter', preventDefault, ...overrides }) as KeyboardEvent;
+      await act(async () => {
+        onKeyDown?.(enter({ target: { closest: () => ({}) } as unknown as Element }));
+      });
+      expect(results).toEqual([]);
+      expect(preventDefault).not.toHaveBeenCalled();
+      await act(async () => { onKeyDown?.(enter()); });
+      expect(results).toEqual([false]);
+      await act(async () => { onKeyDown?.(enter({ repeat: true })); });
+      expect(results).toEqual([false]);
+      await act(async () => { onKeyDown?.(enter()); });
+      expect(results).toEqual([false, true]);
+
+      act(() => {
+        void presenter.confirm(CONFIRM_OPTIONS).then((value) => { results.push(value); });
+        void presenter.confirm({ ...CONFIRM_OPTIONS, title: 'Second', confirmLabel: 'Keep' })
+          .then((value) => { results.push(value); });
+      });
+      await act(async () => { onKeyDown?.(enter({ key: 'Escape' })); });
+      expect(dialogButtons(renderer!).map((button) => button.props.label)).toEqual(['Cancel', 'Remove']);
+      await act(async () => { renderer!.root.findByType(Modal).props.onRequestClose(); });
+      expect(results).toEqual([false, true, false]);
+      expect(dialogButtons(renderer!).map((button) => button.props.label)).toEqual(['Cancel', 'Keep']);
+    } finally {
+      act(() => renderer?.unmount());
+      renderer = undefined;
+      if (originalDocument) Object.defineProperty(globalThis, 'document', originalDocument);
+      else Reflect.deleteProperty(globalThis, 'document');
+    }
   });
 
   it('presents a notice as one primary button and resolves on dismissal', async () => {

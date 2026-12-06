@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { useContacts } from '@/hooks/use-contacts';
-import { useProfile, useProfilesMap } from '@/hooks/use-profile';
+import { useProfilesMap } from '@/hooks/use-profile';
 import {
   compareContactIndexes,
   getContactIndex,
@@ -50,8 +51,8 @@ export function useContactEntries(accountPubkey: string | null | undefined) {
     return m;
   }, [items]);
   const profilesMap = useProfilesMap(pubkeys);
-  // Our own profile, for the always-present own entry's name + avatar.
-  const selfProfile = useProfile(accountPubkey);
+  const { t } = useTranslation();
+  const selfName = t('conversations.note_to_self');
 
   const entries = useMemo<ContactEntry[]>(() => {
     const account = accountPubkey ?? '';
@@ -78,22 +79,14 @@ export function useContactEntries(accountPubkey: string | null | undefined) {
         index: getContactIndex(displayName, !!resolved),
       });
     }
-    // Your own entry is always present (so the list is never empty and you can
-    // message yourself), shown with your own resolved name and grouped like any
-    // contact; `ContactListItem`'s `SelfBadge` marks that it's genuinely you.
     if (account) {
-      const selfName = resolveName({
-        displayName: selfProfile?.displayName,
-        name: selfProfile?.name,
-      });
-      const displayName = selfName ?? npubAbbrev(account);
       list.push({
         pubkey: account,
-        displayName,
+        displayName: selfName,
         secondaryName: null,
-        picture: selfProfile?.picture ?? null,
-        hasResolvedName: !!selfName,
-        index: getContactIndex(displayName, !!selfName),
+        picture: null,
+        hasResolvedName: true,
+        index: getContactIndex(selfName, true),
       });
     }
     return list.sort((a, b) => {
@@ -105,9 +98,7 @@ export function useContactEntries(accountPubkey: string | null | undefined) {
     profilesMap,
     petnames,
     accountPubkey,
-    selfProfile?.displayName,
-    selfProfile?.name,
-    selfProfile?.picture,
+    selfName,
   ]);
 
   return { entries, loaded };

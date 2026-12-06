@@ -30,7 +30,6 @@ import {
   setQuietMessageRequests,
   type NotificationContentPreferences,
 } from '@/services/notifications/notification-prefs';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { useUnreadIndicatorPreference } from '@/stores/unread-count.store';
 import { spacing, useThemeColors } from '@/theme';
 
@@ -45,7 +44,6 @@ const DELIVERY_NOTE_KEY = IS_IOS
  * details are controlled at the device level.
  */
 export default function NotificationsSettings() {
-  const { scrolled, scrollProps } = useScrolled();
   const { t } = useTranslation();
   const dateTimeFormatPreferences = useDateTimePreferences();
   const c = useThemeColors();
@@ -175,9 +173,12 @@ export default function NotificationsSettings() {
   }
 
   return (
-    <AppScreen edges={[]}>
+    <AppScreen edges={[]}
+      floatingHeader={
+        <ScreenHeader title={t('notifications.title')} />
+      }
+    >
       <ScrollView
-        {...scrollProps}
         contentContainerStyle={{
           padding: spacing.lg,
           paddingTop: titleClearance + spacing.sm,
@@ -191,7 +192,8 @@ export default function NotificationsSettings() {
               title={t('notifications.enable_label')}
               titleTone={notificationControlDisabled ? 'muted' : 'default'}
               trailing={
-                <Toggle value={enabled} onValueChange={onToggle} disabled={notificationControlDisabled} />
+                <Toggle value={enabled} onValueChange={onToggle} disabled={notificationControlDisabled}
+                  accessibilityLabel={t('notifications.enable_label')} />
               }
             />
             {requiresRelaySettings && (
@@ -226,6 +228,7 @@ export default function NotificationsSettings() {
                 contentPreferences ? (
                   <Toggle
                     value={contentPreferences.showSender}
+                    accessibilityLabel={t('notifications.show_sender')}
                     onValueChange={(value) => onContentPreferenceToggle('showSender', value)}
                     disabled={savingContentPreference !== null}
                   />
@@ -239,6 +242,7 @@ export default function NotificationsSettings() {
                 contentPreferences ? (
                   <Toggle
                     value={contentPreferences.showMessageContent}
+                    accessibilityLabel={t('notifications.show_message_content')}
                     onValueChange={(value) =>
                       onContentPreferenceToggle('showMessageContent', value)
                     }
@@ -262,6 +266,7 @@ export default function NotificationsSettings() {
                 dndWindow ? (
                   <Toggle
                     value={dndWindow.enabled}
+                    accessibilityLabel={t('notifications.dnd_label')}
                     onValueChange={onDndToggle}
                     disabled={savingDnd}
                   />
@@ -322,6 +327,7 @@ export default function NotificationsSettings() {
                 unreadIndicators.resolved ? (
                   <Toggle
                     value={unreadIndicators.enabled}
+                    accessibilityLabel={t('notifications.unread_indicators_label')}
                     onValueChange={onUnreadIndicatorsToggle}
                     disabled={savingUnreadIndicators}
                   />
@@ -334,7 +340,6 @@ export default function NotificationsSettings() {
           </AppText>
         </View>
       </ScrollView>
-      <ScreenHeader bordered={scrolled} title={t('notifications.title')} />
       <TimeOfDayPicker
         visible={editingDndField !== null}
         onClose={() => setEditingDndField(null)}

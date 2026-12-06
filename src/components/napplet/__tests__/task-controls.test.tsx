@@ -14,8 +14,8 @@ jest.mock('@/theme', () => ({ radius: { lg: 16 }, spacing: { xs: 4, sm: 8, lg: 1
 let renderer: ReactTestRenderer | undefined;
 let receive: (id: string, expanded: boolean, offsetY: number) => void;
 const configureDrawer = jest.fn(async () => {}), releaseDrawer = jest.fn(async () => {}), unsubscribe = jest.fn();
-const render = (active = true) => <ApplicationTaskControls taskId="task" active={active} enabled canGoBack canGoForward menuEnabled
-  onBack={() => {}} onForward={() => {}} onMore={() => {}} />;
+const render = (active = true) => <ApplicationTaskControls taskId="task" active={active} canGoBack menuEnabled
+  onBack={() => {}} onMore={() => {}} />;
 beforeEach(() => {
   jest.clearAllMocks();
   platform.napplet.tasks = { configureDrawer, releaseDrawer, onDrawerChange: (listener: typeof receive) => { receive = listener; return unsubscribe; } } as unknown as ApplicationTasksPort;
@@ -33,7 +33,7 @@ function mount() {
 it('binds native direct manipulation only after both views have native layout', () => {
   mount();
   expect(configureDrawer).toHaveBeenLastCalledWith('task', expect.objectContaining({ viewTag: 42, handleTag: 43,
-    active: true, expanded: false, travel: 144, margin: 8, feedbackColor: expect.any(Number) }));
+    active: true, expanded: false, travel: 100, margin: 8, feedbackColor: expect.any(Number) }));
   act(() => renderer!.update(render(false)));
   expect(configureDrawer).toHaveBeenLastCalledWith('task', expect.objectContaining({ active: false, expanded: false }));
   act(() => { renderer!.unmount(); }); renderer = undefined;
@@ -57,16 +57,16 @@ it('dismisses native-opened chrome on an outside tap without forwarding the tap 
 
 it('keeps action hit testing at the native position after vertical movement and forwards More', () => {
   const onMore = jest.fn();
-  act(() => { renderer = create(<ApplicationTaskControls taskId="task" enabled canGoBack canGoForward menuEnabled
-    onBack={() => {}} onForward={() => {}} onMore={onMore} />); });
+  act(() => { renderer = create(<ApplicationTaskControls taskId="task" canGoBack menuEnabled
+    onBack={() => {}} onMore={onMore} />); });
   act(() => { receive('task', false, 360); });
-  expect(renderer!.root.findByProps({ testID: 'application-task-drawer' }).props.style.transform).toEqual([{ translateX: 144 }, { translateY: 360 }]);
+  expect(renderer!.root.findByProps({ testID: 'application-task-drawer' }).props.style.transform).toEqual([{ translateX: 100 }, { translateY: 360 }]);
   act(() => { receive('task', true, 180); });
   const drawer = renderer!.root.findByProps({ testID: 'application-task-drawer' });
   expect(drawer.props.style.transform).toEqual([{ translateX: 0 }, { translateY: 180 }]);
   act(() => { drawer.findAllByType(IconButton).at(-1)!.props.onPress(); });
   expect(onMore).toHaveBeenCalledTimes(1);
-  expect(renderer!.root.findByProps({ testID: 'application-task-drawer' }).props.style.transform).toEqual([{ translateX: 144 }, { translateY: 180 }]);
+  expect(renderer!.root.findByProps({ testID: 'application-task-drawer' }).props.style.transform).toEqual([{ translateX: 100 }, { translateY: 180 }]);
 });
 
 it('passes input outside collapsed chrome through and paints the entire rectangular handle', () => {

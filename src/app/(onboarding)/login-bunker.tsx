@@ -12,7 +12,6 @@ import { AppText } from '@/components/common/AppText';
 import { OrDivider } from '@/components/common/OrDivider';
 import { QrScanButton } from '@/components/common/QrScanButton';
 import { OnboardingFormLayout } from '@/components/onboarding/OnboardingFormLayout';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { useFocusAfterTransition } from '@/hooks/use-focus-after-transition';
 import { DEFAULT_SIGNER_CLIENT_NAME } from '@/services/signer/client-metadata';
 import { loginWithBunker } from '@/services/signer/nip46-connect.service';
@@ -21,7 +20,6 @@ import { useActiveAccount } from '@/stores/active-account.store';
 import { spacing } from '@/theme';
 
 export default function LoginBunker() {
-  const { scrolled, scrollProps } = useScrolled();
   const { t } = useTranslation();
   const clientName = useSignerClientNameStore(s => s.name);
   const setClientName = useSignerClientNameStore(s => s.setName);
@@ -49,10 +47,9 @@ export default function LoginBunker() {
 
   return (
     <AppScreen edges={['bottom']}>
-      <OnboardingFormLayout bordered={scrolled} title={t('login.bunker.title')}>
+      <OnboardingFormLayout title={t('login.bunker.title')}>
         <AppContentColumn>
           <AppFormScrollView
-            {...scrollProps}
             contentContainerStyle={{
               flexGrow: 1,
               paddingHorizontal: spacing.lg,
@@ -92,7 +89,6 @@ export default function LoginBunker() {
               <AppButton
                 label={t('login.bunker.submit')}
                 variant="primary"
-                size="lg"
                 loading={loading}
                 disabled={!input.trim() || !nameLoaded}
                 onPress={submit}
@@ -103,7 +99,6 @@ export default function LoginBunker() {
               <AppButton
                 label={t('login.bunker.use_nostr_connect')}
                 variant="secondary"
-                size="lg"
                 disabled={loading || !nameLoaded}
                 onPress={() => router.push('/login-nostr-connect')}
               />

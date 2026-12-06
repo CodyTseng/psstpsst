@@ -19,6 +19,7 @@ jest.mock('@/theme', () => {
   const palettes = jest.requireActual('@/theme/palette');
   const { density, contentWidth } = jest.requireActual('@/theme/layout');
   return {
+    desktopChrome: jest.requireActual('@/theme/desktop-chrome').desktopChromeForPlatform('darwin'),
     ThemeColorsContext, contentWidth, uiDensity: density.mobile, headerHeight: density.mobile.headerHeight,
     spacing: jest.requireActual('@/theme/spacing').spacing,
     radius: { lg: 16 }, shadow: { float: {} },
@@ -54,7 +55,7 @@ function HostOverlay() {
 }
 function Fixture({ loading = false, error, windowed = false }: { loading?: boolean; error?: string; windowed?: boolean }) {
   return <ApplicationRuntimePage containerId="app" title="Application" active windowed={windowed} menuEnabled loading={loading} error={error}
-    onClose={() => {}} onBack={() => {}} onForward={() => {}} onMore={() => {}} onRetry={() => {}} overlay={<HostOverlay />} />;
+    onClose={() => {}} onBack={() => {}} onMore={() => {}} onRetry={() => {}} overlay={<HostOverlay />} />;
 }
 let renderer: ReactTestRenderer;
 afterEach(() => { act(() => renderer?.unmount()); });
@@ -73,6 +74,8 @@ it.each([
   expect(backdrop.findAllByType(View).some(view => StyleSheet.flatten(view.props.style)?.backgroundColor === background)).toBe(true);
   expect(StyleSheet.flatten(header.findByType(AppText).findByType(Text).props.style).color).toBe(foreground);
   for (const button of header.findAllByType(IconButton)) expect(button.props.icon.props.color).toBe(foreground);
+  const more = header.findAllByType(IconButton).find(button => button.props.accessibilityLabel === 'applications.runtime_more');
+  expect(more?.props.icon.props.fill).toBe(foreground);
   expect(renderer.root.findByProps({ testID: 'host-overlay' }).props.style.backgroundColor).toBe((scheme === 'dark' ? darkPalette : lightPalette).background);
 });
 
@@ -98,16 +101,20 @@ it('passes the same document palette to the independent desktop titlebar', () =>
   mockScheme = 'dark'; mockAppearance = pageAppearance('#facc15');
   act(() => { renderer = create(<Fixture windowed />); });
   expect(useDesktopWindowTitlebar).toHaveBeenLastCalledWith(expect.objectContaining({ colors: expect.objectContaining({
-    background: '#facc15', surfaceMuted: '#facc15', text: '#000000',
+    background: '#facc15', surfaceMuted: '#facc15', surfaceElevated: lightPalette.surfaceElevated,
+    materialColorScheme: 'light', text: '#000000',
   }) }));
 });
 
 it.each(['light', 'dark'] as const)('keeps task controls on the %s host palette over a contrasting document', scheme => {
   mockScheme = scheme; mockAppearance = pageAppearance(scheme === 'light' ? '#121212' : '#ffffff');
   const palette = scheme === 'dark' ? darkPalette : lightPalette;
-  act(() => { renderer = create(<ApplicationTaskControls enabled canGoBack canGoForward menuEnabled
-    onBack={() => {}} onForward={() => {}} onMore={() => {}} />); });
+  act(() => { renderer = create(<ApplicationTaskControls canGoBack menuEnabled
+    onBack={() => {}} onMore={() => {}} />); });
   act(() => { renderer.root.findAllByType(IconButton)[0].props.onPress(); });
   expect(renderer.root.findAllByType(View).some(view => StyleSheet.flatten(view.props.style)?.backgroundColor === palette.surfaceElevated)).toBe(true);
   for (const button of renderer.root.findAllByType(IconButton)) expect(button.props.icon.props.color).toBe(palette.text);
+  const menuButtons = renderer.root.findAllByType(IconButton)
+    .filter(button => button.props.accessibilityLabel === 'applications.runtime_more');
+  expect(menuButtons.map(button => button.props.icon.props.fill)).toEqual([palette.text, palette.text]);
 });

@@ -7,7 +7,6 @@ import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
 import { AppButton } from '@/components/common/AppButton';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { useLanguageDirection } from '@/i18n/direction';
 import type { GridApp } from '@/services/explore/model';
 import { spacing, useThemeColors } from '@/theme';
@@ -33,16 +32,18 @@ export function ApplicationRecentPage<T extends GridApp>({ recent, favoritePosit
   const direction = useLanguageDirection();
   const clearance = useScreenHeaderClearance();
   const insets = useSafeAreaInsets();
-  const { scrolled, scrollProps } = useScrolled();
-  return <AppScreen edges={[]}>
-    <ScreenHeader title={t('applications.recent')} bordered={scrolled} onBack={onBack} />
+  return <AppScreen edges={[]}
+    floatingHeader={
+      <ScreenHeader title={t('applications.recent')} onBack={onBack} />
+    }
+  >
     <View testID="application-recent-page" style={{ flex: 1, paddingTop: clearance }}>
       {error ? <View style={{ alignItems: 'center', padding: spacing.md, gap: spacing.sm }}>
         {onLoadMore ? <AppButton variant="secondary" label={t('common.retry')} onPress={onLoadMore} /> : null}
       </View> : null}
       {!loaded && !error ? <ActivityIndicator color={c.textMuted} style={{ padding: spacing.lg }} /> : <FlatList
       data={recent} keyExtractor={(app) => app.key}
-      initialNumToRender={20} {...scrollProps}
+      initialNumToRender={20}
       onEndReached={error ? undefined : onLoadMore} onEndReachedThreshold={0.25}
       ListFooterComponent={loadingMore ? <ActivityIndicator color={c.textMuted} style={{ padding: spacing.lg }} /> : null}
       contentContainerStyle={{ direction,

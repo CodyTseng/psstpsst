@@ -15,6 +15,7 @@ import { applicationPresenceStore } from '../application-presence';
 import { applicationInstanceKey } from '@/lib/application-identity';
 import { tryOpenApplicationWindow } from '../windows';
 import { platform } from '@/platform';
+import { canReceiveForAccount } from '@/services/account/account-receive-guard';
 import { refreshApplicationMetadata } from '../application-metadata';
 import { notifyApplicationChange } from '../application-changes';
 import { removeLocalApplication } from '../local-applications';
@@ -445,7 +446,7 @@ it('closes the inline page only after its independent window opens', async () =>
   const instance = jest.mocked(ExploreRuntime).mock.instances.at(-1)!;
   let opened!: () => void;
   jest.mocked(platform.napplet.tasks!.open).mockImplementationOnce(() => new Promise<void>(resolve => { opened = resolve; }));
-  const launch = exploreService.openInWindow(runId);
+  const launch = exploreService.openInWindow(runId, 'container');
   // The native launch checks account availability before opening the task.
   await new Promise(resolve => setTimeout(resolve, 0));
   expect(exploreStore.getState().entry).toEqual(website);
@@ -462,9 +463,88 @@ it('keeps the inline page available when opening a window fails', async () => {
   const runId = exploreService.prepare(website, 'account');
   await exploreService.start(runId);
   jest.mocked(platform.napplet.tasks!.open).mockRejectedValueOnce(new Error('open-failed'));
-  await expect(exploreService.openInWindow(runId)).rejects.toThrow('open-failed');
+  await expect(exploreService.openInWindow(runId, 'container')).rejects.toThrow('open-failed');
   expect(exploreStore.getState().entry).toEqual(website);
   expect(exploreStore.getState().containerId).toBe('container');
+});
+
+it('ignores a window action queued before the same run replaced its container', async () => {
+  const runId = exploreService.prepare(website, 'account');
+  await exploreService.start(runId);
+  const containerId = exploreStore.getState().containerId!;
+  const openAfterDismissal = () => exploreService.openInWindow(runId, containerId);
+
+  jest.mocked(ExploreRuntime).mockImplementationOnce(function(this: object) {
+    Object.assign(this, { start: jest.fn(async () => 'replacement'), stop: jest.fn(), presented: true });
+    return this as ExploreRuntime;
+  });
+  await exploreService.restart(runId, website);
+  const replacement = jest.mocked(ExploreRuntime).mock.instances.at(-1)!;
+  await openAfterDismissal();
+
+  expect(platform.napplet.tasks!.open).not.toHaveBeenCalled();
+  expect(replacement.stop).not.toHaveBeenCalled();
+  expect(exploreStore.getState()).toMatchObject({ runId, entry: website, containerId: 'replacement' });
+});
+
+it.each([true, false])('cancels an unlaunched window when the inline page closes during account validation (available=%s)', async available => {
+  const runId = exploreService.prepare(website, 'account');
+  await exploreService.start(runId);
+  let finishValidation!: (result: boolean) => void;
+  jest.mocked(canReceiveForAccount).mockImplementationOnce(() => new Promise(resolve => { finishValidation = resolve; }));
+
+  const launch = exploreService.openInWindow(runId, 'container');
+  exploreService.stop(runId);
+  finishValidation(available);
+  await expect(launch).resolves.toBeUndefined();
+
+  expect(platform.napplet.tasks!.open).not.toHaveBeenCalled();
+  expect(exploreStore.getState().entry).toBeNull();
+});
+
+it.each([true, false])('cancels Android task creation when the inline page closes during the task account check (available=%s)', async available => {
+  const runId = exploreService.prepare(website, 'account');
+  await exploreService.start(runId);
+  let finishValidation!: (result: boolean) => void;
+  let beginValidation!: () => void;
+  const validatingTask = new Promise<void>(resolve => { beginValidation = resolve; });
+  jest.mocked(canReceiveForAccount).mockResolvedValueOnce(true).mockImplementationOnce(() => new Promise(resolve => {
+    finishValidation = resolve;
+    beginValidation();
+  }));
+
+  const launch = exploreService.openInWindow(runId, 'container');
+  await validatingTask;
+  exploreService.stop(runId);
+  finishValidation(available);
+  await expect(launch).resolves.toBeUndefined();
+
+  expect(platform.napplet.tasks!.open).not.toHaveBeenCalled();
+  expect(applicationTaskStore.getState().sessions.size).toBe(0);
+});
+
+it('does not focus an opening Android task after its inline window request is cancelled', async () => {
+  const runId = exploreService.prepare(website, 'account');
+  await exploreService.start(runId);
+  let finishOpen!: () => void;
+  let beginOpen!: () => void;
+  const openingTask = new Promise<void>(resolve => { beginOpen = resolve; });
+  jest.mocked(platform.napplet.tasks!.open).mockImplementationOnce(() => new Promise(resolve => {
+    finishOpen = resolve;
+    beginOpen();
+  }));
+  const existing = applicationTasks.open(website, 'account');
+  await openingTask;
+
+  const launch = exploreService.openInWindow(runId, 'container');
+  await new Promise(resolve => setTimeout(resolve, 0));
+  exploreService.stop(runId);
+  finishOpen();
+  await Promise.all([existing, launch]);
+
+  expect(platform.napplet.tasks!.open).toHaveBeenCalledTimes(1);
+  expect(platform.napplet.tasks!.focus).not.toHaveBeenCalled();
+  expect(applicationTaskStore.getState().sessions.size).toBe(1);
 });
 
 it('does not close a newer inline session after a delayed window launch', async () => {
@@ -472,7 +552,7 @@ it('does not close a newer inline session after a delayed window launch', async 
   await exploreService.start(runId);
   let opened!: () => void;
   jest.mocked(platform.napplet.tasks!.open).mockImplementationOnce(() => new Promise<void>(resolve => { opened = resolve; }));
-  const launch = exploreService.openInWindow(runId);
+  const launch = exploreService.openInWindow(runId, 'container');
   await new Promise(resolve => setTimeout(resolve, 0));
   const next = { ...website, address: 'https://another.example/', key: 'https://another.example/' };
   const nextRun = exploreService.prepare(next, 'account');

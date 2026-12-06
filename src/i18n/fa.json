@@ -153,6 +153,7 @@
     "profile_switch": "تغییر به {{address}}"
   },
   "conversations": {
+    "note_to_self": "یادداشت برای خودم",
     "select_chat_prompt": "برای شروع پیام‌رسانی، یک گفتگو انتخاب کنید",
     "empty_title": "هنوز گفتگویی ندارید",
     "empty_hint": "برای شروع گفتگوی رمزگذاری‌شده روی دکمه + بالا بزنید.",
@@ -421,6 +422,7 @@
     "unmute": "لغو بی‌صدا"
   },
   "voice": {
+    "start_recording": "شروع ضبط",
     "permission": "برای ضبط پیام صوتی به دسترسی میکروفون نیاز است. آن را در تنظیمات فعال کنید.",
     "preparing": "در حال آماده‌سازی…",
     "cancel": "لغو ضبط",
@@ -1192,7 +1194,6 @@
     "permissions_save": "ذخیره و بارگیری مجدد",
     "new_window": "پنجره جدید",
     "open_window": "باز کردن در پنجره جدید",
-    "runtime_forward": "جلو",
     "runtime_more": "منوی برنامه",
     "runtime_reload": "بارگیری مجدد",
     "update_available": "به‌روزرسانی موجود است",
@@ -1200,7 +1201,7 @@
     "update_later": "بعداً",
     "update_restart": "راه‌اندازی مجدد",
     "runtime_access_reload": "تغییر دسترسی‌ها برنامه را دوباره بارگیری می‌کند.",
-    "title": "کاوش",
+    "title": "برنامه‌ها",
     "recent": "بازدیدهای اخیر",
     "remove_from_history": "حذف از سابقه",
     "empty_title": "هنوز برنامه‌ای اضافه نشده است",

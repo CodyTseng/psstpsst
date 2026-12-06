@@ -73,6 +73,18 @@ function NappletOverlayContent() {
   const accessPrompt = !!prompt && !prompt.appAuthorizationLevel && !prompt.signing && !prompt.upload && !selectingApplication
     && !!(prompt.walletAccess || prompt.capabilities || prompt.application || prompt.browser || prompt.device || prompt.crypto);
   const requestAccount = prompt?.signing?.accountPubkey ?? prompt?.accountPubkey;
+  function discoverChoices() {
+    if (!applicationChoices.canDiscover) return;
+    applicationChoices.discover();
+    const windows = platform.napplet.windows;
+    const account = prompt?.accountPubkey;
+    const filter = selectingApplication?.discovery;
+    if (windows?.isHost && account && filter && getNappletAccountPubkey() === account) {
+      void windows.action({ type: 'discover', accountPubkey: account, ...filter })
+        .catch(() => showToast(t('applications.request_failed'), { variant: 'error' }));
+    }
+  }
+
   function panelAction(action: NappletPanelAction | 'settings') {
     if (!panel || !accountPubkey) return;
     if (action === 'settings') { nappletService.openPanel('settings'); return; }
@@ -107,9 +119,7 @@ function NappletOverlayContent() {
             onPress={() => setRememberChoice({ id: prompt.requestId, value: !remember })}
             accessibilityRole="switch" accessibilityState={{ checked: remember }}
             accessibilityLabel={`${t('applications.always_open_type')}, ${selectingApplication.discovery?.name ?? selectingApplication.intent!}`}
-            trailing={<View style={{ pointerEvents: 'none' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <Toggle value={remember} onValueChange={value => setRememberChoice({ id: prompt.requestId, value })} />
-            </View>} /> : undefined}
+            trailing={<Toggle value={remember} />} /> : undefined}
       listProps={selectingApplication && prompt ? {
         data: applicationChoices.choices, keyExtractor: choice => choice.key,
         initialNumToRender: 8,
@@ -125,7 +135,7 @@ function NappletOverlayContent() {
         onEndReached: applicationChoices.more,
         onEndReachedThreshold: 0.3,
         ListFooterComponent: selectingApplication.discovery && prompt.accountPubkey
-          ? applicationChoiceFooter(applicationChoices, t, colors.textMuted) : null,
+          ? applicationChoiceFooter({ ...applicationChoices, discover: discoverChoices }, t, colors.textMuted) : null,
         renderItem: ({ item }) => <ApplicationChoiceRow choice={item} requestId={prompt.requestId} remember={remember}/>,
       } : undefined}
       scrollResetKey={prompt?.requestId ?? (configuration ? 'configuration' : panel?.page ?? 'closed')}
@@ -138,8 +148,10 @@ function NappletOverlayContent() {
       }}
       modalOverlay={prompt && menuOpen && menu ? <SigningDurationMenu anchor={menu.anchor} duration={duration}
         onChange={(value) => setChoice({ id: prompt.requestId, value })} onClose={() => setMenu(undefined)} /> : undefined}
-      fixedFooter={prompt?.appAuthorizationLevel ? <AppButton label={t('applications.app_authorization_level_continue')}
-        onPress={() => nappletService.answer(prompt.requestId, selectedLevel)} /> : prompt?.signing || accessPrompt ? <View style={{ gap: spacing.sm }}>
+      fixedFooter={prompt?.appAuthorizationLevel ? <ActionRow layout="vertical" confirm={{
+        label: t('applications.app_authorization_level_continue'),
+        onPress: () => nappletService.answer(prompt.requestId, selectedLevel),
+      }} /> : prompt?.signing || accessPrompt ? <View style={{ gap: spacing.sm }}>
         {prompt?.signing ? <SigningActions prompt={prompt} duration={duration} menuOpen={menuOpen}
           onMenuChange={(anchor) => setMenu(anchor ? { id: prompt.requestId, anchor } : undefined)} />
           : prompt ? <CapabilityActions prompt={prompt} duration={duration} menuOpen={menuOpen}
@@ -158,9 +170,9 @@ function NappletOverlayContent() {
           : accessPrompt ? <CapabilityApproval key={prompt.requestId} prompt={prompt} hideActions /> : <>
             <ApprovalText>{prompt.detail}</ApprovalText>
             {prompt.choices ? <>
-              {prompt.choices.map((option) => <AppButton key={option.key} variant="secondary" label={option.title}
+              {prompt.choices.map((option) => <AppButton key={option.key} variant="secondary" corner="full" label={option.title}
                 onPress={() => nappletService.answer(prompt.requestId, option.key)} />)}
-              <AppButton variant="ghost" label={t('common.cancel')} onPress={() => nappletService.answer(prompt.requestId, false)} />
+              <AppButton variant="floating" size="md" fullWidth label={t('common.cancel')} onPress={() => nappletService.answer(prompt.requestId, false)} />
             </> : <ActionRow layout="horizontal"
               confirm={{ label: t('applications.allow'), onPress: () => nappletService.answer(prompt.requestId, 'allow') }}
               dismiss={{ label: t('common.cancel'), onPress: () => nappletService.answer(prompt.requestId, false) }} />}

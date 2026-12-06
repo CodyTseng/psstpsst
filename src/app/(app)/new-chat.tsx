@@ -11,7 +11,6 @@ import { AppScreen } from '@/components/common/AppScreen';
 import { QrScanButton } from '@/components/common/QrScanButton';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
 import { ContactSectionList } from '@/components/contacts/ContactSectionList';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { useContactEntries } from '@/hooks/use-contact-entries';
 import { KEYBOARD_AVOIDING_BEHAVIOR } from '@/lib/platform';
 import { resolveNostrUserInput } from '@/lib/nostr/user-input';
@@ -22,7 +21,6 @@ import { useDirectionalIconStyle } from '@/i18n/direction';
 import { pushOnce } from '@/lib/navigation';
 
 export default function NewChat() {
-  const { scrolled, scrollProps } = useScrolled();
   const { t } = useTranslation();
   const c = useThemeColors();
   const directionalIconStyle = useDirectionalIconStyle();
@@ -109,7 +107,6 @@ export default function NewChat() {
       <AppButton
         label={t('new_chat.start')}
         variant="primary"
-        size="lg"
         loading={loading}
         disabled={!input.trim()}
         onPress={() => void start(input)}
@@ -118,14 +115,17 @@ export default function NewChat() {
   );
 
   return (
-    <AppScreen edges={['bottom']}>
+    <AppScreen edges={['bottom']}
+      floatingHeader={
+        <ScreenHeader title={t('new_chat.title')} />
+      }
+    >
       <KeyboardAvoidingView
         style={{ flex: 1, paddingTop: titleClearance }}
         behavior={KEYBOARD_AVOIDING_BEHAVIOR}
       >
         {loaded ? (
           <ContactSectionList
-            {...scrollProps}
             entries={entries}
             onSelect={openConversation}
             ListHeaderComponent={
@@ -159,7 +159,6 @@ export default function NewChat() {
           recipientControls
         )}
       </KeyboardAvoidingView>
-      <ScreenHeader title={t('new_chat.title')} bordered={scrolled} />
     </AppScreen>
   );
 }

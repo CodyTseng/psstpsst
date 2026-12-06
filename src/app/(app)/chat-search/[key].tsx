@@ -1,34 +1,35 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
+import { StackActions } from 'expo-router/react-navigation';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, View } from 'react-native';
 
-import { ChromeDivider } from '@/components/common/ChromeDivider';
-import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
-import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
-import { SearchBar, SEARCH_BAR_SCREEN_GUTTER } from '@/components/search/SearchBar';
+import { AppScreen } from '@/components/common/AppScreen';
+import { PageSearch } from '@/components/search/PageSearch';
+import { backSafely } from '@/lib/navigation';
 import { SearchResultRow } from '@/components/search/SearchResultRow';
 import { InvalidRouteRedirect } from '@/components/navigation/InvalidRouteRedirect';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { useFocusAfterTransition } from '@/hooks/use-focus-after-transition';
 import { type MessageSearchHit, useMessageSearch } from '@/hooks/use-message-search';
-import { parseConversationRouteParams } from '@/lib/navigation/route-params';
+import { parseConversationRouteParams, routeConversationKeyParam } from '@/lib/navigation/route-params';
 import { useActiveAccount } from '@/stores/active-account.store';
 import { useConversation } from '@/hooks/use-conversations';
 import { useThemeColors } from '@/theme';
 
+let nextFocusRequest = 0;
+
+function newFocusRequestId(): string {
+  return `${Date.now()}:${++nextFocusRequest}`;
+}
+
 /**
- * In-conversation message search — reached from a peer's profile. Searches only
- * this thread (`useMessageSearch` scoped by `conversationKey`); tapping a hit
- * navigates to the chat and jumps to that message (`?focus`). `router.navigate`
- * (not push) so we don't stack a second copy of an already-open chat.
+ * Search only this conversation. Return directly to the open chat when
+ * entering from its menu, preserving its route context and focusing the hit.
  */
 export default function ChatSearch() {
-  const { scrolled, scrollProps } = useScrolled();
   const { t } = useTranslation();
   const c = useThemeColors();
-  const titleClearance = useScreenHeaderClearance();
   const params = useLocalSearchParams<{
     key: string | string[];
     transport?: string | string[];
@@ -40,6 +41,8 @@ export default function ChatSearch() {
   const accountPubkey = useActiveAccount((s) => s.activePubkey) ?? '';
   const [query, setQuery] = useState('');
   const searchRef = useFocusAfterTransition();
+  const focused = useIsFocused();
+  const navigation = useNavigation();
   const { conversation } = useConversation(accountPubkey, conversationKey);
 
   const { results, searching, loadingMore, loadMore } = useMessageSearch(
@@ -54,12 +57,25 @@ export default function ChatSearch() {
   const q = query.trim();
 
   function openAt(hit: MessageSearchHit) {
+    const state = navigation.getState();
+    const previous = state?.routes[state.index - 1];
+    const focus = {
+      focus: hit.id,
+      focusOrderAt: String(hit.orderAt),
+      focusRequestId: newFocusRequestId(),
+    };
+    if (previous?.name === 'chat/[key]' && previous.params &&
+      'key' in previous.params && typeof previous.params.key === 'string' &&
+      routeConversationKeyParam(previous.params.key) === conversationKey) {
+      navigation.dispatch(StackActions.popTo(previous.name, focus, { merge: true }));
+      return;
+    }
+
     router.navigate({
       pathname: '/chat/[key]',
       params: {
         key: conversationKey,
-        focus: hit.id,
-        focusOrderAt: String(hit.orderAt),
+        ...focus,
         ...(isProximity ? { transport: 'proximity', name: route?.name ?? '' } : {}),
       },
     });
@@ -68,22 +84,15 @@ export default function ChatSearch() {
   if (!route) return <InvalidRouteRedirect />;
 
   return (
-    <AppScreen edges={[]}>
-      <View
-        style={{
-          paddingHorizontal: SEARCH_BAR_SCREEN_GUTTER,
-          paddingTop: titleClearance,
-          paddingBottom: 8,
-        }}
-      >
-        <SearchBar ref={searchRef} value={query} onChangeText={setQuery} />
-      </View>
-      <View style={{ flex: 1 }}>
+    <PageSearch active focused={focused} closeOnBlur={false} autoFocus={false}
+      inputRef={searchRef} query={query} onChangeText={setQuery}
+      onActivate={() => searchRef.current?.focus()} onRefocus={() => searchRef.current?.focus()}
+      onClose={backSafely} renderResults={(footer, topClearance) => q ? (
         <FlatList
-          {...scrollProps}
           data={results}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
+          contentContainerStyle={{ paddingTop: topClearance }}
           keyExtractor={(hit) => hit.id}
           renderItem={({ item }) => (
             <SearchResultRow
@@ -101,11 +110,11 @@ export default function ChatSearch() {
           onEndReached={() => loadMore()}
           onEndReachedThreshold={0.6}
           ListFooterComponent={
-            loadingMore ? (
+            <>{loadingMore ? (
               <View style={{ padding: 16 }}>
                 <ActivityIndicator color={c.textMuted} />
               </View>
-            ) : null
+            ) : null}{footer}</>
           }
           ListEmptyComponent={
             q.length > 0 && !searching ? (
@@ -117,9 +126,8 @@ export default function ChatSearch() {
             ) : null
           }
         />
-        <ChromeDivider visible={scrolled} edge="top" />
-      </View>
-      <ScreenHeader title={t('search.in_conversation')} />
-    </AppScreen>
+      ) : null}>
+      <AppScreen edges={[]}><View /></AppScreen>
+    </PageSearch>
   );
 }

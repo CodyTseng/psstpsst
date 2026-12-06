@@ -22,8 +22,7 @@ jest.mock('../BubbleBody', () => ({ BubbleBody: () => {
 jest.mock('../ReactionsRow', () => ({ ReactionsRow: () => null }));
 jest.mock('../attachment-layout', () => ({ ATTACHMENT_FAILURE_TARGET_SIZE: 32 }));
 jest.mock('../bubble-layout', () => ({
-  BUBBLE_GAP: 4,
-  BUBBLE_GROUP_GAP: 8,
+  ...jest.requireActual('../bubble-layout'),
   BUBBLE_MAX_WIDTH: '80%',
   BUBBLE_PADDING_VERTICAL: 6,
   BUBBLE_ROW_PADDING_HORIZONTAL: 16,

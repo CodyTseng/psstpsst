@@ -13,7 +13,6 @@ import { InvalidRouteRedirect } from '@/components/navigation/InvalidRouteRedire
 import { EmojiPackSkeleton } from '@/components/emoji/EmojiPackCard';
 import { StandaloneEmojiGrid } from '@/components/emoji/standalone-emoji-grid';
 import { useAddCustomEmoji } from '@/hooks/use-add-custom-emoji';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { backSafely } from '@/lib/navigation';
 import { KEYBOARD_AVOIDING_BEHAVIOR } from '@/lib/platform';
 import {
@@ -125,7 +124,6 @@ export default function EmojiPackEditorScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const titleClearance = useScreenHeaderClearance();
-  const { scrolled, scrollProps } = useScrolled();
   const params = useLocalSearchParams<{
     coordinate?: string | string[];
     emojiShortcode?: string | string[];
@@ -350,7 +348,24 @@ export default function EmojiPackEditorScreen() {
   if (invalidRoute) return <InvalidRouteRedirect />;
 
   return (
-    <AppScreen edges={[]}>
+    <AppScreen edges={[]}
+      floatingHeader={
+        <ScreenHeader
+          title={existing ? t('emoji.edit_pack') : t('emoji.create_pack')}
+          right={
+            !loading && !unavailable ? (
+              <AppButton
+                label={t('common.save')}
+                variant="floating"
+                labelNumberOfLines={1}
+                loading={saving}
+                onPress={beginSave}
+              />
+            ) : undefined
+          }
+        />
+      }
+    >
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={KEYBOARD_AVOIDING_BEHAVIOR}
@@ -375,6 +390,7 @@ export default function EmojiPackEditorScreen() {
             <AppButton
               label={t('common.back')}
               variant="primary"
+              corner="full"
               fullWidth={false}
               onPress={backSafely}
             />
@@ -391,9 +407,7 @@ export default function EmojiPackEditorScreen() {
             onRenameEmoji={renameEmoji}
             onReorderEmojis={reorderEmojis}
             onSelect={ignoreEmojiSelection}
-            onScroll={scrollProps.onScroll}
             removalContext="pack"
-            scrollEventThrottle={scrollProps.scrollEventThrottle}
             safeBottom={insets.bottom}
             contentTopInset={titleClearance}
           />
@@ -403,20 +417,6 @@ export default function EmojiPackEditorScreen() {
           </View>
         )}
       </KeyboardAvoidingView>
-      <ScreenHeader
-        bordered={scrolled}
-        title={existing ? t('emoji.edit_pack') : t('emoji.create_pack')}
-        right={
-          !loading && !unavailable ? (
-            <AppButton
-              label={t('common.save')}
-              variant="text"
-              loading={saving}
-              onPress={beginSave}
-            />
-          ) : undefined
-        }
-      />
     </AppScreen>
   );
 }

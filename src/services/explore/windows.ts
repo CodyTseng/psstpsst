@@ -12,16 +12,24 @@ import { applicationEntryFromAddress } from './application-address';
 /** False leaves navigation with the caller's existing inline container flow. */
 export async function tryOpenApplicationWindow(entry: ExploreEntry, accountPubkey: string, reviewedRequired?: readonly string[]): Promise<boolean> {
   if (!await shouldOpenApplicationWindow(entry, accountPubkey)) return false;
-  await openApplicationWindow(entry, accountPubkey, reviewedRequired);
-  return true;
+  return openApplicationWindow(entry, accountPubkey, reviewedRequired);
 }
 
-export async function openApplicationWindow(entry: ExploreEntry, accountPubkey: string, reviewedRequired?: readonly string[]) {
+export async function openApplicationWindow(
+  entry: ExploreEntry,
+  accountPubkey: string,
+  reviewedRequired?: readonly string[],
+  isCurrent?: () => boolean,
+): Promise<boolean> {
   try {
     if (!platform.napplet.windows && !platform.napplet.tasks) throw new Error('applications.rebuild_required');
-    if (!await canReceiveForAccount(accountPubkey)) throw new Error('account-unavailable');
-    if (platform.napplet.tasks) { await applicationTasks.open(entry, accountPubkey, reviewedRequired); return; }
+    const accountAvailable = await canReceiveForAccount(accountPubkey);
+    // Account validation can outlast the inline runtime that requested the launch.
+    if (isCurrent && !isCurrent()) return false;
+    if (!accountAvailable) throw new Error('account-unavailable');
+    if (platform.napplet.tasks) return await applicationTasks.open(entry, accountPubkey, reviewedRequired, undefined, isCurrent);
     await platform.napplet.windows!.open({ accountPubkey, address: entry.address, manifest: entry.manifest, servers: entry.servers, reviewedRequired: reviewedRequired ? [...reviewedRequired] : undefined });
+    return true;
   } catch (error) {
     console.warn('[explore] Application host could not open', error);
     throw error;

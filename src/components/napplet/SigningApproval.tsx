@@ -63,7 +63,7 @@ export function PermissionActions({ prompt, duration, menuOpen, onMenuChange, re
     {remember ? <>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md }}>
         <AppText tone="muted" style={{ flex: 1 }}>{label}</AppText>
-        <View ref={trigger} collapsable={false}><AppButton variant="secondary" size="sm" fullWidth={false} labelWeight="regular"
+        <View ref={trigger} collapsable={false}><AppButton variant="secondary" corner="full" size="sm" fullWidth={false} labelWeight="regular"
           label={options.find((option) => option.value === decision)!.label}
           accessibilityState={{ expanded: menuOpen }}
           iconRight={<ChevronDown size={spacing.lg} color={c.text} />}

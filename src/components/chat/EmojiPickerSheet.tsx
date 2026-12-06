@@ -46,6 +46,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText } from "@/components/common/AppText";
+import { ChromeBlurTarget } from "@/components/common/ChromeBlurTarget";
 import { SegmentedControl } from "@/components/common/SegmentedControl";
 import { useAddCustomEmoji } from "@/hooks/use-add-custom-emoji";
 import { useLanguageDirection } from "@/i18n/direction";
@@ -57,8 +58,9 @@ import {
   emojiPickerLayout,
   emojiSize,
   radius,
-  shadow,
   spacing,
+  uiDensity,
+  useSurfaceShadow,
   useThemeColors,
 } from "@/theme";
 
@@ -104,7 +106,6 @@ const DISMISS_DISTANCE = 120;
 const DISMISS_VELOCITY = 800;
 const OPEN_MS = 260;
 const CLOSE_MS = 200;
-const MODE_SWITCH_HEIGHT = 40;
 const MODE_SWITCH_CONTENT_GAP = spacing.xl;
 const POPOVER_WIDTH = 400;
 const POPOVER_HEIGHT = 400;
@@ -275,6 +276,7 @@ export function EmojiPickerSheet({
   popoverAnchor,
 }: Props) {
   const c = useThemeColors();
+  const surfaceShadow = useSurfaceShadow();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const direction = useLanguageDirection();
@@ -285,7 +287,7 @@ export function EmojiPickerSheet({
   const contentBottomInset = unicodeOnly
     ? (floating ? 0 : insets.bottom) + spacing.md
     : (floating ? 0 : insets.bottom) +
-      MODE_SWITCH_HEIGHT +
+      uiDensity.segmentedControlHeight +
       MODE_SWITCH_CONTENT_GAP +
       modeSwitchBottomGap;
   // Keyboard movement on the reanimated timeline (`height` 0 → -keyboardHeight,
@@ -586,10 +588,9 @@ export function EmojiPickerSheet({
   }, []);
 
   const selectMode = useCallback((nextMode: PickerMode) => {
-    if (nextMode === pickerMode) return;
     Keyboard.dismiss();
     setMode(nextMode);
-  }, [pickerMode]);
+  }, []);
 
   const closeThen = useCallback((afterClose: () => void) => {
     afterCloseRef.current = afterClose;
@@ -671,7 +672,7 @@ export function EmojiPickerSheet({
     </View>
   );
 
-  return (
+  const modal = (
     <Modal
       visible
       transparent
@@ -706,7 +707,7 @@ export function EmojiPickerSheet({
                   borderWidth: StyleSheet.hairlineWidth,
                   borderColor: c.border,
                   borderRadius: radius.lg,
-                  ...shadow.float,
+                  ...surfaceShadow,
                 }
               : {
                   height: CARD_H + insets.bottom,
@@ -865,6 +866,7 @@ export function EmojiPickerSheet({
           {!unicodeOnly ? (
             <SegmentedControl
               compact
+              overContent
               value={pickerMode}
               options={[
                 { value: "unicode", label: t("chat.emoji.unicode") },
@@ -874,7 +876,7 @@ export function EmojiPickerSheet({
               style={{
                 position: "absolute",
                 bottom: (floating ? 0 : insets.bottom) + modeSwitchBottomGap,
-                ...shadow.float,
+                ...surfaceShadow,
               }}
             />
           ) : null}
@@ -882,4 +884,5 @@ export function EmojiPickerSheet({
       </GestureHandlerRootView>
     </Modal>
   );
+  return <ChromeBlurTarget.Provider value={undefined}>{modal}</ChromeBlurTarget.Provider>;
 }

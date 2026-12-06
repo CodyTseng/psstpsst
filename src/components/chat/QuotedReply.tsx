@@ -6,7 +6,7 @@ import { InteractivePressable as Pressable } from '@/components/common/Interacti
 import { AppText } from '@/components/common/AppText';
 import { IconButton } from '@/components/common/IconButton';
 import { InteractionOverlay } from '@/components/common/InteractionOverlay';
-import { iconStrokeWidth } from '@/theme/icons';
+import { iconSize, iconStrokeWidth } from '@/theme/icons';
 import { radius, spacing, useThemeColors } from '@/theme';
 
 type QuoteTone = 'neutral' | 'onAccent';
@@ -20,6 +20,8 @@ type Props = {
   onPress?: () => void;
   /** Renders a cancel button inside the card (composer); omitted in bubbles. */
   onCancel?: () => void;
+  cancelSize?: number;
+  cancelIconSize?: number;
   /** Bare look (composer): no fill, radius, or padding — just the accent
    * strip next to the text. The default is the filled rounded card. */
   bare?: boolean;
@@ -44,6 +46,8 @@ export function QuotedReply({
   tone = 'neutral',
   onPress,
   onCancel,
+  cancelSize = spacing['2xl'],
+  cancelIconSize = iconSize.control,
   bare,
   style,
 }: Props) {
@@ -53,7 +57,7 @@ export function QuotedReply({
   const fillColor = onAccent ? c.accentForegroundSoft : c.insetFill;
   const contentColor = onAccent ? c.accentForegroundMuted : c.textMuted;
 
-  const bounds: ViewStyle = { minWidth: 0, maxWidth: '100%' };
+  const bounds: ViewStyle = bare ? { minWidth: 0 } : { minWidth: 0, maxWidth: '100%' };
   const card: ViewStyle = bare
     ? {
         flexDirection: 'row',
@@ -70,6 +74,7 @@ export function QuotedReply({
         paddingHorizontal: 8,
         paddingVertical: 4,
         borderRadius: radius.sm,
+        overflow: 'hidden',
       };
   // The text column. In the composer (a cancel X to pin at the right edge, in an
   // input box of definite width) it must FILL — `flex: 1` pushes the button to
@@ -80,7 +85,7 @@ export function QuotedReply({
   // when the quote needs it (`minWidth: 0` so it can still shrink-truncate once
   // the bubble is capped).
   const textCol: ViewStyle = onCancel
-    ? { flex: 1, gap: 1 }
+    ? { flex: 1, minWidth: 0, gap: 1 }
     : { flexShrink: 1, minWidth: 0, gap: 1 };
   const body = (
     <>
@@ -105,18 +110,21 @@ export function QuotedReply({
         </AppText>
       </View>
       {onCancel ? (
-        // The shared IconButton primitive (Hard Rule 12), the same size token
-        // and glyph size/stroke as the composer's trailing emoji button, so
-        // the two read as one aligned pair.
         <IconButton
           variant="plain"
-          size={spacing['2xl']}
+          size={cancelSize}
           hitSlop={10}
           onPress={(event) => {
             event.stopPropagation();
             onCancel();
           }}
-          icon={<X strokeWidth={iconStrokeWidth.default} size={20} color={contentColor} />}
+          icon={
+            <X
+              strokeWidth={iconStrokeWidth.default}
+              size={cancelIconSize}
+              color={onAccent ? c.accentForeground : c.text}
+            />
+          }
         />
       ) : null}
     </>
@@ -128,7 +136,7 @@ export function QuotedReply({
     <Pressable onPress={onPress} fallbackHoverOpacity={false} style={[card, bounds, style]}>
       {({ pressed }) => (
         <>
-          {pressed ? <InteractionOverlay borderRadius={bare ? 0 : radius.sm} /> : null}
+          {pressed ? <InteractionOverlay /> : null}
           {body}
         </>
       )}

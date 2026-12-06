@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ListRow } from '@/components/common/ListRow';
 import type { Command } from '@/lib/nostr/commands';
-import { radius, shadow, uiDensity, useThemeColors } from '@/theme';
+import { radius, uiDensity, useSurfaceShadow, useThemeColors } from '@/theme';
 
 const VISIBLE_ROWS = 3;
 
@@ -15,6 +15,7 @@ export function CommandSuggestions({ commands, selectedIndex, onSelect, extensio
   extensionHeight: number;
 }) {
   const c = useThemeColors();
+  const surfaceShadow = useSurfaceShadow();
   const scroll = useRef<ScrollView>(null);
   useEffect(() => {
     scroll.current?.scrollTo({
@@ -27,7 +28,7 @@ export function CommandSuggestions({ commands, selectedIndex, onSelect, extensio
     <View testID="command-suggestions-surface" style={{ backgroundColor: c.surfaceElevated,
       borderWidth: StyleSheet.hairlineWidth, borderColor: c.border,
       borderTopStartRadius: radius.lg, borderTopEndRadius: radius.lg,
-      overflow: 'hidden', ...shadow.float }}>
+      overflow: 'hidden', ...surfaceShadow }}>
       <ScrollView
         ref={scroll}
         testID="command-suggestions"

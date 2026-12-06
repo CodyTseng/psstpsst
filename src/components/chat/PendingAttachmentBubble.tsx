@@ -50,12 +50,11 @@ import {
   fitAttachmentMediaBox,
 } from './attachment-layout';
 import {
-  BUBBLE_GAP,
-  BUBBLE_GROUP_GAP,
   BUBBLE_MAX_WIDTH,
   BUBBLE_PADDING_HORIZONTAL,
   BUBBLE_PADDING_VERTICAL,
   BUBBLE_ROW_PADDING_HORIZONTAL,
+  messageBubbleTopGap,
 } from './bubble-layout';
 import type { BubbleRect, MessageBubbleReplyPreview } from './MessageBubble';
 import { messageBodyLayout, useMessageRowWidth, type MessageBodyLayout } from './message-row-layout';
@@ -71,6 +70,7 @@ type Props = {
   onRetry: (tempId: string) => void;
   onCancel: (tempId: string) => void;
   groupStart?: boolean;
+  separatorAbove?: boolean;
   replyTo?: MessageBubbleReplyPreview | null;
   onPressReply?: () => void;
   onLongPress?: (rect: BubbleRect) => void;
@@ -120,6 +120,7 @@ export function PendingAttachmentBubble({
   onRetry,
   onCancel,
   groupStart,
+  separatorAbove,
   replyTo,
   onPressReply,
   onLongPress,
@@ -225,7 +226,7 @@ export function PendingAttachmentBubble({
       style={{
         width: lifted ? '100%' : undefined,
         paddingHorizontal: lifted ? 0 : BUBBLE_ROW_PADDING_HORIZONTAL,
-        marginTop: lifted ? 0 : groupStart ? BUBBLE_GROUP_GAP : BUBBLE_GAP,
+        marginTop: lifted ? 0 : messageBubbleTopGap(groupStart, separatorAbove),
         backgroundColor: lifted ? 'transparent' : (rowBackground ?? 'transparent'),
       }}
     >

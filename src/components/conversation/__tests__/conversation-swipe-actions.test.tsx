@@ -1,0 +1,215 @@
+import type { ComponentProps } from 'react';
+import { Platform, StyleSheet } from 'react-native';
+import { Swipeable } from 'react-native-gesture-handler';
+import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { conversationRowTextInset, spacing } from '@/theme';
+
+import { ContextMenu } from '@/components/common/ContextMenu';
+import { AppText } from '@/components/common/AppText';
+import { Avatar } from '@/components/common/Avatar';
+import { InteractivePressable } from '@/components/common/InteractivePressable';
+import { NoteToSelfAvatar } from '@/components/common/NoteToSelfAvatar';
+import { SelfBadge } from '@/components/common/SelfBadge';
+import { SwipeAction, SwipeActionSurface } from '@/components/common/swipe-action';
+import { conversationSwipeColors } from '@/theme/swipe-actions';
+
+import { ConversationListItem } from '../ConversationListItem';
+
+jest.mock('@solar-icons/react-native/category/messages/Linear/ChatRoundDots', () => ({ ChatRoundDots: () => null }), { virtual: true });
+jest.mock('@solar-icons/react-native/category/messages/Linear/ChatRound', () => ({ ChatRound: () => null }), { virtual: true });
+jest.mock('@solar-icons/react-native/category/notifications/Linear/Bell', () => ({ Bell: () => null }), { virtual: true });
+jest.mock('@solar-icons/react-native/category/notifications/Bold/BellOff', () => ({ BellOff: () => null }), { virtual: true });
+jest.mock('@solar-icons/react-native/category/notifications/Linear/BellOff', () => ({ BellOff: () => null }), { virtual: true });
+jest.mock('@solar-icons/react-native/category/ui/Linear/Pin', () => ({ Pin: () => null }), { virtual: true });
+jest.mock('@solar-icons/react-native/category/ui/Linear/TrashBinTrash', () => ({ TrashBinTrash: () => null }), { virtual: true });
+jest.mock('@/components/blocked/BlockedBadge', () => ({ BlockedBadge: () => null }));
+jest.mock('@/components/common/Avatar', () => ({ Avatar: () => null }));
+jest.mock('@/components/common/GroupAvatar', () => ({ GroupAvatar: () => null }));
+jest.mock('@/components/common/NearbyBadge', () => ({ NearbyBadge: () => null }));
+jest.mock('@solar-icons/react-native/category/notes/Linear/Notebook', () => ({ Notebook: () => null }), { virtual: true });
+jest.mock('@/components/common/SelfBadge', () => ({ SelfBadge: () => null }));
+jest.mock('@/components/common/ContextMenu', () => ({ ContextMenu: () => null, CONTEXT_MENU_ICON_SIZE: { pointer: 16 } }));
+jest.mock('@/components/chat/MessagePreviewText', () => ({ MessagePreviewText: () => null }));
+jest.mock('../ConversationTimestamp', () => ({ ConversationTimestamp: () => null }));
+jest.mock('@/hooks/use-blocked', () => ({ useIsBlocked: () => false }));
+jest.mock('@/hooks/use-contacts', () => ({ useContact: () => null }));
+jest.mock('@/hooks/use-profile', () => ({ useProfile: () => null }));
+jest.mock('@/hooks/use-group-presentation', () => ({ useGroupPresentation: () => ({}) }));
+jest.mock('@/hooks/use-electron-file-drop', () => ({ useElectronFileDrop: () => ({}) }));
+jest.mock('@/stores/active-account.store', () => ({ useActiveAccount: () => 'account' }));
+jest.mock('@/stores/drafts.store', () => ({ useDraftsStore: () => '' }));
+jest.mock('@/stores/proximity.store', () => ({ useProximityStore: () => 'disconnected' }));
+jest.mock('@/stores/theme.store', () => ({
+  useThemeStore: (select: (state: { accent: string; preference: string }) => unknown) =>
+    select({ accent: 'blue', preference: 'light' }),
+}));
+const mockConfirm = jest.fn();
+jest.mock('@/platform', () => ({ platform: { confirmationDialog: { confirm: (...args: unknown[]) => mockConfirm(...args) } } }));
+jest.mock('@/lib/platform', () => ({ IS_ELECTRON: true }));
+let mockRTL = false;
+jest.mock('@/i18n/direction', () => ({
+  ...jest.requireActual('@/i18n/direction'),
+  useIsRTL: () => mockRTL,
+}));
+jest.mock('@/lib/haptics', () => ({ impact: jest.fn() }));
+jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+jest.mock('react-native-reanimated', () => {
+  const React = jest.requireActual<typeof import('react')>('react');
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    default: { View },
+    Easing: { bezier: () => (value: number) => value },
+    ReduceMotion: { System: 'system' },
+    interpolate: (value: number, _: number[], output: number[]) => output[0] + value * (output[1] - output[0]),
+    useAnimatedStyle: (style: () => object) => style(),
+    useSharedValue: (value: number) => React.useRef({ value }).current,
+    withTiming: (value: number) => value,
+    __esModule: true,
+  };
+});
+jest.mock('react-native-gesture-handler', () => {
+  const React = jest.requireActual<typeof import('react')>('react');
+  class MockSwipeable extends React.Component<{
+    children: React.ReactNode;
+    renderLeftActions: () => React.ReactNode;
+    renderRightActions: () => React.ReactNode;
+  }> {
+    close = jest.fn();
+    render() {
+      return <>{this.props.renderLeftActions()}{this.props.renderRightActions()}{this.props.children}</>;
+    }
+  }
+  return { Swipeable: MockSwipeable };
+});
+
+describe('conversation swipe actions', () => {
+  let renderer: ReactTestRenderer | undefined;
+  const onOpen = jest.fn();
+  const onDelete = jest.fn();
+  const onToggle = jest.fn();
+  const row = (extra: Partial<ComponentProps<typeof ConversationListItem>> = {}) => (
+    <ConversationListItem conversationKey="peer" counterpartyPubkey={null} conversationName="Test"
+      lastMessagePreview={null} updatedAt={null} unreadCount={0} muted={false}
+      onPress={onOpen} onDelete={onDelete} onToggleMute={onToggle} onTogglePin={onToggle}
+      {...extra} />
+  );
+  const swipeable = () => renderer!.root.findByType(Swipeable);
+  const button = (label: string) => renderer!.root.findAllByType(InteractivePressable)
+    .find(node => node.props.accessibilityLabel === label);
+
+  afterEach(() => {
+    act(() => renderer?.unmount());
+    jest.clearAllMocks();
+  });
+
+  it('aligns the Electron row and its text separator to the shared page gutter', () => {
+    act(() => { renderer = create(row()); });
+    const pressable = renderer!.root.findAllByType(InteractivePressable)
+      .find(node => node.props.accessibilityState?.selected !== undefined);
+    expect(StyleSheet.flatten(pressable?.props.style)).toMatchObject({
+      height: 56, paddingHorizontal: spacing.lg, gap: spacing.sm,
+    });
+    expect(renderer!.root.findByType(Avatar).props.size).toBe(36);
+    expect(conversationRowTextInset).toBe(spacing.lg + 36 + spacing.sm);
+  });
+
+  it('uses the note title and fixed avatar with a trailing verification glyph', () => {
+    act(() => { renderer = create(row({ counterpartyPubkey: 'account' })); });
+    const name = renderer!.root.findAllByType(AppText).find(node => node.props.children === 'conversations.note_to_self');
+    expect(name?.props).toMatchObject({ variant: 'body', weight: 'semibold' });
+    const badge = renderer!.root.findByType(SelfBadge);
+    expect(badge.props.iconOnly).toBe(true);
+    expect(renderer!.root.findByType(NoteToSelfAvatar).props.size).toBe(36);
+    expect(renderer!.root.findAllByType(Avatar)).toHaveLength(0);
+    expect(name?.parent).toBe(badge.parent);
+    expect(StyleSheet.flatten(badge.parent?.props.style)).toMatchObject({ gap: spacing.xs });
+    expect(badge.parent?.children.indexOf(badge)).toBeGreaterThan(badge.parent?.children.indexOf(name!) ?? -1);
+  });
+
+  it('keeps a peer named Note to Self unverified', () => {
+    act(() => { renderer = create(row({ conversationName: 'Note to Self' })); });
+    expect(renderer!.root.findAllByType(SelfBadge)).toHaveLength(0);
+    expect(renderer!.root.findAllByType(NoteToSelfAvatar)).toHaveLength(0);
+  });
+
+  it('uses neutral foregrounds and puts each action tint on its capsule', () => {
+    act(() => { renderer = create(row({ onToggleUnread: onToggle })); });
+    const actions = renderer!.root.findAllByType(SwipeAction).map(({ props }) => ({
+      label: props.label, fill: props.bgRest, color: props.color, icon: props.icon.props.color,
+    }));
+    const { read, pin, mute, delete: removal } = conversationSwipeColors;
+    expect(actions).toEqual([
+      { label: 'conversations.unread', fill: read.fill, color: read.foreground, icon: read.foreground },
+      { label: 'conversations.pin', fill: pin.fill, color: pin.foreground, icon: pin.foreground },
+      { label: 'conversations.mute', fill: mute.fill, color: mute.foreground, icon: mute.foreground },
+    ]);
+    expect(renderer!.root.findAllByType(SwipeActionSurface).map(({ props }) => props.color))
+      .toEqual([read.fill, pin.fill, mute.fill, removal.fill]);
+  });
+
+  it('keeps physical swipe offsets left-to-right and mirrors the action content on RTL web', () => {
+    const os = jest.replaceProperty(Platform, 'OS', 'web');
+    mockRTL = true;
+    try {
+      act(() => { renderer = create(row()); });
+      expect(swipeable().props.containerStyle).toEqual({ writingDirection: 'ltr' });
+      expect(swipeable().props.childrenContainerStyle).toEqual({ writingDirection: 'rtl' });
+      expect(renderer!.root.findAllByType(SwipeAction).map(node => node.props.label))
+        .toEqual(['conversations.mute', 'conversations.pin']);
+    } finally {
+      mockRTL = false;
+      os.restore();
+    }
+  });
+
+  it('builds the list menu from current state and confirms removal', async () => {
+    act(() => { renderer = create(row({ muted: true, pinned: true, unreadCount: 3, onToggleUnread: onToggle })); });
+    const trigger = renderer!.root.findAllByType(InteractivePressable).find(node => node.props.onContextMenu);
+    act(() => { trigger!.props.onContextMenu({ pageX: 20, pageY: 60 }); });
+    const items = renderer!.root.findByType(ContextMenu).props.items as ComponentProps<typeof ContextMenu>['items'];
+    expect(items.map((item) => item.title)).toEqual([
+      'conversations.read', 'conversations.unpin', 'conversations.unmute', 'conversations.delete',
+    ]);
+    items[0].onPress();
+    expect(onToggle).toHaveBeenCalledWith('peer', 3);
+    mockConfirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    await act(async () => { items[3].onPress(); });
+    expect(onDelete).not.toHaveBeenCalled();
+    await act(async () => { items[3].onPress(); });
+    expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({ destructive: true }));
+    expect(onDelete).toHaveBeenCalledWith('peer');
+  });
+
+  it('clears confirmation, the open registration and drag suppression when actions change', () => {
+    act(() => { renderer = create(row({ onToggleUnread: onToggle })); });
+    const previous = swipeable();
+    const previousInstance = previous.instance;
+    const finishPrevious = previous.props.onSwipeableClose;
+    act(() => {
+      previous.props.onSwipeableOpenStartDrag('right');
+      previous.props.onSwipeableWillOpen('right');
+      button('conversations.delete')!.props.onPress();
+    });
+    expect(button('conversations.confirm_delete')).toBeDefined();
+    expect(onDelete).not.toHaveBeenCalled();
+
+    act(() => { renderer!.update(row()); });
+    expect(button('conversations.confirm_delete')).toBeUndefined();
+    expect(button('conversations.delete')).toBeDefined();
+    expect(swipeable().instance).not.toBe(previousInstance);
+    act(() => {
+      renderer!.root.findAllByType(InteractivePressable)
+        .find(node => node.props.accessibilityState?.selected === false)!.props.onPress();
+    });
+    expect(onOpen).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      swipeable().props.onSwipeableWillOpen('right');
+      button('conversations.delete')!.props.onPress();
+      finishPrevious('right', previousInstance);
+    });
+    expect(button('conversations.confirm_delete')).toBeDefined();
+    act(() => { button('conversations.confirm_delete')!.props.onPress(); });
+    expect(onDelete).toHaveBeenCalledTimes(1);
+  });
+});

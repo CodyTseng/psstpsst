@@ -19,6 +19,8 @@ type Props = {
   onSeek?: (fraction: number) => void;
   /** Row height; bar heights scale within it. Default 28. */
   height?: number;
+  /** Centre bars vertically within the recording surface. */
+  centered?: boolean;
 };
 
 const MIN_BAR = 3;
@@ -46,6 +48,7 @@ export const VoiceWaveform = memo(function VoiceWaveform({
   trackColor,
   onSeek,
   height = 28,
+  centered = false,
 }: Props) {
   // Measured row width: drives the crisp bar count and the seek math.
   const [boxW, setBoxW] = useState(0);
@@ -73,7 +76,7 @@ export const VoiceWaveform = memo(function VoiceWaveform({
   const row = (
     <View
       onLayout={onLayout}
-      style={{ flex: 1, height, flexDirection: 'row', alignItems: 'flex-end' }}
+      style={{ flex: 1, height, flexDirection: 'row', alignItems: centered ? 'center' : 'flex-end' }}
     >
       {barW > 0
         ? display.map((b, i) => {

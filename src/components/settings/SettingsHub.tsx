@@ -16,6 +16,7 @@ import { ServerSquare } from '@solar-icons/react-native/category/devices/Linear/
 import { Refresh } from '@solar-icons/react-native/category/arrows/Linear/Refresh';
 import Clock from 'lucide-react-native/icons/clock';
 import Languages from 'lucide-react-native/icons/languages';
+import PanelsTopLeft from 'lucide-react-native/icons/panels-top-left';
 import { UserCircle as CircleUserRound } from '@solar-icons/react-native/category/users/Linear/UserCircle';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -33,13 +34,13 @@ import { ListGroup } from '@/components/common/ListGroup';
 import { InteractionOverlay } from '@/components/common/InteractionOverlay';
 import { ListRow } from '@/components/common/ListRow';
 import { MiddleEllipsizedText } from '@/components/common/MiddleEllipsizedText';
-import { ScreenHeader } from '@/components/common/ScreenHeader';
+import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
 import { usePrimaryPaneNavigation } from '@/components/navigation/primary-pane-navigation';
 import { Nip05Label } from '@/components/profile/Nip05Label';
 import { NpubQrSheet } from '@/components/profile/NpubQrSheet';
 import { useProfile } from '@/hooks/use-profile';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { useWidePaneSelection } from '@/hooks/use-wide-pane-selection';
+import { getTabBarBottomClearance } from '@/lib/layout/bottom-chrome';
 import { IS_ELECTRON } from '@/lib/platform';
 import { platform } from '@/platform';
 import { notificationService } from '@/services/notifications/notification.service';
@@ -49,14 +50,14 @@ import { resolveName } from '@/lib/nostr/display-name';
 import { pubkeyToNpub } from '@/lib/nostr/keys';
 import { useActiveAccount } from '@/stores/active-account.store';
 import { useScreenshotPreviewStore } from '@/stores/screenshot-preview.store';
-import { iconStrokeWidth } from '@/theme/icons';
-import { bottomBarHeight, headerHeight, radius, spacing, uiDensity, useThemeColors } from '@/theme';
+import { iconSize, iconStrokeWidth } from '@/theme/icons';
+import { radius, spacing, uiDensity, useThemeColors } from '@/theme';
 
 export function SettingsHub() {
   const { t } = useTranslation();
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
-  const topClearance = headerHeight + insets.top;
+  const topClearance = useScreenHeaderClearance();
   const activePubkey = useActiveAccount((s) => s.activePubkey);
   const screenshotPreviewEnabled = useScreenshotPreviewStore((state) => state.enabled);
   const setScreenshotPreviewEnabled = useScreenshotPreviewStore((state) => state.setEnabled);
@@ -68,8 +69,6 @@ export function SettingsHub() {
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const selection = useWidePaneSelection();
   const { open: openInDetailPane } = usePrimaryPaneNavigation();
-  // Header gains a bottom hairline once the content scrolls under it.
-  const { scrolled, scrollProps } = useScrolled();
 
   const npub = activePubkey ? pubkeyToNpub(activePubkey) : '—';
   const name = resolveName(profile) ?? t('profile.unnamed');
@@ -109,16 +108,21 @@ export function SettingsHub() {
   const chevron = <ChevronRight size={18} color={c.textMuted} />;
 
   return (
-    <AppScreen edges={[]}>
+    <AppScreen
+      edges={[]}
+      floatingTabBar
+      floatingHeader={
+        <ScreenHeader tabRoot title={t('tabs.me')} />
+      }
+    >
       <ScrollView
         ref={scrollRef}
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
           paddingTop: topClearance + spacing.sm,
-          paddingBottom: bottomBarHeight + insets.bottom + spacing['2xl'],
+          paddingBottom: getTabBarBottomClearance(insets.bottom) + spacing['2xl'],
           gap: spacing.xl,
         }}
-        {...scrollProps}
       >
         {/* profile header — tap to open My Profile */}
         <Pressable
@@ -132,13 +136,16 @@ export function SettingsHub() {
             gap: uiDensity.settingsIdentityGap,
             padding: uiDensity.settingsIdentityPadding,
             borderRadius: radius.lg,
+            overflow: 'hidden',
+            borderWidth: 1,
+            borderColor: c.border,
             backgroundColor: c.surfaceElevated,
           }}
         >
           {({ pressed }) => (
             <>
               {pressed || profileActive ? (
-                <InteractionOverlay borderRadius={radius.lg} />
+                <InteractionOverlay />
               ) : null}
               <Avatar
                 pubkey={activePubkey ?? ''}
@@ -161,7 +168,7 @@ export function SettingsHub() {
               </View>
               <IconButton
                 variant="plain"
-                size={36}
+                size={uiDensity.iconButtonSize}
                 onPress={() => setQrOpen(true)}
                 hitSlop={6}
                 icon={<QrCode size={20} color={c.accent} />}
@@ -176,19 +183,19 @@ export function SettingsHub() {
             at the top (with the identity card), data at the bottom. */}
         <ListGroup>
           <ListRow
-            icon={<ArrowLeftRight size={22} color={c.text} />}
+            icon={<ArrowLeftRight size={iconSize.row} color={c.text} />}
             title={t('account.switch')}
             onPress={() => setSwitcherOpen(true)}
           />
           <ListRow
-            icon={<CircleUserRound size={22} color={c.text} />}
+            icon={<CircleUserRound size={iconSize.row} color={c.text} />}
             title={t('settings.account')}
             trailing={chevron}
             onPress={() => openInDetailPane('/account')}
             active={selection.settingsItem === 'account'}
           />
           <ListRow
-            icon={<Ban size={22} color={c.text} />}
+            icon={<Ban size={iconSize.row} color={c.text} />}
             title={t('settings.blocked_users')}
             trailing={chevron}
             onPress={() => openInDetailPane('/blocked-users')}
@@ -198,21 +205,21 @@ export function SettingsHub() {
 
         <ListGroup>
           <ListRow
-            icon={<Wallet size={22} color={c.text} />}
+            icon={<Wallet size={iconSize.row} color={c.text} />}
             title={t('wallet.title')}
             trailing={chevron}
             onPress={() => openInDetailPane('/wallet')}
             active={selection.settingsItem === 'wallet'}
           />
           <ListRow
-            icon={<MessageCircle size={22} color={c.text} />}
+            icon={<MessageCircle size={iconSize.row} color={c.text} />}
             title={t('settings.chats')}
             trailing={chevron}
             onPress={() => openInDetailPane('/chats')}
             active={selection.settingsItem === 'chats'}
           />
           <ListRow
-            icon={<Bell size={22} color={c.text} />}
+            icon={<Bell size={iconSize.row} color={c.text} />}
             title={t('settings.notifications')}
             trailing={chevron}
             onPress={() => {
@@ -223,21 +230,21 @@ export function SettingsHub() {
             active={selection.settingsItem === 'notifications'}
           />
           <ListRow
-            icon={<SunMoon size={22} color={c.text} />}
+            icon={<SunMoon size={iconSize.row} color={c.text} />}
             title={t('settings.appearance')}
             trailing={chevron}
             onPress={() => openInDetailPane('/appearance')}
             active={selection.settingsItem === 'appearance'}
           />
           <ListRow
-            icon={<Languages size={22} strokeWidth={iconStrokeWidth.default} color={c.text} />}
+            icon={<Languages size={iconSize.row} strokeWidth={iconStrokeWidth.default} color={c.text} />}
             title={t('settings.language')}
             trailing={chevron}
             onPress={() => openInDetailPane('/language')}
             active={selection.settingsItem === 'language'}
           />
           <ListRow
-            icon={<Clock size={22} strokeWidth={iconStrokeWidth.default} color={c.text} />}
+            icon={<Clock size={iconSize.row} strokeWidth={iconStrokeWidth.default} color={c.text} />}
             title={t('date_time.title')}
             trailing={chevron}
             onPress={() => openInDetailPane('/date-time')}
@@ -247,14 +254,14 @@ export function SettingsHub() {
 
         <ListGroup>
           <ListRow
-            icon={<ServerSquare size={22} color={c.text} />}
+            icon={<ServerSquare size={iconSize.row} color={c.text} />}
             title={t('relays.page_title')}
             trailing={chevron}
             onPress={() => openInDetailPane('/relays')}
             active={selection.settingsItem === 'relays'}
           />
           <ListRow
-            icon={<CloudUpload size={22} color={c.text} />}
+            icon={<CloudUpload size={iconSize.row} color={c.text} />}
             title={t('settings.media_servers')}
             trailing={chevron}
             onPress={() => openInDetailPane('/media-servers')}
@@ -264,7 +271,7 @@ export function SettingsHub() {
 
         <ListGroup>
           <ListRow
-            icon={<Database size={22} color={c.text} />}
+            icon={<Database size={iconSize.row} color={c.text} />}
             title={t('backup.section')}
             trailing={chevron}
             onPress={() => openInDetailPane('/data')}
@@ -275,7 +282,16 @@ export function SettingsHub() {
         <ListGroup>
           {IS_DEVELOPMENT_BUILD ? (
             <ListRow
-              icon={<Camera size={22} color={c.text} />}
+              icon={<PanelsTopLeft size={iconSize.row} color={c.text} />}
+              title={t('design_gallery.title')}
+              trailing={chevron}
+              onPress={() => openInDetailPane('/design-gallery')}
+              active={selection.settingsItem === 'design-gallery'}
+            />
+          ) : null}
+          {IS_DEVELOPMENT_BUILD ? (
+            <ListRow
+              icon={<Camera size={iconSize.row} color={c.text} />}
               title={t(
                 screenshotPreviewEnabled
                   ? 'settings.screenshot_preview_exit'
@@ -291,7 +307,7 @@ export function SettingsHub() {
           ) : null}
           {IS_ELECTRON ? (
             <ListRow
-              icon={<Refresh size={22} color={c.text} />}
+              icon={<Refresh size={iconSize.row} color={c.text} />}
               title={t('app_update.check')}
               loading={checkingUpdate}
               disabled={checkingUpdate}
@@ -299,7 +315,7 @@ export function SettingsHub() {
             />
           ) : null}
           <ListRow
-            icon={<InfoCircle size={22} color={c.text} />}
+            icon={<InfoCircle size={iconSize.row} color={c.text} />}
             title={t('settings.about')}
             value={appVersion}
             trailing={chevron}
@@ -324,7 +340,6 @@ export function SettingsHub() {
         onClose={() => setSwitcherOpen(false)}
         onAddAccount={() => router.push('/welcome')}
       />
-      <ScreenHeader back={false} bordered={scrolled} title={t('tabs.me')} />
     </AppScreen>
   );
 }

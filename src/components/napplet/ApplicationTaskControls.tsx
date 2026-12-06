@@ -11,10 +11,10 @@ import { iconStrokeWidth } from '@/theme/icons';
 import { ApplicationNavigation, APPLICATION_NAVIGATION_WIDTH } from './ApplicationNavigation';
 
 /** The task window manipulates only its handle; the document retains its own input path. */
-export function ApplicationTaskControls({ taskId, active = true, enabled, canGoBack, canGoForward, onBack, onForward, onMore, menuEnabled }: {
+export function ApplicationTaskControls({ taskId, active = true, canGoBack, onBack, onMore, menuEnabled }: {
   taskId?: string; active?: boolean;
-  enabled: boolean; canGoBack: boolean; canGoForward: boolean; menuEnabled: boolean;
-  onBack(): void; onForward(): void; onMore(): void;
+  canGoBack: boolean; menuEnabled: boolean;
+  onBack(): void; onMore(): void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [offsetY, setOffsetY] = useState(0);
@@ -72,15 +72,14 @@ export function ApplicationTaskControls({ taskId, active = true, enabled, canGoB
       <View ref={handle} onLayout={layout} collapsable={false} style={{ width: handleWidth, height }}>
         <IconButton width={handleWidth} height={height} shape="rectangle" hoverFeedback={false}
           accessibilityLabel={t('applications.runtime_more')} onPress={() => setOpen(!expanded)}
-          icon={<EllipsisVertical size={uiDensity.headerActionIconSize} strokeWidth={iconStrokeWidth.default} color={c.text} />} />
+          icon={<EllipsisVertical size={uiDensity.headerActionIconSize} strokeWidth={iconStrokeWidth.default} color={c.text} fill={c.text} />} />
       </View>
       <View accessibilityElementsHidden={!expanded} importantForAccessibility={expanded ? 'auto' : 'no-hide-descendants'}
         style={{ height, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm,
           backgroundColor: c.surfaceElevated, pointerEvents: expanded ? 'auto' : 'none' }}>
-        <ApplicationNavigation enabled={enabled} canGoBack={canGoBack} canGoForward={canGoForward}
-          onBack={() => perform(onBack)} onForward={() => perform(onForward)} />
-        <IconButton size={size} accessibilityLabel={t('applications.runtime_more')} disabled={!menuEnabled} onPress={() => perform(onMore)}
-          icon={<Ellipsis size={uiDensity.headerActionIconSize} strokeWidth={iconStrokeWidth.default} color={c.text} />} />
+        <ApplicationNavigation enabled={canGoBack} onBack={() => perform(onBack)} />
+        <IconButton variant="secondary" size={size} accessibilityLabel={t('applications.runtime_more')} disabled={!menuEnabled} onPress={() => perform(onMore)}
+          icon={<Ellipsis size={uiDensity.headerActionIconSize} strokeWidth={iconStrokeWidth.default} color={c.text} fill={c.text} />} />
       </View>
     </View>
   </View>;

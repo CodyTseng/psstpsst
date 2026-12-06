@@ -3,6 +3,7 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { AppInput } from '../AppInput';
 import { InputDialog } from '../InputDialog';
 import { AppButton } from '../AppButton';
+import { FloatingMaterial } from '../FloatingMaterial';
 import { ContextMenuOverlay } from '../ContextMenu';
 import { DesktopTimeOfDayPicker } from '../DesktopTimeOfDayPicker';
 
@@ -11,7 +12,7 @@ jest.mock('lucide-react-native/icons/check', () => () => null);
 jest.mock('lucide-react-native/icons/chevron-down', () => () => null);
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 jest.mock('@/i18n', () => ({ language: 'en' }));
-jest.mock('@/theme', () => ({ spacing: { xs: 4, sm: 8, md: 12, '3xl': 48 }, radius: { lg: 12 }, uiDensity: { inputHeight: 40 }, useThemeColors: () => ({}) }));
+jest.mock('@/theme', () => ({ spacing: { xs: 4, sm: 8, md: 12, '3xl': 48 }, radius: { lg: 12 }, uiDensity: { inputHeight: 40 }, useEffectiveColorScheme: () => 'light', useThemeColors: () => ({}) }));
 jest.mock('../AppText', () => ({ AppText: () => null }));
 jest.mock('../AppButton', () => ({ AppButton: () => null }));
 jest.mock('../ContextMenu', () => ({ ContextMenuOverlay: () => null }));
@@ -34,6 +35,7 @@ it.each([[0, '12', 'am'], [720, '12', 'pm'], [1380, '11', 'pm']] as const)('seed
   expect(field('date_time.hour').props.value).toBe(hour);
   expect(field('date_time.minute').props.value).toBe('00');
   expect(field('date_time.hour').props.tabIndex).toBe(0);
+  expect(renderer.root.findAllByType(FloatingMaterial)).toHaveLength(1);
   expect(field('date_time.minute').props.tabIndex).toBe(0);
   expect(renderer.root.findByType(AppButton).props.label).toBe(period.toUpperCase());
   act(() => { dialog().props.onConfirm(); });

@@ -54,7 +54,7 @@ function ApplicationTaskContent({ id }: { id: string }) {
     <ApplicationRuntimePage containerId={state?.containerId} active={foreground} title={state?.entry.title} application={state ? applicationPresentation(state.entry) : undefined}
       update={state ? { entry: state.entry, account: state.account, blocked: obscured, restart: entry => applicationTasks.restart(id, entry) } : undefined}
       download={state?.download} loading={state?.loading} error={state?.error} menuEnabled={!!state?.containerId}
-      onBack={() => applicationTasks.back(id, { closeAtRoot: false })} onForward={() => applicationTasks.forward(id)} navigationBlocked={obscured}
+      onBack={() => applicationTasks.back(id, { closeAtRoot: false })} navigationBlocked={obscured}
       onClose={() => { void applicationTasks.close(id); }} onMore={() => { setSheetActive(true); setPage('about'); }}
       onRetry={() => { void applicationTasks.retry(id); }}
       overlay={state ? <ExploreApplicationSheet entry={state.entry} account={state.account}

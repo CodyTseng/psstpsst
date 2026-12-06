@@ -22,6 +22,7 @@ import { AppText } from '@/components/common/AppText';
 import { Avatar } from '@/components/common/Avatar';
 import { BottomSheet } from '@/components/common/BottomSheet';
 import { IconButton } from '@/components/common/IconButton';
+import { SheetHeaderButton } from '@/components/common/SheetHeader';
 import Plus from 'lucide-react-native/icons/plus';
 import { useAccountList } from '@/hooks/use-account-list';
 import { useProfilesMap } from '@/hooks/use-profile';
@@ -215,10 +216,9 @@ function AccountSwitcherBody({ onClose, onAddAccount, onHeaderActionChange }: Bo
   useEffect(() => {
     onHeaderActionChange(
       showEditToggle ? (
-        <IconButton
+        <SheetHeaderButton
           accessibilityLabel={t(editing ? 'common.done' : 'common.edit')}
-          variant={editing ? 'accent' : 'secondary'}
-          size={uiDensity.headerActionSize}
+          accent={editing}
           icon={editing
             ? <Check strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={c.accentForeground} />
             : <SquarePen strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={c.text} />}

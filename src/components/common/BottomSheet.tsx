@@ -43,6 +43,7 @@ import { contentWidth, desktopChrome, radius, spacing, useThemeColors } from '@/
 import { createSheetContentPan, type SheetContentPanState } from './bottom-sheet-content-gesture';
 import { scheduleBottomSheetInputFocus } from './bottom-sheet-input-focus';
 import { scheduleBottomSheetOpenAnimation } from './bottom-sheet-open-animation';
+import { ChromeBlurTarget } from './ChromeBlurTarget';
 import { SheetBodyGestureContext } from './sheet-body-gestures';
 import { SheetHeader } from './SheetHeader';
 import { Toast } from './Toast';
@@ -471,7 +472,7 @@ function BottomSheetSurface<ItemT = never>({
 
   // Reserve desktop chrome even when the modal covers the full window.
   const topClearance = IS_ELECTRON
-    ? Math.max(insets.top, desktopChrome.titlebarHeight, desktopChrome.applicationTitlebarHeight) + spacing.lg
+    ? Math.max(insets.top, desktopChrome.titlebarHeight) + spacing.lg
     : insets.top + spacing.md;
   const maxCardHeight = Math.max(0, height - topClearance);
   const grabberPaddingTop = title != null ? spacing.sm : spacing.md;
@@ -621,7 +622,7 @@ function BottomSheetSurface<ItemT = never>({
     </View>
   );
 
-  return (
+  const modal = (
     <Modal
       visible
       transparent
@@ -680,4 +681,5 @@ function BottomSheetSurface<ItemT = never>({
       </GestureHandlerRootView>
     </Modal>
   );
+  return <ChromeBlurTarget.Provider value={undefined}>{modal}</ChromeBlurTarget.Provider>;
 }

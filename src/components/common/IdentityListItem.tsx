@@ -18,6 +18,7 @@ type Props = {
   title: string;
   subtitle?: string | null;
   titlePrefix?: ReactNode;
+  titleSuffix?: ReactNode;
   trailing?: ReactNode;
   onPress: () => void;
   active?: boolean;
@@ -39,6 +40,7 @@ export function IdentityListItem({
   title,
   subtitle,
   titlePrefix,
+  titleSuffix,
   trailing,
   onPress,
   active,
@@ -100,11 +102,12 @@ export function IdentityListItem({
       >
         {leading}
         <View style={{ flex: 1 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: titleSuffix ? spacing.xs : spacing.sm }}>
             {titlePrefix}
             <AppText variant="subtitle" numberOfLines={1} style={{ flexShrink: 1 }}>
               {title}
             </AppText>
+            {titleSuffix}
           </View>
           {subtitle ? (
             <AppText variant="caption" tone="muted" numberOfLines={1}>

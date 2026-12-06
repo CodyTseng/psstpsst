@@ -4,6 +4,7 @@ import { WalletApproval } from '../WalletApproval';
 import { ActionRow } from '@/components/common/ActionRow';
 import { AppText } from '@/components/common/AppText';
 import { AppInput } from '@/components/common/AppInput';
+import { BottomSheet } from '@/components/common/BottomSheet';
 import { WalletAmountDisplay } from '@/components/wallet/WalletAmountDisplay';
 import { WalletPaymentConfirmSheet } from '@/components/wallet/WalletPaymentConfirmSheet';
 import { nappletService } from '@/services/napplet/service';
@@ -19,9 +20,11 @@ jest.mock('../ApplicationIcon', () => ({ ApplicationIcon: () => null }));
 jest.mock('lucide-react-native/icons/chevron-down', () => () => null);
 jest.mock('lucide-react-native/icons/check', () => () => null);
 jest.mock('@solar-icons/react-native/category/money/Linear/Wallet', () => ({ Wallet: () => null }), { virtual: true });
-jest.mock('@/components/common/BottomSheet', () => ({ BottomSheet: ({ children, headerAction }: { children: React.ReactNode; headerAction: React.ReactNode }) => {
-  const { View } = jest.requireActual('react-native'); return <View>{headerAction}{children}</View>;
-} }));
+jest.mock('@/components/common/BottomSheet', () => ({
+  BottomSheet: ({ children, headerAction, fixedFooter }: {
+    children: React.ReactNode; headerAction: React.ReactNode; fixedFooter: React.ReactNode;
+  }) => <>{headerAction}{children}{fixedFooter}</>,
+}));
 const review = { operation: 'payment', wallets: [
   { id: 'first', name: 'First', customName: null, isDefault: false },
   { id: 'second', name: 'Second', customName: null, isDefault: true },
@@ -45,6 +48,7 @@ it.each(['light', 'dark'] as const)('reuses payment UI, source information and e
   const text = renderer.root.findAllByType(AppText).find(node => node.props.children === 'Purchase')!;
   expect(StyleSheet.flatten(text.findByType(Text).props.style).color).toBe((scheme === 'dark' ? darkPalette : lightPalette).textMuted);
   expect(renderer.root.findByType(ActionRow).props.dismiss).toBeUndefined();
+  expect(renderer.root.findByType(BottomSheet).props.fixedFooter.type).toBe(ActionRow);
   confirm();
   expect(nappletService.answer).toHaveBeenCalledWith('payment', JSON.stringify({ walletId: 'second' }));
 });

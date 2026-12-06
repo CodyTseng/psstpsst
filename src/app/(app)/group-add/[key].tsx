@@ -135,7 +135,11 @@ export default function GroupAddMemberScreen() {
   }
 
   return (
-    <AppScreen edges={['bottom']}>
+    <AppScreen edges={['bottom']}
+      floatingHeader={
+        <ScreenHeader title={t('group.add_member')} />
+      }
+    >
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_AVOIDING_BEHAVIOR}>
         {conversationLoaded && contactsLoaded ? (
           <>
@@ -179,7 +183,6 @@ export default function GroupAddMemberScreen() {
               <AppButton
                 label={t('add_contact.add')}
                 variant="primary"
-                size="lg"
                 loading={resolving}
                 disabled={!input.trim() || busy}
                 onPress={() => void search(input)}
@@ -226,7 +229,6 @@ export default function GroupAddMemberScreen() {
           <View style={{ flex: 1, paddingTop: clearance }} />
         )}
       </KeyboardAvoidingView>
-      <ScreenHeader title={t('group.add_member')} />
     </AppScreen>
   );
 }

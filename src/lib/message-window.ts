@@ -4,7 +4,7 @@ import {
 } from '@/lib/nostr/message-order';
 
 /** One small page of message/reaction rows shared by the warm cache and live tail. */
-export const MESSAGES_PAGE_SIZE = 15;
+export const MESSAGES_PAGE_SIZE = 20;
 
 /** One bounded cursor batch per database trip. */
 export const MESSAGE_HISTORY_FETCH_SIZE = 60;

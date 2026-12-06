@@ -1,7 +1,6 @@
-import { useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Keyboard, SectionList, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/common/AppText';
 import { usePrimaryPaneNavigation } from '@/components/navigation/primary-pane-navigation';
@@ -14,7 +13,7 @@ import {
 } from '@/hooks/use-message-search';
 import type { ConversationWithLast } from '@/hooks/use-conversations';
 import { attachmentLabel } from '@/lib/nostr/attachment-label';
-import { bottomBarHeight, spacing, useThemeColors } from '@/theme';
+import { spacing, useThemeColors } from '@/theme';
 
 type ConvRow = { kind: 'conv'; item: ConversationWithLast };
 type MsgRow = { kind: 'msg'; item: MessageSearchHit };
@@ -31,15 +30,17 @@ type Section =
 export function GlobalSearchResults({
   accountPubkey,
   query,
+  footer,
+  topClearance,
 }: {
   accountPubkey: string;
   query: string;
+  footer: ReactNode;
+  topClearance: number;
 }) {
   const { t } = useTranslation();
   const c = useThemeColors();
-  const insets = useSafeAreaInsets();
   const { open: openInDetailPane } = usePrimaryPaneNavigation();
-  const bottomClearance = bottomBarHeight + insets.bottom;
   const conversationHits = useConversationSearch(accountPubkey, query);
   const {
     results: messageHits,
@@ -85,7 +86,8 @@ export function GlobalSearchResults({
   return (
     <SectionList<ConvRow | MsgRow, Section>
       sections={sections}
-      contentContainerStyle={{ paddingBottom: bottomClearance }}
+      contentContainerStyle={{ paddingTop: topClearance, paddingBottom: spacing.sm }}
+      stickySectionHeadersEnabled={false}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       onScrollBeginDrag={() => Keyboard.dismiss()}
@@ -151,17 +153,20 @@ export function GlobalSearchResults({
       onEndReached={() => loadMore()}
       onEndReachedThreshold={0.6}
       ListFooterComponent={
-        loadingMore ? (
-          <View style={{ padding: 16 }}>
-            <ActivityIndicator color={c.textMuted} />
-          </View>
-        ) : q.length > 0 && q.length < MIN_MESSAGE_QUERY ? (
-          <View style={{ padding: 16 }}>
-            <AppText variant="caption" tone="subtle" align="center">
-              {t('search.min_chars_hint')}
-            </AppText>
-          </View>
-        ) : null
+        <>
+          {loadingMore ? (
+            <View style={{ padding: spacing.lg }}>
+              <ActivityIndicator color={c.textMuted} />
+            </View>
+          ) : q.length > 0 && q.length < MIN_MESSAGE_QUERY ? (
+            <View style={{ padding: spacing.lg }}>
+              <AppText variant="caption" tone="subtle" align="center">
+                {t('search.min_chars_hint')}
+              </AppText>
+            </View>
+          ) : null}
+          {footer}
+        </>
       }
       ListEmptyComponent={
         settledEmpty && q.length > 0 ? (

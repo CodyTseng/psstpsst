@@ -9,11 +9,10 @@ import { desktopChrome, useThemeColors } from '@/theme';
 type Props = {
   children: ReactNode;
   title: string;
-  bordered: boolean;
 };
 
 /** Keeps pushed onboarding forms visually connected to the wide welcome screen. */
-export function OnboardingFormLayout({ children, title, bordered }: Props) {
+export function OnboardingFormLayout({ children, title }: Props) {
   const c = useThemeColors();
   const { width, height } = useWindowDimensions();
   const wide = isWideLayoutSize(width, height);
@@ -31,7 +30,7 @@ export function OnboardingFormLayout({ children, title, bordered }: Props) {
       }}
     >
       {children}
-      <ScreenHeader bordered={bordered} title={title} topOffset={titlebarClearance} />
+      <ScreenHeader title={title} topOffset={titlebarClearance} />
     </View>
   );
 }

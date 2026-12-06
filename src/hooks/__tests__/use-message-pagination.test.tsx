@@ -86,6 +86,63 @@ describe('chat cursor pagination', () => {
   afterEach(() => act(() => renderer.unmount()));
   afterAll(() => sqlite.close());
 
+  it('loads a cold tail from SQLite before full chat data is enabled', async () => {
+    invalidateAllWarmedMessageTails();
+    function EarlyTail() {
+      result = useMessages('account', 'conversation', false, 'account', false, true);
+      return null;
+    }
+    queries.length = 0;
+    await act(async () => { renderer.update(<EarlyTail />); });
+    expect(result.windowLoaded).toBe(true);
+    expect(result.bubbleMessages).toHaveLength(20);
+    expect(result.bubbleMessages.at(-1)?.id).toBe('420');
+    expect(queries).toHaveLength(1);
+  });
+
+  it.each([21, 75])('keeps cold-open bubbles through late and live arrivals after %i reactions', async (reactionCount) => {
+    invalidateAllWarmedMessageTails();
+    sqlite.exec('DELETE FROM messages');
+    const insert = sqlite.prepare(
+      "INSERT INTO messages (account_pubkey, conversation_key, id, sender_pubkey, kind, content, created_at, order_at, tags, rumor) VALUES ('account', 'conversation', ?, 'peer', ?, ?, 1000, ?, '[]', '{}')",
+    );
+    insert.run('last-bubble', 14, 'hello', 1);
+    for (let index = 0; index < reactionCount; index += 1) {
+      insert.run(`reaction-${index}`, 7, '+', index + 2);
+    }
+    function EarlyTail({ live = false }: { live?: boolean }) {
+      result = useMessages('account', 'conversation', live, 'account', false, true);
+      return null;
+    }
+    queries.length = 0;
+    await act(async () => { renderer.update(<EarlyTail />); });
+    expect(result.windowLoaded).toBe(true);
+    expect(result.bubbleMessages.map(({ id }) => id)).toEqual(['last-bubble']);
+    expect(queries).toHaveLength(reactionCount === 75 ? 2 : 1);
+
+    insert.run('backfilled-bubble', 14, 'late', 2);
+    await act(notifyMessagesChanged);
+    expect(result.bubbleMessages.map(({ id }) => id)).toEqual(['last-bubble', 'backfilled-bubble']);
+
+    insert.run('new-bubble', 14, 'hi', reactionCount + 3);
+    await act(notifyMessagesChanged);
+    expect(result.bubbleMessages.map(({ id }) => id)).toEqual(['last-bubble', 'backfilled-bubble', 'new-bubble']);
+
+    if (reactionCount === 21) {
+      await act(async () => { renderer.update(<EarlyTail live />); });
+      await act(async () => { result.loadOlder(); });
+      expect(result.bubbleMessages.map(({ id }) => id)).toEqual(['last-bubble', 'backfilled-bubble', 'new-bubble']);
+      expect(result.messages.some(({ id }) => id === 'reaction-0')).toBe(true);
+    } else {
+      sqlite.prepare('UPDATE messages SET deleted = 1 WHERE id = ?').run('last-bubble');
+      await act(async () => {
+        emitMessageDeletion('account', 'conversation', 'last-bubble');
+        await notifyMessagesChanged();
+      });
+      expect(result.bubbleMessages.map(({ id }) => id)).toEqual(['backfilled-bubble', 'new-bubble']);
+    }
+  });
+
   it('hides a timed row on foreground return before the cleanup transaction changes SQLite', () => {
     jest.useFakeTimers();
     try {
@@ -107,17 +164,19 @@ describe('chat cursor pagination', () => {
   it('releases prefetched cursor pages in UI-sized slices without rereading them', async () => {
     expect(result!.oldestBoundary).toEqual({ createdAt: 1000, senderPubkey: 'peer' });
     const latestIds = result!.bubbleMessages.map((row) => row.id);
+    expect(latestIds).toHaveLength(20);
+    expect(queries.filter((query) => query.includes('"rumor"'))).toHaveLength(1);
     queries.length = 0;
 
     await act(async () => { result.loadOlder(); });
-    expect(result!.messages).toHaveLength(30);
-    expect(Object.keys(result!.presentationsByMessageId)).toHaveLength(15);
-    expect(Object.keys(result!.bubbleRenderItemsById)).toHaveLength(15);
+    expect(result!.messages).toHaveLength(40);
+    expect(Object.keys(result!.presentationsByMessageId)).toHaveLength(20);
+    expect(Object.keys(result!.bubbleRenderItemsById)).toHaveLength(20);
     const databaseReads = queries.filter((query) => query.includes('"rumor"')).length;
     expect(databaseReads).toBe(1);
 
     await act(async () => { result.loadOlder(); });
-    expect(result!.messages).toHaveLength(45);
+    expect(result!.messages).toHaveLength(60);
     expect(result!.hasMoreNewer).toBe(false);
     expect(result!.anchored).toBe(false);
     expect(result!.tailJumpVersion).toBe(0);
@@ -147,7 +206,7 @@ describe('chat cursor pagination', () => {
       result.loadOlder();
       result.loadOlder();
     });
-    expect(result!.messages).toHaveLength(30);
+    expect(result!.messages).toHaveLength(40);
     expect(queries.filter((query) => query.includes('"rumor"'))).toHaveLength(1);
     expect(result!.loadingOlder).toBe(false);
   });
@@ -198,7 +257,7 @@ describe('chat cursor pagination', () => {
     expect(result!.tailJumpVersion).toBe(0);
     await act(async () => result.jumpToTail());
     expect(result!.tailJumpVersion).toBe(1);
-    expect(result!.messages).toHaveLength(30);
+    expect(result!.messages).toHaveLength(40);
   });
 
   it('uses retained cursor pages in both anchor directions', async () => {
@@ -210,13 +269,13 @@ describe('chat cursor pagination', () => {
 
     await act(async () => result.loadOlder());
     await act(async () => result.loadNewer());
-    expect(result!.messages).toHaveLength(50);
-    expect(queries.filter((query) => query.includes('"rumor"'))).toHaveLength(0);
+    expect(result!.messages).toHaveLength(60);
+    expect(queries.filter((query) => query.includes('"rumor"'))).toHaveLength(2);
 
     await act(async () => result.jumpToTail());
     queries.length = 0;
     await act(async () => result.focusAnchor({ id: '210', orderAt: 210 }));
-    expect(result!.messages).toHaveLength(50);
+    expect(result!.messages).toHaveLength(60);
     expect(queries.filter((query) => query.includes('"rumor"'))).toHaveLength(0);
   });
 

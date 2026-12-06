@@ -27,6 +27,8 @@ describe('ActionRow layout', () => {
 
     const confirmButton = renderer!.root.findByType(AppButton);
     expect(confirmButton.parent?.props.style).toEqual({ flex: 1 });
+    expect(confirmButton.props.corner).toBe('full');
+    expect(confirmButton.props).toMatchObject({ size: 'md', tintedGlass: true });
   });
 
   it('places the horizontal confirm action at logical inline-end', () => {
@@ -45,6 +47,8 @@ describe('ActionRow layout', () => {
       'Cancel',
       'Send',
     ]);
+    expect(renderer!.root.findAllByType(AppButton).every((button) => button.props.corner === 'full')).toBe(true);
+    expect(renderer!.root.findAllByType(AppButton).every((button) => button.props.fillHeight)).toBe(true);
   });
 
 
@@ -57,8 +61,9 @@ describe('ActionRow layout', () => {
     });
     const buttons = renderer!.root.findAllByType(AppButton);
     expect(buttons.map(button => button.props.label)).toEqual(['Skip this version', 'Remind me later', 'Download update']);
-    expect(buttons.map(button => button.props.variant)).toEqual(['secondary', 'secondary', 'primary']);
+    expect(buttons.map(button => button.props.variant)).toEqual(['floating', 'floating', 'primary']);
     expect(buttons.every(button => button.props.corner === 'sm' && button.props.fullWidth === false)).toBe(true);
+    expect(buttons.every(button => button.props.fillHeight === false)).toBe(true);
   });
 
   it('places the vertical confirm action above the dismiss action', () => {

@@ -26,7 +26,7 @@ jest.mock('@/stores/forward-draft.store', () => ({
 }));
 jest.mock('@/theme', () => ({
   useThemeColors: () => ({}), spacing: { lg: 16, xl: 24, '3xl': 48, md: 12 },
-  radius: { full: 999 }, shadow: { float: {} }, emojiSize: { detailImage: 160 },
+  radius: { full: 999 }, useSurfaceShadow: () => ({}), emojiSize: { detailImage: 160 },
 }));
 jest.mock('@/components/common/BottomSheet', () => ({
   BottomSheet: ({ children, scrollOverlay, modalOverlay }: { children: React.ReactNode; scrollOverlay: React.ReactNode; modalOverlay: React.ReactNode }) => <>{children}{scrollOverlay}{modalOverlay}</>,

@@ -5,6 +5,11 @@ and Electron. Read this charter before changing UI. Theme values live in
 [`src/theme/`](../src/theme/) and shared primitives in
 [`src/components/common/`](../src/components/common/).
 
+In development builds, open **Me → Design gallery** to try shared components,
+inspect theme tokens, and read this charter. Use local sample data to
+demonstrate the variants and combinations used in app screens. Add a
+component style when a screen needs it.
+
 ## 1. Visual character
 
 Keep the interface calm, private, and content-first. Use restrained chrome and
@@ -33,7 +38,8 @@ decoration. Reserve expressive media and emoji for user content.
   alone does not indicate connecting. Report failed attempts as action feedback.
 - Embedded app canvases and runtime chrome prefer the validated document
   theme colour, then an opaque page background, then the host theme. Recompute
-  foreground contrast when the effective colour changes. Loading, errors,
+  the foreground, control surfaces, and glass appearance together when the
+  effective colour changes. Loading, errors,
   trusted approvals, and host overlays use the host palette.
 - Preserve original artwork colours. Colour-picker artwork may render the
   spectrum and the selected RGB directly.
@@ -50,15 +56,22 @@ decoration. Reserve expressive media and emoji for user content.
 - Keep titles and names bounded. Reserve space for status, timestamps, and
   trailing actions so changes in text, state, or selection do not move them.
   Accessibility labels carry the full text when the display truncates it.
+- Use semibold body text for conversation names, regular body text for
+  previews, and captions for timestamps. Use row spacing to separate Chats
+  inbox rows on every platform. Align the visible bounds of group
+  avatar clusters with single avatars in Electron conversation rows.
 
 ## 4. Spacing and layout
 
 - Use the shared spacing scale and page gutters. Align persistent chrome and
-  content to the same gutter. Shared screen and navigation primitives own safe
+  content to the same gutter, including the avatar and trailing metadata in
+  conversation list rows. Shared screen and navigation primitives own safe
   areas. Embedded content receives only insets the host has yet to reserve.
-- Use hairlines to separate persistent chrome. Scroll-driven chrome reveals
-  its separator when content passes underneath, without shifting layout.
-  Chat chrome retains its fixed separator.
+- Use hairlines to separate fixed chrome and panes. Reveal scroll-driven
+  separators without shifting layout. Floating navigation and composer rows
+  let content pass behind the controls and fade into the screen edge. Make
+  the composer tint reach solid color in one continuous surface across inline panels.
+  Keep the first and last items clear of the floating controls at rest.
 - Use equal-width action slots and fixed selection-indicator slots. Preserve
   control and content geometry as loading, selection, and feedback change.
 - Keep chat reactions directly below the bubble at the same logical edge.
@@ -71,13 +84,69 @@ decoration. Reserve expressive media and emoji for user content.
 - Avoid nested scroll containers unless a shared primitive owns them. For
   horizontal rails, preserve resting gutters and let partial items signal
   overflow.
+- Contact section labels scroll with their rows. The alphabet index provides
+  quick jumps between sections. Place Note to Self directly below Group chats
+  and above the alphabetical sections.
 
 ## 5. Shape and elevation
 
 Use the radius scale. Reserve circular shapes for inherently circular elements,
-keep chat bubble corners even, and avoid nested cards. Use surface contrast and
-hairlines on page cards. Reserve shadows for floating surfaces and text over
-media. Frosted chrome must stay opaque enough for clear text.
+keep chat bubble corners even, and avoid nested cards. Use the default plain
+card for standalone content and empty states. Use muted for secondary or
+inset content. Add a hairline only where the card needs a distinct boundary.
+In light appearance, app-drawn floating surfaces share
+one low-opacity shadow. Use borders and surface contrast for extra separation
+and let native controls draw their own system shadow. Preserve contrast shadows
+for text over media. Frosted chrome must stay opaque enough for clear text.
+
+Floating material is the shared treatment for floating controls. Use native
+Liquid Glass on supported iOS versions. On Android and Electron, use a smooth,
+opaque neutral fill and a softly shaded hairline. Apply the material once to
+the shared contour of form fields, searches, toolbar actions, the bottom tab
+bar, segmented tracks, the chat composer, menus, and quick reactions. Use the
+native switch on iOS and a floating track on Android and Electron. Give
+independently interactive switches a localized accessible name. When the row
+owns the interaction, expose the row as the switch. Keep
+selection, hover, and press fills smooth. Reserve backdrop sampling for the
+shared screen-edge chrome. In the mobile attachment tray, apply the material to
+each action tile over the continuous composer canvas. Keep fallback surfaces
+and Android and Electron accent fills opaque.
+Let native glass draw the iOS search field's contour. Use the custom search
+focus ring on Android and Electron.
+Encapsulate material and platform-specific controls in app components so
+screens share the same state and actions across runtimes.
+
+Use an opaque page background for headers that sit above the scroll viewport.
+In Relay settings, keep the title on that opaque background and let the form
+scroll behind the fixed tabs with the shared progressive blur. Use a progressive
+blur behind floating chrome only where content extends under it. Blur is strongest
+at the window edge and tapers toward clear scrolling content. Carry the top
+blur below the title row without adding layout clearance. Ease the blur masks
+and tint into the content so the
+top fade does not form a visible band. Apply a separate page tint to keep
+controls legible. Keep the backdrop mounted while content can scroll behind
+the Chats header and conversation chrome, including the resting composer.
+Anchor the bottom fade to the keyboard or panel edge, using the resting row
+height even when the composer expands to multiple lines.
+Use a denser page tint at the bottom in dark mode. On Android, use one live
+blur layer per floating edge and taper its opacity with a gradient mask.
+Sample the opaque page color as well as scrolling content and use a tint that
+cannot lighten a dark surface.
+Keep individual control material within its contour. Compare
+the visible outer edges of bordered controls, including the stroke, when
+aligning them with the page gutter. Use the opaque theme surface when
+transparency is reduced.
+
+Float the add-contact and block actions over the chat timeline. Keep the
+wallpaper continuous through the gaps and leave space for both actions
+when the timeline is at rest.
+
+Use the iOS tab bar's system scroll edge effect. For custom iOS headers and
+the composer, use a masked UIKit blur independent of the scroll view's edge
+state. Use a single dark material with a dimming tint inside the mask to
+keep near-black backgrounds from brightening. On Android, sample the screen
+content from a blur target outside the floating chrome.
+Use the page tint where blur is unavailable or transparency is reduced.
 
 ## 6. Motion and feedback
 
@@ -87,23 +156,47 @@ media. Frosted chrome must stay opaque enough for clear text.
 - Fade and collapse deleted messages that are visible in the timeline. With
   Reduce Motion enabled, remove them immediately.
 - Reuse pressed feedback for pointer hover. Framed surfaces composite one
-  shared interaction overlay over the resting fill and clip it to the outer
-  contour. Edge-to-edge rows use full-width rectangular feedback. Use opacity
-  for text-only actions. Keep disabled controls and media artwork stable.
+  shared interaction overlay over the resting fill. Let the frame clip the
+  fill so it reaches the inner edge of the border, including rounded corners.
+  On Android and Electron, inset feedback by 2 logical units for
+  buttons sharing one surface, including toolbar groups and quick reactions.
+  Standalone buttons use full-surface feedback. Keep the full button as the
+  hit target. Edge-to-edge rows use full-width rectangular feedback. Suppress
+  hover and press feedback on conversation rows from the start of a horizontal
+  swipe until the row closes. Use opacity for text-only actions. Keep disabled
+  controls and media artwork stable.
 - Give haptics for committed actions, destructive warnings, meaningful
   thresholds, and arrivals. Routine navigation stays quiet.
 - Swipe to reply from logical trailing toward leading. A quoted reply jumps
   to its source. When the first unread message is offscreen, prioritize its
-  jump action over the jump to latest.
+  jump action over the jump to latest. Use the shared circular floating
+  button for both actions, one small spacing step above the visible composer
+  controls. On iOS, show the button at full opacity so the
+  native glass can sample the content behind it. Leave 12 logical units on
+  both sides of inline date labels between message bubbles and eight units
+  between the last bubble and the visible composer controls. Reveal a newly
+  sent text bubble from the composer text line. Once it reaches the previous
+  bubble, its visible row height pushes earlier rows up continuously. Let the
+  composer backdrop blur the portion still behind it. Skip the motion when
+  Reduce Motion is enabled.
+- Reveal conversation swipe actions as separate inset capsules with full touch
+  slots. Use saturated action colours on the capsule fills: blue for read
+  status, red-violet for pinning, orange for muting, and red for deletion.
+  Use white icons and labels with sufficient contrast on every fill.
 
 ## 7. Icons and identity
 
 - Use Lucide for foundational controls and Solar Linear for domain and
   descriptive icons. Use Solar Bold for selected states and muted conversation
-  status marks. Use narrow imports, shared sizes, and semantic colours.
-- Icon-only actions use `IconButton` with a localized accessibility label.
-  Title bars and task headers use shared header control sizes. Use Lucide for
-  sheet-header actions.
+  status marks. Match the Lucide outline weight to Solar Linear by default.
+  Use shared sizes and semantic colours. App-owned title-bar glyphs use the
+  same artwork on every runtime, including the trigger of a native iOS menu.
+  Use filled dots for title-bar overflow triggers.
+  Native menu rows can use matching SF Symbols.
+  Import individual glyphs from their narrow paths.
+- Give icon-only actions a localized accessibility label. Use `IconButton`
+  and shared header control sizes for app toolbars and task headers. Use Lucide
+  for sheet-header actions.
 - Human avatars are circular. App artwork is a rounded square at every size.
   Keep the same silhouette during loading and fallback, and retain usable cached
   artwork during refresh failures.
@@ -113,12 +206,147 @@ media. Frosted chrome must stay opaque enough for clear text.
 - Start routes with `AppScreen`. Use the common text, input, card, header,
   settings row, and action components. Extend a shared primitive when a new
   reusable pattern is needed.
-- Use `AppButton` and `IconButton` for buttons. Use `ActionRow` for grouped
-  actions and keep roles consistent. A screen has one primary action, with
+- Use `AppButton` and `IconButton` for buttons. Use capsules for regular text
+  buttons and `ActionRow` for grouped actions. Keep the smaller corners on
+  keypads and compact desktop utility actions. Use the floating material for
+  standalone navigation actions and quiet toolbar controls. A screen has one primary action, with
   independent launch and review actions on app details.
-- Use a consistent indicator slot and radio semantics for single-choice
-  lists. Checkmarks indicate completion. Put labels above fields and replace
-  supporting text with validation feedback in the same slot.
+  A glass emphasis button uses its semantic fill as the tint on supported iOS
+  versions. In `ActionRow`, use neutral floating material for dismissal and
+  auxiliary actions, and the semantic tint for confirmation. On Android and
+  Electron, keep the opaque semantic fill on colored
+  controls and add the shared shaded outline. Keep neutral floating material
+  visible while loading or disabled. Dim the content of
+  disabled floating buttons.
+  Give standard page, sheet, and dialog actions the single-line input height
+  and shared vertical padding for their runtime. Allow long or enlarged text
+  to grow, and match side-by-side actions to the tallest control. Standard
+  framed buttons, toolbar actions, single-line fields, search fields, segmented
+  controls, and resting composer actions use 44 logical units on iOS and
+  Android and 36 on Electron. The desktop conversation list uses 56-unit rows
+  with 36-unit avatars, and the desktop tab surface is 48 units high.
+  The composer variants share the same resting bottom inset. On iOS,
+  use eight logical units above the controls. At rest, allow the lower edge
+  to extend six units into the bottom safe area while preserving the minimum
+  bottom inset. On iOS and Android, leave eight units between the composer and
+  a visible software keyboard, animating the adjustment with the keyboard.
+  When the emoji picker replaces the keyboard, match the composer's keyboard-open
+  position. Use the text composer material for recording and
+  preview.
+  Use floating material for
+  recorder actions. Use the accent material for text and voice send buttons
+  and the recording stop button. Place preview playback in a separate leading
+  control that separates from the waveform capsule as recording ends. On iOS,
+  group those two native glass surfaces for the transition. Centre the waveform
+  in the capsule alongside the timer. On Android and Electron, align the
+  vertical centres of the tab surface and resting composer controls. During
+  an availability check, keep the draft measured in place and show a single-line
+  status over the inactive controls so the timeline does not shift when editing
+  becomes available. Inline
+  field accessories, dense reaction slots, and dedicated keypad and capture
+  controls keep their own sizing. In the single-line Android and Electron
+  composers, give the emoji button equal clearance at the top, bottom, and
+  trailing edge.
+- Put peer destinations in one tab bar with short labels. Use the system tab
+  controller on iOS with native labels, count badges, and scroll behaviour.
+  Quiet requests use the compact notification dot on the contact glyph.
+  Use the same Solar glyphs and account avatar on all platforms. Show Me
+  selection through the tab indicator, with no ring on the avatar.
+  Let the system draw the material and handle selection gestures and insets. On
+  Android and Electron use equal slots, a rounded selection indicator, and
+  the account avatar. Slide the indicator with the segmented control timing
+  and respect reduced motion. On Electron, use the same inset capsule geometry
+  for hover and selection. Show hover only on unselected tabs and clear it
+  immediately on press. Cap the bar's width and centre
+  it within the tab pane's safe gutters. Share bottom clearance with every
+  tab's scrollable content.
+- Open page search from a magnifier in the title row. Fade the resting
+  page while preserving its scroll position. On Electron, replace the title
+  row with the search field and a separate labelled close button. Keep the
+  bottom tab bar visible and allow the last result to scroll clear of it. On mobile,
+  place both at the bottom and follow the keyboard as it moves. Keep the
+  active surface empty until the query has text. Let results scroll behind the
+  search row, with enough clearance to reach every result. Dedicated search
+  routes open with the field in place; filters in
+  pickers use the same field and close control within their own sheet.
+- Use `ScreenHeader` for route chrome. Put primary tab titles at the leading
+  edge and toolbar actions at the trailing edge. Centre pushed-page titles
+  with symmetric clearance for actions. Use the same progressive background blur
+  for primary tabs, pushed pages, and chat, including selection chrome.
+  Use the effect at rest and while scrolling, without a bottom divider.
+  Mount route headers in the AppScreen header slot so supported Android
+  devices can blur the content behind them. Resting content and focused
+  search clear the header.
+  Align side actions by their visible contours.
+  Use the same outlined back control in regular,
+  floating, chat, and stepped sheet headers. Keep the unread count beside
+  the arrow inside the Back button. Use plain text in the same foreground
+  colour as the arrow on all platforms. Announce the full count on the Back
+  control. Use the high-contrast media surface over artwork.
+  Center the chat title as plain text with connection status on the second
+  line. Use the localized Note to Self title followed by a solid accent
+  Solar Bold verification glyph. Fill the original check cutout with the
+  accent foreground. The avatar pairs a fixed outline notebook with a
+  borderless accent circle.
+  The conversation details for Note to Self show the account's profile
+  name, avatar, and identifiers.
+  Place the avatar in a tightly inset floating
+  surface at the trailing edge as an entry to conversation details. Use the available unread summary from the
+  first render while leaving out the open conversation.
+- Group adjacent toolbar actions in a shared floating capsule when they offer
+  related ways to complete the same user task. Keep a separate hit target and
+  accessibility label for each action. Use standalone buttons for different
+  tasks, even when they act on the same list. Group search with an alternative
+  way to find or open the same item. Keep creation, settings, and destructive
+  commands separate from lookup.
+- Keep search separate in Chats. Group radar and add as ways to start a
+  conversation. On supported iOS versions, let the native menu expand from
+  the full capsule when add is pressed. Keep contact search
+  separate from adding contacts and reviewing requests. Group search and scan
+  in Apps for finding or opening applications
+  and keep settings standalone. Use a leading compact segmented control
+  in place of the Apps title to switch between
+  My Apps and Discover. Search follows the selected segment. Capability discovery
+  requests select Discover in the Apps tab.
+- In embedded application chrome, pair Close and Back in one capsule, with
+  distinct targets. On Electron and for embedded Android web pages, keep Back
+  visible and disabled when there is no history or parent surface. Other mobile
+  runtimes show Close alone at the root. For eligible Electron and Android web
+  pages, group Open in New Window with More in the trailing capsule. Use More
+  for app details and settings. Use the system close control in independent
+  desktop windows. Match the host title-bar
+  height and use compact, unframed controls for Back and More with circular
+  hover and press feedback. Centre the title and app buttons vertically in
+  the title-bar layout. Use the shared host position for system controls.
+- Use `OptionGroup` for persistent exclusive choices. Use a stable indicator
+  slot and radio semantics, including when a choice opens an editor. Use
+  `SegmentedControl` for short sibling views or modes. On supported iOS
+  builds, let UIKit draw the segmented track, selected capsule, and
+  refracting lens on hold and drag. Keep the standard control height and
+  content-sized compact layout. Use the system segmented picker when glass
+  is unavailable or Reduce Transparency is on. Bounded title controls use
+  the compact opaque fallback in those cases so they can fit their content.
+  On Android and Electron, use the floating button fill and outline
+  for the track. Use a subtle neutral inset fill, normal foreground for the
+  selected label, and muted foreground for the other labels. Give unselected
+  tabs a lower-opacity version of the selection fill on pointer hover.
+  Use tighter horizontal label spacing for compact Electron controls.
+  Compact controls fit their labels up to the available width.
+  Selection preserves the track geometry. Give the floating emoji and sticker
+  switch a theme surface beneath the iOS track to retain label contrast
+  over the scrolling grid.
+- Give each `ListGroup` one outline around the outer rounded panel, including
+  option groups. Use inset separators between rows.
+- Use the same outer shape, height, and content alignment for resting and
+  focused search, including the emoji picker. Use capsule outlines for
+  single-line fields and generous fixed corners for multiline fields. Give
+  compound fields one floating surface and keep their editable segments clear.
+  Use an accent focus ring on Android, Electron, and Web. On iOS, let the caret
+  indicate focus. Use a danger ring for invalid values. Put labels above their
+  fields and replace supporting text
+  with validation feedback in the same slot. Match the chat composer's gap
+  between a field and its adjacent action. Centre single-line placeholders
+  in the field using the same font metrics as the editable text.
 
 ## 9. Density and responsive layout
 
@@ -138,22 +366,64 @@ loading so actions and metadata stay accessible.
   for short decisions. On Electron use `InputDialog` for small value-entry
   tasks and sheets or pages for larger pickers and forms. Use fixed task-sheet
   chrome with close at logical start, a centred title, and at most one task
-  action. Use full-width sheets in single-pane layouts and the shared centred
+  action. Use a shared circular button for fixed header actions. Apply floating
+  material to neutral controls and the semantic tint to the primary action.
+  Keep the sheet itself opaque. For destructive desktop confirmations, a bare
+  Enter invokes Cancel and focused controls keep their own keyboard activation.
+  Use full-width sheets
+  in single-pane layouts and the shared centred
   width cap in split layouts.
   Short action sheets may use handle-only chrome. The full emoji picker uses
   its search and category rail in place of the standard header.
+- Use the outlined dark media-control surface and high-contrast foreground for
+  app-owned controls over camera previews, images, and video. Use circles for
+  icons and capsules for text controls such as playback speed. Keep platform
+  camera and player controls when those interfaces own the interaction.
 - A drag that starts in scrolled sheet content remains a scroll until release.
   A new downward drag at the top or on fixed chrome can dismiss the sheet.
 - Menus and transient selection consume Back or Escape before page navigation.
+  A primary tap outside an open menu dismisses it without activating the
+  underlying control.
   Host overlays cover embedded apps and retain input ownership through
   dismissal. Keep closing sheets and their content stable until dismissal
   finishes. Toasts appear above active overlays.
-- On touch, place the message action panel and quick reactions in separate
+- Use menus for commands tied to a trigger, and a sheet for longer tasks or
+  choices that need supporting information. Prefer the native iOS menu for
+  standard trigger-owned actions when it preserves selection and dismissal.
+  Use `HeaderActionMenuButton` for toolbar command menus, including the
+  Chats add button and both conversation and app details overflow buttons.
+  On iOS 26 and later, standalone native menu triggers use a UIKit glass
+  button as the animation source. Grouped triggers share their group's
+  surface and still use the guarded native menu. Older builds or systems use
+  the shared floating trigger or anchored modal as available. An outside tap
+  or click only dismisses a toolbar menu. Keep the
+  underlying surface blocked through dismissal, then run the selected command.
+  Anchored and gesture-driven custom menus use one contoured panel. Use an
+  inset capsule for hovered and pressed rows, with enough clearance from the
+  panel corners. Keep the full row as the hit target. Group related commands with separators only between groups and keep destructive
+  actions distinct. Use floating material for the menu panel, with smooth
+  row highlights. Give the panel 4 logical units of padding on all
+  sides, with row highlights starting at that inset. Within a highlighted row,
+  match the horizontal padding to the space above and below the icon box. On
+  iOS use regular Liquid Glass where supported, with the opaque theme surface
+  as fallback.
+  Fit the menu inside the safe viewport and allow long menus to scroll.
+- Use floating material for the quick reaction bar and match the four-unit
+  clearance between the menu edge and its highlight. Include the grouped
+  button feedback inset in that clearance. Match the gap between buttons to
+  the bar's container padding. Keep equal button and icon sizes
+  on Android and Electron. Fit the bar inside the safe viewport and use a
+  filled ellipsis glyph for More.
+  On Electron, keep both surfaces clear of the right-click point and stack
+  them with a small gap when space allows. Scroll the action panel when room
+  is limited.
+  On touch, place the message action panel and quick reactions in separate
   bounds. Keep the message preview aligned to the original bubble. Try both
   sides and use the optional top gutter before clipping the preview. Scroll
   the action panel when the full menu exceeds the safe viewport.
-- Focused search preserves field geometry and keeps the resting content
-  visible until there is a non-blank query.
+- Inline filters preserve their task and selection context.
+  Exclude fading, non-interactive surfaces from keyboard navigation and
+  assistive technology.
 - Focus pushed inputs with `useFocusAfterTransition`. Use presentation-aware
   focus for sheet inputs and bring up the keyboard only when the task calls
   for text entry. Use `AppFormScrollView` for full-page form keyboard handling.

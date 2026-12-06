@@ -1,4 +1,8 @@
+import { createContext } from 'react';
+
 import { DESKTOP_OS } from '@/lib/platform';
+
+export const SearchShortcutPaneContext = createContext<'single' | 'primary' | 'detail'>('single');
 
 type SearchShortcutEvent = {
   key: string;

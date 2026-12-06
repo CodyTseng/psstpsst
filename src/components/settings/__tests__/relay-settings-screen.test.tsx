@@ -7,9 +7,13 @@ import { refreshDiscoverySources } from '@/services/explore/discovery';
 import { RelaySettingsScreen } from '../RelaySettingsScreen';
 import { AppInput } from '@/components/common/AppInput';
 import { AppButton } from '@/components/common/AppButton';
+import { AppScreen } from '@/components/common/AppScreen';
+import { AppFormScrollView } from '@/components/common/AppFormScrollView';
+import { ChromeBackdrop } from '@/components/common/ChromeBackdrop';
+import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { SortableUrlList } from '@/components/common/SortableUrlList';
-import { darkPalette, lightPalette } from '@/theme';
+import { darkPalette, lightPalette, spacing, uiDensity } from '@/theme';
 import { saveWriteRelays, saveDmRelays } from '@/services/relay/relay-list.service';
 import { dmService } from '@/services/dm/dm.service';
 import { AppText } from '@/components/common/AppText';
@@ -78,6 +82,20 @@ beforeEach(() => {
   mockDiscoveryLists = { napp: ['wss://napp.example/'], napplet: ['wss://napplet.example/'] };
 });
 afterEach(() => { act(() => renderer?.unmount()); jest.clearAllMocks(); });
+
+it('keeps the title opaque and lets both relay panels scroll under the tab backdrop', async () => {
+  await renderSettings('dm');
+  const { children, floatingHeader } = renderer.root.findByType(AppScreen).props;
+  expect(floatingHeader.props.children[0]).toMatchObject({ type: ScreenHeader, props: { inFlow: true } });
+  expect(children.props.style.paddingTop).toBe(48);
+  const tabsHeight = uiDensity.segmentedControlHeight + 2 * spacing.sm;
+  expect(renderer.root.findByType(ChromeBackdrop).props).toMatchObject({
+    scrollbarOcclusion: 'top', floatingFadeHeight: tabsHeight + spacing.lg,
+  });
+  expect(activePanel().findByType(AppFormScrollView).props.contentContainerStyle.paddingTop).toBe(tabsHeight + spacing.sm);
+  await selectTab('write');
+  expect(activePanel().findByType(AppFormScrollView).props.contentContainerStyle.paddingTop).toBe(tabsHeight + spacing.sm);
+});
 
 it.each(['light', 'dark'] as const)('edits publishing relays independently in %s mode', async (scheme) => {
   mockScheme = scheme;

@@ -1,4 +1,5 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { ComposerEmojiPickerPanel } from '../ComposerEmojiPickerPanel';
 
 jest.mock('react-i18next', () => ({
@@ -6,8 +7,9 @@ jest.mock('react-i18next', () => ({
 }));
 
 jest.mock('@/theme', () => ({
-  shadow: { float: {} },
+  useSurfaceShadow: () => ({}),
   spacing: { xl: 20 },
+  uiDensity: { segmentedControlHeight: 44 },
 }));
 
 jest.mock('@/components/common/SegmentedControl', () => ({
@@ -71,5 +73,6 @@ describe('ComposerEmojiPickerPanel', () => {
       renderer = create(<ComposerEmojiPickerPanel {...props} />);
     });
     expect(JSON.stringify(renderer!.toJSON())).toContain('custom-panel');
+    expect(renderer!.root.findByType(SegmentedControl).props).toMatchObject({ compact: true, overContent: true });
   });
 });

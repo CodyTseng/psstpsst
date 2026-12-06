@@ -153,6 +153,7 @@
     "profile_switch": "Przełącz na {{address}}"
   },
   "conversations": {
+    "note_to_self": "Notatka dla siebie",
     "select_chat_prompt": "Wybierz czat, aby zacząć wysyłać wiadomości",
     "empty_title": "Brak rozmów",
     "empty_hint": "Dotknij przycisku + powyżej, aby rozpocząć szyfrowany czat.",
@@ -427,6 +428,7 @@
     "unmute": "Włącz dźwięk"
   },
   "voice": {
+    "start_recording": "Rozpocznij nagrywanie",
     "permission": "Do nagrywania wiadomości głosowych wymagany jest dostęp do mikrofonu. Włącz go w Ustawieniach.",
     "preparing": "Przygotowywanie…",
     "cancel": "Anuluj nagrywanie",
@@ -1202,7 +1204,6 @@
     "permissions_save": "Zapisz i przeładuj",
     "new_window": "Nowe okno",
     "open_window": "Otwórz w nowym oknie",
-    "runtime_forward": "Dalej",
     "runtime_more": "Menu aplikacji",
     "runtime_reload": "Odśwież",
     "update_available": "Dostępna aktualizacja",
@@ -1210,7 +1211,7 @@
     "update_later": "Później",
     "update_restart": "Uruchom ponownie",
     "runtime_access_reload": "Zmiana uprawnień przeładuje aplikację.",
-    "title": "Odkrywaj",
+    "title": "Aplikacje",
     "recent": "Ostatnio odwiedzone",
     "remove_from_history": "Usuń z historii",
     "empty_title": "Nie dodano jeszcze aplikacji",

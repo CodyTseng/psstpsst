@@ -181,7 +181,9 @@ apps, counting neither cached cursor advancement nor already-added duplicates
 as new results. A new compatible result resets the counter. The stop applies
 only to this chooser; it never marks the shared catalogue exhausted. Catalogue loading
 requires an explicit request to view other apps when saved candidates exist; otherwise it
-starts automatically. Selection launches
+starts automatically. In an Electron application window, viewing other apps
+also opens the main window's Discover tab with the same capability filter.
+The chooser remains available to complete the original request. Selection launches
 through normal access review without adding a shortcut. An unavailable explicit
 instance offers no catalogue alternatives. Failure diagnostics include the
 action name, instance identifiers and routing rejection reason, never payloads. Closing the empty chooser settles

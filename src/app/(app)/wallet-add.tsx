@@ -8,7 +8,6 @@ import { AppInput } from '@/components/common/AppInput';
 import { AppScreen } from '@/components/common/AppScreen';
 import { QrScanButton } from '@/components/common/QrScanButton';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { backSafely } from '@/lib/navigation';
 import { routeStringParam } from '@/lib/navigation/route-params';
 import { platform } from '@/platform';
@@ -20,7 +19,6 @@ import { useWalletConnectionHandoffStore } from '@/stores/wallet-connection-hand
 import { spacing } from '@/theme';
 
 export default function AddWalletScreen() {
-  const { scrolled, scrollProps } = useScrolled();
   const { t } = useTranslation();
   const params = useLocalSearchParams<{ handoff?: string | string[] }>();
   const handoffId = parseHandoffId(params.handoff);
@@ -78,8 +76,12 @@ export default function AddWalletScreen() {
 
 
   return (
-    <AppScreen edges={[]}>
-      <ScrollView {...scrollProps} contentContainerStyle={{ padding: spacing.lg, paddingTop: titleClearance + spacing.lg, gap: spacing.xl }}>
+    <AppScreen edges={[]}
+      floatingHeader={
+        <ScreenHeader title={t('wallet.add')} onBack={backSafely} />
+      }
+    >
+      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: titleClearance + spacing.lg, gap: spacing.xl }}>
         <AppInput description={t('wallet.add_hint')} value={value} onChangeText={setValue}
           autoCapitalize="none" autoCorrect={false} secureTextEntry editable={!saving}
           placeholder="nostr+walletconnect://..."
@@ -87,7 +89,6 @@ export default function AddWalletScreen() {
         <AppButton label={t('wallet.connect')} variant="primary" loading={saving} disabled={!value.trim()} onPress={() => submit()} />
 
       </ScrollView>
-      <ScreenHeader bordered={scrolled} title={t('wallet.add')} onBack={backSafely} />
     </AppScreen>
   );
 }

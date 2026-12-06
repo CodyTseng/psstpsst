@@ -1,9 +1,12 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { View } from 'react-native';
 
 import { AppButton } from '@/components/common/AppButton';
+import { ChromeBackdrop } from '@/components/common/ChromeBackdrop';
 import { IconButton } from '@/components/common/IconButton';
 import { AppText } from '@/components/common/AppText';
-import { darkPalette, lightPalette } from '@/theme';
+import { bottomBarHeight, darkPalette, lightPalette, uiDensity } from '@/theme';
+import { ChatComposerGate } from '../ChatComposerGate';
 import { SelectionHeader } from '../SelectionHeader';
 import { SelectionActionBar } from '../SelectionActionBar';
 
@@ -18,6 +21,8 @@ jest.mock('react-i18next', () => ({
 
 jest.mock('@solar-icons/react-native/category/arrows-action/Linear/Forward',
   () => ({ Forward: () => null }), { virtual: true });
+jest.mock('@solar-icons/react-native/category/ui/Linear/DangerCircle',
+  () => ({ DangerCircle: () => null }), { virtual: true });
 jest.mock('lucide-react-native/icons/trash-2', () => () => null, { virtual: true });
 jest.mock('@/components/common/ChromeBackdrop', () => ({ ChromeBackdrop: () => null }));
 
@@ -43,7 +48,7 @@ describe('SelectionHeader', () => {
   it.each([
     ['light', lightPalette.text],
     ['dark', darkPalette.text],
-  ] as const)('renders Cancel as an enabled %s-theme header text action', (preference, color) => {
+  ] as const)('renders Cancel as an enabled %s-theme floating header action', (preference, color) => {
     mockPreference = preference;
     const onCancel = jest.fn();
 
@@ -54,7 +59,7 @@ describe('SelectionHeader', () => {
     const cancel = renderer!.root.findByType(AppButton);
     expect(cancel.props).toMatchObject({
       label: 'Cancel',
-      variant: 'text',
+      variant: 'floating',
     });
     expect(cancel.findByType(AppText).props.style.color).toBe(color);
 
@@ -76,6 +81,10 @@ describe('SelectionActionBar', () => {
     act(() => {
       renderer = create(<SelectionActionBar count={2} onForward={jest.fn()} onDelete={onDelete} />);
     });
+    expect(renderer!.root.findByType(ChromeBackdrop).props).toMatchObject({
+      scrollbarOcclusion: 'bottom',
+      floatingFadeHeight: bottomBarHeight,
+    });
     const [forward, remove] = renderer!.root.findAllByType(IconButton);
     expect(forward.props.accessibilityLabel).toBe('chat.actions.forward');
     expect(remove.props).toMatchObject({
@@ -93,4 +102,23 @@ describe('SelectionActionBar', () => {
     act(() => renderer!.unmount());
     mockPreference = 'light';
   });
+});
+
+it('lets read-only notices wrap above the resting composer clearance', () => {
+  const onPressDetails = jest.fn();
+  let renderer!: ReactTestRenderer;
+  try {
+    act(() => { renderer = create(<ChatComposerGate status="group_read_only" onPressDetails={onPressDetails} />); });
+    const row = renderer.root.findAllByType(View)
+      .find(view => view.props.style?.minHeight === uiDensity.composerActionSize)?.props.style;
+    expect(row).toMatchObject({
+      marginTop: uiDensity.composerPaddingTop,
+      marginBottom: uiDensity.composerPaddingBottom,
+    });
+    expect(row.minHeight + row.marginTop + row.marginBottom).toBe(bottomBarHeight);
+    expect(row.height).toBeUndefined();
+    expect(renderer.root.findByType(AppText).props.numberOfLines).toBeUndefined();
+  } finally {
+    act(() => renderer?.unmount());
+  }
 });

@@ -1,25 +1,44 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { router } from 'expo-router';
 
+import Contacts from '@/app/(app)/(tabs)/contacts';
 import NewChat from '@/app/(app)/new-chat';
 import NewGroup from '@/app/(app)/new-group';
 import { AppButton } from '@/components/common/AppButton';
 import { AppInput } from '@/components/common/AppInput';
 import { ActionRow } from '@/components/common/ActionRow';
 import { IdentityListItem } from '@/components/common/IdentityListItem';
+import { ContactListItem } from '@/components/conversation/ContactListItem';
 import { ContactSectionList } from '@/components/contacts/ContactSectionList';
 import { resolveNostrUserInput } from '@/lib/nostr/user-input';
 import { platform } from '@/platform';
 import { groupService } from '@/services/group/group.service';
 
-const mockEntries = [{ pubkey: 'account' }, ...Array.from({ length: 9 }, (_, i) => ({ pubkey: `contact-${i}` }))];
+const mockEntries = [{ pubkey: 'account', displayName: 'Note to Self' }, ...Array.from({ length: 9 }, (_, i) => ({ pubkey: `contact-${i}` }))];
+const mockOpenDetail = jest.fn();
+const mockNavigation = { addListener: () => () => {} };
 let mockLoaded = true;
 let mockPreference: 'light' | 'dark' = 'light';
 
 jest.mock('@solar-icons/react-native/category/users/Linear/UsersGroupRounded', () => ({ UsersGroupRounded: () => null }), { virtual: true });
 jest.mock('lucide-react-native/icons/chevron-right', () => () => null);
+jest.mock('@solar-icons/react-native/category/users/Linear/UserPlus', () => ({ UserPlus: () => null }), { virtual: true });
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
+jest.mock('@/components/common/FloatingIconButton', () => ({ FloatingIconButton: () => null }));
+jest.mock('@/components/search/HeaderSearchButton', () => ({ HeaderSearchButton: () => null }));
+jest.mock('@/components/search/PageSearch', () => ({ PageSearch: ({ children }: { children: React.ReactNode }) => children }));
+jest.mock('@/components/conversation/ContactListItem', () => ({ ContactListItem: () => null }));
+jest.mock('@/components/navigation/primary-pane-navigation', () => ({
+  usePrimaryPaneNavigation: () => ({ open: mockOpenDetail, selection: {} }),
+}));
+jest.mock('@/hooks/use-primary-pane-focused', () => ({ usePrimaryPaneFocused: () => true }));
+jest.mock('@/hooks/use-conversations', () => ({ useHasUnreadRequests: () => false }));
+jest.mock('@/services/relay/personal-configs.service', () => ({ syncPersonalConfigs: () => Promise.resolve() }));
 
-jest.mock('expo-router', () => ({ router: { replace: jest.fn(), push: jest.fn() } }));
+jest.mock('expo-router', () => ({
+  router: { replace: jest.fn(), push: jest.fn() },
+  useNavigation: () => mockNavigation,
+}));
 jest.mock('react-native-reanimated', () => ({ useSharedValue: (value: number) => ({ value }) }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 jest.mock('@/components/common/AppScreen', () => ({ AppScreen: ({ children }: { children: React.ReactNode }) => children }));
@@ -50,6 +69,20 @@ describe('separate conversation creation tasks', () => {
   let renderer: ReactTestRenderer;
   beforeEach(() => { jest.clearAllMocks(); mockLoaded = true; mockPreference = 'light'; });
   afterEach(() => { act(() => renderer?.unmount()); });
+
+  it('places Note to Self below Group chats and excludes it from alphabetical rows', () => {
+    act(() => { renderer = create(<Contacts />); });
+    const list = renderer.root.findByType(ContactSectionList);
+    expect(list.props.entries.map((entry: { pubkey: string }) => entry.pubkey))
+      .not.toContain('account');
+    const groups = list.findByType(IdentityListItem);
+    const self = list.findByType(ContactListItem);
+    expect(groups.props.title).toBe('group.list_title');
+    expect(self.props).toMatchObject({ counterpartyPubkey: 'account', displayName: 'Note to Self' });
+    expect(groups.parent?.children).toEqual([groups, self]);
+    act(() => { self.props.onPress(); });
+    expect(mockOpenDetail).toHaveBeenCalledWith('/chat/account');
+  });
 
   it('opens a private chat immediately when a contact is tapped', () => {
     act(() => { renderer = create(<NewChat />); });

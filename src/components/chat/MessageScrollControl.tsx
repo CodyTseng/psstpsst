@@ -8,7 +8,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { isNearMessageTail } from '@/lib/chat/message-tail-follow';
-import { spacing } from '@/theme';
+import { spacing, uiDensity } from '@/theme';
 import { manipulationTiming } from '@/theme/motion';
 
 export interface MessageScrollControlHandle {
@@ -18,14 +18,16 @@ export interface MessageScrollControlHandle {
 }
 
 /** Keep per-scroll animation updates outside the message list's render state. */
-export function MessageScrollControl({ ref, pinned, hasNewer = false, bottomInset, composerInset, children }: {
+export function MessageScrollControl({ ref, pinned, hasNewer = false, bottomInset, composerInset, composerRowExtra, children }: {
   ref: Ref<MessageScrollControlHandle>;
   pinned: boolean;
   hasNewer?: boolean;
   bottomInset: number;
   composerInset?: SharedValue<number>;
+  composerRowExtra?: SharedValue<number>;
   children: ReactNode;
 }) {
+  const isIOS = Platform.OS === 'ios';
   const progress = useSharedValue(pinned ? 1 : 0);
   const previousOffset = useRef(0);
   const towardNewer = useRef(false);
@@ -36,8 +38,8 @@ export function MessageScrollControl({ ref, pinned, hasNewer = false, bottomInse
     if (visibleRef.current === show) return;
     visibleRef.current = show;
     setVisible(show);
-    progress.set(withTiming(Number(show), manipulationTiming));
-  }, [progress]);
+    if (!isIOS) progress.set(withTiming(Number(show), manipulationTiming));
+  }, [isIOS, progress]);
 
   const reconcileVisibility = useCallback(() => {
     update(pinned || (
@@ -68,9 +70,14 @@ export function MessageScrollControl({ ref, pinned, hasNewer = false, bottomInse
   useLayoutEffect(reconcileVisibility, [reconcileVisibility]);
 
   const style = useAnimatedStyle(() => ({
-    opacity: progress.value,
-    ...(composerInset && { transform: [{ translateY: -composerInset.value }] }),
+    ...(!isIOS && { opacity: progress.value }),
+    ...((composerInset || composerRowExtra) && {
+      transform: [{ translateY: -((composerInset?.value ?? 0) + (composerRowExtra?.value ?? 0)) }],
+    }),
   }));
+
+  // UIKit glass can disappear when an ancestor is mounted at zero opacity.
+  if (isIOS && !visible) return null;
 
   return (
     <Animated.View
@@ -79,7 +86,10 @@ export function MessageScrollControl({ ref, pinned, hasNewer = false, bottomInse
       accessibilityElementsHidden={!visible}
       importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}
       style={[{
-        position: 'absolute', end: spacing.lg, bottom: bottomInset + spacing.lg,
+        position: 'absolute',
+        end: spacing.lg,
+        // The reserved composer height includes padding above the visible controls.
+        bottom: bottomInset - uiDensity.composerPaddingTop + spacing.sm,
         pointerEvents: visible ? 'auto' : 'none',
       }, style]}
     >

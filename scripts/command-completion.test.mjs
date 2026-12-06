@@ -9,7 +9,7 @@ const root = process.cwd();
 // Exercise the shipping composer, keyboard handler, feedback geometry and button primitives.
 // Replace data subscriptions, OS capabilities and unrelated attachment/emoji panels only.
 const mocks = {
-  '@/lib/platform': `export const IS_ELECTRON=true, DESKTOP_OS='darwin';`,
+  '@/lib/platform': `export const IS_ELECTRON=true, IS_ANDROID=false, DESKTOP_OS='darwin';`,
   'react-i18next': `export const useTranslation=()=>({t:key=>key,i18n:{language:'en'}});`,
   '@/i18n/direction': `export const getLanguageDirection=()=> 'ltr',useIsRTL=()=>false,useDirectionalIconStyle=()=>({});`,
   '@/hooks/use-commands': `export const useCommands=peer=>window.commands[peer]??[];`,
@@ -22,6 +22,7 @@ const mocks = {
   '@/lib/haptics': `export const impact=()=>{};`,
   '@/lib/perf/chat-open': `export const markChatComposerMounted=()=>{},markChatInputFocus=()=>{},markChatInputPress=()=>{},markChatKeyboardEvent=()=>{},markChatPanelCommit=()=>{},markChatPanelRequest=()=>{};`,
   '@/components/common/ChromeBackdrop': `export const ChromeBackdrop=()=>null;`,
+  'expo-blur': `export const BlurView=()=>null;`,
   './SearchRowLayout': `export const SearchRowLayout=()=>null;`,
   '@/components/emoji/CustomEmojiImage': `export const CustomEmojiImage=()=>null;`,
   './AttachmentPanel': `export const AttachmentPanel=()=>null,attachmentPanelHeight=()=>0;`,
@@ -40,6 +41,7 @@ const mocks = {
     import {createThemePalettes} from ${JSON.stringify(path.join(root,'src/theme/palette.ts'))};
     import {density} from ${JSON.stringify(path.join(root,'src/theme/layout.ts'))};
     const palettes=createThemePalettes('blue');export const useThemeColors=()=>palettes[window.scheme];
+    export const useEffectiveColorScheme=()=>window.scheme;
     export {spacing} from ${JSON.stringify(path.join(root,'src/theme/spacing.ts'))};
     export * from ${JSON.stringify(path.join(root,'src/theme/typography.ts'))};
     export const uiDensity=density.desktop,bottomBarHeight=density.desktop.bottomBarHeight;
@@ -58,7 +60,7 @@ const entry = `
 `;
 
 test('shipping composer supports keyboard, IME, late results, chat switches and touch selection', {timeout:60000}, async () => {
-  const bundle = await build({stdin:{contents:entry,resolveDir:root,loader:'tsx'},bundle:true,format:'iife',write:false,jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'composer-fixture',setup(builder){
+  const bundle = await build({stdin:{contents:entry,resolveDir:root,loader:'tsx'},bundle:true,format:'iife',write:false,jsx:'automatic',loader:{'.png':'dataurl'},define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'composer-fixture',setup(builder){
     builder.onResolve({filter:/.*/},args=>{
       if (mocks[args.path]) return {path:args.path,namespace:'fixture'};
       if (args.path==='react-native') return {path:path.join(root,'node_modules/react-native-web/dist/index.js')};
@@ -77,6 +79,8 @@ test('shipping composer supports keyboard, IME, late results, chat switches and 
     await page.addScriptTag({content:bundle.outputFiles[0].text});
     const input=page.getByRole('textbox');
     await expect(input).toBeVisible();
+    // A static textarea paints below its positioned material even when it still accepts clicks.
+    await expect(input).toHaveCSS('position','relative');
     await input.fill('/');
     const echo=page.getByRole('button',{name:'/echo. echo title. Editable echo command',exact:true});
     const help=page.getByRole('button',{name:'/help. help title. Editable help command',exact:true});

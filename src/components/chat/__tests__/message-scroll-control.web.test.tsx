@@ -4,7 +4,10 @@ import { act, createRef, type ReactNode } from 'react';
 import { MessageScrollControl, type MessageScrollControlHandle } from '../MessageScrollControl';
 
 jest.mock('react-native', () => ({ Platform: { OS: 'web' } }));
-jest.mock('@/theme', () => ({ spacing: { lg: 16 } }));
+jest.mock('@/theme', () => ({
+  spacing: { sm: 8, lg: 16 },
+  uiDensity: { composerPaddingTop: 6 },
+}));
 jest.mock('@/theme/motion', () => ({ manipulationTiming: { duration: 200 } }));
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
@@ -73,11 +76,12 @@ describe('MessageScrollControl web accessibility', () => {
   it('leaves a pinned unread action available to keyboard navigation', () => {
     const ref = createRef<MessageScrollControlHandle>();
     act(() => root.render(
-      <MessageScrollControl ref={ref} pinned bottomInset={0}>
+      <MessageScrollControl ref={ref} pinned bottomInset={48}>
         <button type="button">Jump to unread</button>
       </MessageScrollControl>,
     ));
-    const wrapper = container.firstElementChild!;
+    const wrapper = container.firstElementChild as HTMLElement;
+    expect(wrapper.style.bottom).toBe('50px');
     expect(wrapper.hasAttribute('inert')).toBe(false);
     expect(wrapper.hasAttribute('aria-hidden')).toBe(false);
     const button = container.querySelector('button')!;

@@ -15,7 +15,6 @@ import { InvalidRouteRedirect } from '@/components/navigation/InvalidRouteRedire
 import { EmojiPackListRow, EmojiPackRowSkeleton } from '@/components/emoji/EmojiPackCard';
 import { useCustomEmojis } from '@/hooks/use-custom-emojis';
 import { useDisplayName } from '@/hooks/use-display-name';
-import { useScrolled } from '@/hooks/use-scrolled';
 import type { EmojiPack } from '@/lib/nostr/custom-emoji';
 import { routeHexIdParam } from '@/lib/navigation/route-params';
 import { platform } from '@/platform';
@@ -40,7 +39,6 @@ export default function EmojiAuthorPacksScreen() {
   const { name, profile } = useDisplayName(authorPubkey);
   const accountPubkey = useActiveAccount((state) => state.activePubkey);
   const collection = useCustomEmojis(accountPubkey);
-  const { scrolled, scrollProps } = useScrolled();
   const [packs, setPacks] = useState<EmojiPack[]>([]);
   const [visiblePackCount, setVisiblePackCount] = useState(PACK_PAGE_SIZE);
   const [loaded, setLoaded] = useState(false);
@@ -125,7 +123,13 @@ export default function EmojiAuthorPacksScreen() {
   if (!parsedAuthorPubkey) return <InvalidRouteRedirect />;
 
   return (
-    <AppScreen edges={[]}>
+    <AppScreen edges={[]}
+      floatingHeader={
+        <ScreenHeader
+          title={t('emoji.author_packs_title', { name })}
+        />
+      }
+    >
       <FlatList
         data={visiblePacks}
         keyExtractor={(pack) => pack.coordinate}
@@ -224,11 +228,6 @@ export default function EmojiAuthorPacksScreen() {
           flexGrow: 1,
         }}
         showsVerticalScrollIndicator={false}
-        {...scrollProps}
-      />
-      <ScreenHeader
-        bordered={scrolled}
-        title={t('emoji.author_packs_title', { name })}
       />
     </AppScreen>
   );

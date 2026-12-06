@@ -374,12 +374,17 @@ export const exploreService = {
     const state = exploreStore.getState();
     if (state.runId === runId && state.error) throw new Error(state.error);
   },
-  async openInWindow(runId: number) {
+  async openInWindow(runId: number, containerId: string) {
     const state = exploreStore.getState(), instance = runtime;
-    if (state.runId !== runId || !state.entry || !state.account || !instance) throw new Error('session-closed');
-    await openApplicationWindow(state.entry, state.account);
-    // A delayed launch must never close a newer inline runtime.
-    if (runtime === instance) this.close(runId);
+    // A command queued by a closing sheet belongs to the original container.
+    if (state.runId !== runId || state.containerId !== containerId) return;
+    if (!state.entry || !state.account || !instance) throw new Error('session-closed');
+    const isCurrent = () => {
+      const current = exploreStore.getState();
+      return runtime === instance && current.runId === runId && current.containerId === containerId;
+    };
+    const opened = await openApplicationWindow(state.entry, state.account, undefined, isCurrent);
+    if (opened && isCurrent()) this.close(runId);
   },
   close(runId: number) {
     if (exploreStore.getState().runId !== runId) return;
@@ -387,13 +392,6 @@ export const exploreService = {
     if (!parent) { this.stop(runId); return; }
     void runtime?.stop(); runtime = parent.runtime;
     exploreStore.setState({ entry: parent.entry, containerId: parent.containerId, surfaces: [...parents.map(frame => frame.containerId), parent.containerId], loading: false, download: undefined, error: null });
-  },
-  async goForward(runId: number) {
-    const active = runtime, state = nappletStore.getState();
-    if (exploreStore.getState().runId !== runId || !active || navigatingHistory === active || state.prompt || state.configuration || state.overlayActive) return;
-    navigatingHistory = active;
-    try { await active.goForward(); }
-    finally { if (navigatingHistory === active) navigatingHistory = undefined; }
   },
   async goBack(runId: number, { closeAtRoot = true }: { closeAtRoot?: boolean } = {}) {
     const active = runtime;

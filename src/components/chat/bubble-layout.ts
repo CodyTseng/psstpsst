@@ -9,6 +9,10 @@ export const BUBBLE_PADDING_HORIZONTAL = PixelRatio.roundToNearestPixel(10);
 export const BUBBLE_MAX_WIDTH = '85%' as const;
 export const BUBBLE_GAP = 2;
 export const BUBBLE_GROUP_GAP = 12;
+
+export function messageBubbleTopGap(groupStart = false, separatorAbove = false) {
+  return separatorAbove ? 0 : groupStart ? BUBBLE_GROUP_GAP : BUBBLE_GAP;
+}
 /** Space reserved for the selection checkbox beside received messages. */
 export const BUBBLE_SELECTION_OFFSET = 32;
 

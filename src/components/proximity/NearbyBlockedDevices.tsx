@@ -6,7 +6,6 @@ import { ScrollView, View } from 'react-native';
 import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { useBlockedProximityPeers } from '@/hooks/use-proximity';
 import { useActiveAccount } from '@/stores/active-account.store';
 import { spacing, useThemeColors } from '@/theme';
@@ -15,7 +14,6 @@ import { NearbyPeerListItem } from './NearbyPeerListItem';
 
 /** Device-local proximity block list, separate from the synced Nostr block list. */
 export function NearbyBlockedDevices() {
-  const { scrolled, scrollProps } = useScrolled();
   const { t } = useTranslation();
   const c = useThemeColors();
   const top = useScreenHeaderClearance();
@@ -23,9 +21,12 @@ export function NearbyBlockedDevices() {
   const { peers, loaded } = useBlockedProximityPeers(accountPubkey);
 
   return (
-    <AppScreen edges={['bottom']}>
+    <AppScreen edges={['bottom']}
+      floatingHeader={
+        <ScreenHeader title={t('nearby.blocked_devices')} />
+      }
+    >
       <ScrollView
-        {...scrollProps}
         contentContainerStyle={{
           flexGrow: 1,
           paddingTop: top,
@@ -72,7 +73,6 @@ export function NearbyBlockedDevices() {
           </View>
         ) : null}
       </ScrollView>
-      <ScreenHeader bordered={scrolled} title={t('nearby.blocked_devices')} />
     </AppScreen>
   );
 }

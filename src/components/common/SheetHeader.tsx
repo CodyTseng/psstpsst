@@ -1,13 +1,14 @@
 import X from 'lucide-react-native/icons/x';
-import ChevronLeft from 'lucide-react-native/icons/chevron-left';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import type { ComponentProps } from 'react';
 
-import { useDirectionalIconStyle } from '@/i18n/direction';
-import { iconStrokeWidth } from '@/theme/icons';
+import { insetIconViewBox } from '@/theme/icons';
 import { spacing, uiDensity, useThemeColors } from '@/theme';
 
 import { AppText } from './AppText';
+import { FloatingIconButton } from './FloatingIconButton';
+import { HeaderBackButton } from './HeaderBackButton';
 import { IconButton } from './IconButton';
 
 type Props = {
@@ -19,6 +20,18 @@ type Props = {
   action?: React.ReactNode;
 };
 
+type HeaderButtonProps = Omit<ComponentProps<typeof FloatingIconButton>, 'size'> & {
+  accent?: boolean;
+};
+
+export function SheetHeaderButton({ accent = false, ...props }: HeaderButtonProps) {
+  const size = uiDensity.headerActionSize;
+  // Keep the glyph and material in the sheet's layout during modal transforms.
+  return accent
+    ? <IconButton {...props} size={size} variant="accent" />
+    : <FloatingIconButton {...props} size={size} />;
+}
+
 /**
  * Fixed task/detail-sheet chrome. The title is centered against the full sheet,
  * independently of the close and trailing-action widths, matching ScreenHeader.
@@ -26,8 +39,6 @@ type Props = {
 export function SheetHeader({ title, onClose, onBack, action, showHandle = true }: Props) {
   const { t } = useTranslation();
   const c = useThemeColors();
-  const directionalIconStyle = useDirectionalIconStyle();
-  const LeadingIcon = onBack ? ChevronLeft : X;
   // The compact grabber already occupies sm + xs above this header.
   const topInset = showHandle ? spacing.xs : spacing.lg;
 
@@ -78,14 +89,15 @@ export function SheetHeader({ title, onClose, onBack, action, showHandle = true 
           pointerEvents: 'box-none',
         }}
       >
-        <IconButton
-          variant="secondary"
-          size={uiDensity.headerActionSize}
-          onPress={onBack ?? onClose}
-          icon={<LeadingIcon strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize}
-            color={c.text} style={onBack ? directionalIconStyle : undefined} />}
-          accessibilityLabel={t(onBack ? 'common.back' : 'common.close')}
-        />
+        {onBack ? (
+          <HeaderBackButton onBack={onBack} />
+        ) : (
+          <SheetHeaderButton
+            onPress={onClose}
+            icon={<X {...insetIconViewBox(18)} size={uiDensity.headerActionIconSize} color={c.text} />}
+            accessibilityLabel={t('common.close')}
+          />
+        )}
         {action ? (
           <View style={{ height: uiDensity.headerActionSize, justifyContent: 'center' }}>
             {action}

@@ -55,14 +55,12 @@ export function AppErrorScreen({
             <AppButton
               label={repeated ? homeLabel : retryLabel}
               variant="primary"
-              size="lg"
               loading={busy}
               onPress={repeated ? onHome : onRetry}
             />
             <AppButton
               label={repeated ? retryLabel : homeLabel}
               variant="secondary"
-              size="lg"
               disabled={busy}
               onPress={repeated ? onRetry : onHome}
             />

@@ -1,4 +1,5 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { ScreenHeader } from '@/components/common/ScreenHeader';
 import type { ShareTarget } from '@/lib/share/share-target';
 
 const mockSheet = jest.fn((_props: { visible: boolean; onConfirm: () => void; onClosed: () => void }) => null);
@@ -22,7 +23,7 @@ jest.mock('@/components/share/ShareConfirmSheet', () => ({
 jest.mock('@/components/share/ConversationRecipientList', () => ({
   ConversationRecipientList: (props: Parameters<typeof mockList>[0]) => mockList(props),
 }));
-jest.mock('@/components/common/AppScreen', () => ({ AppScreen: ({ children }: { children: React.ReactNode }) => children }));
+jest.mock('@/components/common/AppScreen', () => ({ AppScreen: ({ children, floatingHeader }: { children: React.ReactNode; floatingHeader?: React.ReactNode }) => <>{children}{floatingHeader}</> }));
 jest.mock('@/components/common/ScreenHeader', () => ({ ScreenHeader: () => null, useScreenHeaderClearance: () => 0 }));
 jest.mock('@/components/common/AppButton', () => ({ AppButton: () => null }));
 jest.mock('@/components/common/AppInput', () => ({ AppInput: () => null }));
@@ -31,7 +32,7 @@ jest.mock('@/components/contacts/ContactSectionList', () => ({ ContactSectionLis
 jest.mock('@/components/share/SelectedRecipientsRow', () => ({ SelectedRecipientsRow: () => null }));
 jest.mock('lucide-react-native/icons/plus', () => () => null);
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-jest.mock('@/theme', () => ({ useThemeColors: () => ({}), spacing: { lg: 16, md: 12, sm: 8 } }));
+jest.mock('@/theme', () => ({ useThemeColors: () => ({}), spacing: { lg: 16, md: 12, sm: 8 }, uiDensity: { button: { sm: { horizontalPadding: 14 } } } }));
 const { ForwardRecipientScreen } = jest.requireActual<typeof import('../ForwardRecipientScreen')>('../ForwardRecipientScreen');
 
 it('closes the confirmation sheet before dispatching a send or navigation', () => {
@@ -40,6 +41,7 @@ it('closes the confirmation sheet before dispatching a send or navigation', () =
   let renderer!: ReactTestRenderer;
   act(() => { renderer = create(<ForwardRecipientScreen accountPubkey="account" title="Forward"
     preview={null} supportedDeliveryKinds={new Set(['relay'])} sending={false} onConfirm={onConfirm} />); });
+  expect(renderer.root.findByType(ScreenHeader).props.right.props).toMatchObject({ label: 'share.multi_select', compactInset: 14 });
   act(() => mockList.mock.lastCall![0].onSelect(target));
   expect(mockSheet.mock.lastCall![0].visible).toBe(true);
   act(() => mockSheet.mock.lastCall![0].onConfirm());

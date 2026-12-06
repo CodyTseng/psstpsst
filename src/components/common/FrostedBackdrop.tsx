@@ -35,7 +35,7 @@ export function FrostedBackdrop({ surface }: Props) {
     <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}>
       <BlurView
         intensity={FROST_INTENSITY}
-        tint={scheme === 'dark' ? 'dark' : 'light'}
+        tint={c.materialColorScheme ?? scheme}
         style={StyleSheet.absoluteFill}
       />
       {/* Preserve the surface's original colour. Frost adds only opacity and

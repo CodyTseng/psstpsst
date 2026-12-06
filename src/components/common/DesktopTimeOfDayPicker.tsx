@@ -8,6 +8,7 @@ import { parseTimeOfDay } from '@/lib/time';
 import { radius, spacing, uiDensity, useThemeColors } from '@/theme';
 
 import { AppInput } from './AppInput';
+import { FloatingMaterial } from './FloatingMaterial';
 import { InputDialog } from './InputDialog';
 import { AppText } from './AppText';
 import { AppButton } from './AppButton';
@@ -111,8 +112,9 @@ export function DesktopTimeOfDayPicker({ title, initialMinutes, is24Hour, locale
   >
     <View style={{ alignItems: 'center' }}>
       <View style={{ flexDirection: 'row', direction: 'ltr', alignItems: 'center', padding: spacing.xs,
-        borderWidth: 1, borderColor: c.border, borderRadius: radius.lg, backgroundColor: c.surfaceMuted,
+        borderRadius: radius.lg, borderWidth: 1, borderColor: 'transparent',
         minHeight: uiDensity.inputHeight + spacing.sm }}>
+        <FloatingMaterial cornerRadius={radius.lg} />
         {periodFirst ? dayPeriod : null}
         <View style={{ width: spacing['3xl'], flexShrink: 0 }}>
           <AppInput

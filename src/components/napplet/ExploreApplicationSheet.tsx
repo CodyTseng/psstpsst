@@ -17,10 +17,11 @@ import { ApplicationAccessControls } from './ApplicationAccessControls';
 import { useExploreShare } from '@/hooks/use-explore-share';
 import { contentWidth, spacing } from '@/theme';
 
-export function ExploreApplicationSheet({ entry, account, runId, runtime, page, onPageChange, onClosed }: {
+export function ExploreApplicationSheet({ entry, account, runId, runtime, page, onPageChange, onClosed, onOpenWindow }: {
   entry: ExploreEntry; account: string; page: 'about'|'settings'|null;
   onPageChange(page: 'about'|'settings'|null): void;
   onClosed?(): void;
+  onOpenWindow?(): void;
 } & ({ runId: number; runtime?: never } | { runId?: never; runtime: {
   isCurrent(): boolean; reload(): Promise<void>; configure(): Promise<void>;
 } })) {
@@ -56,11 +57,12 @@ export function ExploreApplicationSheet({ entry, account, runId, runtime, page, 
       onAction={() => schedule(() => openPublisher(entry.release!.event.pubkey))} /> : <ApplicationPanel application={applicationPresentation(entry)} page={page??'about'}
       settings={<ApplicationSettings accountPubkey={account} access={entry.required.length ? <View style={{ gap: spacing.lg }}>
         <ApplicationAccessControls required={entry.required} selected={entry.required}/>
-        {entry.kind === 'napp' && entry.required.includes('config') ? <AppButton variant="secondary" label={t('applications.settings')}
+        {entry.kind === 'napp' && entry.required.includes('config') ? <AppButton variant="secondary" corner="full" label={t('applications.settings')}
           onPress={() => schedule(() => { void (runtime ? runtime.configure() : exploreService.configure(runId!)).catch(() => showToast(t('applications.request_failed'), { variant: 'error' })); })}/> : null}
       </View> : undefined} sourceId={sourceId} onReset={async()=>{await exploreService.reset(entry,account);close();}}
         onUninstall={entry.local ? async()=>{await exploreService.uninstallLocal(entry,account);close();} : undefined}/>}
       onPublisher={()=>{if(entry.manifest)schedule(()=>openPublisher(entry.manifest!.pubkey));}}/>}
-    {page === 'about' ? <ApplicationOpenSetting entry={entry} account={account} /> : null}
+    {page === 'about' ? <ApplicationOpenSetting entry={entry} account={account}
+      onOpenWindow={onOpenWindow ? () => schedule(onOpenWindow) : undefined} /> : null}
   </BottomSheet>;
 }

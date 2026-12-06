@@ -2,13 +2,14 @@ import { spacing } from './spacing';
 import { createContext, useContext } from 'react';
 import { Platform, type TextStyle } from 'react-native';
 
-import { IS_ELECTRON } from '@/lib/platform';
+import { IS_ANDROID, IS_ELECTRON, IS_IOS } from '@/lib/platform';
 import { useThemeStore } from '@/stores/theme.store';
 
 import { ACCENTS, ACCENT_KEYS, type AccentKey, type AccentSelection } from './accents';
 import { defaultThemePalettes, type ThemeColors } from './palette';
 import { useEffectiveColorScheme } from './effective-color-scheme';
-import { density } from './layout';
+import { androidDensity, density, iosDensity } from './layout';
+import { iconSize } from './icons';
 
 export { darkPalette, lightPalette } from './palette';
 export type { ThemeColors } from './palette';
@@ -26,7 +27,7 @@ export {
   wideLayout,
 } from './layout';
 export { fontWeight, typography } from './typography';
-export { iconStrokeWidth } from './icons';
+export { iconSize, iconStrokeWidth } from './icons';
 export type { FontWeight, TextVariant } from './typography';
 
 // The accent palette (`AccentKey`, `ACCENTS`, `ACCENT_KEYS`) lives in its own
@@ -58,14 +59,17 @@ export const emojiPickerLayout = {
   contentTopGap: spacing.xs,
 } as const;
 
-/** Runtime height (above the home-indicator safe area) of the app's bottom bars — the
- * tab bar and the chat composer's input row — kept equal so switching between a
- * tab screen and a chat doesn't shift the bottom edge. The safe-area inset is
- * added on top of this by each bar. */
-export const uiDensity = IS_ELECTRON ? density.desktop : density.mobile;
+/** Layout and control sizes for the active runtime. */
+export const uiDensity = IS_ELECTRON
+  ? density.desktop
+  : IS_IOS ? iosDensity : IS_ANDROID ? androidDensity : density.mobile;
+
+/** Align inbox dividers with the leading edge of the conversation text. */
+export const conversationRowTextInset =
+  uiDensity.conversationRowHorizontalPadding + uiDensity.conversationRowAvatarSize + uiDensity.conversationRowIconGap;
 /** Shared geometry for search inputs and their suggestion rows. */
 export const searchFieldLayout = {
-  iconSize: 18,
+  iconSize: iconSize.inline,
   accessorySize: spacing.xl,
   gap: spacing.sm,
   paddingHorizontal: spacing.md,
@@ -75,6 +79,7 @@ export const searchFieldLayout = {
 
 /** Runtime-sized numeric badge geometry shared by navigation and content. */
 export const countBadge = uiDensity.countBadge;
+/** Resting chat composer height before the bottom safe area. */
 export const bottomBarHeight = uiDensity.bottomBarHeight;
 
 /** Runtime title-bar height below the top safe area. */
@@ -90,23 +95,31 @@ export const radius = {
   full: 9999,
 } as const;
 
-/**
- * Soft float shadow for surfaces that *hover over other content* — a menu or
- * pill floating above a backdrop (`MessageActionMenu`, the composer attachment
- * menu). On-page cards stay **shadowless** (DESIGN §5, border/elevation only);
- * this is reserved for things that sit over blurred or scrolling content and
- * need their own definition. Theme-independent — depth, not colour.
- */
-export const shadow = {
-  float: {
+/** Surface shadows for app-drawn overlays. Page cards use surface contrast and hairlines. */
+const lightSurfaceShadow = { boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.07)' } as const;
+const legacyAndroidSurfaceShadow = { boxShadow: undefined, elevation: 2 } as const;
+const darkSurfaceShadows = {
+  floating: {
     boxShadow: '0px 6px 16px rgba(0, 0, 0, 0.12)',
     elevation: 8,
   },
-  /** Slightly deeper definition for brief notices over changing page content. */
   notice: {
     boxShadow: '0px 8px 24px rgba(0, 0, 0, 0.18)',
     elevation: 10,
   },
+} as const;
+
+export function useSurfaceShadow(variant: keyof typeof darkSurfaceShadows = 'floating') {
+  const scheme = useEffectiveColorScheme();
+  if (scheme === 'dark') return darkSurfaceShadows[variant];
+
+  // React Native can draw outset box shadows starting with Android 9.
+  return Platform.OS === 'android' && Platform.Version < 28
+    ? legacyAndroidSurfaceShadow
+    : lightSurfaceShadow;
+}
+
+export const shadow = {
   /** Subtle definition for the white brand lockup over painted scenery. */
   artworkMark: { color: '#000000', opacity: 0.25, offset: 1, radius: 2 },
   artworkText: (Platform.OS === 'web'

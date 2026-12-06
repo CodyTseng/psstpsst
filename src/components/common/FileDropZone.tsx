@@ -39,7 +39,6 @@ export function FileDropZone({ children, enabled, onDropFiles, title, hint, icon
             }, { pointerEvents: 'none' }]}
         >
           <AppCard
-            variant="plain"
             style={{
               width: '100%',
               maxWidth: contentWidth.dialog,

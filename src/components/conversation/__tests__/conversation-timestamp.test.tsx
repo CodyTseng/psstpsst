@@ -10,6 +10,8 @@ import { ConversationTimestamp } from '../ConversationTimestamp';
 
 jest.mock('@/platform', () => ({ platform: { localization: { preferredLanguageTag: () => 'en-US' } } }));
 jest.mock('@/components/common/AppText', () => ({ AppText: () => null }));
+let mockScheme: 'dark' | 'light' = 'light';
+jest.mock('@/theme', () => ({ useEffectiveColorScheme: () => mockScheme }));
 
 // Jest normally omits Expo's supportsReactCompiler caller flag. Exercise the production
 // compiler path too: a store update must invalidate cached JSX with unchanged props.
@@ -36,10 +38,21 @@ describe.each([
   });
   afterEach(async () => {
     act(() => renderer?.unmount());
+    mockScheme = 'light';
     dateTimePreferences.setState(initialPreferences);
     await i18n.changeLanguage(initialLanguage);
   });
   const label = () => renderer.root.findByType(AppText).props.children;
+
+  it.each(['dark', 'light'] as const)(
+    'uses the timestamp size and contrast for %s mode', (scheme) => {
+      mockScheme = scheme;
+      act(() => { renderer = create(<Timestamp timestamp={unix(2026, 10, 20)} nowTs={unix(2026, 10, 20)} />); });
+      expect(renderer.root.findByType(AppText).props).toMatchObject({
+        variant: 'caption', style: { opacity: scheme === 'dark' ? 0.84 : 1 },
+      });
+    },
+  );
 
   it.each([
     ['en-US', '1:05 PM'],

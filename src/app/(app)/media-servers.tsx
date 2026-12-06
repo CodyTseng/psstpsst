@@ -22,7 +22,6 @@ import {
 } from '@/services/files/media-server.service';
 import { useActiveAccount } from '@/stores/active-account.store';
 import { useSettingsAutosave } from '@/hooks/use-settings-autosave';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { iconStrokeWidth } from '@/theme/icons';
 import { spacing, uiDensity, useThemeColors } from '@/theme';
 
@@ -32,7 +31,6 @@ export default function MediaServersPage() {
 }
 
 function MediaServersForm({ accountPubkey }: { accountPubkey: string | null }) {
-  const { scrolled, scrollProps } = useScrolled();
   const { t } = useTranslation();
   const c = useThemeColors();
   const titleClearance = useScreenHeaderClearance();
@@ -85,12 +83,15 @@ function MediaServersForm({ accountPubkey }: { accountPubkey: string | null }) {
 
   if (!accountPubkey || !servers) {
     return (
-      <AppScreen edges={['bottom']}>
+      <AppScreen edges={['bottom']}
+        floatingHeader={
+          <ScreenHeader title={t('media_servers.title')} />
+        }
+      >
         {loadError && <View style={{ padding: spacing.lg, paddingTop: titleClearance + spacing.sm, gap: spacing.sm }}>
           <AppText variant="body" tone="danger">{t('error.unexpected_title')}</AppText>
           <AppButton label={t('common.retry')} onPress={retryLoad} />
         </View>}
-        <ScreenHeader title={t('media_servers.title')} />
       </AppScreen>
     );
   }
@@ -98,9 +99,12 @@ function MediaServersForm({ accountPubkey }: { accountPubkey: string | null }) {
   const recommendedServers = DEFAULT_BLOSSOM_SERVERS.filter((server) => !servers.includes(server));
 
   return (
-    <AppScreen edges={['bottom']}>
+    <AppScreen edges={['bottom']}
+      floatingHeader={
+        <ScreenHeader title={t('media_servers.title')} />
+      }
+    >
       <AppFormScrollView
-        {...scrollProps}
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
           paddingTop: titleClearance + spacing.sm,
@@ -114,7 +118,7 @@ function MediaServersForm({ accountPubkey }: { accountPubkey: string | null }) {
         </AppText>
 
         {servers.length === 0 ? (
-          <AppCard variant="muted" style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>
+          <AppCard style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>
             <ServerSquare size={uiDensity.headerActionIconSize} color={c.textMuted} />
             <View style={{ flex: 1, gap: spacing.xs }}>
               <AppText variant="body" weight="medium">{t('media_servers.empty_title')}</AppText>
@@ -146,7 +150,6 @@ function MediaServersForm({ accountPubkey }: { accountPubkey: string | null }) {
             trailingAccessory={
               <IconButton
                 variant="accent"
-                shape="square"
                 size={uiDensity.inputHeight}
                 accessibilityLabel={t('media_servers.add_label')}
                 onPress={handleAdd}
@@ -183,7 +186,6 @@ function MediaServersForm({ accountPubkey }: { accountPubkey: string | null }) {
           <AppButton label={t('common.retry')} variant="secondary" onPress={() => persist(servers)} />
         </View>}
       </AppFormScrollView>
-      <ScreenHeader bordered={scrolled} title={t('media_servers.title')} />
     </AppScreen>
   );
 }

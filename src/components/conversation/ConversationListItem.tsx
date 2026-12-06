@@ -8,7 +8,7 @@ import { TrashBinTrash as Trash2 } from '@solar-icons/react-native/category/ui/L
 import type { ComponentProps, ComponentType } from 'react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Animated as RNAnimated, Platform, StyleSheet, View, type GestureResponderEvent } from 'react-native';
+import { Animated as RNAnimated, Platform, StyleSheet, View, type GestureResponderEvent, type TextStyle } from 'react-native';
 
 import {
   InteractivePressable as Pressable,
@@ -28,16 +28,15 @@ import { GroupAvatar } from '@/components/common/GroupAvatar';
 import { MessagePreviewText } from '@/components/chat/MessagePreviewText';
 import { AppText } from '@/components/common/AppText';
 import {
-  CONTEXT_MENU_ICON_SIZE,
   ContextMenu,
   type ContextMenuAnchor,
-  type ContextMenuItem,
 } from '@/components/common/ContextMenu';
 import { CountBadge } from '@/components/common/CountBadge';
 import { InteractionOverlay } from '@/components/common/InteractionOverlay';
 import { NearbyBadge } from '@/components/common/NearbyBadge';
+import { NoteToSelfAvatar } from '@/components/common/NoteToSelfAvatar';
 import { SelfBadge } from '@/components/common/SelfBadge';
-import { SwipeAction, SWIPE_ACTION_WIDTH } from '@/components/common/swipe-action';
+import { SwipeAction, SwipeActionSurface, SWIPE_ACTION_WIDTH } from '@/components/common/swipe-action';
 import { useIsBlocked } from '@/hooks/use-blocked';
 import { useContact } from '@/hooks/use-contacts';
 import { useElectronFileDrop } from '@/hooks/use-electron-file-drop';
@@ -58,13 +57,15 @@ import { parseGroupAction } from '@/lib/nostr/group-messaging';
 import type { ComposerFile } from '@/lib/attachments/composer-file';
 import { IS_ELECTRON, type DesktopContextMenuEvent } from '@/lib/platform';
 import { impact } from '@/lib/haptics';
+import { conversationMenuItems } from './conversation-menu-items';
 import { ConversationTimestamp } from './ConversationTimestamp';
-import { platform } from '@/platform';
 import { beginChatOpenTrace, markChatNavigation } from '@/lib/perf/chat-open';
 import { useActiveAccount } from '@/stores/active-account.store';
 import { useDraftsStore } from '@/stores/drafts.store';
 import { useProximityStore } from '@/stores/proximity.store';
 import { spacing, typography, uiDensity, useThemeColors } from '@/theme';
+import { manipulationTiming } from '@/theme/motion';
+import { conversationSwipeColors } from '@/theme/swipe-actions';
 
 type Props = {
   conversationKey: string;
@@ -125,7 +126,6 @@ const ACTION_WIDTH = SWIPE_ACTION_WIDTH;
 const SWIPE_ACTIVATION_DISTANCE = 24;
 const SWIPE_VERTICAL_FAILURE_DISTANCE = 12;
 const MENU_DENSITY = IS_ELECTRON ? 'pointer' : 'touch';
-const MENU_ICON_SIZE = CONTEXT_MENU_ICON_SIZE[MENU_DENSITY];
 
 type DesktopPressableProps = ComponentProps<typeof Pressable> & {
   onContextMenu?: (event: DesktopContextMenuEvent) => void;
@@ -146,11 +146,12 @@ function DeleteFace({ label, color }: { label: string; color: string }) {
         bottom: 0,
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 4,
+        paddingHorizontal: spacing.sm,
+        gap: spacing.xs,
       }}
     >
       <Trash2 size={20} color={color} />
-      <AppText variant="caption" weight="medium" numberOfLines={1} style={{ color }}>
+      <AppText variant="caption" weight="medium" align="center" numberOfLines={1} style={{ color }}>
         {label}
       </AppText>
     </View>
@@ -159,14 +160,12 @@ function DeleteFace({ label, color }: { label: string; color: string }) {
 
 /**
  * Trailing (right→left) swipe actions: Mute + Delete. Delete is a two-step
- * confirm — but instead of swapping cells, the red Delete cell **grows** left to
- * cover Mute (its width animates 1→2 cells) while its label cross-fades from
- * "Delete" to "Confirm delete". The container stays a fixed 2-cell width so the
- * row never shifts. The Mute cell sits underneath and is covered (so untappable)
- * once confirming.
+ * confirm. The red button expands toward Mute and cross-fades its label.
+ * The swipe slots keep their original width throughout the transition.
  */
 function TrailingActions({
   confirming,
+  webRTL,
   muted,
   muteLabel,
   deleteLabel,
@@ -176,6 +175,7 @@ function TrailingActions({
   onConfirmDelete,
 }: {
   confirming: boolean;
+  webRTL: boolean;
   muted: boolean;
   muteLabel: string;
   deleteLabel: string;
@@ -184,10 +184,10 @@ function TrailingActions({
   onRequestConfirm: () => void;
   onConfirmDelete: () => void;
 }) {
-  const c = useThemeColors();
+  const { mute, delete: removal } = conversationSwipeColors;
   const progress = useSharedValue(0);
   useEffect(() => {
-    progress.value = withTiming(confirming ? 1 : 0, { duration: 200 });
+    progress.value = withTiming(confirming ? 1 : 0, manipulationTiming);
   }, [confirming, progress]);
 
   const redStyle = useAnimatedStyle(() => ({
@@ -197,37 +197,28 @@ function TrailingActions({
   const confirmFaceStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
 
   return (
-    <View style={{ width: ACTION_WIDTH * 2, height: '100%' }}>
+    <View style={[{ width: ACTION_WIDTH * 2, height: '100%' }, webRTL && styles.rtlContent]}>
       {/* Mute — under the expanding red, covered once confirming. */}
-      <Pressable
-        onPress={onToggleMute}
-        fallbackHoverOpacity={false}
+      <View
         style={{
           position: 'absolute',
           start: 0,
           top: 0,
           bottom: 0,
           width: ACTION_WIDTH,
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 4,
-          backgroundColor: c.warning + '22',
+          flexDirection: 'row',
         }}
       >
-        {({ pressed }) => (
-          <>
-            {pressed ? <InteractionOverlay /> : null}
-            {muted ? (
-              <Bell size={20} color={c.warning} />
-            ) : (
-              <BellOff size={20} color={c.warning} />
-            )}
-            <AppText variant="caption" weight="medium" style={{ color: c.warning }}>
-              {muteLabel}
-            </AppText>
-          </>
-        )}
-      </Pressable>
+        <SwipeAction
+          inset
+          disabled={confirming}
+          onPress={onToggleMute}
+          icon={muted ? <Bell size={20} color={mute.foreground} /> : <BellOff size={20} color={mute.foreground} />}
+          label={muteLabel}
+          color={mute.foreground}
+          bgRest={mute.fill}
+        />
+      </View>
 
       {/* Delete — anchored right, grows left to cover Mute on confirm. */}
       <Animated.View
@@ -237,25 +228,25 @@ function TrailingActions({
             end: 0,
             top: 0,
             bottom: 0,
-            overflow: 'hidden',
-            backgroundColor: c.danger,
           },
           redStyle,
         ]}
       >
         <Pressable
           onPress={() => (confirming ? onConfirmDelete() : onRequestConfirm())}
+          accessibilityRole="button"
+          accessibilityLabel={confirming ? confirmLabel : deleteLabel}
           fallbackHoverOpacity={false}
           style={{ flex: 1 }}
         >
           {({ pressed }) => (
             <>
-              {pressed ? <InteractionOverlay /> : null}
+              <SwipeActionSurface color={removal.fill} pressed={pressed} />
               <Animated.View style={[StyleSheet.absoluteFill, deleteFaceStyle]}>
-                <DeleteFace label={deleteLabel} color={c.onOverlay} />
+                <DeleteFace label={deleteLabel} color={removal.foreground} />
               </Animated.View>
               <Animated.View style={[StyleSheet.absoluteFill, confirmFaceStyle]}>
-                <DeleteFace label={confirmLabel} color={c.onOverlay} />
+                <DeleteFace label={confirmLabel} color={removal.foreground} />
               </Animated.View>
             </>
           )}
@@ -299,6 +290,18 @@ function ConversationListItemBase({
   const { t } = useTranslation();
   const c = useThemeColors();
   const isRTL = useIsRTL();
+  const webRTL = Platform.OS === 'web' && isRTL;
+  const swipeActionsKey = [
+    isRTL ? 'rtl' : 'ltr',
+    onToggleUnread ? 'unread' : 'no-unread',
+    onTogglePin ? 'pin' : 'no-pin',
+    rowActionsEnabled ? 'trailing' : 'no-trailing',
+  ].join(':');
+  const [swipe, setSwipe] = useState({ key: swipeActionsKey, active: false, confirming: false });
+  const sameSwipeActions = swipe.key === swipeActionsKey;
+  if (!sameSwipeActions) {
+    setSwipe({ key: swipeActionsKey, active: false, confirming: false });
+  }
   const [highlight] = useState(() => new RNAnimated.Value(0));
   const accountPubkey = useActiveAccount((s) => s.activePubkey) ?? '';
   const proximityConnectionStatus = useProximityStore((state) =>
@@ -377,10 +380,6 @@ function ConversationListItemBase({
       ? t('group.renamed', { actor, name: parsedGroupAction.action.name })
       : t('group.cleared_name', { actor });
   })();
-  // Two-step delete: the first Delete tap morphs the whole trailing action set
-  // into a single "Confirm delete" button; the swipe closing (or sliding back)
-  // resets it. Replaces the old confirmation Alert with an inline confirm.
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [contextMenuAnchor, setContextMenuAnchor] =
     useState<ContextMenuAnchor | null>(null);
   // Private petname (1:1 alias) wins over the published name, matching the
@@ -394,6 +393,15 @@ function ConversationListItemBase({
   // Stable identity (not a per-render closure) so the single-open registry's
   // identity checks hold across re-renders.
   const closeSwipe = useCallback(() => swipeableRef.current?.close(), []);
+  const attachSwipeable = useCallback((instance: Swipeable | null) => {
+    swipeableRef.current = instance;
+    if (!instance) return;
+    return () => {
+      swipeableRef.current = null;
+      clearOpenSwipeable(closeSwipe);
+      suppressDesktopSwipeReleaseRef.current = false;
+    };
+  }, [closeSwipe]);
 
   const closeContextMenu = useCallback(() => {
     setContextMenuAnchor(null);
@@ -442,12 +450,11 @@ function ConversationListItemBase({
     [],
   );
 
-  // The note-to-self conversation is just a 1:1 with yourself — show your own
-  // name, resolved like any peer (the `SelfBadge` marks that it's genuinely you).
-  const isSelf = !!counterpartyPubkey && counterpartyPubkey === accountPubkey;
+  const isSelf = !isGroup && identityKind === 'relay' &&
+    !!counterpartyPubkey && counterpartyPubkey === accountPubkey;
   const displayName = isGroup
     ? groupPresentation.title
-    : conversationName ||
+    : isSelf ? t('conversations.note_to_self') : conversationName ||
       resolveDisplayName(counterpartyPubkey ?? '', {
         petname: contact?.petname,
         displayName: profile?.displayName,
@@ -455,65 +462,6 @@ function ConversationListItemBase({
       });
 
   const unread = unreadCount > 0;
-  const contextMenuItems: ContextMenuItem[] = [];
-  if (contextMenuAnchor && onToggleUnread) {
-    contextMenuItems.push({
-      key: 'unread',
-      title: t(unread ? 'conversations.read' : 'conversations.unread'),
-      icon: unread ? (
-        <MessageCircle size={MENU_ICON_SIZE} color={c.text} />
-      ) : (
-        <MessageCircleMore size={MENU_ICON_SIZE} color={c.text} />
-      ),
-      onPress: () => onToggleUnread(conversationKey, unreadCount),
-    });
-  }
-  if (contextMenuAnchor && onTogglePin) {
-    contextMenuItems.push({
-      key: 'pin',
-      title: t(pinned ? 'conversations.unpin' : 'conversations.pin'),
-      icon: (
-        <Pin
-          size={MENU_ICON_SIZE}
-          color={c.text}
-          fill={pinned ? c.text : 'transparent'}
-        />
-      ),
-      onPress: () => onTogglePin(conversationKey, !!pinned),
-    });
-  }
-  if (contextMenuAnchor && rowActionsEnabled) {
-    contextMenuItems.push({
-      key: 'mute',
-      title: t(muted ? 'conversations.unmute' : 'conversations.mute'),
-      icon: muted ? (
-        <Bell size={MENU_ICON_SIZE} color={c.text} />
-      ) : (
-        <BellOff size={MENU_ICON_SIZE} color={c.text} />
-      ),
-      onPress: () => onToggleMute(conversationKey, muted),
-    });
-    contextMenuItems.push({
-      key: 'delete',
-      title: t('conversations.delete'),
-      icon: <Trash2 size={MENU_ICON_SIZE} color={c.danger} />,
-      tone: 'danger',
-      separatorBefore: true,
-      onPress: () => {
-        void platform.confirmationDialog
-          .confirm({
-            title: t('conversations.delete_title'),
-            message: t('conversations.delete_message'),
-            cancelLabel: t('common.cancel'),
-            confirmLabel: t('conversations.delete'),
-            destructive: true,
-          })
-          .then((confirmed) => {
-            if (confirmed) onDelete(conversationKey);
-          });
-      },
-    });
-  }
 
   useEffect(() => {
     if (!highlighted) return;
@@ -545,30 +493,31 @@ function ConversationListItemBase({
   // neither applies, so the row has no left swipe.
   function renderLeftActions() {
     if (!onTogglePin && !onToggleUnread) return null;
+    const { read, pin } = conversationSwipeColors;
     return (
-      <View style={{ flexDirection: 'row' }}>
+      <View style={[{ flexDirection: 'row' }, webRTL && styles.rtlContent]}>
         {onToggleUnread ? (
-          // Telegram-style chat-bubble glyph; a calm grey (not an alarm colour) —
-          // marking unread is a quiet self-reminder, not a notification.
           <SwipeAction
+            inset
             onPress={() => {
               closeSwipe();
               onToggleUnread(conversationKey, unreadCount);
             }}
             icon={
               unread ? (
-                <MessageCircle size={20} color={c.textMuted} />
+                <MessageCircle size={20} color={read.foreground} />
               ) : (
-                <MessageCircleMore size={20} color={c.textMuted} />
+                <MessageCircleMore size={20} color={read.foreground} />
               )
             }
             label={t(unread ? 'conversations.read' : 'conversations.unread')}
-            color={c.textMuted}
-            bgRest={c.textMuted + '22'}
+            color={read.foreground}
+            bgRest={read.fill}
           />
         ) : null}
         {onTogglePin ? (
           <SwipeAction
+            inset
             onPress={() => {
               closeSwipe();
               onTogglePin(conversationKey, !!pinned);
@@ -576,13 +525,13 @@ function ConversationListItemBase({
             icon={
               <Pin
                 size={20}
-                color={c.accent}
-                fill={pinned ? c.accent : 'transparent'}
+                color={pin.foreground}
+                fill={pinned ? pin.foreground : 'transparent'}
               />
             }
             label={t(pinned ? 'conversations.unpin' : 'conversations.pin')}
-            color={c.accent}
-            bgRest={c.accent + '22'}
+            color={pin.foreground}
+            bgRest={pin.fill}
           />
         ) : null}
       </View>
@@ -595,7 +544,8 @@ function ConversationListItemBase({
     if (!rowActionsEnabled) return null;
     return (
       <TrailingActions
-        confirming={confirmingDelete}
+        confirming={sameSwipeActions && swipe.confirming}
+        webRTL={webRTL}
         muted={muted}
         muteLabel={t(muted ? 'conversations.unmute' : 'conversations.mute')}
         deleteLabel={t('conversations.delete')}
@@ -604,7 +554,7 @@ function ConversationListItemBase({
           closeSwipe();
           onToggleMute(conversationKey, muted);
         }}
-        onRequestConfirm={() => setConfirmingDelete(true)}
+        onRequestConfirm={() => setSwipe({ key: swipeActionsKey, active: true, confirming: true })}
         onConfirmDelete={() => {
           closeSwipe();
           onDelete(conversationKey);
@@ -613,11 +563,10 @@ function ConversationListItemBase({
     );
   }
 
-  const swipeActionsKey = [
-    isRTL ? 'rtl' : 'ltr',
-    onToggleUnread ? 'unread' : 'no-unread',
-    onTogglePin ? 'pin' : 'no-pin',
-  ].join(':');
+  const startSwipeDrag = () => {
+    setSwipe((current) => current.active ? current : { ...current, active: true });
+    if (IS_ELECTRON) suppressDesktopSwipeReleaseRef.current = true;
+  };
 
   return (
     <Swipeable
@@ -625,10 +574,14 @@ function ConversationListItemBase({
       // subtree when the available actions change so toggling unread indicators
       // remeasures one Pin cell or the full Read/Unread + Pin pair correctly.
       key={swipeActionsKey}
-      ref={swipeableRef}
+      ref={attachSwipeable}
       // RN Web has no native animated module; run the swipe on the JS
       // driver there so Animated stops warning about `useNativeDriver`.
       useNativeAnimations={Platform.OS !== 'web'}
+      // RNGH uses physical action positions and reads native I18nManager
+      // for its layout. On web the locale direction only exists in the UI.
+      containerStyle={webRTL ? styles.physicalSwipeLayout : undefined}
+      childrenContainerStyle={webRTL ? styles.rtlContent : undefined}
       renderLeftActions={isRTL ? renderRightActions : renderLeftActions}
       renderRightActions={isRTL ? renderLeftActions : renderRightActions}
       // Let the vertical list claim ordinary diagonal drags before a row can
@@ -652,20 +605,18 @@ function ConversationListItemBase({
       // Single-open coordination: opening this row closes whichever row was open
       // before, and the registry lets a tap elsewhere / a scroll dismiss it.
       onSwipeableWillOpen={() => registerOpenSwipeable(closeSwipe)}
-      onSwipeableOpenStartDrag={() => {
-        if (IS_ELECTRON) suppressDesktopSwipeReleaseRef.current = true;
-      }}
-      onSwipeableCloseStartDrag={() => {
-        if (IS_ELECTRON) suppressDesktopSwipeReleaseRef.current = true;
-      }}
-      onSwipeableOpen={() => {
+      onSwipeableOpenStartDrag={startSwipeDrag}
+      onSwipeableCloseStartDrag={startSwipeDrag}
+      onSwipeableOpen={(_, instance) => {
+        if (swipeableRef.current !== instance) return;
         suppressDesktopSwipeReleaseRef.current = false;
       }}
       // Sliding the row back (or any close) cancels a pending delete-confirm and
       // drops this row from the registry (iff it's the tracked one).
-      onSwipeableClose={() => {
+      onSwipeableClose={(_, instance) => {
+        if (swipeableRef.current !== instance) return;
+        setSwipe({ key: swipeActionsKey, active: false, confirming: false });
         clearOpenSwipeable(closeSwipe);
-        setConfirmingDelete(false);
         suppressDesktopSwipeReleaseRef.current = false;
       }}
     >
@@ -711,10 +662,10 @@ function ConversationListItemBase({
         accessibilityState={{ selected: active }}
         style={{
           height: uiDensity.conversationRowHeight,
-          paddingHorizontal: 16,
+          paddingHorizontal: uiDensity.conversationRowHorizontalPadding,
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 12,
+          gap: uiDensity.conversationRowIconGap,
           overflow: 'hidden',
           // A pinned row gets a white `surface` fill so it floats off the grey
           // page (iOS grouped-card look) while pinned at the top. Keep the base
@@ -725,30 +676,29 @@ function ConversationListItemBase({
         }}
       >
         {(state) => {
-          const hovered = isInteractiveHovered(state);
-          const selectedOrPressed = active || (showPressedFill && state.pressed);
-          const wideHover =
-            !active && ((!showPressedFill && hovered) || fileDragActive);
+          const pointerFeedback = !(sameSwipeActions && swipe.active) &&
+            (showPressedFill ? state.pressed : isInteractiveHovered(state));
           return (
             <>
-              {selectedOrPressed || wideHover ? <InteractionOverlay /> : null}
+              {active || pointerFeedback || fileDragActive ? <InteractionOverlay /> : null}
               {isGroup ? (
                 <GroupAvatar
                   members={groupPresentation.avatarMembers}
-                  size={uiDensity.conversationAvatarSize}
+                  size={uiDensity.conversationRowAvatarSize}
+                  centerBounds={IS_ELECTRON}
                 />
+              ) : isSelf ? (
+                <NoteToSelfAvatar size={uiDensity.conversationRowAvatarSize} />
               ) : (
                 <Avatar
                   pubkey={counterpartyPubkey ?? '0'.repeat(64)}
                   picture={conversationPicture ?? profile?.picture}
                   name={displayName}
-                  size={uiDensity.conversationAvatarSize}
+                  size={uiDensity.conversationRowAvatarSize}
                 />
               )}
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                {/* Top line: name (with its leading You/Blocked marker — mutually
-                    exclusive, so they read consistently with the contacts list) and the
-                    right-aligned timestamp. */}
+                {/* Keep note-to-self names on the same start edge as peer names. */}
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
                   <View
                     style={{
@@ -756,20 +706,22 @@ function ConversationListItemBase({
                       minWidth: 0,
                       flexDirection: 'row',
                       alignItems: 'center',
-                      gap: spacing.sm,
+                      gap: isSelf ? spacing.xs : spacing.sm,
                     }}
                   >
-                    {isSelf ? <SelfBadge /> : blocked ? <BlockedBadge /> : null}
+                    {blocked && !isSelf ? <BlockedBadge /> : null}
                     {identityKind === 'proximity' ? (
                       <NearbyBadge status={proximityConnectionStatus} />
                     ) : null}
                     <AppText
-                      variant="subtitle"
+                      variant="body"
+                      weight="semibold"
                       numberOfLines={1}
                       style={{ flexShrink: 1, minWidth: 0 }}
                     >
                       {displayName}
                     </AppText>
+                    {isSelf ? <SelfBadge iconOnly /> : null}
                     {muted ? (
                       <BellOffBold
                         size={uiDensity.conversationStatusIconSize}
@@ -855,7 +807,15 @@ function ConversationListItemBase({
           density={MENU_DENSITY}
           align={IS_ELECTRON ? 'start' : 'center'}
           placement={IS_ELECTRON ? 'below' : 'auto'}
-          items={contextMenuItems}
+          items={conversationMenuItems(t, c, {
+            unread,
+            pinned: !!pinned,
+            muted,
+            onToggleUnread: onToggleUnread ? () => onToggleUnread(conversationKey, unreadCount) : undefined,
+            onTogglePin: onTogglePin ? () => onTogglePin(conversationKey, !!pinned) : undefined,
+            onToggleMute: rowActionsEnabled ? () => onToggleMute(conversationKey, muted) : undefined,
+            onDelete: rowActionsEnabled ? () => onDelete(conversationKey) : undefined,
+          })}
           onClose={closeContextMenu}
         />
       ) : null}
@@ -867,3 +827,9 @@ function ConversationListItemBase({
  * Shallow prop equality stops that check at the row boundary, so only the old
  * and new selected rows render; hooks inside all other visible rows stay idle. */
 export const ConversationListItem = memo(ConversationListItemBase);
+
+// React Native Web also accepts writingDirection on View.
+const styles = StyleSheet.create<Record<'physicalSwipeLayout' | 'rtlContent', TextStyle>>({
+  physicalSwipeLayout: { writingDirection: 'ltr' },
+  rtlContent: { writingDirection: 'rtl' },
+});

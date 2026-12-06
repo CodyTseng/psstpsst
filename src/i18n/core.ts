@@ -115,9 +115,19 @@ export function getSystemLanguage(): Language {
   return matchSupportedLanguage(platform.localization.preferredLanguageTag());
 }
 
+const designGalleryTranslations = process.env.EXPO_PUBLIC_APP_ENV === 'development'
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  ? (require('@/i18n/design-gallery') as typeof import('./design-gallery')).designGalleryTranslations
+  : undefined;
+
 void i18n.init({
   resources: Object.fromEntries(
-    LANGUAGES.map((language) => [language, { translation: TRANSLATIONS[language] }]),
+    LANGUAGES.map((language) => {
+      const designGallery = designGalleryTranslations?.[language];
+      return [language, { translation: designGallery
+        ? { ...TRANSLATIONS[language], design_gallery: designGallery }
+        : TRANSLATIONS[language] }];
+    }),
   ),
   // Start on the system language; the persisted preference (if any) is applied
   // at bootstrap by the language store before the first frame paints.

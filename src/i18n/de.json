@@ -153,6 +153,7 @@
     "profile_switch": "Zu {{address}} wechseln"
   },
   "conversations": {
+    "note_to_self": "Notiz an mich",
     "select_chat_prompt": "Wähle einen Chat, um Nachrichten zu senden",
     "empty_title": "Noch keine Unterhaltungen",
     "empty_hint": "Tippe oben auf +, um einen verschlüsselten Chat zu starten.",
@@ -421,6 +422,7 @@
     "unmute": "Ton einschalten"
   },
   "voice": {
+    "start_recording": "Aufnahme starten",
     "permission": "Zum Aufnehmen von Sprachnachrichten ist Mikrofonzugriff erforderlich. Aktiviere ihn in den Einstellungen.",
     "preparing": "Wird vorbereitet…",
     "cancel": "Aufnahme abbrechen",
@@ -1192,7 +1194,6 @@
     "permissions_save": "Speichern und neu laden",
     "new_window": "Neues Fenster",
     "open_window": "In neuem Fenster öffnen",
-    "runtime_forward": "Vorwärts",
     "runtime_more": "App-Menü",
     "runtime_reload": "Neu laden",
     "update_available": "Update verfügbar",
@@ -1200,7 +1201,7 @@
     "update_later": "Später",
     "update_restart": "Neu starten",
     "runtime_access_reload": "Änderungen der App-Berechtigungen laden die App neu.",
-    "title": "Entdecken",
+    "title": "Apps",
     "recent": "Zuletzt besucht",
     "remove_from_history": "Aus Verlauf entfernen",
     "empty_title": "Noch keine Apps hinzugefügt",

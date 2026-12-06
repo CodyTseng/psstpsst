@@ -4,7 +4,7 @@ import RefreshCw from 'lucide-react-native/icons/refresh-cw';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { IconButton } from '@/components/common/IconButton';
+import { SheetHeaderButton } from '@/components/common/SheetHeader';
 import { AppText } from '@/components/common/AppText';
 import { BottomSheet } from '@/components/common/BottomSheet';
 import type { DmSupportStatus } from '@/hooks/use-dm-support';
@@ -83,11 +83,9 @@ export function DmUnsupportedSheet({
       onClose={onClose}
       title={t('composer.unavailable_title')}
       headerAction={
-        <IconButton
+        <SheetHeaderButton
           accessibilityLabel={t('composer.recheck')}
-          variant="secondary"
-          size={uiDensity.headerActionSize}
-          icon={<RefreshCw strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={c.accent} />}
+          icon={<RefreshCw strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={c.text} />}
           onPress={onRecheck}
           disabled={checking}
         />

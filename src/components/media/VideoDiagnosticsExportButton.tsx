@@ -37,6 +37,7 @@ export function VideoDiagnosticsExportButton({ size }: { size?: 'sm' | 'md' }) {
     <View style={{ maxWidth: '100%' }}>
       <AppButton
         variant="secondary"
+        corner="full"
         size={size}
         label={t('error.export_diagnostics')}
         loading={busy}

@@ -1,40 +1,31 @@
 import { router, useNavigation } from 'expo-router';
 import { usePrimaryPaneFocused } from '@/hooks/use-primary-pane-focused';
 import { ChatRound as MessageCircle } from '@solar-icons/react-native/category/messages/Linear/ChatRound';
-import Plus from 'lucide-react-native/icons/plus';
 import { Scanner } from '@solar-icons/react-native/category/security/Linear/Scanner';
-import { Radar } from '@solar-icons/react-native/category/map/Linear/Radar';
-import { Radar2 } from '@solar-icons/react-native/category/map/Linear/Radar2';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Keyboard, Platform, StyleSheet, View, type ViewToken } from 'react-native';
+import { FlatList, Keyboard, type TextInput, View, type ViewToken } from 'react-native';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
-import {
-  HEADER_ACTION_MENU_ICON_SIZE,
-  HeaderActionMenu,
-  type HeaderActionMenuAnchor,
-} from '@/components/common/HeaderActionMenu';
-import { IconButton } from '@/components/common/IconButton';
+import { HEADER_ACTION_MENU_ICON_SIZE } from '@/components/common/HeaderActionMenu';
 import { QrScanButton, type QrScanButtonHandle } from '@/components/common/QrScanButton';
-import { ScreenHeader } from '@/components/common/ScreenHeader';
+import { useScreenHeaderClearance } from '@/components/common/ScreenHeader';
+import { ConversationsHeader } from '@/components/conversation/ConversationsHeader';
 import { ConversationListItem } from '@/components/conversation/ConversationListItem';
 import { ScreenshotConversations } from '@/components/marketing/ScreenshotConversations';
 import { usePrimaryPaneNavigation } from '@/components/navigation/primary-pane-navigation';
-import { GlobalSearch } from '@/components/search/GlobalSearch';
 import { loadChatPageRuntime } from '@/components/chat/chat-page-runtime-loader';
-import { SearchBar, SEARCH_BAR_SCREEN_GUTTER } from '@/components/search/SearchBar';
-import { SEARCH_ACTIVATION_SHORTCUT_LABEL } from '@/components/search/search-shortcut';
+import { GlobalSearch } from '@/components/search/GlobalSearch';
 import { useMainInboxConversations, type ConversationWithLast } from '@/hooks/use-conversations';
 import { useMinuteClock } from '@/hooks/use-minute-clock';
 import { scheduleMessageTailWarm } from '@/services/conversation/message-tail-cache';
 import { useProfile } from '@/hooks/use-profile';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { useWidePaneSelection } from '@/hooks/use-wide-pane-selection';
+import { getTabBarBottomClearance } from '@/lib/layout/bottom-chrome';
 import { closeOpenSwipeable } from '@/lib/gestures';
 import type { ComposerFile } from '@/lib/attachments/composer-file';
 import { attachmentLabel } from '@/lib/nostr/attachment-label';
@@ -55,11 +46,8 @@ import { useScreenshotPreviewStore } from '@/stores/screenshot-preview.store';
 import { useUnreadIndicatorsEnabled } from '@/stores/unread-count.store';
 import { useExploreSearchHandoffStore } from '@/stores/explore-search-handoff.store';
 import { useWalletConnectionHandoffStore } from '@/stores/wallet-connection-handoff.store';
-import { iconStrokeWidth } from '@/theme/icons';
-import { bottomBarHeight, headerHeight, spacing, uiDensity, useThemeColors } from '@/theme';
+import { uiDensity, useThemeColors } from '@/theme';
 
-// Height below the screen header occupied by the search bar and its bottom inset.
-const SEARCH_HEADER_BODY_HEIGHT = uiDensity.searchBarHeight + spacing.sm;
 // ConversationListItem uses a fixed runtime row height — used with the measured viewport to
 // size the tap-to-dismiss footer below the rows.
 const CONV_ROW_HEIGHT = uiDensity.conversationRowHeight;
@@ -76,9 +64,8 @@ function RealConversations() {
   const { t } = useTranslation();
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
-  const bottomClearance = bottomBarHeight + insets.bottom;
-  const topClearance = headerHeight + insets.top;
-  const searchHeaderHeight = topClearance + SEARCH_HEADER_BODY_HEIGHT;
+  const bottomClearance = getTabBarBottomClearance(insets.bottom);
+  const topClearance = useScreenHeaderClearance();
   const accountPubkey = useActiveAccount((s) => s.activePubkey);
   // Conversation rows already warm each visible peer. Keep our own profile in
   // the same session cache so transition reply previews authored by us also
@@ -108,8 +95,6 @@ function RealConversations() {
       },
   );
   const syncPhase = useSyncPhase();
-  // Header gains a bottom hairline once the inbox scrolls under it.
-  const { scrolled, scrollProps } = useScrolled();
   const listRef = useRef<FlatList<ConversationWithLast>>(null);
   // Measured viewport height of the list — sizes the footer so its blank area
   // (below the rows) fills the screen and stays tappable to dismiss an open
@@ -124,18 +109,16 @@ function RealConversations() {
     void getProximityEnabled(accountPubkey).catch(() => {});
   }, [accountPubkey]);
   const qrScanRef = useRef<QrScanButtonHandle>(null);
-  const headerActionRef = useRef<View>(null);
-  // Search mode: when active the inbox is hidden and GlobalSearch's results
-  // cover it. `query` lives inside GlobalSearch, so typing never re-renders the
-  // inbox — only this flag (toggled on focus/cancel) does.
   const [searchActive, setSearchActive] = useState(false);
-  const openSearch = useCallback(() => setSearchActive(true), []);
+  const searchInput = useRef<TextInput>(null);
+  const openSearch = useCallback(() => {
+    if (searchActive) searchInput.current?.focus();
+    else setSearchActive(true);
+  }, [searchActive, setSearchActive]);
   const closeSearch = useCallback(() => {
     setSearchActive(false);
     Keyboard.dismiss();
-  }, []);
-  const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
-  const [headerMenuAnchor, setHeaderMenuAnchor] = useState<HeaderActionMenuAnchor | null>(null);
+  }, [setSearchActive]);
   const attachmentLabels = useMemo(
     () => ({
       file: t('conversations.attachment_file_preview'),
@@ -264,8 +247,6 @@ function RealConversations() {
       const tabState = navigation.getState();
       const selectedTab = tabState?.index != null ? tabState.routes[tabState.index] : undefined;
       if (selectedTab?.name !== 'index') return;
-      // Re-pressing the active tab dismisses search before any inbox-specific
-      // unread walk or scroll-to-top behavior runs.
       if (searchActive) {
         closeSearch();
         return;
@@ -326,7 +307,7 @@ function RealConversations() {
       return;
     }
 
-    setSearchActive(false);
+    closeSearch();
     if (result.kind === 'application') {
       if (!accountPubkey) return;
       const handoff = useExploreSearchHandoffStore.getState().start({ account: accountPubkey, value: result.address });
@@ -355,50 +336,55 @@ function RealConversations() {
     openInDetailPane(`/wallet-send?input=${encodeURIComponent(result.input)}`);
   }
 
-  function toggleHeaderMenu() {
-    if (headerMenuOpen) {
-      setHeaderMenuOpen(false);
-      return;
-    }
-    headerActionRef.current?.measureInWindow((x, y, width, height) => {
-      setHeaderMenuAnchor({
-        x: x + width,
-        // Android's modal coordinate correction already places the menu below
-        // the header action; only iOS and Electron need the trigger height.
-        y: Platform.OS === 'android' ? y : y + height + spacing.xs,
-      });
-      setHeaderMenuOpen(true);
-    });
-  }
-
   return (
-    <AppScreen edges={[]}>
-      <HeaderActionMenu
-        visible={headerMenuOpen}
-        anchor={headerMenuAnchor}
-        onClose={() => setHeaderMenuOpen(false)}
-        items={[
-          {
-            key: 'new-chat',
-            icon: <MessageCircle size={HEADER_ACTION_MENU_ICON_SIZE} color={c.text} />,
-            title: t('conversations.new_chat_action'),
-            onPress: () => openInDetailPane('/new-chat'),
-          },
-          {
-            key: 'scan',
-            icon: <Scanner size={HEADER_ACTION_MENU_ICON_SIZE} color={c.text} />,
-            title: t('conversations.scan_action'),
-            onPress: () => void qrScanRef.current?.open(),
-          },
-        ]}
-      />
-
-      <GlobalSearch
-        accountPubkey={accountPubkey ?? ''}
-        active={searchActive}
-        focused={focused}
-        onActivate={openSearch}
-        onClose={closeSearch}
+    <GlobalSearch
+      accountPubkey={accountPubkey ?? ''}
+      active={searchActive}
+      focused={focused}
+      inputRef={searchInput}
+      onActivate={openSearch}
+      onClose={closeSearch}
+    >
+      <AppScreen
+        edges={[]}
+        floatingTabBar
+        floatingHeader={
+          <ConversationsHeader
+            frosted={items.length > 0}
+            title={
+              syncPhase === 'connecting'
+                ? t('sync.connecting')
+                : syncPhase === 'syncing'
+                  ? t('sync.loading')
+                  : t('tabs.conversations')
+            }
+            onSearch={openSearch}
+            proximityEnabled={proximityEnabled}
+            onNearby={() => openInDetailPane('/nearby')}
+            actions={[
+              {
+                key: 'new-chat',
+                icon: <MessageCircle size={HEADER_ACTION_MENU_ICON_SIZE} color={c.text} />,
+                title: t('conversations.new_chat_action'),
+                systemImage: 'square.and.pencil',
+                onPress: () => openInDetailPane('/new-chat'),
+              },
+              {
+                key: 'scan',
+                icon: <Scanner size={HEADER_ACTION_MENU_ICON_SIZE} color={c.text} />,
+                title: t('conversations.scan_action'),
+                systemImage: 'qrcode.viewfinder',
+                onPress: () => void qrScanRef.current?.open(),
+              },
+            ]}
+          >
+            <QrScanButton
+              ref={qrScanRef}
+              onScanned={(data) => void handleQrScanned(data)}
+              showTrigger={false}
+            />
+          </ConversationsHeader>
+        }
       >
         {/* A warm inbox can render immediately, but an empty cold read must resolve
           before the empty state is trustworthy. */}
@@ -435,61 +421,26 @@ function RealConversations() {
               ref={listRef}
               data={items}
               extraData={listExtraData}
-              // Fixed-height rows (+ a hairline separator) after the search
-              // header, so we hand FlatList the geometry directly: no per-row
-              // measurement, and scrollToIndex (jump-to-unread) lands exactly.
+              // Fixed row geometry lets jump-to-unread land without measuring rows.
               getItemLayout={(_, index) => ({
                 length: CONV_ROW_HEIGHT,
-                offset:
-                  searchHeaderHeight +
-                  (CONV_ROW_HEIGHT + StyleSheet.hairlineWidth) * index,
+                offset: topClearance + CONV_ROW_HEIGHT * index,
                 index,
               })}
               onScrollToIndexFailed={({ index }) =>
                 listRef.current?.scrollToOffset({
-                  offset:
-                    searchHeaderHeight +
-                    (CONV_ROW_HEIGHT + StyleSheet.hairlineWidth) * index -
-                    topClearance,
+                  offset: CONV_ROW_HEIGHT * index,
                   animated: true,
                 })
               }
-              // Drives the header's bottom hairline (border once scrolled off top).
-              {...scrollProps}
               viewabilityConfig={CONVERSATION_VIEWABILITY_CONFIG}
               onViewableItemsChanged={handleVisibleConversationsChanged}
               contentContainerStyle={{ paddingBottom: bottomClearance }}
               keyboardDismissMode="on-drag"
-              // A swipe menu is dismissed the moment you scroll the list (tapping a
-              // row or the blank footer below dismisses it too — see the row's
-              // onPress and the footer Pressable). An empty focused search also
-              // yields focus as soon as the resting inbox starts scrolling.
-              onScrollBeginDrag={() => {
-                // The resting list accepts touches only while the query is empty.
-                // Exit explicitly: dismissing Android's keyboard does not blur
-                // its input or remove the fixed search chrome.
-                closeSearch();
-                closeOpenSwipeable();
-              }}
-              // Inactive search affordance at the top of the list (visible at rest);
-              // it's a button — tapping opens the real (autofocused) search.
-              ListHeaderComponent={
-                <View
-                  style={{
-                    paddingHorizontal: SEARCH_BAR_SCREEN_GUTTER,
-                    paddingTop: topClearance,
-                    paddingBottom: spacing.sm,
-                  }}
-                >
-                  <SearchBar
-                    value=""
-                    onChangeText={() => {}}
-                    shortcutHint={SEARCH_ACTIVATION_SHORTCUT_LABEL}
-                    onPress={openSearch}
-                  />
-                </View>
-              }
-              // Footer fills the blank below the rows (viewport − search header −
+              // Dismiss a swipe menu as soon as scrolling starts.
+              onScrollBeginDrag={() => closeOpenSwipeable()}
+              ListHeaderComponent={<View style={{ height: topClearance }} />}
+              // Footer fills the blank below the rows (viewport − header −
               // rows) so tapping there dismisses an open swipe menu; 0 on a full
               // inbox. (No-op when no menu is open.)
               ListFooterComponent={
@@ -500,24 +451,13 @@ function RealConversations() {
                     height: Math.max(
                       0,
                       listH -
-                        searchHeaderHeight -
+                        topClearance -
                         bottomClearance -
                         items.length * CONV_ROW_HEIGHT,
                     ),
                   }}
                 />
               }
-              ItemSeparatorComponent={() => (
-                // Hairline between rows, inset past the avatar (paddingHorizontal 16
-                // + avatar 44 + gap 12 = 72) so it aligns with the text, iOS-style.
-                <View
-                  style={{
-                    height: StyleSheet.hairlineWidth,
-                    marginStart: 72,
-                    backgroundColor: c.border,
-                  }}
-                />
-              )}
               keyExtractor={(item) =>
                 `${item.conversation.accountPubkey}:${item.conversation.conversationKey}`
               }
@@ -564,54 +504,7 @@ function RealConversations() {
             />
           </View>
         )}
-      </GlobalSearch>
-      {/* Render after the dynamic list so BlurView samples its live content. */}
-      <ScreenHeader
-        back={false}
-        bordered={scrolled}
-        title={
-          syncPhase === 'connecting'
-            ? t('sync.connecting')
-            : syncPhase === 'syncing'
-              ? t('sync.loading')
-              : t('tabs.conversations')
-        }
-        left={
-          <IconButton
-            variant="plain"
-            size={uiDensity.headerActionSize}
-            onPress={() => openInDetailPane('/nearby')}
-            hitSlop={10}
-            icon={
-              proximityEnabled ? (
-                <Radar2 size={uiDensity.headerActionIconSize} color={c.text} />
-              ) : (
-                <Radar size={uiDensity.headerActionIconSize} color={c.text} />
-              )
-            }
-            accessibilityLabel={t('conversations.nearby_action')}
-          />
-        }
-        right={
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <QrScanButton
-              ref={qrScanRef}
-              onScanned={(data) => void handleQrScanned(data)}
-              showTrigger={false}
-            />
-            <View ref={headerActionRef} collapsable={false}>
-              <IconButton
-                variant="plain"
-                size={uiDensity.headerActionSize}
-                onPress={toggleHeaderMenu}
-                hitSlop={10}
-                icon={<Plus strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={c.text} />}
-                accessibilityLabel={t('conversations.actions')}
-              />
-            </View>
-          </View>
-        }
-      />
-    </AppScreen>
+      </AppScreen>
+    </GlobalSearch>
   );
 }

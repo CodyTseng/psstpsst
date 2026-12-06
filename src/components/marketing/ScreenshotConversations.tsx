@@ -1,21 +1,15 @@
-import { Radar } from '@solar-icons/react-native/category/map/Linear/Radar';
-import Plus from 'lucide-react-native/icons/plus';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppScreen } from '@/components/common/AppScreen';
-import { IconButton } from '@/components/common/IconButton';
-import { ScreenHeader } from '@/components/common/ScreenHeader';
+import { useScreenHeaderClearance } from '@/components/common/ScreenHeader';
+import { ConversationsHeader } from '@/components/conversation/ConversationsHeader';
 import { ConversationListItem } from '@/components/conversation/ConversationListItem';
 import { usePrimaryPaneNavigation } from '@/components/navigation/primary-pane-navigation';
-import { SearchBar, SEARCH_BAR_SCREEN_GUTTER } from '@/components/search/SearchBar';
-import { SEARCH_ACTIVATION_SHORTCUT_LABEL } from '@/components/search/search-shortcut';
-import { useScrolled } from '@/hooks/use-scrolled';
+import { getTabBarBottomClearance } from '@/lib/layout/bottom-chrome';
 import { useWidePaneSelection } from '@/hooks/use-wide-pane-selection';
-import { iconStrokeWidth } from '@/theme/icons';
-import { bottomBarHeight, headerHeight, spacing, uiDensity, useThemeColors } from '@/theme';
 import { useScreenshotPreviewStore } from '@/stores/screenshot-preview.store';
 
 import {
@@ -25,11 +19,9 @@ import {
 
 export function ScreenshotConversations() {
   const { t } = useTranslation();
-  const c = useThemeColors();
   const insets = useSafeAreaInsets();
   const { open, wide } = usePrimaryPaneNavigation();
   const { conversationKey } = useWidePaneSelection();
-  const { scrolled, scrollProps } = useScrolled();
   const markConversationRead = useScreenshotPreviewStore((state) => state.markConversationRead);
   const readConversationIds = useScreenshotPreviewStore((state) => state.readConversationIds);
   const timelineAnchorMs = useScreenshotPreviewStore((state) => state.timelineAnchorMs);
@@ -37,8 +29,8 @@ export function ScreenshotConversations() {
     () => buildScreenshotConversations(timelineAnchorMs),
     [timelineAnchorMs],
   );
-  const topClearance = headerHeight + insets.top;
-  const bottomClearance = bottomBarHeight + insets.bottom;
+  const topClearance = useScreenHeaderClearance();
+  const bottomClearance = getTabBarBottomClearance(insets.bottom);
   const openConversation = useCallback(
     (item: ScreenshotConversation) => {
       markConversationRead(item.id, item.unread);
@@ -48,37 +40,18 @@ export function ScreenshotConversations() {
   );
 
   return (
-    <AppScreen edges={[]}>
+    <AppScreen
+      edges={[]}
+      floatingHeader={
+        <ConversationsHeader title={t('tabs.conversations')} onSearch={NOOP} onNearby={NOOP}
+          actions={[{key: 'new-chat', title: t('conversations.new_chat_action'), icon: null, systemImage: 'square.and.pencil', onPress: NOOP}]} />
+      }
+    >
       <FlatList
         data={conversations}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ paddingBottom: bottomClearance }}
-        {...scrollProps}
-        ListHeaderComponent={
-          <View
-            style={{
-              paddingHorizontal: SEARCH_BAR_SCREEN_GUTTER,
-              paddingTop: topClearance,
-              paddingBottom: spacing.sm,
-            }}
-          >
-            <SearchBar
-              value=""
-              onChangeText={() => {}}
-              shortcutHint={SEARCH_ACTIVATION_SHORTCUT_LABEL}
-              onPress={() => {}}
-            />
-          </View>
-        }
-        ItemSeparatorComponent={() => (
-          <View
-            style={{
-              height: StyleSheet.hairlineWidth,
-              marginStart: spacing['3xl'] + spacing.xl,
-              backgroundColor: c.border,
-            }}
-          />
-        )}
+        ListHeaderComponent={<View style={{ height: topClearance }} />}
         renderItem={({ item }) => (
           <ConversationListItem
             conversationKey={item.pubkey}
@@ -97,35 +70,6 @@ export function ScreenshotConversations() {
             onDelete={NOOP}
           />
         )}
-      />
-      <ScreenHeader
-        back={false}
-        bordered={scrolled}
-        title={t('tabs.conversations')}
-        left={
-          <IconButton
-            variant="plain"
-            size={uiDensity.headerActionSize}
-            onPress={() => {}}
-            icon={<Radar size={uiDensity.headerActionIconSize} color={c.text} />}
-            accessibilityLabel={t('conversations.nearby_action')}
-          />
-        }
-        right={
-          <IconButton
-            variant="plain"
-            size={uiDensity.headerActionSize}
-            onPress={() => {}}
-            icon={
-              <Plus
-                size={uiDensity.headerActionIconSize}
-                strokeWidth={iconStrokeWidth.default}
-                color={c.text}
-              />
-            }
-            accessibilityLabel={t('conversations.actions')}
-          />
-        }
       />
     </AppScreen>
   );

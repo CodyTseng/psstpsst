@@ -1,7 +1,14 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { View } from 'react-native';
+import * as platformFlags from '@/lib/platform';
 import { platform } from '@/platform';
+import * as theme from '@/theme';
+import { desktopChromeForPlatform } from '@/theme/desktop-chrome';
+import { lightPalette } from '@/theme/palette';
+import { AppText } from '../AppText';
 import { DesktopWindowFrame, useDesktopWindowTitlebar } from '../DesktopWindowFrame';
+import { DesktopTitlebarButton } from '../DesktopTitlebarButton';
+import { InteractivePressable } from '../InteractivePressable';
 
 jest.mock('react-native', () => {
   const descriptors = Object.getOwnPropertyDescriptors(jest.requireActual('react-native'));
@@ -9,28 +16,30 @@ jest.mock('react-native', () => {
   return Object.defineProperties({}, descriptors);
 });
 jest.mock('expo-router', () => ({ useFocusEffect: jest.fn() }));
-let mockDesktopOs = 'darwin';
-jest.mock('@/lib/platform', () => ({ IS_ELECTRON: true, get DESKTOP_OS() { return mockDesktopOs; } }));
+jest.mock('@/lib/platform', () => ({ __esModule: true, IS_ELECTRON: true, DESKTOP_OS: 'darwin' }));
 jest.mock('@/platform', () => ({ platform: { windowChrome: { setTitle: jest.fn(async () => {}), setTheme: jest.fn(async () => {}) } } }));
 jest.mock('@/stores/theme.store', () => ({ useThemeStore: (selector: (state: object) => unknown) => selector({ preference: 'system', accent: 'blue', loaded: true }) }));
 jest.mock('@/theme', () => ({
+  __esModule: true,
   ThemeColorsContext: jest.requireActual('react').createContext(null),
   ...jest.requireActual('@/theme/layout'),
-  get desktopChrome() { return jest.requireActual('@/theme/desktop-chrome').desktopChromeForPlatform(mockDesktopOs); },
+  desktopChrome: jest.requireActual('@/theme/desktop-chrome').desktopChromeForPlatform('darwin'),
   uiDensity: jest.requireActual('@/theme/layout').density.desktop,
   spacing: jest.requireActual('@/theme/spacing').spacing,
   useThemeColors: () => jest.requireActual('@/theme/palette').lightPalette,
 }));
 jest.mock('../AppText', () => ({ AppText: () => null }));
+jest.mock('@/i18n/direction', () => ({ useDirectionalIconStyle: () => undefined }));
 
 const navigation = <View testID="navigation-buttons" />;
 function Application({ enabled }: { enabled: boolean }) {
   useDesktopWindowTitlebar(enabled ? { title: 'Application', navigation, navigationWidth: 76 } : null);
   return null;
 }
-const fixture = (enabled: boolean, applicationWindow = false) => <DesktopWindowFrame applicationWindow={applicationWindow}><Application enabled={enabled} /></DesktopWindowFrame>;
+const fixture = (enabled: boolean) => <DesktopWindowFrame><Application enabled={enabled} /></DesktopWindowFrame>;
 
-beforeEach(() => { mockDesktopOs = 'darwin'; jest.clearAllMocks(); });
+beforeEach(() => { jest.clearAllMocks(); });
+afterEach(() => { jest.restoreAllMocks(); });
 
 it('keeps navigation outside the drag region when an application registers after the titlebar mounts', () => {
   const properties = new Map<string, string>();
@@ -59,18 +68,42 @@ it('keeps navigation outside the drag region when an application registers after
 });
 
 
-it.each(['darwin', 'win32', 'linux'])('keeps application chrome fixed before, during and after content registration on %s', os => {
-  mockDesktopOs = os;
+it.each([['darwin', 28], ['win32', 40], ['linux', 40]] as const)('keeps application chrome fixed before, during and after content registration on %s', (os, height) => {
+  jest.replaceProperty(platformFlags, 'DESKTOP_OS', os);
+  jest.replaceProperty(theme, 'desktopChrome', desktopChromeForPlatform(os));
   let renderer!: ReactTestRenderer;
   const options = { createNodeMock: () => ({ style: { setProperty: jest.fn(), removeProperty: jest.fn() } }) };
-  act(() => { renderer = create(fixture(false, true), options); });
+  act(() => { renderer = create(fixture(false), options); });
   const titlebar = () => renderer.root.findByProps({ testID: 'desktop-window-titlebar' });
-  expect(titlebar().props.style.height).toBe(44);
-  expect(platform.windowChrome.setTheme).toHaveBeenCalledWith(expect.objectContaining({ titlebarHeight: 44 }));
-  act(() => renderer.update(fixture(true, true)));
-  expect(titlebar().props.style.height).toBe(44);
-  act(() => renderer.update(fixture(false, true)));
-  expect(titlebar().props.style.height).toBe(44);
-  expect(jest.mocked(platform.windowChrome.setTheme).mock.calls.every(([theme]) => theme.titlebarHeight === 44)).toBe(true);
+  expect(titlebar().props.style.height).toBe(height);
+  expect(platform.windowChrome.setTheme).toHaveBeenCalledWith(expect.objectContaining({ titlebarHeight: height }));
+  act(() => renderer.update(fixture(true)));
+  expect(titlebar().props.style.height).toBe(height);
+  expect(renderer.root.findByType(AppText).props.style.top).toBeUndefined();
+  expect(renderer.root.findByProps({ testID: 'desktop-window-navigation' }).props.style).toMatchObject({
+    top: 0, bottom: 0, justifyContent: 'center',
+  });
+  act(() => renderer.update(fixture(false)));
+  expect(titlebar().props.style.height).toBe(height);
+  expect(jest.mocked(platform.windowChrome.setTheme).mock.calls.every(([theme]) => theme.titlebarHeight === height)).toBe(true);
+  act(() => renderer.unmount());
+});
+
+it('centres the compact titlebar glyph and uses circular feedback', () => {
+  const onPress = jest.fn();
+  let renderer!: ReactTestRenderer;
+  act(() => { renderer = create(<DesktopTitlebarButton symbol="more" label="App menu" onPress={onPress} />); });
+  const button = renderer.root.findByType(InteractivePressable);
+  const restingStyle = button.props.style({ pressed: false });
+  expect(restingStyle).toMatchObject({
+    width: 24, height: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent',
+  });
+  expect(restingStyle.top).toBeUndefined();
+  expect(button.props.style({ pressed: true })).toMatchObject({
+    borderRadius: 12, backgroundColor: lightPalette.interactionOverlay,
+  });
+  expect(button.props.accessibilityLabel).toBe('App menu');
+  act(() => { button.props.onPress(); });
+  expect(onPress).toHaveBeenCalledTimes(1);
   act(() => renderer.unmount());
 });

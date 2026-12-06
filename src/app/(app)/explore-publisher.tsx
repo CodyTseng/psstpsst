@@ -29,8 +29,11 @@ function InvalidPublisher() {
   useErrorToast('new_chat.invalid_npub');
   const { t } = useTranslation();
   const clearance = useScreenHeaderClearance();
-  return <AppScreen edges={['bottom']}>
-    <ScreenHeader title={t('applications.publisher')} />
+  return <AppScreen edges={['bottom']}
+    floatingHeader={
+      <ScreenHeader title={t('applications.publisher')} />
+    }
+  >
     <View style={{ padding: spacing.lg, paddingTop: clearance + spacing.lg }}>
     </View>
   </AppScreen>;
@@ -44,15 +47,16 @@ function PublisherApplications({ pubkey }: { pubkey: string }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const clearance = useScreenHeaderClearance();
-  const [scrolled, setScrolled] = useState(false);
   const load = state.load;
   useEffect(() => { if (account) void load?.(account); }, [account, load]);
   const refresh = () => { if (account) void load?.(account, true); };
-  return <AppScreen edges={['bottom']}>
-    <ScreenHeader title={t('applications.publisher_apps')} bordered={scrolled} />
+  return <AppScreen edges={['bottom']}
+    floatingHeader={
+      <ScreenHeader title={t('applications.publisher_apps')} />
+    }
+  >
     <FlatList data={state.entries} keyExtractor={entry => entry.key}
       initialNumToRender={12} refreshing={state.loading} onRefresh={refresh}
-      onScroll={event => setScrolled(event.nativeEvent.contentOffset.y > 0)} scrollEventThrottle={16}
       contentContainerStyle={{ paddingTop: clearance, paddingBottom: spacing.lg, flexGrow: 1 }}
       ListHeaderComponent={<View>
         <View style={{ padding: spacing.lg, paddingBottom: spacing.xl, gap: spacing.lg }}>

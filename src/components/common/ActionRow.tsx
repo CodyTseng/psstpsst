@@ -14,7 +14,7 @@ export type ActionRowLayout = 'horizontal' | 'vertical';
 
 type Props = {
   /** Cancel/decline action — at inline start when horizontal and below the
-   * confirm action when stacked; always `secondary`.
+   * confirm action when stacked; using neutral floating material.
    * Omit only for a single-action sheet whose dismissal is implicit
    * (backdrop tap / swipe); a destructive confirm must never stand alone
    * (DESIGN §8). */
@@ -26,9 +26,8 @@ type Props = {
   /** The main action — at inline end when horizontal and above the dismiss
    * action when stacked: `primary`, or `danger` when `destructive`. */
   confirm: Action & { destructive?: boolean };
-  /** `lg` (default) for bottom-sheet footers and screen-bottom action areas;
-   * `md` for the centered confirmation dialog. */
-  size?: 'sm' | 'md' | 'lg';
+  /** Standard control height by default, with a compact utility option. */
+  size?: 'sm' | 'md';
   /** Declared action arrangement. The layout never reflows after mount. */
   layout: ActionRowLayout;
 };
@@ -38,26 +37,28 @@ type Props = {
  * pair or lone action goes through this — never a hand-rolled row of
  * `AppButton`s. The caller declares the pair's arrangement from its known
  * labels and surface; it never changes after mount. Variants are derived here
- * (dismiss → `secondary`, confirm → `primary` / `danger`), never chosen by
- * the caller.
+ * from each action's role. Confirmation uses the semantic material tint.
  */
 export function ActionRow({
   dismiss,
   auxiliary,
   compact = false,
   confirm,
-  size = 'lg',
+  size = 'md',
   layout,
 }: Props) {
   const stacked = layout === 'vertical';
+  const fillHeight = !stacked && !compact;
+  const corner = compact ? 'sm' : 'full';
   const dismissButton = dismiss ? (
     <View style={stacked || compact ? undefined : { flex: 1 }}>
       <AppButton
         label={dismiss.label}
-        variant="secondary"
+        variant="floating"
         size={size}
-        corner={compact ? 'sm' : 'lg'}
+        corner={corner}
         fullWidth={!compact}
+        fillHeight={fillHeight}
         loading={dismiss.loading}
         disabled={dismiss.disabled}
         onPress={dismiss.onPress}
@@ -69,9 +70,11 @@ export function ActionRow({
       <AppButton
         label={confirm.label}
         variant={confirm.destructive ? 'danger' : 'primary'}
+        tintedGlass
         size={size}
-        corner={compact ? 'sm' : 'lg'}
+        corner={corner}
         fullWidth={!compact}
+        fillHeight={fillHeight}
         loading={confirm.loading}
         disabled={confirm.disabled}
         onPress={confirm.onPress}
@@ -83,8 +86,9 @@ export function ActionRow({
     <View style={{ flexDirection: stacked ? 'column' : 'row', gap: compact ? spacing.sm : spacing.md,
       ...(compact ? { alignItems: 'center', justifyContent: 'flex-end' } : {}) }}>
       {auxiliary ? <View style={compact && !stacked ? { marginEnd: 'auto' } : undefined}>
-        <AppButton label={auxiliary.label} variant="secondary" size={size} corner={compact ? 'sm' : 'lg'}
-          fullWidth={!compact} loading={auxiliary.loading} disabled={auxiliary.disabled} onPress={auxiliary.onPress} />
+        <AppButton label={auxiliary.label} variant="floating" size={size} corner={corner}
+          fullWidth={!compact} fillHeight={fillHeight}
+          loading={auxiliary.loading} disabled={auxiliary.disabled} onPress={auxiliary.onPress} />
       </View> : null}
       {stacked ? (
         <>

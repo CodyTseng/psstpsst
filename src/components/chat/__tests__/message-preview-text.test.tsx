@@ -98,5 +98,8 @@ describe('MessagePreviewText', () => {
     const serialized = JSON.stringify(renderer!.toJSON());
     expect(serialized).toContain('Alice: ');
     expect(serialized).toContain('Hello');
+    const text = renderer!.root.findAllByType('Text' as never);
+    expect(text.map(node => node.props.variant)).toEqual(['body', 'body']);
+    expect(text[0].props.numberOfLines).toBe(1);
   });
 });

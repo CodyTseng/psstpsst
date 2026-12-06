@@ -8,6 +8,9 @@ import { RemovingMessageRow } from '../RemovingMessageRow';
 import { PendingAttachmentBubble } from '../PendingAttachmentBubble';
 import { DatePill, DateSeparator } from '../message-date-separator';
 import { MessageLayoutViewport } from '../message-row-layout';
+import { MessageListCell } from '../MessageListCell';
+import { typography, uiDensity } from '@/theme';
+import { BUBBLE_GAP, BUBBLE_GROUP_GAP, BUBBLE_PADDING_VERTICAL } from '../bubble-layout';
 import { IconButton } from '@/components/common/IconButton';
 import { overlayPresentation } from '@/services/presentation/overlays';
 
@@ -40,7 +43,11 @@ jest.mock('@/platform/timeline-touch-view', () => ({
 }));
 const mockClipReaction = jest.fn();
 const mockRemovalCompletion = jest.fn();
-jest.mock('react-native-worklets', () => ({ scheduleOnRN: (callback: (...args: unknown[]) => void, ...args: unknown[]) => callback(...args) }));
+const mockSendTiming = jest.fn();
+jest.mock('react-native-worklets', () => ({
+  scheduleOnRN: (callback: (...args: unknown[]) => void, ...args: unknown[]) => callback(...args),
+  scheduleOnUI: (callback: () => void) => callback(),
+}));
 jest.mock('@/lib/platform', () => ({
   ...jest.requireActual('@/lib/platform'),
   IS_ELECTRON: true,
@@ -49,7 +56,11 @@ jest.mock('@/lib/platform', () => ({
 jest.mock('lucide-react-native/icons/chevron-down', () => () => null);
 jest.mock('lucide-react-native/icons/chevron-up', () => () => null);
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
-jest.mock('@/theme/motion', () => ({ manipulationTiming: { duration: 200 }, messageRemovalTiming: { duration: 150 } }));
+jest.mock('@/theme/motion', () => ({
+  manipulationTiming: { duration: 200 },
+  messageRemovalTiming: { duration: 150 },
+  messageSendTiming: { duration: 150, reduceMotion: 'system' },
+}));
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   default: { View: jest.requireActual('react-native').View },
@@ -62,8 +73,9 @@ jest.mock('react-native-reanimated', () => ({
     const { useRef } = jest.requireActual('react');
     return useRef({ value, set(next: unknown) { this.value = next; } }).current;
   },
-  withTiming: (value: unknown, config?: { duration?: number }, complete?: (finished: boolean) => void) => {
-    if (config?.duration === 150 && complete) mockRemovalCompletion(complete);
+  withTiming: (value: unknown, config?: { duration?: number; reduceMotion?: string }, complete?: (finished: boolean) => void) => {
+    if (config?.reduceMotion === 'system' && complete) mockSendTiming(value, complete);
+    else if (config?.duration === 150 && complete) mockRemovalCompletion(complete);
     return value;
   },
 }));
@@ -187,7 +199,7 @@ describe('MessageList boundaries and reply navigation', () => {
     const flatList = list.root.findByType(FlatList).props;
     const index = flatList.data.get(id);
     const item = flatList.data[index];
-    const body = flatList.renderItem({ item, index }).props.children[0];
+    const body = flatList.renderItem({ item, index }).props.children[0].props.children;
     list.root.findByType(MessageLayoutViewport).props.onCellFrame(`m:${id}`, cell);
     body.props.onBodyFrame(id, bubble);
   }
@@ -197,6 +209,90 @@ describe('MessageList boundaries and reply navigation', () => {
       contentOffset: { y: offset }, contentSize: { height: 30_000 }, layoutMeasurement: { height },
     } });
   }
+
+  it.each([
+    ['self', BUBBLE_GAP],
+    ['peer', BUBBLE_GROUP_GAP],
+  ])('starts on the composer text line after a message from %s', (senderPubkey, topGap) => {
+    const older = { ...message, senderPubkey };
+    const entrance = { current: null as string | null };
+    const sent = { ...message, id: 'sent', orderAt: message.orderAt + 1000 };
+    const render = (messages: Props['messages']) => (
+      <MessageList {...props({ messages, bottomInset: 64, composerSendEntrance: entrance })} />
+    );
+    mockSendTiming.mockClear();
+    act(() => { list = create(render([older])); });
+    entrance.current = sent.id;
+    act(() => { list.update(render([older, sent])); });
+
+    const sentViews = () => list.root.findAllByType(MessageListCell)
+      .find(node => node.props.item.message.id === sent.id)!
+      .findAllByType(View);
+    const contentView = () => sentViews().find(node => StyleSheet.flatten(node.props.style)?.position === 'absolute')!;
+    const measure = (height: number) => {
+      contentView().props.onLayout({ nativeEvent: { layout: { height } } });
+    };
+    const tailSpacer = list.root.findByType(FlatList).props.ListHeaderComponent.props.style.height;
+    expect(tailSpacer - 64 + uiDensity.composerPaddingTop).toBe(8);
+    const revealView = () => sentViews().find(node => StyleSheet.flatten(node.props.style)?.height !== undefined)!;
+    const { height: openingHeight } = StyleSheet.flatten(revealView().props.style);
+    const [{ translateY }] = StyleSheet.flatten(contentView().props.style).transform;
+    expect(openingHeight).toBe(0);
+    expect(translateY - openingHeight + topGap + BUBBLE_PADDING_VERTICAL + typography.message.lineHeight / 2)
+      .toBe(8 + uiDensity.composerActionSize / 2);
+    expect(entrance.current).toBeNull();
+    expect(mockSendTiming).not.toHaveBeenCalled();
+
+    act(() => { measure(86); });
+    expect(mockSendTiming).toHaveBeenCalledTimes(1);
+    expect(mockSendTiming).toHaveBeenCalledWith(86, expect.any(Function));
+
+    act(() => { list.update(render([older, { ...sent, deliveryStatus: 'queued' }])); });
+    expect(mockSendTiming).toHaveBeenCalledTimes(1);
+    expect(StyleSheet.flatten(revealView().props.style)).toEqual({ height: 86 });
+    expect(StyleSheet.flatten(contentView().props.style).transform).toEqual([{ translateY: 0 }]);
+
+    act(() => { measure(112); });
+    expect(mockSendTiming).toHaveBeenCalledTimes(2);
+    expect(mockSendTiming).toHaveBeenLastCalledWith(112, expect.any(Function));
+
+    act(() => { mockSendTiming.mock.calls[0][1](false); });
+    expect(revealView().props.pointerEvents).toBe('none');
+    act(() => { mockSendTiming.mock.calls[1][1](true); });
+    expect(StyleSheet.flatten(revealView().props.style)).toEqual({ height: 'auto' });
+    expect(sentViews().find(node => StyleSheet.flatten(node.props.style)?.position === 'relative')?.props.onLayout).toBeUndefined();
+  });
+
+  it('lets only the newest sending bubble extend below its row during rapid sends', () => {
+    const entrance = { current: 'first-send' as string | null };
+    const first = { ...message, id: 'first-send', orderAt: message.orderAt + 1000 };
+    const second = { ...first, id: 'second-send', orderAt: first.orderAt + 1000 };
+    const render = (messages: Props['messages']) => (
+      <MessageList {...props({ messages, bottomInset: 64, composerSendEntrance: entrance })} />
+    );
+    act(() => { list = create(render([message, first])); });
+    entrance.current = second.id;
+    act(() => { list.update(render([message, first, second])); });
+
+    const revealStyle = (id: string) => list.root.findAllByType(MessageListCell)
+      .find(node => node.props.item.message.id === id)!
+      .findAllByType(View)
+      .map(node => StyleSheet.flatten(node.props.style))
+      .find(style => style?.height === 0);
+    expect(revealStyle(first.id)).toEqual({ height: 0, overflow: 'hidden' });
+    expect(revealStyle(second.id)).toEqual({ height: 0 });
+  });
+
+  it('exposes the stationary native viewport for menu measurement', () => {
+    const viewportRef = createRef<View>();
+    act(() => { list = create(<MessageList {...props({ viewportRef })} />); });
+
+    expect(viewportRef.current).toMatchObject({ measureInWindow: expect.any(Function) });
+    const viewport = list.root.findByType(MessageLayoutViewport);
+    expect(viewport.findAllByType(View).some(node =>
+      node.props.collapsable === false && typeof node.props.onLayout === 'function')).toBe(true);
+    expect(viewport.findByType(FlatList)).toBeDefined();
+  });
 
   it('observes a disappearing received row only once it is viewable in the foreground', () => {
     const visible = { ...message, id: 'timed-visible', senderPubkey: 'peer', disappearAfterSeconds: 30 };
@@ -411,7 +507,8 @@ describe('MessageList boundaries and reply navigation', () => {
   it('translates the inverted list immediately and only adds history padding once settled', () => {
     const composerInset = { value: 0, get() { return this.value; } } as NonNullable<Props['composerInsets']>['live'];
     const settledComposerInset = { value: 0 } as NonNullable<Props['composerInsets']>['settled'];
-    const listProps = props({ composerInsets: { live: composerInset, settled: settledComposerInset }, topInset: 48, bottomInset: 56 });
+    const rowExtra = { value: 0, get() { return this.value; } } as NonNullable<Props['composerInsets']>['live'];
+    const listProps = props({ composerInsets: { live: composerInset, settled: settledComposerInset, rowExtra }, topInset: 48, bottomInset: 56 });
     const draw = () => act(() => { list.update(<MessageList {...listProps} />); });
     const historyHeight = () => StyleSheet.flatten(list.root.findByType(FlatList).props.ListFooterComponent.props.style).height;
     const getTimelineTransform = () => list.root.findAllByType(View)
@@ -422,7 +519,10 @@ describe('MessageList boundaries and reply navigation', () => {
     const flatList = () => list.root.findByType(FlatList);
     const instance = flatList().instance;
     const scroll = jest.spyOn(instance, 'scrollToOffset');
-    const newestClearance = flatList().props.ListHeaderComponent.props.style.height;
+    const tailHeight = () => flatList().props.ListHeaderComponent.props.children.reduce(
+      (sum: number, child: { props: { style: { height: number } } }) => sum + child.props.style.height, 0,
+    );
+    const newestClearance = tailHeight();
     expect(flatList().props.inverted).toBe(true);
     expect(historyHeight()).toBe(48);
 
@@ -436,6 +536,13 @@ describe('MessageList boundaries and reply navigation', () => {
     expect(getTimelineTransform()).toEqual([{ translateY: -160 }]);
     expect(historyHeight()).toBe(208);
 
+    rowExtra.value = 90;
+    draw();
+    expect(getTimelineTransform()).toEqual([{ translateY: -160 }]);
+    expect(historyHeight()).toBe(208);
+    expect(tailHeight()).toBe(newestClearance + 90);
+
+    rowExtra.value = 0;
     composerInset.value = 40;
     draw();
     composerInset.value = 100;
@@ -446,7 +553,7 @@ describe('MessageList boundaries and reply navigation', () => {
     composerInset.value = settledComposerInset.value = 0;
     draw();
     expect(historyHeight()).toBe(48);
-    expect(flatList().props.ListHeaderComponent.props.style.height).toBe(newestClearance);
+    expect(tailHeight()).toBe(newestClearance);
     expect(flatList().instance).toBe(instance);
     expect(scroll).not.toHaveBeenCalled();
   });
@@ -740,6 +847,53 @@ describe('MessageList boundaries and reply navigation', () => {
     expect(visibleScrollButtons(list)).toHaveLength(0);
   });
 
+  it('shows the unread action when an Electron multiline composer covers the divider', () => {
+    const messages = loadedHistory(80);
+    const rowExtra = { value: 0 } as NonNullable<Props['composerInsets']>['live'];
+    const live = { value: 0 } as NonNullable<Props['composerInsets']>['live'];
+    const settled = { value: 0 } as NonNullable<Props['composerInsets']>['settled'];
+    const unread = messages[0];
+    jest.spyOn(FlatList.prototype, 'getScrollableNode').mockReturnValue({
+      getBoundingClientRect: () => ({ top: 100, bottom: 700, height: 600 }),
+    });
+    act(() => {
+      list = create(<MessageList {...props({
+        messages, firstUnreadId: unread.id, firstUnreadOrderAt: unread.orderAt, unreadCount: 80,
+        composerInsets: { live, settled, rowExtra, inline: true },
+        bottomInset: 48,
+      })} />);
+    });
+    const flatList = list.root.findByType(FlatList).props;
+    const index = flatList.data.get(unread.id);
+    let dividerTop = 540;
+    act(() => {
+      flatList.onLayout({ nativeEvent: { layout: { height: 600 } } });
+      row?.unmount();
+      row = create(flatList.renderItem({ item: flatList.data[index], index }));
+    });
+    const divider = row.root.find((node) => typeof node.type === 'function' && node.type.name === 'UnreadDivider');
+    divider.props.viewRef.current = {
+      getBoundingClientRect: () => ({ top: dividerTop, bottom: dividerTop + 24, height: 24 }),
+    };
+    reportVisible([index - 1, index]);
+    expect(visibleScrollButtons(list)).toHaveLength(0);
+
+    const [readClip, updateClip] = mockClipReaction.mock.lastCall!;
+    const previous = readClip();
+    rowExtra.value = 90;
+    expect(readClip()).toMatchObject({ rowExtra: 90, hasComposerClip: true });
+    act(() => { updateClip(readClip(), previous); });
+    expect(visibleScrollButtons(list)).toHaveLength(0);
+
+    dividerTop = 570;
+    act(() => { scrollTimedList(30); });
+    expect(visibleScrollButtons(list)[0]?.props.accessibilityLabel).toBe('chat.scroll_to_unread');
+
+    dividerTop = 540;
+    act(() => { scrollTimedList(0); });
+    expect(visibleScrollButtons(list)).toHaveLength(0);
+  });
+
   it('restores tail follow when Android omits both drag-end and touch-cancel', () => {
     const android = jest.replaceProperty(Platform, 'OS', 'android');
     jest.useFakeTimers();
@@ -892,7 +1046,10 @@ describe('MessageList boundaries and reply navigation', () => {
   it.each(['light', 'dark'])('shows the first message date capsule in %s mode', (preference) => {
     mockPreference = preference;
     act(() => { list = create(<MessageList {...props()} />); });
-    expect(renderOldestRow()).toHaveLength(1);
+    const [date, ...others] = renderOldestRow();
+    expect(others).toHaveLength(0);
+    expect(StyleSheet.flatten(date.findByType(DatePill).parent!.props.style)).toMatchObject({ marginVertical: 12 });
+    expect(row.root.findByType(MessageBubble).props.separatorAbove).toBe(true);
   });
 
   it('shows the capsule when an unknown boundary resolves to the start of history', () => {
@@ -1303,6 +1460,31 @@ describe('MessageList boundaries and reply navigation', () => {
     }
   });
 
+  it('scrolls to the same search hit again when a new request arrives', () => {
+    jest.useFakeTimers();
+    try {
+      const history = loadedHistory(40);
+      const target = history[19];
+      const initial = props({ messages: history, anchored: true, focusMessageId: target.id });
+      const scroll = jest.spyOn(FlatList.prototype, 'scrollToIndex').mockImplementation(() => {});
+      act(() => { list = create(<MessageList {...initial} focusRequestId="first" />); });
+      act(() => { jest.advanceTimersByTime(300); });
+      expect(scroll).toHaveBeenCalledWith({ index: 20, viewPosition: 0.5, animated: false });
+      scroll.mockClear();
+
+      act(() => { list.update(<MessageList {...initial} focusRequestId="first" />); });
+      act(() => { jest.advanceTimersByTime(300); });
+      expect(scroll).not.toHaveBeenCalled();
+
+      act(() => { list.update(<MessageList {...initial} focusRequestId="second" />); });
+      act(() => { jest.advanceTimersByTime(300); });
+      expect(scroll).toHaveBeenCalledWith({ index: 20, viewPosition: 0.5, animated: false });
+    } finally {
+      act(() => { list?.unmount(); });
+      jest.useRealTimers();
+    }
+  });
+
   it('clears the bottom button when returning to a fresh tail list without a scroll event', () => {
     jest.useFakeTimers();
     try {
@@ -1396,6 +1578,23 @@ describe('MessageList boundaries and reply navigation', () => {
     }
   });
 
+  it.each([[14, 0], [15, 1]])('renders %i unread messages with %i divider', (unreadCount, dividerCount) => {
+    const history = loadedHistory(unreadCount);
+    const firstUnread = history[0];
+    const initial = props({
+      messages: history,
+      firstUnreadId: firstUnread.id,
+      firstUnreadOrderAt: firstUnread.orderAt,
+      unreadCount,
+    });
+    act(() => { list = create(<MessageList {...initial} />); });
+    const flatList = list.root.findByType(FlatList).props;
+    const index = flatList.data.get(firstUnread.id);
+    act(() => { row = create(flatList.renderItem({ item: flatList.data[index], index })); });
+    expect(row.root.findAll(node => typeof node.type === 'function' && node.type.name === 'UnreadDivider'))
+      .toHaveLength(dividerCount);
+  });
+
   it.each(['light', 'dark'])('shows only the unread action at the live tail in %s mode', preference => {
     mockPreference = preference;
     const initial = props({ firstUnreadId: 'older-unread',
@@ -1448,7 +1647,9 @@ describe('MessageList boundaries and reply navigation', () => {
     expect(initial.onJumpToTail).not.toHaveBeenCalled();
     act(() => { list.update(<MessageList {...initial} messages={messages} firstUnreadId={null} />); });
     expect(visibleScrollButtons(list)).toHaveLength(1);
-    expect(visibleScrollButtons(list)[0].props.accessibilityLabel).toBe('chat.scroll_to_latest');
+    expect(visibleScrollButtons(list)[0].props).toMatchObject({
+      accessibilityLabel: 'chat.scroll_to_latest', variant: 'floating',
+    });
   });
 
   it('keeps the bottom control visible for arrivals while scrolling toward older messages', () => {

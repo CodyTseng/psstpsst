@@ -1,5 +1,7 @@
 import {
+  composerKeyboardOccupiedHeight,
   interpolateComposerPanelToKeyboard,
+  resolveComposerEmojiHeight,
   scheduleComposerPanelWorkAfterPaint,
 } from '../composer-panel-scheduling';
 
@@ -57,6 +59,46 @@ describe('composer panel scheduling', () => {
     ];
 
     expect(heights).toEqual([150, 187.5, 225, 300]);
+  });
+
+  it('adds the keyboard gap as the software keyboard opens', () => {
+    expect(composerKeyboardOccupiedHeight(0, 1, 8)).toBe(0);
+    expect(composerKeyboardOccupiedHeight(150, 0.5, 8)).toBe(154);
+    expect(composerKeyboardOccupiedHeight(300, 1, 8)).toBe(308);
+    expect(composerKeyboardOccupiedHeight(300, 1, 0)).toBe(300);
+  });
+
+  it('finishes the panel handoff at the same height as the keyboard with its gap', () => {
+    const opened = composerKeyboardOccupiedHeight(300, 1, 8);
+    const halfway = composerKeyboardOccupiedHeight(150, 0.5, 8);
+    expect(interpolateComposerPanelToKeyboard(150, 0, 0, 28)).toBe(150);
+    expect(interpolateComposerPanelToKeyboard(150, halfway, 0.5, 28)).toBe(229);
+    expect(interpolateComposerPanelToKeyboard(150, opened, 1, 28)).toBe(opened);
+  });
+
+  it('reduces Android’s existing 12-unit composer padding to eight above the software keyboard', () => {
+    expect(composerKeyboardOccupiedHeight(0, 1, -4)).toBe(0);
+    expect(composerKeyboardOccupiedHeight(150, 0.5, -4)).toBe(148);
+    expect(composerKeyboardOccupiedHeight(300, 1, -4) + 12 - 300).toBe(8);
+  });
+
+  it.each([8, -4])('keeps the composer still when the emoji picker matches the keyboard offset %s', (gap) => {
+    const keyboardHeight = 300;
+    const pickerHeight = composerKeyboardOccupiedHeight(keyboardHeight, 1, gap);
+    for (const progress of [0, 0.25, 0.5, 0.75, 1]) {
+      const keyboardSlot = composerKeyboardOccupiedHeight(keyboardHeight * progress, progress, gap);
+      expect(Math.max(pickerHeight, keyboardSlot)).toBe(pickerHeight);
+      expect(interpolateComposerPanelToKeyboard(pickerHeight, keyboardSlot, progress, 28)).toBe(pickerHeight);
+    }
+  });
+
+  it('does not remember a partially open or hardware keyboard as the picker height', () => {
+    const partialHeight = composerKeyboardOccupiedHeight(45, 0.15, 8);
+    const opened = resolveComposerEmojiHeight(partialHeight, 0.15, 28, 340);
+    expect(opened).toBe(340);
+    expect(resolveComposerEmojiHeight(0, 0, 28, opened)).toBe(340);
+    expect(resolveComposerEmojiHeight(0, 1, 28, 308)).toBe(308);
+    expect(resolveComposerEmojiHeight(308, 1, 28, opened)).toBe(308);
   });
 
   it('moves directly to a shorter keyboard without rebounding', () => {

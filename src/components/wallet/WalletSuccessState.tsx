@@ -142,7 +142,7 @@ export function WalletSuccessState({
           .duration(ACTION_ENTER_MS)
           .easing(FADE_EASE_OUT)}
       >
-        <AppButton label={actionLabel} variant="primary" size="lg" onPress={onAction} />
+        <AppButton label={actionLabel} variant="primary" onPress={onAction} />
       </Animated.View>
     </View>
   );

@@ -50,7 +50,7 @@ it('keeps draft state visible and requires saving before reloading', () => {
     selected={['appearance']} changed onSave={onSave} />); });
   expect(onSave).not.toHaveBeenCalled();
   const save = renderer.root.findByType(AppButton);
-  expect(save.props.label).toBe('applications.permissions_save');
+  expect(save.props).toMatchObject({ label: 'applications.permissions_save', corner: 'full', variant: 'primary' });
   act(() => { save.props.onPress(); });
   expect(onSave).toHaveBeenCalledTimes(1);
 });

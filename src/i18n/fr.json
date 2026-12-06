@@ -153,6 +153,7 @@
     "profile_switch": "Passer à {{address}}"
   },
   "conversations": {
+    "note_to_self": "Note à moi-même",
     "select_chat_prompt": "Sélectionnez une conversation pour commencer à échanger",
     "empty_title": "Aucune discussion pour le moment",
     "empty_hint": "Touchez le bouton + ci-dessus pour démarrer une discussion chiffrée.",
@@ -424,6 +425,7 @@
     "unmute": "Rétablir le son"
   },
   "voice": {
+    "start_recording": "Démarrer l’enregistrement",
     "permission": "L'accès au microphone est nécessaire pour enregistrer des messages vocaux. Activez-le dans les réglages.",
     "preparing": "Préparation…",
     "cancel": "Annuler l'enregistrement",
@@ -1197,7 +1199,6 @@
     "permissions_save": "Enregistrer et recharger",
     "new_window": "Nouvelle fenêtre",
     "open_window": "Ouvrir dans une nouvelle fenêtre",
-    "runtime_forward": "Avancer",
     "runtime_more": "Menu de l’application",
     "runtime_reload": "Recharger",
     "update_available": "Mise à jour disponible",
@@ -1205,7 +1206,7 @@
     "update_later": "Plus tard",
     "update_restart": "Redémarrer",
     "runtime_access_reload": "Modifier les autorisations recharge l’application.",
-    "title": "Explorer",
+    "title": "Apps",
     "recent": "Visites récentes",
     "remove_from_history": "Retirer de l’historique",
     "empty_title": "Aucune application ajoutée",

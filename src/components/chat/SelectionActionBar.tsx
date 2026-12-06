@@ -1,13 +1,13 @@
 import { Forward } from '@solar-icons/react-native/category/arrows-action/Linear/Forward';
 import Trash2 from 'lucide-react-native/icons/trash-2';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton } from '@/components/common/IconButton';
 import { ChromeBackdrop } from '@/components/common/ChromeBackdrop';
-import { getBottomChromeInset } from '@/lib/layout/bottom-chrome';
-import { bottomBarHeight, spacing, useThemeColors } from '@/theme';
+import { getComposerBottomInset } from '@/lib/layout/bottom-chrome';
+import { bottomBarHeight, spacing, uiDensity, useThemeColors } from '@/theme';
 
 type Props = {
   count: number;
@@ -23,19 +23,17 @@ export function SelectionActionBar({ count, onForward, onDelete, forwardDisabled
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
   const enabled = count > 0;
-  const safe = getBottomChromeInset(insets.bottom);
+  const safe = getComposerBottomInset(insets.bottom);
 
   return (
     <View style={{ marginTop: -(bottomBarHeight + safe), zIndex: 1 }}>
-      <ChromeBackdrop scrollbarOcclusion="bottom" />
+      <ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight={bottomBarHeight} />
       <View
         style={{
           minHeight: bottomBarHeight,
           paddingHorizontal: 16,
-          paddingTop: 8 - StyleSheet.hairlineWidth,
-          paddingBottom: 8,
-          borderTopWidth: StyleSheet.hairlineWidth,
-          borderTopColor: c.border,
+          paddingTop: uiDensity.composerPaddingTop,
+          paddingBottom: uiDensity.composerPaddingBottom,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
@@ -44,7 +42,7 @@ export function SelectionActionBar({ count, onForward, onDelete, forwardDisabled
       >
         <IconButton
           variant="surface"
-          size={40}
+          size={uiDensity.composerActionSize}
           onPress={onForward}
           disabled={!enabled || forwardDisabled}
           accessibilityLabel={t('chat.actions.forward')}
@@ -53,7 +51,7 @@ export function SelectionActionBar({ count, onForward, onDelete, forwardDisabled
         {onDelete ? (
           <IconButton
             variant="dangerSoft"
-            size={40}
+            size={uiDensity.composerActionSize}
             onPress={onDelete}
             disabled={!enabled || deleteDisabled}
             accessibilityLabel={t('common.delete')}

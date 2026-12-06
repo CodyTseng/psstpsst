@@ -218,7 +218,6 @@ export function KeySyncScreen() {
             <AppButton
               label={t('key_sync.retry')}
               variant="primary"
-              size="lg"
               iconLeft={<RefreshCw size={16} color={c.accentForeground} />}
               loading={state === 'publishing'}
               disabled={signingOut}

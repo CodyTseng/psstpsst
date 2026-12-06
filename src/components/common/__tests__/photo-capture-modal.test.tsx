@@ -2,6 +2,7 @@ import { Modal } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 import { overlayPresentation } from '@/services/presentation/overlays';
+import { IconButton } from '../IconButton';
 import { PhotoCaptureModal } from '../PhotoCaptureModal';
 
 jest.mock('expo-camera', () => ({
@@ -14,7 +15,6 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 jest.mock('@/lib/platform', () => ({ IS_ELECTRON: true }));
 jest.mock('@/platform', () => ({}));
-jest.mock('@/theme/icons', () => ({ iconStrokeWidth: { default: 2 } }));
 jest.mock('@/theme', () => ({
   spacing: {},
   uiDensity: {},
@@ -35,6 +35,9 @@ it('keeps blocking chat until the Electron camera modal finishes exiting', () =>
     expect(overlayPresentation.getSnapshot()).toBe(false);
     act(() => { renderer.update(<PhotoCaptureModal {...props} visible />); });
     expect(overlayPresentation.getSnapshot()).toBe(true);
+    const [close, shutter] = renderer.root.findAllByType(IconButton);
+    expect(close.props).toMatchObject({ accessibilityLabel: 'common.close', variant: 'overlay' });
+    expect(shutter.props).toMatchObject({ accessibilityLabel: 'Take photo', variant: 'overlay' });
     act(() => { renderer.update(<PhotoCaptureModal {...props} visible={false} />); });
     expect(overlayPresentation.getSnapshot()).toBe(true);
     act(() => { renderer.root.findByType(Modal).props.onDismiss(); });

@@ -64,7 +64,6 @@ export function ExternalInvoicePayment({
       <AppButton
         label={t('wallet.open_wallet_app')}
         variant="primary"
-        size="lg"
         onPress={() => void openWalletApp()}
       />
     </View>

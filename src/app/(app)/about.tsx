@@ -20,7 +20,6 @@ import { ListGroup } from '@/components/common/ListGroup';
 import { ListRow } from '@/components/common/ListRow';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
 import { useProfile } from '@/hooks/use-profile';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { useDirectionalIconStyle } from '@/i18n/direction';
 import { resolveName } from '@/lib/nostr/display-name';
 import { abbreviateNpub } from '@/lib/nostr/format';
@@ -53,7 +52,6 @@ export default function AboutSettings() {
   const artworkVariant = scheme === 'light' ? 'daylight' : 'sunset';
   const directionalIconStyle = useDirectionalIconStyle();
   const titleClearance = useScreenHeaderClearance();
-  const { scrolled, scrollProps } = useScrolled();
   const version = Constants.expoConfig?.version;
   const [openingArtwork, setOpeningArtwork] = useState(false);
 
@@ -84,7 +82,11 @@ export default function AboutSettings() {
   const chevron = <ChevronRight size={18} color={c.textMuted} />;
 
   return (
-    <AppScreen edges={[]}>
+    <AppScreen edges={[]}
+      floatingHeader={
+        <ScreenHeader title={t('settings.about')} />
+      }
+    >
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
@@ -92,7 +94,6 @@ export default function AboutSettings() {
           paddingBottom: spacing['3xl'],
           gap: spacing.xl,
         }}
-        {...scrollProps}
       >
         <View style={{ alignItems: 'center' }}>
           <Pressable
@@ -162,7 +163,6 @@ export default function AboutSettings() {
           ))}
         </ListGroup>
       </ScrollView>
-      <ScreenHeader title={t('settings.about')} bordered={scrolled} />
     </AppScreen>
   );
 }

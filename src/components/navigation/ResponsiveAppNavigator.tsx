@@ -15,6 +15,7 @@ import { NATIVE_SWIPE_BACK_SCREEN_OPTIONS } from './native-stack-options';
 
 import { AppScreenHorizontalSafeArea } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
+import { SearchShortcutPaneContext } from '@/components/search/search-shortcut';
 import { useIsRTL } from '@/i18n/direction';
 import {
   PRIMARY_ROUTE_NAME,
@@ -90,6 +91,8 @@ function WideNavigatorView({ width }: { width: number }) {
   const primaryDescriptor = primaryRoute ? descriptors[primaryRoute.key] : undefined;
   const detailDescriptor =
     activeRoute && activeRoute.name !== PRIMARY_ROUTE_NAME ? descriptors[activeRoute.key] : undefined;
+  const detailOwnsSearch = activeRoute?.name === 'open-source'
+    || activeRoute?.name === 'chat-search/[key]';
   const primarySafeEdge = isRTL ? 'right' : 'left';
   const detailSafeEdge = isRTL ? 'left' : 'right';
 
@@ -130,12 +133,16 @@ function WideNavigatorView({ width }: { width: number }) {
     <View style={{ flex: 1, flexDirection: 'row', backgroundColor: c.background }}>
       <AppScreenHorizontalSafeArea edges={[primarySafeEdge]}>
         <PrimaryPane windowWidth={width} onWidthChange={setRenderedPrimaryPaneWidth}>
-          {primaryDescriptor?.render()}
+          <SearchShortcutPaneContext.Provider value={detailOwnsSearch ? 'primary' : 'single'}>
+            {primaryDescriptor?.render()}
+          </SearchShortcutPaneContext.Provider>
         </PrimaryPane>
       </AppScreenHorizontalSafeArea>
       <AppScreenHorizontalSafeArea edges={[detailSafeEdge]}>
         <View style={{ flex: 1 }}>
-          {detailDescriptor?.render() ?? <WideDetailPrompt />}
+          <SearchShortcutPaneContext.Provider value={detailOwnsSearch ? 'detail' : 'single'}>
+            {detailDescriptor?.render() ?? <WideDetailPrompt />}
+          </SearchShortcutPaneContext.Provider>
         </View>
       </AppScreenHorizontalSafeArea>
     </View>

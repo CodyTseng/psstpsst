@@ -1,4 +1,5 @@
-import type { SharedValue } from 'react-native-reanimated';
+import { GlassContainer, GlassView } from 'expo-glass-effect';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import {
   RecordingPresets,
   requestRecordingPermissionsAsync,
@@ -20,8 +21,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ChatComposerFeedbackSlot } from '@/components/chat/ChatComposerFeedbackSlot';
 import { AppText } from "@/components/common/AppText";
-import { IconButton } from "@/components/common/IconButton";
 import { ChromeBackdrop } from "@/components/common/ChromeBackdrop";
+import { IconButton } from "@/components/common/IconButton";
+import { FloatingIconButton } from "@/components/common/FloatingIconButton";
+import { FloatingMaterial } from "@/components/common/FloatingMaterial";
+import { useNativeGlass } from '@/components/common/useNativeGlass';
 import {
   PLAYBACK_AUDIO_MODE,
   RECORDING_AUDIO_MODE,
@@ -32,11 +36,12 @@ import {
   meteringToAmplitude,
   type VoiceMime,
 } from "@/lib/audio/voice";
-import { getBottomChromeInset } from "@/lib/layout/bottom-chrome";
+import { getComposerBottomInset } from "@/lib/layout/bottom-chrome";
 import { platform } from "@/platform";
-import { IS_ELECTRON } from '@/lib/platform';
+import { IS_ANDROID, IS_ELECTRON, IS_IOS } from '@/lib/platform';
 import { iconStrokeWidth } from '@/theme/icons';
-import { bottomBarHeight, useThemeColors } from "@/theme";
+import { manipulationTiming } from '@/theme/motion';
+import { bottomBarHeight, spacing, uiDensity, useEffectiveColorScheme, useThemeColors } from "@/theme";
 
 import { VoiceWaveform } from "./VoiceWaveform";
 import { AudioClock } from './audio-clock';
@@ -48,6 +53,7 @@ export type VoicePayload = {
   mime: VoiceMime;
 };
 
+const AnimatedGlass = Animated.createAnimatedComponent(GlassView);
 const TICK_MS = 80;
 // Fixed number of bars in the live strip — constant width, the unrecorded tail
 // is short grey placeholders (see buildLiveStrip).
@@ -74,6 +80,10 @@ type Props = {
  */
 export function VoiceRecorderBar({ onSendVoice, onCancel, aboveInput, composerOcclusionExtra }: Props) {
   const c = useThemeColors();
+  const scheme = useEffectiveColorScheme();
+  const nativeGlassAvailable = useNativeGlass();
+  const nativeGlass = IS_IOS && nativeGlassAvailable;
+  const reducedMotion = useReducedMotion();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [feedbackHeight, setFeedbackHeight] = useState(0);
@@ -267,82 +277,149 @@ export function VoiceRecorderBar({ onSendVoice, onCancel, aboveInput, composerOc
     });
   }
 
-  // Mirror ChatInput's geometry exactly so swapping the text composer for the
-  // recorder doesn't shift the bottom edge or the side gutter: a `bottomBarHeight`
-  // bar (the standard 16px horizontal gutter, hairline top border, top padding
-  // shaved by the hairline so the border-box lands exactly on 56) over a separate
-  // safe-area panel.
-  const bar = {
-    minHeight: bottomBarHeight,
-    flexDirection: "row" as const,
-    alignItems: "center" as const,
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingTop: 8 - StyleSheet.hairlineWidth,
-    paddingBottom: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: c.border,
-  };
-  const safe = getBottomChromeInset(insets.bottom);
+  const isRecording = phase === "recording";
+  const actionSize = uiDensity.composerActionSize;
+  const cornerRadius = actionSize / 2;
+  const playbackClearance = actionSize + spacing.sm;
+  const separation = useSharedValue(0);
+  useEffect(() => {
+    if (!isRecording) separation.set(reducedMotion ? 1 : withTiming(1, manipulationTiming));
+  }, [isRecording, reducedMotion, separation]);
 
-  if (phase === "recording") {
-    return (
-      <View style={{ marginTop: -(bottomBarHeight + safe + feedbackHeight), zIndex: 1 , pointerEvents: 'box-none' }}>
-        <View style={{ position: 'absolute', top: feedbackHeight, bottom: 0, start: 0, end: 0 , pointerEvents: 'none' }}>
-          <ChromeBackdrop scrollbarOcclusion="bottom" />
-        </View>
-        <ChatComposerFeedbackSlot
-          occlusion={composerOcclusionExtra}
-          height={feedbackHeight}
-          onHeightChange={(height) => setFeedbackHeight((current) => Math.max(current, height))}
-        >{aboveInput}</ChatComposerFeedbackSlot>
-        <View style={bar}>
-          <IconButton
-            variant="surface"
-            size={40}
-            onPress={handleCancel}
-            icon={<X strokeWidth={iconStrokeWidth.default} size={22} color={c.text} />}
-            accessibilityLabel={t("voice.cancel")}
-          />
-          {ready ? (
-            <>
-              <View
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: 4,
-                  backgroundColor: c.danger,
-                }}
-              />
-              <AudioClock seconds={elapsed} color={c.textMuted} />
-              <View style={{ flex: 1 }}>
-                <VoiceWaveform
-                  bars={liveBars}
-                  progress={liveProgress}
-                  playedColor={c.accent}
-                  trackColor={c.surfaceMuted}
-                />
-              </View>
-            </>
+  // Only the decorative capsule and the playback control move. The waveform
+  // measures its final scrub area once, independently of the transition.
+  const capsulePosition = useAnimatedStyle(() => ({
+    insetInlineStart: playbackClearance * (reducedMotion ? Number(!isRecording) : separation.get()),
+  }));
+  const playbackPosition = useAnimatedStyle(() => ({
+    insetInlineStart: spacing.md * (1 - (reducedMotion ? Number(!isRecording) : separation.get())),
+  }));
+  const playbackFrame = {
+    position: 'absolute',
+    top: '50%',
+    transform: [{ translateY: -cornerRadius }],
+    width: actionSize,
+    height: actionSize,
+    borderRadius: cornerRadius,
+  } as const;
+  const waveformHeight = Math.min(spacing.xl, uiDensity.composerActionSize - 2 * spacing.sm);
+  const safe = getComposerBottomInset(insets.bottom);
+
+  return (
+    <View style={{ marginTop: -(bottomBarHeight + safe + feedbackHeight), zIndex: 1, pointerEvents: 'box-none' }}>
+      <View style={{ position: 'absolute', top: feedbackHeight, bottom: 0, start: 0, end: 0, pointerEvents: 'none' }}>
+        <ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight={bottomBarHeight} />
+      </View>
+      <ChatComposerFeedbackSlot
+        occlusion={composerOcclusionExtra}
+        height={feedbackHeight}
+        onHeightChange={(height) => setFeedbackHeight((current) => Math.max(current, height))}
+      >{aboveInput}</ChatComposerFeedbackSlot>
+      <View style={{
+        minHeight: bottomBarHeight,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.sm,
+        paddingHorizontal: spacing.lg,
+        paddingTop: uiDensity.composerPaddingTop,
+        paddingBottom: uiDensity.composerPaddingBottom,
+      }}>
+        <FloatingIconButton
+          size={uiDensity.composerActionSize}
+          onPress={handleCancel}
+          icon={isRecording
+            ? <X strokeWidth={iconStrokeWidth.default} size={22} color={c.text} />
+            : <Trash2 size={20} color={c.danger} />}
+          accessibilityLabel={isRecording ? t("voice.cancel") : t("voice.delete")}
+        />
+        <View style={{ flex: 1, minWidth: 0, minHeight: actionSize }}>
+          {nativeGlass ? (
+            <GlassContainer spacing={spacing.xs} style={styles.glassGroup}>
+              <AnimatedGlass colorScheme={c.materialColorScheme ?? scheme}
+                style={[styles.capsule, { borderRadius: cornerRadius }, capsulePosition]} />
+              {!isRecording ? (
+                <AnimatedGlass colorScheme={c.materialColorScheme ?? scheme}
+                  style={[playbackFrame, playbackPosition]} />
+              ) : null}
+            </GlassContainer>
           ) : (
-            // Native setup still in flight — the mic isn't capturing yet.
-            <View
-              style={{
-                flex: 1,
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 10,
-              }}
-            >
-              <ActivityIndicator size="small" color={c.textMuted} />
-              <AppText variant="caption" tone="muted">
-                {t("voice.preparing")}
-              </AppText>
-            </View>
+            <Animated.View style={[styles.capsule, { pointerEvents: 'none' }, capsulePosition]}>
+              <FloatingMaterial cornerRadius={cornerRadius} solid={!IS_ANDROID && !IS_ELECTRON} />
+            </Animated.View>
           )}
+          {!isRecording ? (
+            <Animated.View style={[playbackFrame, playbackPosition]}>
+              <FloatingIconButton
+                variant={nativeGlass ? "plain" : "floating"}
+                size={actionSize}
+                onPress={() => void togglePreview()}
+                icon={status.playing
+                  ? <Pause size={18} color={c.text} fill={c.text} />
+                  : <Play size={18} color={c.text} fill={c.text} />}
+                accessibilityLabel={status.playing ? t("voice.pause") : t("voice.play")}
+              />
+            </Animated.View>
+          ) : null}
+          <View style={{
+            minHeight: actionSize,
+            minWidth: 0,
+            marginStart: isRecording ? 0 : playbackClearance,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.sm,
+            paddingHorizontal: spacing.md,
+          }}>
+            {!ready ? (
+              <>
+                <ActivityIndicator size="small" color={c.textMuted} />
+                <AppText variant="caption" tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
+                  {t("voice.preparing")}
+                </AppText>
+              </>
+            ) : (
+              <>
+                {isRecording ? (
+                  <>
+                    <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.danger }} />
+                    <AudioClock seconds={elapsed} color={c.textMuted} />
+                  </>
+                ) : null}
+                <View style={{
+                  flex: 1,
+                  minWidth: 0,
+                  height: waveformHeight,
+                  flexDirection: 'row',
+                  overflow: 'hidden',
+                }}>
+                  <VoiceWaveform
+                    bars={isRecording ? liveBars : waveform.length > 0 ? waveform : [0]}
+                    progress={isRecording ? liveProgress : previewProgress}
+                    playedColor={c.accent}
+                    trackColor={c.surfaceMuted}
+                    height={waveformHeight}
+                    centered
+                    onSeek={isRecording ? undefined : (fraction) => {
+                      void player.seekTo(fraction * previewDuration);
+                    }}
+                  />
+                </View>
+                {!isRecording ? (
+                  <AudioClock
+                    seconds={status.playing || status.currentTime > 0 ? status.currentTime : elapsed}
+                    totalSeconds={elapsed}
+                    color={c.textMuted}
+                    align="end"
+                  />
+                ) : null}
+              </>
+            )}
+          </View>
+        </View>
+        {isRecording ? (
           <IconButton
             variant="accent"
-            size={40}
+            tintedGlass
+            size={uiDensity.composerActionSize}
             disabled={!ready}
             onPress={() => void finishRecording()}
             icon={
@@ -354,77 +431,23 @@ export function VoiceRecorderBar({ onSendVoice, onCancel, aboveInput, composerOc
             }
             accessibilityLabel={t("voice.stop")}
           />
-        </View>
-        <View style={{ height: safe }} />
-      </View>
-    );
-  }
-
-  return (
-    <View style={{ marginTop: -(bottomBarHeight + safe + feedbackHeight), zIndex: 1 , pointerEvents: 'box-none' }}>
-      <View style={{ position: 'absolute', top: feedbackHeight, bottom: 0, start: 0, end: 0 , pointerEvents: 'none' }}>
-        <ChromeBackdrop scrollbarOcclusion="bottom" />
-      </View>
-      <ChatComposerFeedbackSlot
-        occlusion={composerOcclusionExtra}
-        height={feedbackHeight}
-        onHeightChange={(height) => setFeedbackHeight((current) => Math.max(current, height))}
-      >{aboveInput}</ChatComposerFeedbackSlot>
-      <View style={bar}>
-        <IconButton
-          variant="surface"
-          size={40}
-          onPress={handleCancel}
-          icon={<Trash2 size={20} color={c.danger} />}
-          accessibilityLabel={t("voice.delete")}
-        />
-        <IconButton
-          variant="surface"
-          size={40}
-          onPress={() => void togglePreview()}
-          icon={
-            status.playing ? (
-              <Pause size={18} color={c.text} fill={c.text} />
-            ) : (
-              <Play size={18} color={c.text} fill={c.text} />
-            )
-          }
-          accessibilityLabel={
-            status.playing ? t("voice.pause") : t("voice.play")
-          }
-        />
-        <View style={{ flex: 1 }}>
-          <VoiceWaveform
-            bars={waveform.length > 0 ? waveform : [0]}
-            progress={previewProgress}
-            playedColor={c.accent}
-            trackColor={c.surfaceMuted}
-            onSeek={(f) => {
-              void player.seekTo(f * previewDuration);
-            }}
+        ) : (
+          <IconButton
+            variant="accent"
+            tintedGlass
+            size={uiDensity.composerActionSize}
+            onPress={handleSend}
+            icon={<ArrowUp size={18} color={c.accentForeground} />}
+            accessibilityLabel={t("voice.send")}
           />
-        </View>
-        <AudioClock
-          seconds={
-            status.playing || status.currentTime > 0
-              ? status.currentTime
-              : elapsed
-          }
-          totalSeconds={elapsed}
-          color={c.textMuted}
-          align="end"
-        />
-        <IconButton
-          variant="accent"
-          size={40}
-          onPress={handleSend}
-          icon={
-            <ArrowUp size={18} color={c.accentForeground} />
-          }
-          accessibilityLabel={t("voice.send")}
-        />
+        )}
       </View>
       <View style={{ height: safe }} />
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  glassGroup: { ...StyleSheet.absoluteFill, pointerEvents: 'none' },
+  capsule: { position: 'absolute', top: 0, bottom: 0, insetInlineEnd: 0 },
+});

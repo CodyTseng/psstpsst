@@ -1,16 +1,29 @@
+import { BlurView } from 'expo-blur';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
+import { Stop } from 'react-native-svg';
 
+import * as platformFlags from '@/lib/platform';
 import { darkPalette, lightPalette } from '@/theme';
 
 import { AppButton } from '../AppButton';
+import { ChromeBlurTarget } from '../ChromeBlurTarget';
+import { FloatingMaterial, GlassSurface } from '../FloatingMaterial';
+import { FloatingMaterial as FallbackMaterial } from '../FloatingMaterialFallback';
+import { HeaderActionGroup } from '../HeaderActionGroup';
+import { HeaderActionMenuButton } from '../HeaderActionMenuButtonFallback';
 import { IconButton } from '../IconButton';
 import { InteractionOverlay } from '../InteractionOverlay';
 import { InteractivePressable } from '../InteractivePressable';
 
 let mockThemePreference: 'light' | 'dark' = 'light';
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ i18n: { language: 'en' } }) }));
-jest.mock('@/lib/platform', () => ({ IS_ELECTRON: true }));
+jest.mock('@/lib/platform', () => ({ __esModule: true, IS_ELECTRON: true, IS_ANDROID: false }));
+jest.mock('expo-blur', () => ({ BlurView: 'BlurView' }));
+jest.mock('expo-router', () => ({ useFocusEffect: jest.fn() }));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
 jest.mock('@/stores/theme.store', () => ({
   useThemeStore: (selector: (state: { accent: 'blue'; preference: 'light' | 'dark' }) => unknown) =>
     selector({ accent: 'blue', preference: mockThemePreference }),
@@ -37,18 +50,77 @@ describe('Button feedback', () => {
     expect(StyleSheet.flatten(pressable.props.style({ pressed: true }))).toMatchObject({
       backgroundColor: 'transparent',
     });
-    expect(pressable.props.children({ pressed: true }).props.children[0].type).toBe(
+    expect(pressable.props.children({ pressed: true }).props.children[1].type).toBe(
       InteractionOverlay,
     );
   });
 
-  it('fills the complete rectangular utility handle without circular clipping', () => {
+  it('keeps floating toolbar icons in the original hit target with rounded feedback', () => {
+    act(() => { renderer = create(<IconButton icon={<View />} variant="floating" size={40} hitSlop={6} />); });
+    const pressable = renderer!.root.findByType(InteractivePressable);
+    const [material, overlay, foreground] = pressable.props.children({ pressed: true }).props.children;
+    expect(pressable.props.hitSlop).toBe(6);
+    expect(material.type).toBe(FloatingMaterial);
+    expect(material.props.cornerRadius).toBe(20);
+    expect(overlay.type).toBe(InteractionOverlay);
+    expect(overlay.props).toMatchObject({ borderRadius: 20, inset: 0 });
+    expect(foreground.props.style).toMatchObject({ zIndex: 1, pointerEvents: 'none' });
+  });
+
+  it('insets grouped feedback independently of each button’s full hit target', () => {
+    const click = jest.fn();
+    act(() => {
+      renderer = create(<HeaderActionGroup>
+        <IconButton icon={<View />} variant="plain" size={36} hitSlop={6} onPress={click} />
+        <AppButton label="Action" variant="floating" />
+      </HeaderActionGroup>);
+    });
+    const [icon, button] = renderer!.root.findAllByType(InteractivePressable);
+    expect(StyleSheet.flatten(icon.props.style({ pressed: true }))).toMatchObject({ width: 36, height: 36 });
+    expect(icon.props.hitSlop).toBe(6);
+    expect(icon.props.children({ pressed: true }).props.children[1].props)
+      .toMatchObject({ inset: 2, borderRadius: 18 });
+    expect(button.props.children({ pressed: true }).props.children[2].props.inset).toBe(2);
+    act(() => { icon.props.onPress(); });
+    expect(click).toHaveBeenCalledTimes(1);
+  });
+
+  it('insets both targets in the grouped header menu, including the anchored trigger', () => {
+    act(() => {
+      renderer = create(<HeaderActionMenuButton
+        label="Chat actions"
+        items={[]}
+        leadingAction={{ label: 'People Nearby', icon: <View />, onPress: jest.fn() }}
+      />);
+    });
+    const targets = renderer!.root.findAllByType(InteractivePressable);
+    expect(targets.map(target => target.props.accessibilityLabel)).toEqual(['People Nearby', 'Chat actions']);
+    for (const target of targets) {
+      expect(StyleSheet.flatten(target.props.style({ pressed: true }))).toMatchObject({ width: 36, height: 36 });
+      const feedback = target.props.children({ pressed: true }).props.children[1];
+      expect(feedback.type).toBe(InteractionOverlay);
+      expect(feedback.props).toMatchObject({ inset: 2, borderRadius: 18 });
+    }
+  });
+
+  it('keeps full feedback when only one button is rendered in a group', () => {
+    act(() => {
+      renderer = create(<HeaderActionGroup>
+        <IconButton icon={<View />} variant="plain" />
+        {null}
+      </HeaderActionGroup>);
+    });
+    const pressable = renderer!.root.findByType(InteractivePressable);
+    expect(pressable.props.children({ pressed: true }).props.children[1].props.inset).toBe(0);
+  });
+
+  it('keeps the rectangular utility handle and its hit target rectangular', () => {
     act(() => { renderer = create(<IconButton width={24} height={56} shape="rectangle" icon={<View />} />); });
     const pressable = renderer!.root.findByType(InteractivePressable);
     expect(StyleSheet.flatten(pressable.props.style({ pressed: true }))).toMatchObject({
       width: 24, height: 56, borderRadius: 0,
     });
-    expect(pressable.props.children({ pressed: true }).props.children[0].type).toBe(InteractionOverlay);
+    expect(pressable.props.children({ pressed: true }).props.children[1].type).toBe(InteractionOverlay);
   });
 
   it('uses a solid danger fill for destructive icon actions', () => {
@@ -65,9 +137,103 @@ describe('Button feedback', () => {
         expect.objectContaining({ backgroundColor: lightPalette.danger }),
       ]),
     );
-    expect(pressable.props.children({ pressed: true }).props.children[0].type).toBe(
+    expect(pressable.props.children({ pressed: false }).props.children[0].props).toMatchObject({
+      fillColor: lightPalette.danger,
+      outlineColor: lightPalette.background,
+    });
+    expect(pressable.props.children({ pressed: true }).props.children[1].type).toBe(
       InteractionOverlay,
     );
+  });
+
+  it.each(['primary', 'danger'] as const)('applies Electron material to the %s role, even with iOS tint enabled', variant => {
+    act(() => { renderer = create(<AppButton label="Action" variant={variant} tintedGlass />); });
+    expect(renderer!.root.findByType(FloatingMaterial).props).toMatchObject({
+      fillColor: variant === 'primary' ? lightPalette.accent : lightPalette.dangerSoft,
+      outlineColor: variant === 'primary' ? lightPalette.accentForeground : lightPalette.danger,
+      solid: false,
+    });
+    expect(renderer!.root.findAllByType(GlassSurface)).toHaveLength(0);
+  });
+
+  it('tints an enabled accent icon on iOS and keeps a disabled button muted', () => {
+    const electron = jest.replaceProperty(platformFlags, 'IS_ELECTRON', false);
+    const button = (disabled = false) => <IconButton icon={<View />} variant="accent" tintedGlass size={44} disabled={disabled} />;
+    try {
+      act(() => { renderer = create(button()); });
+      const pressable = renderer!.root.findByType(InteractivePressable);
+      expect(StyleSheet.flatten(pressable.props.style({ pressed: false })).backgroundColor).toBe('transparent');
+      expect(renderer!.root.findByType(GlassSurface).props).toMatchObject({
+        tintColor: lightPalette.accent, color: lightPalette.accent, cornerRadius: 22,
+      });
+      expect(pressable.props.children({ pressed: true }).props.children[1].props.borderRadius).toBe(22);
+
+      act(() => { renderer!.update(button(true)); });
+      expect(pressable.props.disabled).toBe(true);
+      expect(StyleSheet.flatten(pressable.props.style({ pressed: false })).backgroundColor).toBe(lightPalette.surfaceMuted);
+      expect(renderer!.root.findAllByType(GlassSurface)).toHaveLength(0);
+    } finally {
+      electron.restore();
+    }
+  });
+
+  it('preserves the colored material and outline on Electron when tint is requested', () => {
+    act(() => { renderer = create(<IconButton icon={<View />} variant="accent" tintedGlass />); });
+    expect(renderer!.root.findByType(FloatingMaterial).props).toMatchObject({
+      fillColor: lightPalette.accent, outlineColor: lightPalette.accentForeground,
+    });
+    expect(renderer!.root.findAllByType(GlassSurface)).toHaveLength(0);
+  });
+
+  it('keeps the color opaque and draws the outline from the paired foreground', () => {
+    act(() => {
+      renderer = create(<FallbackMaterial fillColor={lightPalette.accent} outlineColor={lightPalette.accentForeground} />);
+    });
+    const material = renderer!.root.findAllByType(View).find(view => typeof view.props.onLayout === 'function')!;
+    act(() => { material.props.onLayout({ nativeEvent: { layout: { width: 100, height: 48 } } }); });
+    expect(StyleSheet.flatten(material.props.style)).toMatchObject({
+      backgroundColor: lightPalette.accent,
+      borderRadius: 24,
+      pointerEvents: 'none',
+    });
+    expect(renderer!.root.findAllByType(Image)).toHaveLength(0);
+    expect(renderer!.root.findAllByType(Stop).map(node => node.props.stopColor)).toEqual(
+      Array(3).fill(lightPalette.accentForeground),
+    );
+  });
+
+  it('draws the desktop outline over the neutral fill', () => {
+    act(() => {
+      renderer = create(<FallbackMaterial />);
+    });
+    const material = renderer!.root.findAllByType(View).find(view => typeof view.props.onLayout === 'function')!;
+    act(() => { material.props.onLayout({ nativeEvent: { layout: { width: 188, height: 48 } } }); });
+    expect(renderer!.root.findAllByType(Image)).toHaveLength(0);
+    expect(StyleSheet.flatten(material.props.style).backgroundColor).toBe('#FAFAFB');
+    expect(renderer!.root.findAllByType(Stop)).toHaveLength(2);
+  });
+
+  it('keeps Android floating controls opaque even inside a backdrop target', () => {
+    const android = jest.replaceProperty(platformFlags, 'IS_ANDROID', true);
+    const electron = jest.replaceProperty(platformFlags, 'IS_ELECTRON', false);
+    const target = { current: null };
+    try {
+      act(() => {
+        renderer = create(
+          <ChromeBlurTarget.Provider value={target}>
+            <FallbackMaterial />
+            <FallbackMaterial fillColor={lightPalette.accent} />
+          </ChromeBlurTarget.Provider>,
+        );
+      });
+      expect(renderer!.root.findAllByType(BlurView)).toHaveLength(0);
+      const fills = renderer!.root.findAllByType(FallbackMaterial).map(material =>
+        StyleSheet.flatten(material.findAllByType(View)[0].props.style).backgroundColor);
+      expect(fills).toEqual(['#FAFAFB', lightPalette.accent]);
+    } finally {
+      electron.restore();
+      android.restore();
+    }
   });
 
   it.each(['light', 'dark'] as const)(
@@ -90,7 +256,7 @@ describe('Button feedback', () => {
       expect(StyleSheet.flatten(pressable.props.style({ pressed: true }))).toMatchObject({
         backgroundColor: palette.surfaceElevated,
       });
-      expect(pressable.props.children({ pressed: true }).props.children[0].type).toBe(
+      expect(pressable.props.children({ pressed: true }).props.children[1].type).toBe(
         InteractionOverlay,
       );
     },
@@ -107,15 +273,31 @@ describe('Button feedback', () => {
       });
 
       const pressable = renderer!.root.findByType(InteractivePressable);
-      expect(pressable.props.style({ pressed: false })).toEqual(
-        expect.arrayContaining([expect.objectContaining({ backgroundColor: palette.overlayControl })]),
-      );
-      const activeStyle = expect.arrayContaining([
-        expect.objectContaining({ backgroundColor: palette.overlayControlActive }),
-      ]);
-      expect(pressable.props.style({ pressed: true })).toEqual(activeStyle);
-      expect(pressable.props.children({ pressed: true }).props.children[0]).toBeNull();
+      expect(StyleSheet.flatten(pressable.props.style({ pressed: false }))).toMatchObject({
+        backgroundColor: palette.overlayControl,
+        borderColor: palette.overlayControlBorder,
+        borderWidth: 1,
+      });
+      expect(StyleSheet.flatten(pressable.props.style({ pressed: true })).backgroundColor)
+        .toBe(palette.overlayControlActive);
+      expect(pressable.props.children({ pressed: true }).props.children[1]).toBeNull();
     }
+  });
+
+  it('replaces the media fill inside an inset AppButton without tinting its background twice', () => {
+    act(() => {
+      renderer = create(<HeaderActionGroup>
+        <AppButton label="1×" variant="overlay" />
+        <IconButton icon={<View />} variant="overlay" />
+      </HeaderActionGroup>);
+    });
+    const [pressable] = renderer!.root.findAllByType(InteractivePressable);
+    expect(pressable.props.style({ pressed: true }).backgroundColor).toBe('transparent');
+    expect(pressable.props.children({ pressed: true }).props.children[2].props).toMatchObject({
+      color: lightPalette.overlayControlActive,
+      restingColor: lightPalette.overlayControl,
+      inset: 2,
+    });
   });
 
   it('keeps disabled icons unchanged when hovered or given stale native press state', () => {
@@ -146,7 +328,7 @@ describe('Button feedback', () => {
     const pressable = () => renderer!.root.find((node) => typeof node.props.onPointerEnter === 'function' && typeof node.props.style === 'function');
     act(() => { pressable().props.onPointerEnter({ nativeEvent: { pointerType: 'mouse' } }); });
     expect(renderer!.root.findAllByType(InteractionOverlay)).toHaveLength(1);
-    expect(renderer!.root.findByType(InteractionOverlay).props.borderRadius).toBeUndefined();
+    expect(renderer!.root.findByType(InteractionOverlay).props.inset).toBe(0);
     act(() => { renderer!.update(renderButton(true)); });
     const disabledStyle = StyleSheet.flatten(pressable().props.style({ pressed: true, hovered: true }));
     expect(disabledStyle.backgroundColor).toBe('transparent');

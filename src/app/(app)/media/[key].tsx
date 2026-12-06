@@ -206,7 +206,11 @@ export default function ConversationMediaGallery() {
   if (invalidRoute) return <InvalidRouteRedirect />;
 
   return (
-    <AppScreen edges={[]}>
+    <AppScreen edges={[]}
+      floatingHeader={
+        <ScreenHeader title={t('media.title')} />
+      }
+    >
       {!loaded ? null : data.length === 0 ? (
         <View
           style={{
@@ -303,7 +307,6 @@ export default function ConversationMediaGallery() {
           ) : null}
         </View>
       )}
-      <ScreenHeader bordered={scrolled && loaded && data.length > 0} title={t('media.title')} />
     </AppScreen>
   );
 }

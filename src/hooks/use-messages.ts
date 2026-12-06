@@ -206,8 +206,10 @@ export function useMessages(
   liveDataEnabled = true,
   selfPubkey = accountPubkey,
   proximity = false,
+  tailDataEnabled = liveDataEnabled,
 ): PaginatedMessages {
   const [anchor, setAnchor] = useState<MessageAnchor | null>(null);
+  const [retainedTailPreviews, setRetainedTailPreviews] = useState<MessageRow[]>([]);
   const [tailHistory, setTailHistory] = useState<MessageRow[]>([]);
   const [tailOlderPrefetch, setTailOlderPrefetch] = useState<MessageRow[]>([]);
   const [tailHasMore, setTailHasMore] = useState(true);
@@ -223,7 +225,7 @@ export function useMessages(
   );
   const anchorWindowsRef = useRef(anchorWindows);
   const [tailEpoch, setTailEpoch] = useState(0);
-  const tailLiveEnabled = liveDataEnabled && anchor === null;
+  const tailLiveEnabled = tailDataEnabled && anchor === null;
   const sessionKey = `${accountPubkey}\u0000${conversationKey}`;
   const replyTargetCache = useMemo(
     () => new ReplyTargetPageCache(sessionKey),
@@ -260,6 +262,7 @@ export function useMessages(
     setSeenDeadlines(new Map());
     setAnchor(null);
     setTailHistory([]);
+    setRetainedTailPreviews([]);
     setTailOlderPrefetch([]);
     setTailHasMore(true);
     setTailLoadingOlder(false);
@@ -393,6 +396,37 @@ export function useMessages(
     [tailHistory, tailRows],
   );
   const tailNewestFirst = tailLoadedNewestFirst;
+  // A burst of reactions can crowd all visible bubbles out of the bounded
+  // tail. Show the latest actual message without advancing the paging cursor.
+  const tailHasBubble = tailNewestFirst.some((row) => row.kind !== 7);
+  const tailPreviewBubble = tailReady && !anchor && !tailHasBubble
+    ? tail.data.find((row) => row.kind !== 7)
+    : undefined;
+  const needsTailPreview = tailLiveEnabled && tailReady && !tailHasBubble &&
+    !tailPreviewBubble && tail.data.length > MESSAGE_HISTORY_FETCH_SIZE;
+  const preview = useLiveQuery(
+    db.select().from(messages).where(messageBase).orderBy(desc(messages.orderAt), asc(messages.id)).limit(1),
+    [sessionKey, needsTailPreview],
+    { enabled: needsTailPreview },
+  );
+  const previewReady = preview.isResolved;
+  // Keep surfaced bubbles through both live arrivals and a late backfill
+  // outside the normal tail, without moving its paging cursor.
+  const latestPreview = tailPreviewBubble ?? (needsTailPreview && previewReady ? preview.data[0] : undefined);
+  const previewRows = latestPreview && !retainedTailPreviews.some((row) => row.id === latestPreview.id)
+    ? mergeNewestFirstRows(retainedTailPreviews, [latestPreview])
+    : retainedTailPreviews;
+  const remainingTailPreviews = previewRows.filter((row) => {
+    if (row.accountPubkey !== accountPubkey || row.conversationKey !== conversationKey ||
+      observedDeletions.has(row.id)) return false;
+    const deadline = seenDeadlines.get(row.id) ?? row.expiresAt;
+    if (deadline != null && deadline <= expiryNow) return false;
+    return anchor || !tailNewestFirst.some((tailRow) => tailRow.id === row.id);
+  });
+  const previewsChanged = remainingTailPreviews.length !== retainedTailPreviews.length ||
+    remainingTailPreviews.some((row, index) => row !== retainedTailPreviews[index]);
+  const visibleTailPreviews = previewsChanged ? remainingTailPreviews : retainedTailPreviews;
+  if (previewsChanged) setRetainedTailPreviews(remainingTailPreviews);
   const tailLoadedNewestFirstRef = useRef(tailLoadedNewestFirst);
   useLayoutEffect(() => {
     tailLoadedNewestFirstRef.current = tailLoadedNewestFirst;
@@ -491,12 +525,9 @@ export function useMessages(
   // page independently; the requested-ID set deduplicates the later live page.
   useEffect(() => {
     if (!liveDataEnabled) return;
-    void hydrateReplyTargets(
-      tailReady
-        ? tail.data.slice(0, MESSAGE_HISTORY_FETCH_SIZE)
-        : tailRows,
-    );
-  }, [hydrateReplyTargets, liveDataEnabled, tail.data, tailReady, tailRows]);
+    const visibleRows = tailReady ? tail.data.slice(0, MESSAGE_HISTORY_FETCH_SIZE) : tailRows;
+    void hydrateReplyTargets(visibleTailPreviews.length ? [...visibleRows, ...visibleTailPreviews] : visibleRows);
+  }, [hydrateReplyTargets, liveDataEnabled, tail.data, tailReady, tailRows, visibleTailPreviews]);
 
   const updateAnchorWindow = useCallback(
     (key: string, update: (current: AnchorWindow | undefined) => AnchorWindow) => {
@@ -705,7 +736,7 @@ export function useMessages(
   ]);
 
   useEffect(() => {
-    if (!tailReady || anchor) return;
+    if (!liveDataEnabled || !tailReady || anchor) return;
     const oldestMessage = [...tailNewestFirst].reverse().find((row) => row.kind !== 7);
     const generation = ++boundaryLoadGenerationRef.current;
     if (!oldestMessage) {
@@ -726,7 +757,7 @@ export function useMessages(
       if (boundaryLoadGenerationRef.current !== generation) return;
       startTransition(() => setTailOlderBoundary(createdAt));
     }).catch(() => {});
-  }, [anchor, readOlderMessageBoundary, tailNewestFirst, tailOlderPrefetch, tailReady]);
+  }, [anchor, liveDataEnabled, readOlderMessageBoundary, tailNewestFirst, tailOlderPrefetch, tailReady]);
 
   useEffect(() => {
     if (!anchor || !activeAnchorWindow?.loaded) return;
@@ -783,20 +814,20 @@ export function useMessages(
     [],
   );
 
-  const retainedAscending = useMemo(
-    () => !anchor
-      ? tailWindow.prepared?.rowsNewestFirst === tailRows && tailHistory.length === 0
-        ? tailWindow.prepared.rowsAscending
-        : [...tailNewestFirst].reverse()
-      : [...olderRows].reverse().concat(newerRows),
-    [anchor, tailHistory.length, tailNewestFirst, tailRows, tailWindow.prepared, olderRows, newerRows],
-  );
+  const retainedAscending = useMemo(() => {
+    if (anchor) return [...olderRows].reverse().concat(newerRows);
+    if (visibleTailPreviews.length) return mergeNewestFirstRows(tailNewestFirst, visibleTailPreviews).reverse();
+    if (tailWindow.prepared?.rowsNewestFirst === tailRows && tailHistory.length === 0) {
+      return tailWindow.prepared.rowsAscending;
+    }
+    return [...tailNewestFirst].reverse();
+  }, [anchor, newerRows, olderRows, tailHistory.length, tailNewestFirst, tailRows, tailWindow.prepared, visibleTailPreviews]);
   const retainedForDeletionCheck = useRef({
-    tailRows, tailHistory, tailOlderPrefetch, anchorWindows,
+    tailRows, tailHistory, tailOlderPrefetch, anchorWindows, visibleTailPreviews,
   });
   useLayoutEffect(() => {
-    retainedForDeletionCheck.current = { tailRows, tailHistory, tailOlderPrefetch, anchorWindows };
-  }, [tailRows, tailHistory, tailOlderPrefetch, anchorWindows]);
+    retainedForDeletionCheck.current = { tailRows, tailHistory, tailOlderPrefetch, anchorWindows, visibleTailPreviews };
+  }, [tailRows, tailHistory, tailOlderPrefetch, anchorWindows, visibleTailPreviews]);
   useEffect(() => {
     let active = true;
     const unsubscribe = platform.database.addChangeListener(({ external, tableName }) => {
@@ -805,6 +836,7 @@ export function useMessages(
       // only signal a database change. Check retained IDs, not the full thread.
       const retained = retainedForDeletionCheck.current;
       const retainedIds = new Set(Object.keys(replyTargetCache.values()));
+      for (const row of retained.visibleTailPreviews) retainedIds.add(row.id);
       const pages = [retained.tailRows, retained.tailHistory, retained.tailOlderPrefetch];
       for (const window of retained.anchorWindows.values()) {
         pages.push(window.olderRows, window.newerRows, window.olderPrefetch, window.newerPrefetch);
@@ -925,7 +957,7 @@ export function useMessages(
     : tailCachedBoundary ?? tailOlderBoundary;
   // Anchored mode needs both sides in before a jump positions, so the target's
   // index is final. Readiness is keyed because live-query state survives deps.
-  const windowLoaded = anchor ? !!activeAnchorWindow?.loaded : tailReady;
+  const windowLoaded = anchor ? !!activeAnchorWindow?.loaded : tailReady && (!needsTailPreview || previewReady);
 
   const requestAnchorHistory = useCallback((
     side: 'older' | 'newer',
@@ -1126,9 +1158,8 @@ export function useMessages(
       anchor ||
       !tailReady ||
       !tailHasMore ||
-      (tailHistory.length === 0 &&
-        tailOlderPrefetch.length === 0 &&
-        tail.data.length > MESSAGES_PAGE_SIZE) ||
+      // Let the initial live query seed the buffer before requesting more history.
+      tailHistory.length === 0 ||
       tailOlderPrefetch.length > MESSAGE_HISTORY_PREFETCH_THRESHOLD
     ) {
       return;
@@ -1139,7 +1170,6 @@ export function useMessages(
     prefetchTailHistory,
     tailHasMore,
     tailHistory.length,
-    tail.data.length,
     tailOlderPrefetch.length,
     tailReady,
   ]);

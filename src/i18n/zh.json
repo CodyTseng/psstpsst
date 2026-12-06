@@ -153,6 +153,7 @@
     "profile_switch": "改为 {{address}}"
   },
   "conversations": {
+    "note_to_self": "给自己的笔记",
     "select_chat_prompt": "选择一个聊天，开始发消息",
     "empty_title": "还没有会话",
     "empty_hint": "点击右上角 + 号开启一段加密对话",
@@ -421,6 +422,7 @@
     "unmute": "取消静音"
   },
   "voice": {
+    "start_recording": "开始录音",
     "permission": "录制语音需要麦克风权限，请在系统设置中开启。",
     "preparing": "准备中…",
     "cancel": "取消录音",
@@ -1192,7 +1194,6 @@
     "permissions_save": "保存并重新加载",
     "new_window": "新窗口",
     "open_window": "在新窗口打开",
-    "runtime_forward": "前进",
     "runtime_more": "应用菜单",
     "runtime_reload": "重新加载",
     "update_available": "发现新版本",
@@ -1200,7 +1201,7 @@
     "update_later": "稍后",
     "update_restart": "重启",
     "runtime_access_reload": "更改应用权限后将重新加载应用。",
-    "title": "探索",
+    "title": "应用",
     "recent": "最近访问",
     "remove_from_history": "移除访问记录",
     "empty_title": "尚未添加应用",

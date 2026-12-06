@@ -70,3 +70,39 @@ diff --git a/node_modules/react-native-web/dist/cjs/vendor/react-native/Virtuali
          }
          ev.preventDefault();
        }
+diff --git a/node_modules/react-native-web/src/modules/useResponderEvents/ResponderSystem.js b/node_modules/react-native-web/src/modules/useResponderEvents/ResponderSystem.js
+--- a/node_modules/react-native-web/src/modules/useResponderEvents/ResponderSystem.js
++++ b/node_modules/react-native-web/src/modules/useResponderEvents/ResponderSystem.js
+@@ -293,3 +293,8 @@
++  // A secondary release or a release without a tracked press has no responder gesture to end.
++  if (eventType === 'mouseup' && (domEvent.button !== 0 || trackedTouchCount === 0)) {
++    return;
++  }
++
+   const isStartEvent = isStartish(eventType) && isPrimaryPointerDown(domEvent);
+   const isMoveEvent = isMoveish(eventType);
+   const isEndEvent = isEndish(eventType);
+diff --git a/node_modules/react-native-web/dist/modules/useResponderEvents/ResponderSystem.js b/node_modules/react-native-web/dist/modules/useResponderEvents/ResponderSystem.js
+--- a/node_modules/react-native-web/dist/modules/useResponderEvents/ResponderSystem.js
++++ b/node_modules/react-native-web/dist/modules/useResponderEvents/ResponderSystem.js
+@@ -228,3 +228,8 @@
++  // A secondary release or a release without a tracked press has no responder gesture to end.
++  if (eventType === 'mouseup' && (domEvent.button !== 0 || trackedTouchCount === 0)) {
++    return;
++  }
++
+   var isStartEvent = isStartish(eventType) && isPrimaryPointerDown(domEvent);
+   var isMoveEvent = isMoveish(eventType);
+   var isEndEvent = isEndish(eventType);
+diff --git a/node_modules/react-native-web/dist/cjs/modules/useResponderEvents/ResponderSystem.js b/node_modules/react-native-web/dist/cjs/modules/useResponderEvents/ResponderSystem.js
+--- a/node_modules/react-native-web/dist/cjs/modules/useResponderEvents/ResponderSystem.js
++++ b/node_modules/react-native-web/dist/cjs/modules/useResponderEvents/ResponderSystem.js
+@@ -236,3 +236,8 @@
++  // A secondary release or a release without a tracked press has no responder gesture to end.
++  if (eventType === 'mouseup' && (domEvent.button !== 0 || trackedTouchCount === 0)) {
++    return;
++  }
++
+   var isStartEvent = (0, _ResponderEventTypes.isStartish)(eventType) && (0, _utils.isPrimaryPointerDown)(domEvent);
+   var isMoveEvent = (0, _ResponderEventTypes.isMoveish)(eventType);
+   var isEndEvent = (0, _ResponderEventTypes.isEndish)(eventType);

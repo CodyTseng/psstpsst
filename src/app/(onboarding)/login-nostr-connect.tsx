@@ -36,7 +36,6 @@ import {
 } from '@/services/signer/nip46-connect.service';
 import { useSignerClientNameStore } from '@/stores/signer-client-name.store';
 import { useActiveAccount } from '@/stores/active-account.store';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { iconStrokeWidth } from '@/theme/icons';
 import { radius, spacing, uiDensity, useThemeColors } from '@/theme';
 
@@ -44,7 +43,6 @@ const QR_SIZE = 220;
 const CLIENT_NAME_DEBOUNCE_MS = 400;
 
 export default function LoginNostrConnect() {
-  const { scrolled, scrollProps } = useScrolled();
   const { t } = useTranslation();
   const { copyText, copied } = useClipboard();
   const c = useThemeColors();
@@ -131,10 +129,9 @@ export default function LoginNostrConnect() {
 
   return (
     <AppScreen edges={['bottom']}>
-      <OnboardingFormLayout bordered={scrolled} title={t('login.nostr_connect.title')}>
+      <OnboardingFormLayout title={t('login.nostr_connect.title')}>
         <AppContentColumn>
           <AppFormScrollView
-            {...scrollProps}
             contentContainerStyle={{
               paddingHorizontal: spacing.lg,
               paddingTop: spacing.sm,
@@ -175,7 +172,6 @@ export default function LoginNostrConnect() {
               <AppButton
                 label={copied ? t('login.nostr_connect.copied') : t('login.nostr_connect.copy')}
                 variant="secondary"
-                size="lg"
                 iconLeft={
                   copied ? (
                     <Check strokeWidth={iconStrokeWidth.default} size={18} color={c.success} />

@@ -8,7 +8,7 @@ import { AppText } from '@/components/common/AppText';
 import { IS_ELECTRON } from '@/lib/platform';
 import type { ConfirmationDialogOptions, NoticeDialogOptions } from '@/platform';
 import { registerDialogPresenter } from '@/platform/dialog-presenter';
-import { contentWidth, radius, shadow, spacing, useThemeColors } from '@/theme';
+import { contentWidth, radius, spacing, useSurfaceShadow, useThemeColors } from '@/theme';
 import { useOverlayPresentation } from '@/hooks/use-overlay-presentation';
 
 type PendingDialog =
@@ -27,11 +27,13 @@ type PendingDialog =
  * the shared `ActionRow` (DESIGN §8) at dialog size: the confirm action is
  * `danger` when `destructive`, `primary` otherwise; cancel is `secondary`; a
  * notice's single button is `primary`.
- * Backdrop click, Escape, and Android back cancel; Enter confirms. Calls are
- * queued FIFO so a second dialog never replaces one still on screen.
+ * Backdrop click and Escape cancel. A bare Enter accepts the default action,
+ * which is Cancel for destructive dialogs. Focused buttons handle their own
+ * keys. Calls are queued FIFO so a second dialog never replaces one on screen.
  */
 export function ConfirmationDialogHost() {
   const c = useThemeColors();
+  const surfaceShadow = useSurfaceShadow();
   const [queue, setQueue] = useState<PendingDialog[]>([]);
   const current = queue[0];
   useOverlayPresentation(IS_ELECTRON && !!current);
@@ -69,9 +71,14 @@ export function ConfirmationDialogHost() {
     // `document` exists on Electron (the only platform this host renders on);
     // the typeof guard keeps non-DOM environments (tests) safe.
     if (!IS_ELECTRON || !current || typeof document === 'undefined') return;
+    // Modal handles Escape on keyup. Handling its keydown here could dismiss
+    // one dialog and leave keyup to dismiss the next dialog in the queue.
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') settle(false);
-      if (event.key === 'Enter') settle(true);
+      if (event.key !== 'Enter' || event.defaultPrevented || event.isComposing || event.repeat) return;
+      const target = event.target as Element | null;
+      if (target?.closest?.('button, [role="button"], input, textarea, select, a[href], [contenteditable="true"]')) return;
+      event.preventDefault();
+      settle(current.kind === 'notify' || !current.options.destructive);
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
@@ -110,7 +117,7 @@ export function ConfirmationDialogHost() {
             backgroundColor: c.surfaceElevated,
             borderWidth: StyleSheet.hairlineWidth,
             borderColor: c.border,
-            ...shadow.float,
+            ...surfaceShadow,
           }}
         >
           <AppText variant="subtitle" align="center">

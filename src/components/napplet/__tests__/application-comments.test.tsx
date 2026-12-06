@@ -118,22 +118,14 @@ it('keeps primary Open in the scrolling application header and Post in the compo
   expect(open.props.fullWidth).toBe(false);
 });
 
-it.each(['discussion', 'details', 'unsupported-root'])('shows the titlebar divider only while %s content is scrolled', async mode => {
+it.each(['discussion', 'details', 'unsupported-root'])('mounts the titlebar above the %s scrollable', async mode => {
   const entry = { key: 'site', kind: 'website', address: mode === 'unsupported-root' ? 'invalid' : 'https://site.example' } as ExploreEntry;
   await act(async () => { renderer = create(<ApplicationDetailsPage
     application={{ title: 'App', description: '', required: [], servers: [] }}
     discussion={mode === 'details' ? undefined : { entry, account: 'account' }}
     access={{ loaded: true, approved: true }} onPublisher={() => {}} onOpen={() => {}} />); });
-  const header = () => renderer.root.findByType('Header' as never);
-  expect(header().props.bordered).toBe(false);
-  const scrollable = renderer.root.findByType(mode === 'discussion' ? FlatList : ScrollView);
-  const scrollTo = (y: number) => act(() => { scrollable.props.onScroll({ nativeEvent: {
-    contentOffset: { y }, contentSize: { height: 2000 }, layoutMeasurement: { height: 600 },
-  } }); });
-  scrollTo(20);
-  expect(header().props.bordered).toBe(true);
-  scrollTo(0);
-  expect(header().props.bordered).toBe(false);
+  expect(renderer.root.findByType('Page' as never).props.floatingHeader.props.title).toBe('App');
+  expect(renderer.root.findByType(mode === 'discussion' ? FlatList : ScrollView)).toBeDefined();
 });
 
 it.each(['light', 'dark'] as const)('opens and closes nested reply composers in place in %s mode', async scheme => {
@@ -158,7 +150,7 @@ it.each(['light', 'dark'] as const)('opens and closes nested reply composers in 
   expect(inline.findAllByType(AppText).some(node => String(node.props.children).includes('comments.public_as'))).toBe(false);
   const cancel = inline.findAllByType(AppButton).find(node => node.props.label === 'common.cancel')!;
   const post = inline.findAllByType(AppButton).find(node => node.props.label === 'comments.post')!;
-  expect(cancel.props.variant).toBe('secondary');
+  expect(cancel.props.variant).toBe('floating');
   expect(cancel.props.size).toBe(post.props.size);
   act(() => { inline.findAllByType(AppButton).find(node => node.props.label === 'common.cancel')!.props.onPress(); });
   expect(renderer.root.findAllByType(CommentComposer)).toHaveLength(1);

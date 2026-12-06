@@ -35,7 +35,6 @@ import { Nip05Label } from '@/components/profile/Nip05Label';
 import { Nip05ClaimForm } from '@/components/nip05/Nip05ClaimForm';
 import { resolveProfileNip05Action } from '@/components/nip05/profile-nip05-action';
 import { NpubQrSheet } from '@/components/profile/NpubQrSheet';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { useProfile } from '@/hooks/use-profile';
 import { resolveName } from '@/lib/nostr/display-name';
 import { pubkeyToNpub } from '@/lib/nostr/keys';
@@ -66,7 +65,6 @@ type DraftPicture = {
  * draft consistently. Other users use {@link PeerProfile}.
  */
 export function ProfileView({ pubkey }: { pubkey: string }) {
-  const { scrolled, scrollProps } = useScrolled();
   const { t } = useTranslation();
   const { copyText, copiedKey: copiedField, resetCopied } = useClipboard<CopyField>({ toastTarget: 'detail' });
   const c = useThemeColors();
@@ -288,9 +286,25 @@ export function ProfileView({ pubkey }: { pubkey: string }) {
   }
 
   return (
-    <AppScreen edges={[]}>
+    <AppScreen edges={[]}
+      floatingHeader={
+        <ScreenHeader
+          onBack={handleBack}
+          right={
+            <AppButton
+              label={editing ? t('profile_edit.save') : t('common.edit')}
+              variant="floating"
+              labelNumberOfLines={1}
+              corner="full"
+              fullWidth={false}
+              loading={savingProfile}
+              onPress={editing ? () => void saveEdits() : beginEditing}
+            />
+          }
+        />
+      }
+    >
       <AppFormScrollView
-        {...scrollProps}
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: titleClearance + 8, paddingBottom: 32 }}
         showsVerticalScrollIndicator={false}
       >
@@ -504,20 +518,6 @@ export function ProfileView({ pubkey }: { pubkey: string }) {
           </View>
         ) : null}
       </AppFormScrollView>
-      <ScreenHeader
-        bordered={scrolled}
-        onBack={handleBack}
-        right={
-          <AppButton
-            label={editing ? t('profile_edit.save') : t('common.edit')}
-            variant="text"
-            corner="full"
-            fullWidth={false}
-            loading={savingProfile}
-            onPress={editing ? () => void saveEdits() : beginEditing}
-          />
-        }
-      />
 
       <ImageSourcePicker
         visible={pickerOpen}

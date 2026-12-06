@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import ChevronLeft from 'lucide-react-native/icons/chevron-left';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -13,6 +12,7 @@ import { AppText } from '@/components/common/AppText';
 import { Avatar } from '@/components/common/Avatar';
 import { useImmersiveDesktopTitlebar } from '@/components/common/DesktopWindowFrame';
 import { EdgeFade } from '@/components/common/EdgeFade';
+import { HeaderBackButton } from '@/components/common/HeaderBackButton';
 import { InteractionOverlay } from '@/components/common/InteractionOverlay';
 import { LegalLinks } from '@/components/common/LegalLinks';
 import { OrDivider } from '@/components/common/OrDivider';
@@ -21,7 +21,6 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { OnboardingArtwork } from '@/components/onboarding/OnboardingArtwork';
 import { useAccountList } from '@/hooks/use-account-list';
 import { useProfilesMap } from '@/hooks/use-profile';
-import { useDirectionalIconStyle } from '@/i18n/direction';
 import { backSafely } from '@/lib/navigation';
 import { resolveName } from '@/lib/nostr/display-name';
 import { abbreviateNpub } from '@/lib/nostr/format';
@@ -29,7 +28,6 @@ import { pubkeyToNpub } from '@/lib/nostr/keys';
 import { isWideLayoutSize } from '@/lib/layout/wide-layout';
 import { IS_ELECTRON } from '@/lib/platform';
 import { useActiveAccount } from '@/stores/active-account.store';
-import { iconStrokeWidth } from '@/theme/icons';
 import {
   desktopChrome,
   shadow,
@@ -45,12 +43,9 @@ const WELCOME_BRAND_MARK_SIZE = 48;
 const WELCOME_ARTWORK_BRAND_MARK_SIZE = 64;
 
 function WelcomeBackButton() {
-  const { t } = useTranslation();
-  const c = useThemeColors();
-  const directionalIconStyle = useDirectionalIconStyle();
-
   return (
     <View
+      style={{ marginStart: spacing.lg - spacing.sm }}
       ref={(node) => {
         // Exclude only this button from the artwork's native window drag region.
         if (IS_ELECTRON) {
@@ -58,22 +53,7 @@ function WelcomeBackButton() {
         }
       }}
     >
-      <AppButton
-        variant="ghost"
-        fullWidth={false}
-        corner="full"
-        compact
-        onPress={backSafely}
-        accessibilityLabel={t('common.back')}
-        iconLeft={
-          <ChevronLeft
-            strokeWidth={iconStrokeWidth.default}
-            size={uiDensity.headerActionIconSize}
-            color={c.onOverlay}
-            style={directionalIconStyle}
-          />
-        }
-      />
+      <HeaderBackButton onBack={backSafely} overMedia />
     </View>
   );
 }
@@ -240,7 +220,15 @@ export default function Welcome() {
 
   if (showAccounts) {
     return (
-      <AppScreen edges={['bottom']}>
+      <AppScreen edges={['bottom']}
+        floatingHeader={
+          <ScreenHeader
+            back={false}
+            title={t('welcome.choose_title')}
+            topOffset={titlebarClearance}
+          />
+        }
+      >
         <AppContentColumn>
         {/* Brand mark remains page content; navigation chrome stays in ScreenHeader. */}
         <View
@@ -271,29 +259,21 @@ export default function Welcome() {
           <AppButton
             label={t('welcome.login_nsec')}
             variant="primary"
-            size="lg"
             onPress={() => router.push('/login-nsec')}
           />
           <AppButton
             label={t('welcome.create_new')}
             variant="secondary"
-            size="lg"
             onPress={() => router.push('/generate')}
           />
           <AppButton
             label={t('welcome.login_remote')}
             variant="ghost"
-            size="lg"
             onPress={() => router.push('/login-bunker')}
           />
           <LegalLinks />
         </View>
         </AppContentColumn>
-        <ScreenHeader
-          back={false}
-          title={t('welcome.choose_title')}
-          topOffset={titlebarClearance}
-        />
       </AppScreen>
     );
   }
@@ -377,19 +357,16 @@ export default function Welcome() {
               <AppButton
                 label={t('welcome.login_nsec')}
                 variant="primary"
-                size={wide ? 'md' : 'lg'}
                 onPress={() => router.push('/login-nsec')}
               />
               <AppButton
                 label={t('welcome.create_new')}
                 variant="secondary"
-                size={wide ? 'md' : 'lg'}
                 onPress={() => router.push('/generate')}
               />
               <AppButton
                 label={t('welcome.login_remote')}
                 variant="ghost"
-                size={wide ? 'md' : 'lg'}
                 onPress={() => router.push('/login-bunker')}
               />
               <LegalLinks />

@@ -1,16 +1,10 @@
-import { Magnifer as Search } from '@solar-icons/react-native/category/search/Linear/Magnifer';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TextInput, View } from 'react-native';
+import { Keyboard, type TextInput, View } from 'react-native';
 
+import { SearchDockRow } from '@/components/search/SearchDockRow';
 import { useLanguageDirection } from '@/i18n/direction';
-import {
-  emojiPickerLayout,
-  radius,
-  spacing,
-  typography,
-  uiDensity,
-  useThemeColors,
-} from '@/theme';
+import { emojiPickerLayout } from '@/theme';
 
 type Props = {
   value: string;
@@ -18,52 +12,26 @@ type Props = {
   content?: 'emoji' | 'sticker';
 };
 
-/**
- * The emoji picker's own quiet search field, shared by the Unicode and custom
- * modes: a `surfaceMuted` rounded bar with a leading magnifier. It stays calmer
- * than the global `SearchBar` (no focus ring, no cancel) so it reads as sheet
- * chrome rather than a page search.
- */
+/** Share the search control while leaving selection and keyboard layout with the picker. */
 export function EmojiPickerSearchField({ value, onChangeText, content = 'emoji' }: Props) {
   const { t } = useTranslation();
-  const c = useThemeColors();
   const direction = useLanguageDirection();
+  const input = useRef<TextInput>(null);
+  const [searchActive, setSearchActive] = useState(false);
+
+  function close() {
+    onChangeText('');
+    setSearchActive(false);
+    input.current?.blur();
+    Keyboard.dismiss();
+  }
 
   return (
-    <View
-      style={{
-        direction,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.sm,
-        height: uiDensity.searchBarHeight,
-        marginHorizontal: emojiPickerLayout.horizontalGutter,
-        paddingHorizontal: spacing.md,
-        borderRadius: radius.lg,
-        backgroundColor: c.surfaceMuted,
-      }}
-    >
-      <Search size={18} color={c.textMuted} />
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
+    <View style={{ direction, marginHorizontal: emojiPickerLayout.horizontalGutter }}>
+      <SearchDockRow inputRef={input} query={value} onChangeText={onChangeText}
         placeholder={t(content === 'sticker' ? 'chat.emoji.search_stickers' : 'chat.emoji.search')}
-        placeholderTextColor={c.textMuted}
-        autoCorrect={false}
-        autoCapitalize="none"
-        style={{
-          flex: 1,
-          color: c.text,
-          fontSize: typography.body.fontSize,
-          lineHeight: typography.body.fontFamily
-            ? typography.body.lineHeight
-            : undefined,
-          fontFamily: typography.body.fontFamily,
-          paddingVertical: 0,
-          direction,
-          writingDirection: direction,
-        }}
-      />
+        onFocus={() => setSearchActive(true)}
+        onClose={searchActive || value.length > 0 ? close : undefined} />
     </View>
   );
 }

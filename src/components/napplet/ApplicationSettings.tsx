@@ -32,8 +32,8 @@ export function ApplicationSettings({accountPubkey,release,sourceId,access,onRes
       access={typeof access === 'function' ? authorization => <Fragment key={`access:${revision}`}>{access(authorization)}</Fragment>
         : access ? <Fragment key={`access:${revision}`}>{access}</Fragment> : undefined}/>
     {sourceId || release ? <BrowserPermissions accountPubkey={accountPubkey} key={`browser:${revision}`} sourceId={sourceId ?? normalizeSigningSource(release!.eventKey)} /> : null}
-    <AppButton variant="danger" label={t('applications.revoke')} loading={busy} onPress={()=>{void reset();}}/>
-    {onUninstall ? <AppButton variant="danger" label={t('applications.local_uninstall')} disabled={busy} onPress={()=>{void (async()=>{
+    <AppButton variant="danger" corner="full" label={t('applications.revoke')} loading={busy} onPress={()=>{void reset();}}/>
+    {onUninstall ? <AppButton variant="danger" corner="full" label={t('applications.local_uninstall')} disabled={busy} onPress={()=>{void (async()=>{
       if (!await platform.confirmationDialog.confirm({title:t('applications.local_uninstall'),message:t('applications.local_uninstall_notice'),confirmLabel:t('common.remove'),cancelLabel:t('common.cancel'),destructive:true})) return;
       setBusy(true); try { await onUninstall(); } catch {setError(true);} finally {setBusy(false);}
     })();}}/> : null}

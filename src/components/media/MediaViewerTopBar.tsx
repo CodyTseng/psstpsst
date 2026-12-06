@@ -10,7 +10,7 @@ import Animated from 'react-native-reanimated';
 import { IconButton } from '@/components/common/IconButton';
 import { IMAGE_MAX_SCALE, type ZoomableImageHandle } from '@/components/common/ZoomableImage';
 import { IS_ELECTRON } from '@/lib/platform';
-import { iconStrokeWidth } from '@/theme/icons';
+import { insetIconViewBox, iconStrokeWidth } from '@/theme/icons';
 import { spacing, uiDensity, useThemeColors } from '@/theme';
 import { mediaChromeLayout } from './MediaChrome';
 import { AnimatedMediaChromeView } from './MediaChromeView';
@@ -54,7 +54,7 @@ export function MediaViewerTopBar({ disabled, extraAction, imageZoom, onClose, o
         size={uiDensity.headerActionSize}
         onPress={onClose}
         hitSlop={spacing.sm}
-        icon={<X strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={c.onOverlay} />}
+        icon={<X {...insetIconViewBox(18)} size={uiDensity.headerActionIconSize} color={c.onOverlay} />}
         accessibilityLabel={t('common.close')}
       />
       <Animated.View layout={mediaChromeLayout} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>

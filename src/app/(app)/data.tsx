@@ -33,7 +33,6 @@ import {
 import { useActiveAccount } from '@/stores/active-account.store';
 import { useBackupTaskStore } from '@/stores/backup-task.store';
 import { showToast } from '@/stores/toast.store';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { iconStrokeWidth } from '@/theme/icons';
 import { spacing, useThemeColors } from '@/theme';
 
@@ -42,7 +41,6 @@ import { spacing, useThemeColors } from '@/theme';
  * of the app (`Upload`, ↑); import brings a backup file *in* (`Download`, ↓).
  */
 export default function DataSettings() {
-  const { scrolled, scrollProps } = useScrolled();
   const { t } = useTranslation();
   const dateTimeFormatPreferences = useDateTimePreferences();
   const c = useThemeColors();
@@ -261,7 +259,11 @@ export default function DataSettings() {
   }
 
   return (
-    <AppScreen edges={[]}>
+    <AppScreen edges={[]}
+      floatingHeader={
+        <ScreenHeader title={t('backup.section')} />
+      }
+    >
       <FileDropZone
         enabled={!!activePubkey && !busy && !exportOptionsOpen}
         title={t('backup.drop_title')}
@@ -288,7 +290,6 @@ export default function DataSettings() {
         }}
       >
         <ScrollView
-          {...scrollProps}
           onScrollBeginDrag={() => closeOpenSwipeable()}
           contentContainerStyle={{
             paddingHorizontal: spacing.lg,
@@ -344,7 +345,6 @@ export default function DataSettings() {
           ) : null}
         </ScrollView>
       </FileDropZone>
-      <ScreenHeader bordered={scrolled} title={t('backup.section')} />
 
       <BottomSheet
         visible={exportOptionsOpen}

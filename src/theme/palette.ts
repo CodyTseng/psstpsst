@@ -1,6 +1,8 @@
 import { customAccentTones, isCustomAccent, presetAccentTones, resolveAccentPair, type AccentKey, type AccentSelection } from './accents';
 
 export type ThemeColors = {
+  /** Validated runtime chrome can match a document independently of the host theme. */
+  materialColorScheme?: 'light' | 'dark';
   background: string;
   surface: string;
   surfaceElevated: string;
@@ -41,6 +43,7 @@ export type ThemeColors = {
   /** Stable button contrast over media, independent of the image or app theme. */
   overlayControl: string;
   overlayControlActive: string;
+  overlayControlBorder: string;
   /** Theme-dependent scrim behind a summoned sheet. It sits over a page painted
    * in `background`; the dark theme deepens it because the raised sheet needs
    * the page to recede further to read as a separate layer. */
@@ -65,6 +68,7 @@ const OVERLAY = 'rgba(0,0,0,0.4)';
 const OVERLAY_STRONG = 'rgba(0,0,0,0.6)';const LIGHTBOX_BACKDROP = '#000000';
 const OVERLAY_CONTROL = 'rgba(32,32,36,0.88)';
 const OVERLAY_CONTROL_ACTIVE = 'rgba(72,72,80,0.88)';
+const OVERLAY_CONTROL_BORDER = 'rgba(255,255,255,0.28)';
 const ON_OVERLAY = '#FFFFFF';
 
 export const lightPalette: ThemeColors = {
@@ -94,6 +98,7 @@ export const lightPalette: ThemeColors = {
   overlayStrong: OVERLAY_STRONG,
   overlayControl: OVERLAY_CONTROL,
   overlayControlActive: OVERLAY_CONTROL_ACTIVE,
+  overlayControlBorder: OVERLAY_CONTROL_BORDER,
   sheetBackdrop: OVERLAY,
   // Same as the page: white cards float on the grey sheet, iOS-grouped style.
   sheetBackground: '#F2F2F7',
@@ -128,6 +133,7 @@ export const darkPalette: ThemeColors = {
   overlayStrong: OVERLAY_STRONG,
   overlayControl: OVERLAY_CONTROL,
   overlayControlActive: OVERLAY_CONTROL_ACTIVE,
+  overlayControlBorder: OVERLAY_CONTROL_BORDER,
   sheetBackdrop: OVERLAY_STRONG,
   // One ladder step above the near-black page (`surface`): the sheet stands
   // out from the dark-scrimmed page without a border, shadow, or tinted veil.
@@ -135,6 +141,12 @@ export const darkPalette: ThemeColors = {
   lightboxBackdrop: LIGHTBOX_BACKDROP,
   onOverlay: ON_OVERLAY,
 };
+
+/** Opaque counterparts of the iOS segmented control's resting surfaces. */
+export const segmentedControlPalette = {
+  light: { track: '#E3E3E8', selection: lightPalette.surfaceElevated, inactiveLabel: '#56565D' },
+  dark: { track: darkPalette.surfaceFloating, selection: '#5F5F65', inactiveLabel: '#A1A1A8' },
+} as const;
 
 /** The mode pair for the currently selected accent, not a history of selections. */
 export type ThemePalettes = { light: ThemeColors; dark: ThemeColors };

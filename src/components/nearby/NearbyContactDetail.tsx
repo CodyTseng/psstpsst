@@ -32,7 +32,6 @@ import { ProfileAction } from '@/components/profile/ProfileAction';
 import { NearbyOutgoingRequestSheet } from '@/components/proximity/nearby-outgoing-request-sheet';
 import { useConversation } from '@/hooks/use-conversations';
 import { useProximityPeer } from '@/hooks/use-proximity';
-import { useScrolled } from '@/hooks/use-scrolled';
 import i18n from '@/i18n';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { resolveDisplayName } from '@/lib/nostr/display-name';
@@ -79,7 +78,6 @@ export function NearbyContactDetail({ pubkey, fallbackName }: Props) {
   );
   const { conversation } = useConversation(accountPubkey, pubkey);
   const titleClearance = useScreenHeaderClearance();
-  const { scrolled, scrollProps } = useScrolled();
   const [editOpen, setEditOpen] = useState(false);
   const [nicknameDraft, setNicknameDraft] = useState('');
   const [savingNickname, setSavingNickname] = useState(false);
@@ -263,9 +261,12 @@ export function NearbyContactDetail({ pubkey, fallbackName }: Props) {
   }
 
   return (
-    <AppScreen edges={[]}>
+    <AppScreen edges={[]}
+      floatingHeader={
+        <ScreenHeader />
+      }
+    >
       <ScrollView
-        {...scrollProps}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{
           flexGrow: 1,
@@ -345,7 +346,6 @@ export function NearbyContactDetail({ pubkey, fallbackName }: Props) {
                       : 'nearby.offline',
                   )}
                   variant="primary"
-                  size="lg"
                   loading={connectionRequestPending || connectAttemptPending}
                   disabled={!peerAvailable}
                   onPress={() => void connectDevice()}
@@ -431,7 +431,6 @@ export function NearbyContactDetail({ pubkey, fallbackName }: Props) {
           <View style={{ flex: 1 }} />
         )}
       </ScrollView>
-      <ScreenHeader bordered={scrolled} />
       {IS_ELECTRON ? (
         // A pure single-field entry — the desktop form is the centered input
         // dialog (DESIGN §10 Electron presentation split).

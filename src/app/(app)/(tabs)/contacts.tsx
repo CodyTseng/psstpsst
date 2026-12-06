@@ -9,27 +9,24 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
-import { IconButton } from '@/components/common/IconButton';
+import { FloatingIconButton } from '@/components/common/FloatingIconButton';
 import { IdentityListItem } from '@/components/common/IdentityListItem';
 import { NotificationDot } from '@/components/common/NotificationDot';
-import { ScreenHeader } from '@/components/common/ScreenHeader';
+import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
 import { usePrimaryPaneNavigation } from '@/components/navigation/primary-pane-navigation';
 import {
   ContactSectionList,
   type ContactSectionListHandle,
 } from '@/components/contacts/ContactSectionList';
 import { ContactListItem } from '@/components/conversation/ContactListItem';
-import { SearchBar, SEARCH_BAR_SCREEN_GUTTER } from '@/components/search/SearchBar';
-import { SearchTransition } from '@/components/search/SearchTransition';
-import { SEARCH_ACTIVATION_SHORTCUT_LABEL } from '@/components/search/search-shortcut';
+import { HeaderSearchButton } from '@/components/search/HeaderSearchButton';
+import { PageSearch } from '@/components/search/PageSearch';
 import { useContactEntries } from '@/hooks/use-contact-entries';
 import { useHasUnreadRequests } from '@/hooks/use-conversations';
-import { useScrolled } from '@/hooks/use-scrolled';
+import { getTabBarBottomClearance } from '@/lib/layout/bottom-chrome';
 import { syncPersonalConfigs } from '@/services/relay/personal-configs.service';
 import { useActiveAccount } from '@/stores/active-account.store';
 import {
-  bottomBarHeight,
-  headerHeight,
   radius,
   spacing,
   uiDensity,
@@ -40,10 +37,15 @@ export default function Contacts() {
   const { t } = useTranslation();
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
-  const bottomClearance = bottomBarHeight + insets.bottom + spacing.lg;
-  const topClearance = headerHeight + insets.top;
+  const bottomClearance = getTabBarBottomClearance(insets.bottom) + spacing.lg;
+  const topClearance = useScreenHeaderClearance();
   const accountPubkey = useActiveAccount((s) => s.activePubkey);
   const { entries, loaded } = useContactEntries(accountPubkey);
+  const selfEntry = entries.find((entry) => entry.pubkey === accountPubkey);
+  const contactEntries = useMemo(
+    () => entries.filter((entry) => entry.pubkey !== accountPubkey),
+    [accountPubkey, entries],
+  );
   const hasUnreadRequests = useHasUnreadRequests(accountPubkey ?? '');
   const focused = usePrimaryPaneFocused();
   const navigation = useNavigation();
@@ -58,11 +60,7 @@ export default function Contacts() {
     void syncPersonalConfigs(accountPubkey).catch(() => {});
   }, [accountPubkey]);
 
-  // Live search filter (by resolved name / published username). Null when the
-  // box is empty — the grouped localized index shows instead.
   const [query, setQuery] = useState('');
-  // Search mode mounts the editable bar; results replace the grouped list only
-  // after the query contains searchable text.
   const [searchActive, setSearchActive] = useState(false);
   const openSearch = useCallback(() => setSearchActive(true), []);
   const exitSearch = useCallback(() => {
@@ -70,8 +68,6 @@ export default function Contacts() {
     setSearchActive(false);
     Keyboard.dismiss();
   }, []);
-  // Header gains a bottom hairline once the list scrolls under it.
-  const { scrolled, scrollProps } = useScrolled();
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return null;
@@ -105,61 +101,59 @@ export default function Contacts() {
   }
 
   return (
-    <AppScreen edges={[]}>
-      <SearchTransition
-        active={searchActive}
-        contentActive={filtered !== null}
-        focused={focused}
-        onActivate={openSearch}
-        onCancel={exitSearch}
-        activeChrome={
-          <View
-            style={{
-              paddingHorizontal: SEARCH_BAR_SCREEN_GUTTER,
-              paddingTop: topClearance,
-              paddingBottom: spacing.sm,
-            }}
-          >
-            <SearchBar
-              value={query}
-              onChangeText={setQuery}
-              placeholder={t('search.contacts_placeholder')}
-              shortcutHint={SEARCH_ACTIVATION_SHORTCUT_LABEL}
-              autoFocus
+    <PageSearch active={searchActive} focused={focused} tab
+      query={query} onChangeText={setQuery} placeholder={t('search.contacts_placeholder')}
+      onActivate={openSearch} onClose={exitSearch}
+      renderResults={(footer, topClearance) => filtered ? (
+        <FlatList
+          data={filtered}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={{ paddingTop: topClearance }}
+          keyExtractor={(item) => item.pubkey}
+          renderItem={({ item }) => (
+            <ContactListItem
+              counterpartyPubkey={item.pubkey}
+              displayName={item.displayName}
+              secondaryName={item.secondaryName}
+              picture={item.picture}
+              onPress={() => openChat(item.pubkey)}
             />
-          </View>
-        }
-        activeContent={
-          <View
-            style={{
-              flex: 1,
-              paddingTop: topClearance + uiDensity.searchBarHeight + spacing.sm,
-            }}
-          >
-            <FlatList
-              data={filtered ?? entries}
-              keyboardShouldPersistTaps="handled"
-              keyboardDismissMode="on-drag"
-              keyExtractor={(item) => item.pubkey}
-              renderItem={({ item }) => (
-                <ContactListItem
-                  counterpartyPubkey={item.pubkey}
-                  displayName={item.displayName}
-                  secondaryName={item.secondaryName}
-                  picture={item.picture}
-                  onPress={() => openChat(item.pubkey)}
-                />
-              )}
-              ListEmptyComponent={
-                <View style={{ paddingTop: 48, alignItems: 'center' }}>
-                  <AppText variant="body" tone="muted">
-                    {t('search.empty')}
-                  </AppText>
+          )}
+          ListEmptyComponent={
+            <View style={{ paddingTop: 48, alignItems: 'center' }}>
+              <AppText variant="body" tone="muted">
+                {t('search.empty')}
+              </AppText>
+            </View>
+          }
+          ListFooterComponent={footer}
+        />
+      ) : null}>
+      <AppScreen
+        edges={[]}
+        floatingTabBar
+        floatingHeader={
+          <ScreenHeader
+            tabRoot
+            title={t('tabs.contacts')}
+            right={
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                <HeaderSearchButton label={t('search.contacts_placeholder')} onPress={openSearch} />
+                <View>
+                  <FloatingIconButton
+                    size={uiDensity.headerActionSize}
+                    onPress={() => openInDetailPane('/add-contact')}
+                    icon={<UserPlus size={uiDensity.headerActionIconSize} color={c.text} />}
+                    accessibilityLabel={t('contacts.add')}
+                  />
+                  {hasUnreadRequests ? (
+                    <NotificationDot style={{ position: 'absolute', top: 5, end: 5, pointerEvents: 'none' }} />
+                  ) : null}
                 </View>
-              }
-              contentContainerStyle={{ paddingBottom: bottomClearance }}
-            />
-          </View>
+              </View>
+            }
+          />
         }
       >
         {!loaded ? (
@@ -168,87 +162,50 @@ export default function Contacts() {
           // is always present, so the list is never empty.
           <View style={{ flex: 1 }} />
         ) : (
-          <View style={{ flex: 1, paddingTop: topClearance }}>
-            <ContactSectionList
-              ref={groupedListRef}
-              entries={entries}
-              onSelect={openChat}
-              onScroll={scrollProps.onScroll}
-              onScrollBeginDrag={exitSearch}
-              // Inactive search affordance at the top of the list (visible at rest);
-              // tapping it opens the real (autofocused) search.
-              ListHeaderComponent={
-                <>
-                  <View
-                    style={{
-                      paddingHorizontal: SEARCH_BAR_SCREEN_GUTTER,
-                      paddingBottom: spacing.sm,
-                    }}
-                  >
-                    <SearchBar
-                      value=""
-                      onChangeText={() => {}}
-                      placeholder={t('search.contacts_placeholder')}
-                      shortcutHint={SEARCH_ACTIVATION_SHORTCUT_LABEL}
-                      onPress={openSearch}
-                    />
-                  </View>
-                  <View
-                    style={{
-                      paddingTop: spacing.sm,
-                      paddingBottom: spacing.sm,
-                    }}
-                  >
-                    <IdentityListItem
-                      leading={(
-                        <View
-                          style={{
-                            width: uiDensity.contactAvatarSize,
-                            height: uiDensity.contactAvatarSize,
-                            borderRadius: radius.full,
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            backgroundColor: c.surfaceMuted,
-                          }}
-                        >
-                          <UsersGroup
-                            size={uiDensity.headerActionIconSize}
-                            color={c.text}
-                          />
-                      </View>
-                    )}
-                    title={t('group.list_title')}
-                    onPress={() => openInDetailPane('/groups')}
-                    active={selection.contactsItem === 'groups'}
+          <ContactSectionList
+            ref={groupedListRef}
+            entries={contactEntries}
+            onSelect={openChat}
+            contentTopInset={topClearance}
+            ListHeaderComponent={
+              <View
+                style={{
+                  paddingTop: spacing.sm,
+                  paddingBottom: spacing.sm,
+                }}
+              >
+                <IdentityListItem
+                  leading={(
+                    <View
+                      style={{
+                        width: uiDensity.contactAvatarSize,
+                        height: uiDensity.contactAvatarSize,
+                        borderRadius: radius.full,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: c.surfaceMuted,
+                      }}
+                    >
+                      <UsersGroup size={uiDensity.headerActionIconSize} color={c.text} />
+                    </View>
+                  )}
+                  title={t('group.list_title')}
+                  onPress={() => openInDetailPane('/groups')}
+                  active={selection.contactsItem === 'groups'}
+                />
+                {selfEntry ? (
+                  <ContactListItem
+                    counterpartyPubkey={selfEntry.pubkey}
+                    displayName={selfEntry.displayName}
+                    onPress={() => openChat(selfEntry.pubkey)}
                   />
-                </View>
-              </>
+                ) : null}
+              </View>
             }
             contentBottomInset={bottomClearance}
           />
-          </View>
         )}
-      </SearchTransition>
-      <ScreenHeader
-        back={false}
-        bordered={scrolled}
-        title={t('tabs.contacts')}
-        right={
-          <View>
-            <IconButton
-              variant="plain"
-              size={uiDensity.headerActionSize}
-              onPress={() => openInDetailPane('/add-contact')}
-              hitSlop={6}
-              icon={<UserPlus size={uiDensity.headerActionIconSize} color={c.text} />}
-              accessibilityLabel={t('contacts.add')}
-            />
-            {hasUnreadRequests ? (
-              <NotificationDot style={{ position: 'absolute', top: 5, end: 5 }} />
-            ) : null}
-          </View>
-        }
-      />
-    </AppScreen>
+      </AppScreen>
+    </PageSearch>
   );
 }

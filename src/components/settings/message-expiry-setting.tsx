@@ -6,6 +6,7 @@ import { Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/common/AppButton';
+import { ActionRow } from '@/components/common/ActionRow';
 import { AppInput } from '@/components/common/AppInput';
 import { AppText } from '@/components/common/AppText';
 import { BottomSheet } from '@/components/common/BottomSheet';
@@ -167,7 +168,9 @@ export function MessageExpirySetting({
                     disabled={saving} onPress={openUnitMenu} />
                 </View>
               } />
-            <AppButton label={t('common.save')} loading={saving} disabled={!canSaveCustom} onPress={saveCustom} />
+            <ActionRow layout="vertical" confirm={{
+              label: t('common.save'), loading: saving, disabled: !canSaveCustom, onPress: saveCustom,
+            }} />
           </>
         ) : (
           <>

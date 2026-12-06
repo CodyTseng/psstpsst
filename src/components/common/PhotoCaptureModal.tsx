@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useOverlayPresentation } from '@/hooks/use-overlay-presentation';
 import { IS_ELECTRON } from '@/lib/platform';
 import { platform } from '@/platform';
-import { iconStrokeWidth } from '@/theme/icons';
+import { insetIconViewBox } from '@/theme/icons';
 import { spacing, uiDensity, useThemeColors } from '@/theme';
 
 import { IconButton } from './IconButton';
@@ -120,8 +120,8 @@ export function PhotoCaptureModal({
           onPress={onClose}
           hitSlop={spacing.sm}
           style={{ position: 'absolute', top: insets.top + spacing.sm, start: spacing.lg }}
-          icon={<X strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={c.onOverlay} />}
-          accessibilityLabel={accessibilityLabel}
+          icon={<X {...insetIconViewBox(18)} size={uiDensity.headerActionIconSize} color={c.onOverlay} />}
+          accessibilityLabel={t('common.close')}
         />
         <View
           style={{

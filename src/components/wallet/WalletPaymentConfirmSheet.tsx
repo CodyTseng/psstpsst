@@ -106,6 +106,12 @@ export function WalletPaymentConfirmSheet({
         headerAction={headerAction}
         dismissOnBackdropPress={dismissOnBackdropPress}
         contentStyle={{ gap: spacing.lg }}
+        fixedFooter={
+          <ActionRow
+            layout="vertical"
+            confirm={{ label: confirmLabel ?? t('wallet.pay'), disabled: !selectedWallet || confirmDisabled, onPress: confirmPayment }}
+          />
+        }
       >
         {requester}
         <WalletAmountDisplay amount={amount} />
@@ -126,10 +132,6 @@ export function WalletPaymentConfirmSheet({
             ) : null
           }
           onPress={canSelectWallet ? openWalletPicker : undefined}
-        />
-        <ActionRow
-          layout="vertical"
-          confirm={{ label: confirmLabel ?? t('wallet.pay'), disabled: !selectedWallet || confirmDisabled, onPress: confirmPayment }}
         />
       </BottomSheet>
 

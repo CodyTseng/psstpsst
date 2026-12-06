@@ -105,7 +105,9 @@ function AttachmentMediaVideoPage({ meta, senderPubkey }: { meta: FileAttachment
             width: 72,
             height: 72,
             borderRadius: 36,
-            backgroundColor: c.overlay,
+            borderWidth: 1,
+            borderColor: c.overlayControlBorder,
+            backgroundColor: c.overlayControl,
             alignItems: 'center',
             justifyContent: 'center',
           }}
@@ -150,7 +152,7 @@ function UnsupportedVideo({ uri, mime, name }: { uri?: string; mime?: string; na
       {IS_ELECTRON ? (
         <VideoDiagnosticsExportButton />
       ) : uri ? (
-        <AppButton variant="secondary" label={t('attach.open_external')} loading={busy} onPress={() => void openExternally()} />
+        <AppButton variant="overlay" label={t('attach.open_external')} loading={busy} onPress={() => void openExternally()} />
       ) : null}
     </View>
   );

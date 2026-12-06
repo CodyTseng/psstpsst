@@ -2,6 +2,7 @@ import { messageExpirationTag } from '@/lib/nostr/disappearing-message';
 import { useMessageExpirySettings } from '@/hooks/use-message-expiry-settings';
 import { DEFAULT_MESSAGE_EXPIRY_SLOT, messageExpiryDuration } from '@/services/conversation/message-expiry-preference';
 import type { CommandContext } from '@/lib/nostr/commands';
+import { BlurTargetView } from 'expo-blur';
 import * as DocumentPicker from 'expo-document-picker';
 import { Image as ExpoImage } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
@@ -30,14 +31,15 @@ import {
   type SetStateAction,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useWindowDimensions, View } from 'react-native';
-import Reanimated, { Easing, FadeIn, ReduceMotion, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ComposerInsets } from './composer-panel-scheduling';
 
 import { bottomBarHeight, headerHeight, useThemeColors } from '@/theme';
 import { AppScreen } from '@/components/common/AppScreen';
+import { ChromeBlurTarget, supportsChromeBlurTarget } from '@/components/common/ChromeBlurTarget';
 import { ActionRow } from '@/components/common/ActionRow';
 import { AppText } from '@/components/common/AppText';
 import { BottomSheet } from '@/components/common/BottomSheet';
@@ -55,7 +57,7 @@ import {
 import { ChatFileDropZone } from '@/components/chat/ChatFileDropZone';
 import { ChatComposerGate } from '@/components/chat/ChatComposerGate';
 import { ChatBlockedNotice } from '@/components/chat/ChatBlockedNotice';
-import { ChatContactPrompt } from '@/components/chat/ChatContactPrompt';
+import { ChatContactPrompt, contactPromptMinHeight } from '@/components/chat/ChatContactPrompt';
 import { ChatHeader } from '@/components/chat/ChatHeader';
 import { ChatInput } from '@/components/chat/ChatInput';
 import { ForwardConversationBanner } from '@/components/chat/ForwardConversationBanner';
@@ -107,8 +109,9 @@ import { IS_ELECTRON, IS_IOS } from '@/lib/platform';
 import {
   parseConversationRouteParams,
   routeHexIdParam,
+  routeOpaqueIdParam,
 } from '@/lib/navigation/route-params';
-import { getBottomChromeInset } from '@/lib/layout/bottom-chrome';
+import { getComposerBottomInset } from '@/lib/layout/bottom-chrome';
 import { isWideLayoutSize } from '@/lib/layout/wide-layout';
 import { shortCustomEmojiMessage } from '@/lib/emoji/custom-message';
 import type { ReactionAggregate } from '@/lib/nostr/reactions';
@@ -145,6 +148,7 @@ import { resolvePeerRelationship, type PeerRelationship } from '@/lib/chat/peer-
 import { reconcileRenderedPendingAttachments } from '@/lib/chat/pending-attachment-cleanup';
 import { PendingComposerSends } from '@/lib/chat/pending-composer-sends';
 import { platform } from '@/platform';
+import { getWarmedMessageTailPresentation } from '@/services/conversation/message-tail-cache';
 import { conversationSendService } from '@/services/conversation/conversation-send.service';
 import { addContact } from '@/services/contact/contact.service';
 import { unreadCountService } from '@/services/conversation/unread-count.service';
@@ -184,10 +188,6 @@ const LazyEmojiPickerSheet = lazy(() =>
 );
 
 const BASE_ATTACHMENT_SOURCES = conversationAttachmentSources(false);
-
-// Layout animations on web can serialize bezier factories but not composed
-// easing functions such as Easing.out(Easing.quad).
-const CHAT_ENTER_EASE_OUT = Easing.bezier(1 / 3, 2 / 3, 2 / 3, 1);
 
 type MessageRow = typeof messagesSchema.$inferSelect;
 
@@ -281,7 +281,12 @@ function singleCustomEmojiFromMessage(message: MessageRow): CustomEmoji | null {
   return short?.length === 1 ? short[0] : null;
 }
 
+const ChatBackdropSource = supportsChromeBlurTarget ? BlurTargetView : View;
+
 export default function ChatPageRuntime() {
+  const [backdropSource, setBackdropSource] = useState<View | null>(null);
+  // Expo BlurView compares the nodes in the previous and next ref objects.
+  const blurTarget = useMemo(() => backdropSource ? { current: backdropSource } : undefined, [backdropSource]);
   const params = useLocalSearchParams<{
     key: string | string[];
     transport?: string | string[];
@@ -305,10 +310,14 @@ export default function ChatPageRuntime() {
   const insets = useSafeAreaInsets();
   const composerInset = useSharedValue(0);
   const settledComposerInset = useSharedValue(0);
+  const composerRowExtra = useSharedValue(0);
   const composerOcclusionExtra = useSharedValue(0);
-  const composerInsets = useMemo<ComposerInsets | undefined>(() => IS_ELECTRON
-    ? undefined
-    : { live: composerInset, settled: settledComposerInset }, [composerInset, settledComposerInset]);
+  const composerInsets = useMemo<ComposerInsets>(() => ({
+    live: composerInset,
+    settled: settledComposerInset,
+    rowExtra: composerRowExtra,
+    inline: IS_ELECTRON,
+  }), [composerInset, settledComposerInset, composerRowExtra]);
   const { t } = useTranslation();
   const unreadIndicatorsEnabled = useUnreadIndicatorsEnabled();
   const [selectionMode, setSelectionMode] = useState(false);
@@ -378,9 +387,10 @@ export default function ChatPageRuntime() {
     gateStatus: null,
   }));
   const [messageRuntimeReady, setMessageRuntimeReady] = useState(false);
+  const composerChecking = composerModel.gateStatus === 'checking';
   useEffect(() => {
     // Let the real header and composer commit with the native route. The cached
-    // message viewport joins on the next task and fades in without moving them.
+    // message viewport joins on the next task without moving them.
     const timer = setTimeout(() => setMessageRuntimeReady(true), 0);
     return () => clearTimeout(timer);
   }, []);
@@ -485,6 +495,7 @@ export default function ChatPageRuntime() {
   const relationshipBarVisible = relationship === 'stranger' || relationship === 'blocked';
   const titleClearance = headerHeight + insets.top;
   const topNoticeRef = useRef<View>(null);
+  const [contactPromptHeight, setContactPromptHeight] = useState(contactPromptMinHeight);
   const graduatedHereRef = useRef(false);
   const relationshipMutationRef = useRef(0);
   // The real cached chat chrome is interactive from the first runtime commit.
@@ -498,12 +509,13 @@ export default function ChatPageRuntime() {
     accountPubkey,
     conversationKey,
   );
-  const { conversation: liveShellConversation } = useConversation(
+  const { conversation: liveShellConversation, loaded: shellConversationLoaded } = useConversation(
     accountPubkey,
     conversationKey,
     secondaryDataReady && routeActive,
   );
-  const shellConversation = liveShellConversation ?? cachedShellConversation;
+  const shellConversation = shellConversationLoaded ? liveShellConversation : cachedShellConversation;
+
   const shellIsGroup = !!shellConversation?.groupId || conversationKey.startsWith('group:');
   const proximityConnectionStatus = useProximityStore(
     (state) => state.peers[conversationKey]?.connectionStatus ?? 'disconnected',
@@ -537,7 +549,10 @@ export default function ChatPageRuntime() {
       : null;
   const reconnectNoticeVisible = reconnectNoticeReason != null;
   const topNoticeVisible = relationshipBarVisible || reconnectNoticeVisible;
-  const contentTopInset = topNoticeVisible ? 0 : titleClearance;
+  const floatingContactPrompt = relationship === 'stranger' && !reconnectNoticeVisible;
+  const contentTopInset = floatingContactPrompt
+    ? titleClearance + contactPromptHeight
+    : topNoticeVisible ? 0 : titleClearance;
 
   useEffect(() => {
     const previous = previousProximityFailureRef.current;
@@ -586,16 +601,13 @@ export default function ChatPageRuntime() {
     graduatedHereRef.current = false;
   }, [conversationKey]);
 
-  // Tell the unread service at mount — ahead of the push transition, whose end
-  // gates both the mark-read write and the header badge — that this conversation
-  // is being viewed. Its still-stored unread is then excluded from the very
-  // first refresh, so the back-button count never flashes a figure that the
-  // pending mark-read is about to wipe.
+  // Exclude this conversation from the unread aggregate before the deferred
+  // mark-read write. The header can use the inbox snapshot in the meantime.
   useEffect(() => {
-    if (!accountPubkey || !conversationKey) return;
+    if (!routeActive || !accountPubkey || !conversationKey) return;
     unreadCountService.setActiveConversation({ accountPubkey, conversationKey });
     return () => unreadCountService.setActiveConversation(null);
-  }, [accountPubkey, conversationKey]);
+  }, [accountPubkey, conversationKey, routeActive]);
 
   useEffect(() => {
     if (!routeActive || !accountPubkey || !conversationKey) return;
@@ -698,6 +710,7 @@ export default function ChatPageRuntime() {
 
   return (
     <AppScreen edges={[]}>
+      <ChromeBlurTarget.Provider value={blurTarget}>
       <ChatFileDropZone
         enabled={fileDropEnabled && !selectionMode && composerFiles.length === 0}
         onDropFiles={setComposerFiles}
@@ -713,7 +726,15 @@ export default function ChatPageRuntime() {
               onChange={handleRelationshipChange}
             />
           ) : null}
-          {topNoticeVisible ? (
+          {floatingContactPrompt ? (
+            <ChatContactPrompt
+              ref={topNoticeRef}
+              top={titleClearance}
+              onLayout={({ nativeEvent: { layout } }) => setContactPromptHeight(layout.height)}
+              onAdd={handleAddContact}
+              onBlock={handleBlock}
+            />
+          ) : topNoticeVisible ? (
             <View
               ref={topNoticeRef}
               collapsable={false}
@@ -726,52 +747,46 @@ export default function ChatPageRuntime() {
                   available={proximityPeerAvailable}
                   onReconnect={() => void handleManualReconnect()}
                 />
-              ) : relationship === 'blocked' ? (
-                <ChatBlockedNotice onUnblock={handleUnblock} />
               ) : (
-                <ChatContactPrompt onAdd={handleAddContact} onBlock={handleBlock} />
+                <ChatBlockedNotice onUnblock={handleUnblock} />
               )}
             </View>
           ) : null}
           <View style={{ flex: 1 }}>
-            <ChatWallpaper accountPubkey={accountPubkey} conversationKey={conversationKey} />
+            {!supportsChromeBlurTarget || !messageRuntimeReady ? (
+              <ChatWallpaper accountPubkey={accountPubkey} conversationKey={conversationKey} />
+            ) : null}
             {messageRuntimeReady ? (
-              <Reanimated.View
-                entering={FadeIn.duration(150)
-                  .easing(CHAT_ENTER_EASE_OUT)
-                  .reduceMotion(ReduceMotion.System)}
-                style={{ flex: 1 }}
-              >
-                <ChatPageContent
-                  key={conversationKey}
-                  relationship={liveRelationship?.key === relationshipKey ? liveRelationship.value : 'unknown'}
-                  selectionMode={selectionMode}
-                  setSelectionMode={setSelectionMode}
-                  selectedIds={selectedIds}
-                  setSelectedIds={setSelectedIds}
-                  composerFiles={composerFiles}
-                  setComposerFiles={setComposerFiles}
-                  onFileDropEnabledChange={setFileDropEnabled}
-                  onGraduate={handleGraduate}
-                  composerInsets={composerInsets}
-                  composerOcclusionExtra={composerOcclusionExtra}
-                  topInset={contentTopInset}
-                  topOccluderRef={topNoticeRef}
-                  liveDataReady={liveDataReady}
-                  secondaryDataReady={secondaryDataReady}
-                  routeActive={routeActive}
-                  unreadIndicatorsEnabled={unreadIndicatorsEnabled}
-                  manualReconnectPending={manualReconnectPending}
-                  composerControllerRef={composerControllerRef}
-                  onComposerModelChange={handleComposerModelChange}
-                  onComposerControllerAttach={attachComposerController}
-                  onComposerControllerDetach={detachComposerController}
-                />
-              </Reanimated.View>
+              <ChatPageContent
+                key={conversationKey}
+                relationship={liveRelationship?.key === relationshipKey ? liveRelationship.value : 'unknown'}
+                selectionMode={selectionMode}
+                setSelectionMode={setSelectionMode}
+                selectedIds={selectedIds}
+                setSelectedIds={setSelectedIds}
+                composerFiles={composerFiles}
+                setComposerFiles={setComposerFiles}
+                onFileDropEnabledChange={setFileDropEnabled}
+                onGraduate={handleGraduate}
+                composerInsets={composerInsets}
+                composerOcclusionExtra={composerOcclusionExtra}
+                topInset={contentTopInset}
+                topOccluderRef={topNoticeRef}
+                liveDataReady={liveDataReady}
+                secondaryDataReady={secondaryDataReady}
+                routeActive={routeActive}
+                unreadIndicatorsEnabled={unreadIndicatorsEnabled}
+                manualReconnectPending={manualReconnectPending}
+                composerControllerRef={composerControllerRef}
+                onBackdropSourceChange={supportsChromeBlurTarget ? setBackdropSource : undefined}
+                onComposerModelChange={handleComposerModelChange}
+                onComposerControllerAttach={attachComposerController}
+                onComposerControllerDetach={detachComposerController}
+              />
             ) : null}
           </View>
           {!selectionMode ? (
-            composerModel.mode === 'input' ? (
+            composerModel.mode === 'input' || composerChecking ? (
               <ChatInput
                 key={`composer:${accountPubkey}:${conversationKey}`}
                 composerInsets={composerInsets}
@@ -781,7 +796,8 @@ export default function ChatPageRuntime() {
                 commandPeer={peerPubkey || undefined}
                 commandContext={commandContext}
                 draftKey={conversationKey}
-                liveDataEnabled={secondaryDataReady && routeActive}
+                liveDataEnabled={!composerChecking && secondaryDataReady && routeActive}
+                checking={composerChecking}
                 disabled={composerModel.disabled}
                 onSend={sendFromComposer}
                 onPickAttachment={
@@ -795,7 +811,7 @@ export default function ChatPageRuntime() {
                 focusRequestVersion={composerModel.focusRequestVersion}
                 onCancelReply={cancelComposerReply}
               />
-            ) : composerModel.gateStatus ? (
+            ) : composerModel.gateStatus && composerModel.gateStatus !== 'checking' ? (
               <ChatComposerGate
                 composerOcclusionExtra={composerOcclusionExtra}
                 aboveInput={<ForwardConversationBanner accountPubkey={accountPubkey}
@@ -828,6 +844,7 @@ export default function ChatPageRuntime() {
             />
           )}
       </ChatFileDropZone>
+      </ChromeBlurTarget.Provider>
     </AppScreen>
   );
 }
@@ -852,6 +869,7 @@ type ChatPageContentProps = {
   unreadIndicatorsEnabled: boolean;
   manualReconnectPending: boolean;
   composerControllerRef: MutableRefObject<ChatComposerController | null>;
+  onBackdropSourceChange?: (node: View | null) => void;
   onComposerModelChange: (model: ChatComposerModel) => void;
   onComposerControllerAttach: (controller: ChatComposerController) => void;
   onComposerControllerDetach: (controller: ChatComposerController) => void;
@@ -877,12 +895,13 @@ function ChatPageContent({
   unreadIndicatorsEnabled,
   manualReconnectPending,
   composerControllerRef,
+  onBackdropSourceChange,
   onComposerModelChange,
   onComposerControllerAttach,
   onComposerControllerDetach,
 }: ChatPageContentProps) {
   const insets = useSafeAreaInsets();
-  const composerClearance = bottomBarHeight + getBottomChromeInset(insets.bottom);
+  const composerClearance = bottomBarHeight + getComposerBottomInset(insets.bottom);
   const { t } = useTranslation();
   const { copyText } = useClipboard({ trackCopied: false, toastTarget: 'detail' });
   const c = useThemeColors();
@@ -900,6 +919,7 @@ function ChatPageContent({
     from?: string | string[];
     focus?: string | string[];
     focusOrderAt?: string | string[];
+    focusRequestId?: string | string[];
     focusAt?: string | string[];
     transport?: string | string[];
     name?: string | string[];
@@ -1019,6 +1039,11 @@ function ChatPageContent({
   );
   // The window carries reactions (kind 7) in the same stream; split them out —
   // bubbles render as messages, reactions as chips on their target.
+  // A cold local history starts reading as soon as the message viewport mounts.
+  // Warm histories can paint from memory while the push transition stays quiet.
+  const [hasWarmTail] = useState(() => (
+    getWarmedMessageTailPresentation(accountPubkey ?? '', conversationKey)?.messagesAscending.length ?? 0
+  ) > 0);
   const {
     messages: windowRows,
     bubbleMessages: messages,
@@ -1045,34 +1070,32 @@ function ChatPageContent({
     liveDataReady && routeActive,
     messageSelfPubkey ?? '',
     isProximity,
+    routeActive && (liveDataReady || !hasWarmTail),
   );
-  // A search result deep in history: centre the window on it (once per focus
-  // id), and remember the id locally so MessageList scrolls + flashes it once
-  // the anchored window has loaded it. Initialised synchronously from the param
-  // (not in the effect) so MessageList knows at its first render that this is a
-  // jump-open — letting it mount the list pointed at the target rather than at
-  // the tail.
-  const [focusMessageId, setFocusMessageId] = useState<string | undefined>(() =>
-    routeHexIdParam(params.focus) ?? undefined,
+  // Prime the jump on render so MessageList can open at the target window.
+  const routeFocusId = routeHexIdParam(params.focus);
+  const focusToken = routeOpaqueIdParam(params.focusRequestId, 48);
+  const routeFocusRequestId = focusToken && routeFocusId ? `${routeFocusId}:${focusToken}` : routeFocusId;
+  const [messageFocus, setMessageFocus] = useState(() =>
+    routeFocusId ? { id: routeFocusId, requestId: routeFocusRequestId } : null,
   );
   const jumpToTail = useCallback(() => {
-    setFocusMessageId(undefined);
+    setMessageFocus(null);
     resetMessageWindowToTail();
   }, [resetMessageWindowToTail]);
   const focusAppliedRef = useRef<string | null>(null);
   useEffect(() => {
-    const id = routeHexIdParam(params.focus) ?? undefined;
     const orderAt = typeof params.focusOrderAt === 'string'
       ? Number(params.focusOrderAt)
       : typeof params.focusAt === 'string'
         ? Number(params.focusAt) * 1000
         : undefined;
-    if (id && orderAt && focusAppliedRef.current !== id) {
-      focusAppliedRef.current = id;
-      setFocusMessageId(id);
-      focusAnchor({ id, orderAt });
+    if (routeFocusId && orderAt && focusAppliedRef.current !== routeFocusRequestId) {
+      focusAppliedRef.current = routeFocusRequestId;
+      setMessageFocus({ id: routeFocusId, requestId: routeFocusRequestId });
+      focusAnchor({ id: routeFocusId, orderAt });
     }
-  }, [params.focus, params.focusOrderAt, params.focusAt, focusAnchor]);
+  }, [routeFocusId, routeFocusRequestId, params.focusOrderAt, params.focusAt, focusAnchor]);
   const loadedMessageIds = useMemo(
     () => new Set(messages.map((message) => message.id)),
     [messages],
@@ -1084,6 +1107,8 @@ function ChatPageContent({
   // rumor id from the start, so the DB handoff preserves the FlatList key and
   // cannot restart the in-progress scroll-to-tail animation.
   const [optimistic, setOptimistic] = useState<MessageRow[]>([]);
+  // Storage may publish the same ID before its first list cell mounts.
+  const composerSendEntrance = useRef<string | null>(null);
 
   const visibleOptimistic = useMemo(
     () =>
@@ -1153,10 +1178,15 @@ function ChatPageContent({
     contentTop?: number;
     contentBottom?: number;
   } | null>(null);
-  // The message-list viewport (between the header and the input). Measured on
-  // long-press so the action menu clips its lifted copy to where the bubble is
-  // actually visible — never over the header/input.
-  const contentRef = useRef<View>(null);
+  // The menu needs window coordinates from the stationary list viewport.
+  // Android's Expo blur target ref is for sampling and cannot measure a view.
+  const messageViewportRef = useRef<View>(null);
+  const backdropSourceRef = useRef<View>(null);
+  useLayoutEffect(() => {
+    if (!onBackdropSourceChange) return;
+    onBackdropSourceChange(backdropSourceRef.current);
+    return () => onBackdropSourceChange(null);
+  }, [onBackdropSourceChange]);
   const startForwardDraft = useForwardDraftStore((state) => state.start);
   const completedForward = useForwardDraftStore((state) => state.completed);
   const consumeForwardCompletion = useForwardDraftStore((state) => state.consumeCompletion);
@@ -1527,7 +1557,12 @@ function ChatPageContent({
       deliveryError: null,
       sourceRelays: null, // our own outgoing message — no inbound source
     };
+    composerSendEntrance.current = optimisticRow.id;
     setOptimistic((prev) => [...prev, optimisticRow]);
+    const discardOptimisticRow = () => {
+      if (composerSendEntrance.current === optimisticRow.id) composerSendEntrance.current = null;
+      setOptimistic((prev) => prev.filter((row) => row.id !== optimisticRow.id));
+    };
     // Defer the encrypt/store/publish to the next macrotask. expo-sqlite runs
     // synchronously and gift-wrap signing (NIP-44 + schnorr) is heavy CPU;
     // awaiting them here keeps the JS thread busy in one microtask chain, so
@@ -1548,7 +1583,7 @@ function ChatPageContent({
           })
           .then(({ rumorId }) => {
             if (rumorId !== optimisticRow.id || (optimisticRow.expiresAt != null && optimisticRow.expiresAt <= Date.now())) {
-              setOptimistic((prev) => prev.filter((row) => row.id !== optimisticRow.id));
+              discardOptimisticRow();
             }
             // Persist the immutable rumor and outbox entry before connection
             // recovery. A declined or unavailable peer therefore leaves a
@@ -1557,7 +1592,7 @@ function ChatPageContent({
             resolve();
           })
           .catch((error) => {
-            setOptimistic((prev) => prev.filter((o) => o.id !== optimisticRow.id));
+            discardOptimisticRow();
             reject(error);
           });
       }, 0);
@@ -1900,7 +1935,7 @@ function ChatPageContent({
   }
 
   function openMeasuredMenu(rect: BubbleRect, bubble: LiftedBubble) {
-    const node = contentRef.current;
+    const node = messageViewportRef.current;
     if (!node) {
       setMenuAnchor({ rect, bubble });
       return;
@@ -1912,7 +1947,7 @@ function ChatPageContent({
           containerTop: y,
           containerHeight: h,
           topInset,
-          bottomInset: composerClearance + (composerInsets?.live.get() ?? 0),
+          bottomInset: composerClearance + (composerInsets?.live.get() ?? 0) + (composerInsets?.rowExtra?.get() ?? 0),
           occlusionBottom,
         });
         setMenuAnchor({
@@ -2517,10 +2552,20 @@ function ChatPageContent({
         }}
       />
       {/* The composer overlays the timeline. Mobile composer motion drives the timeline position. */}
-      <View ref={contentRef} collapsable={false} style={{ flex: 1 }}>
+      {/* Controls inside the captured timeline must not sample the timeline itself. */}
+      <ChromeBlurTarget.Provider value={undefined}>
+      <ChatBackdropSource ref={backdropSourceRef} collapsable={false} style={{ flex: 1 }}>
+        {supportsChromeBlurTarget ? (
+          <>
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: c.background, pointerEvents: 'none' }]} />
+            <ChatWallpaper accountPubkey={accountPubkey ?? ''} conversationKey={conversationKey} />
+          </>
+        ) : null}
         <MessageList
           ref={messageListRef}
+          viewportRef={messageViewportRef}
           messages={isProximity && !messageSelfPubkey ? [] : displayMessages}
+          composerSendEntrance={composerSendEntrance}
           pendingAttachments={inFlight}
           pendingTailVersion={pendingTailVersion}
           pendingFailureVersion={pendingFailureVersion}
@@ -2553,7 +2598,8 @@ function ChatPageContent({
           windowLoaded={windowLoaded}
           onFocusAnchor={focusAnchor}
           onJumpToTail={jumpToTail}
-          focusMessageId={focusMessageId}
+          focusMessageId={messageFocus?.id}
+          focusRequestId={messageFocus?.requestId ?? undefined}
           unreadBoundaryOrderAt={unreadBoundary?.orderAt ?? null}
           unreadBoundaryId={unreadBoundary?.id ?? null}
           firstUnreadOrderAt={unreadBoundary?.firstUnreadOrderAt ?? null}
@@ -2583,7 +2629,8 @@ function ChatPageContent({
             closes it (like tapping to dismiss a keyboard). Transparent, only
             mounted while open so it never blocks normal list interaction. */}
         <ChatComposerPanelDismissOverlay />
-      </View>
+      </ChatBackdropSource>
+      </ChromeBlurTarget.Provider>
       {selectionMode ? (
         <SelectionActionBar
           count={selectedIds.size}

@@ -9,6 +9,7 @@ import {
 
 const mockSetCount = jest.fn(async (_count: number) => {});
 let mockTotal: number | string | null = 0;
+let mockExcluded: number | string | null = 0;
 let mockWhere: jest.Mock;
 let mockShouldNotifyNow = false;
 let mockDatabaseListener: ((event: { tableName?: string }) => void) | null = null;
@@ -50,12 +51,13 @@ jest.mock('@/services/notifications/notification-prefs', () => ({
   setUnreadIndicatorsEnabled: jest.fn(async () => {}),
 }));
 
-/** Whether the last aggregate query's where tree binds `value` as a SQL param
- * (drizzle wraps bound values in `Param` chunks, which carry an `encoder`). */
-function lastWhereBindsParam(value: unknown): boolean {
-  const stack: unknown[] = [mockWhere.mock.calls.at(-1)?.[0]];
+/** Whether the conditional sum binds the requested conversation. */
+function lastSelectBindsParam(value: string): boolean {
+  const fields = mockSelect.mock.calls.at(-1)?.[0] as { excluded?: unknown } | undefined;
+  const stack = [fields?.excluded];
   while (stack.length > 0) {
     const node = stack.pop();
+    if (node === value) return true;
     if (!node || typeof node !== 'object') continue;
 
     const record = node as { encoder?: unknown; value?: unknown; queryChunks?: unknown };
@@ -68,8 +70,9 @@ function lastWhereBindsParam(value: unknown): boolean {
 describe('unread count service', () => {
   beforeEach(async () => {
     mockTotal = 0;
+    mockExcluded = 0;
     mockShouldNotifyNow = false;
-    mockWhere = jest.fn(async () => [{ total: mockTotal }]);
+    mockWhere = jest.fn(async () => [{ total: mockTotal, excluded: lastSelectBindsParam('peer-a') ? mockExcluded : 0 }]);
     mockSelect.mockClear();
     mockSetCount.mockClear();
     await unreadCountService.setIndicatorsEnabled(true);
@@ -93,10 +96,12 @@ describe('unread count service', () => {
 
   it('excludes a conversation from the total when asked', async () => {
     await getMainInboxUnreadCount('account');
-    expect(lastWhereBindsParam('peer-a')).toBe(false);
+    expect(lastSelectBindsParam('peer-a')).toBe(false);
 
-    await getMainInboxUnreadCount('account', 'peer-a');
-    expect(lastWhereBindsParam('peer-a')).toBe(true);
+    mockTotal = '11';
+    mockExcluded = '4';
+    await expect(getMainInboxUnreadCount('account', 'peer-a')).resolves.toBe(7);
+    expect(lastSelectBindsParam('peer-a')).toBe(true);
   });
 
   it('refreshes platform chrome from the stored unread total', async () => {
@@ -117,6 +122,8 @@ describe('unread count service', () => {
     expect(unreadCountStore.getState()).toEqual({
       accountPubkey: 'active-account',
       count: 3,
+      fullCount: 3,
+      excludedConversationKey: null,
       indicatorsEnabled: true,
       indicatorsResolved: true,
     });
@@ -137,6 +144,8 @@ describe('unread count service', () => {
 
   it('leaves the open conversation out of the published count while present', async () => {
     jest.useFakeTimers();
+    mockTotal = 11;
+    mockExcluded = 4;
     unreadCountService.setActiveAccount('active-account');
     await jest.runAllTimersAsync();
     mockWhere.mockClear();
@@ -148,7 +157,8 @@ describe('unread count service', () => {
     await jest.runAllTimersAsync();
 
     expect(mockWhere).toHaveBeenCalledTimes(1);
-    expect(lastWhereBindsParam('peer-a')).toBe(true);
+    expect(lastSelectBindsParam('peer-a')).toBe(true);
+    expect(unreadCountStore.getState()).toMatchObject({ count: 7, fullCount: 11, excludedConversationKey: 'peer-a' });
 
     // Re-setting the same conversation does not refresh again.
     unreadCountService.setActiveConversation({
@@ -162,7 +172,20 @@ describe('unread count service', () => {
     unreadCountService.setActiveConversation(null);
     await jest.runAllTimersAsync();
     expect(mockWhere).toHaveBeenCalledTimes(2);
-    expect(lastWhereBindsParam('peer-a')).toBe(false);
+    expect(lastSelectBindsParam('peer-a')).toBe(false);
+    expect(unreadCountStore.getState()).toMatchObject({ count: 11, fullCount: 11, excludedConversationKey: null });
+  });
+
+  it('keeps a cold chat active when its account is configured afterward', async () => {
+    jest.useFakeTimers();
+    unreadCountService.setActiveConversation({ accountPubkey: 'cold-account', conversationKey: 'peer-a' });
+    unreadCountService.setActiveAccount('cold-account');
+    await jest.runAllTimersAsync();
+
+    expect(unreadCountStore.getState().excludedConversationKey).toBe('peer-a');
+    unreadCountService.setActiveAccount('active-account');
+    await jest.runAllTimersAsync();
+    expect(unreadCountStore.getState().excludedConversationKey).toBeNull();
   });
 
   it('keeps counting the open conversation while the user is not present', async () => {
@@ -179,7 +202,8 @@ describe('unread count service', () => {
     await jest.runAllTimersAsync();
 
     expect(mockWhere).toHaveBeenCalledTimes(1);
-    expect(lastWhereBindsParam('peer-a')).toBe(false);
+    expect(lastSelectBindsParam('peer-a')).toBe(false);
+    expect(unreadCountStore.getState().excludedConversationKey).toBeNull();
   });
 
   it('clears platform chrome while retaining the internal count when indicators are off', async () => {

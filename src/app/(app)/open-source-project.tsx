@@ -16,7 +16,6 @@ import { InvalidRouteRedirect } from '@/components/navigation/InvalidRouteRedire
 import { LicenseState } from '@/components/licenses/LicenseState';
 import { useLicenseCatalog, useProjectNotices } from '@/hooks/use-licenses';
 import { routeOpaqueIdParam } from '@/lib/navigation/route-params';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { useDirectionalIconStyle } from '@/i18n/direction';
 import { IS_ELECTRON } from '@/lib/platform';
 import { openProjectUrl, openRuntimeNotices, type NoticeChunk } from '@/services/licenses/licenses.service';
@@ -51,7 +50,6 @@ export default function OpenSourceProject() {
   const [linkError, setLinkError] = useState(false);
   useErrorToast(linkError && 'licenses.link_failed');
   const titleClearance = useScreenHeaderClearance();
-  const { scrolled, scrollProps } = useScrolled({ resetKey: id });
   const external = <SquareArrowRightUp size={18} color={c.textMuted} style={direction} />;
   const openUrl = (url: string) => {
     setLinkError(false);
@@ -59,10 +57,13 @@ export default function OpenSourceProject() {
   };
   if (!parsedId) return <InvalidRouteRedirect />;
   return (
-    <AppScreen edges={['bottom']}>
+    <AppScreen edges={['bottom']}
+      floatingHeader={
+        <ScreenHeader title={t('licenses.details')} />
+      }
+    >
       <FlatList
         key={id}
-        {...scrollProps}
         data={chunks ?? EMPTY_CHUNKS}
         keyExtractor={chunkKey}
         renderItem={renderChunk}
@@ -101,7 +102,6 @@ export default function OpenSourceProject() {
           error ? <View style={{ padding: spacing.xl }}><AppButton variant="secondary" label={t('common.retry')} onPress={retry} /></View> :
           project ? <View style={{ padding: spacing.xl }} /> : null}
       />
-      <ScreenHeader title={t('licenses.details')} bordered={scrolled} />
     </AppScreen>
   );
 }

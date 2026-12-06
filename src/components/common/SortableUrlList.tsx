@@ -158,7 +158,7 @@ function SortableUrlRow({
   return (
     <GestureDetector gesture={pan}>
       <AnimatedAppCard
-        variant="outlined"
+        bordered
         style={[
           {
             position: 'absolute',

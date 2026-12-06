@@ -54,7 +54,11 @@ export default function GroupRenameScreen() {
   }
 
   return (
-    <AppScreen edges={['bottom']}>
+    <AppScreen edges={['bottom']}
+      floatingHeader={
+        <ScreenHeader title={t('group.rename')} />
+      }
+    >
       <View style={{ paddingTop: clearance + spacing.sm, paddingHorizontal: spacing.lg, gap: spacing.xl }}>
         <AppInput
           label={t('group.rename')}
@@ -65,12 +69,13 @@ export default function GroupRenameScreen() {
         />
         <AppButton
           label={t('common.save')}
+          tintedGlass
+          corner="full"
           loading={busy}
           disabled={!loaded || !valid}
           onPress={() => void save()}
         />
       </View>
-      <ScreenHeader title={t('group.rename')} />
     </AppScreen>
   );
 }

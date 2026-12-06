@@ -9,7 +9,6 @@ import { AppScreen } from '@/components/common/AppScreen';
 import { Nip05ClaimForm } from '@/components/nip05/Nip05ClaimForm';
 import { OnboardingFormLayout } from '@/components/onboarding/OnboardingFormLayout';
 import { InvalidRouteRedirect } from '@/components/navigation/InvalidRouteRedirect';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { useFocusAfterTransition } from '@/hooks/use-focus-after-transition';
 import { routeHexIdParam } from '@/lib/navigation/route-params';
 import { buildSigner } from '@/services/account/account.service';
@@ -26,7 +25,6 @@ import { spacing } from '@/theme';
  * sits between the key backup and the claim.
  */
 export default function OnboardingNip05() {
-  const { scrolled, scrollProps } = useScrolled();
   const { t } = useTranslation();
   const params = useLocalSearchParams<{ pubkey?: string | string[] }>();
   const pubkey = params.pubkey === undefined ? undefined : routeHexIdParam(params.pubkey);
@@ -72,10 +70,9 @@ export default function OnboardingNip05() {
 
   return (
     <AppScreen edges={['bottom']}>
-      <OnboardingFormLayout bordered={scrolled} title={t('nip05.title')}>
+      <OnboardingFormLayout title={t('nip05.title')}>
         <AppContentColumn style={{ flex: 1 }}>
           <AppFormScrollView
-            {...scrollProps}
             contentContainerStyle={{
               paddingHorizontal: spacing.lg,
               paddingTop: spacing.sm,
@@ -95,7 +92,6 @@ export default function OnboardingNip05() {
             <AppButton
               label={pubkey ? t('nip05.skip') : t('common.done')}
               variant="text"
-              size="lg"
               loading={leaving}
               onPress={() => void finish()}
             />

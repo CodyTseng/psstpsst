@@ -1,7 +1,7 @@
 import { useDateTimePreferences } from '@/stores/date-time.store';
 import { useErrorToast } from '@/hooks/use-error-toast';
 import { memo, useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, FlatList, Platform, ScrollView, StyleSheet, View, type ScrollViewProps, type TextInput, type TextStyle } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, ScrollView, StyleSheet, View, type TextInput, type TextStyle } from 'react-native';
 import { ChatRound } from '@solar-icons/react-native/category/messages/Linear/ChatRound';
 import { useTranslation } from 'react-i18next';
 import { AppText } from '@/components/common/AppText';
@@ -28,19 +28,16 @@ const userTextStyle: TextStyle = Platform.OS === 'web'
   ? { textAlign: 'start' as TextStyle['textAlign'] }
   : { textAlign: 'auto', writingDirection: 'auto' };
 
-type ScrollProps = Pick<ScrollViewProps, 'onScroll' | 'scrollEventThrottle'>;
-
-export function ApplicationComments({ entry, account, header, scrollProps }: {
+export function ApplicationComments({ entry, account, header }: {
   entry: ExploreEntry; account: string; header: ReactNode;
-  scrollProps?: ScrollProps;
 }) {
   const target = useMemo(() => applicationCommentTarget(entry), [entry]);
   return target ? <Discussion key={`${account}:${target.key}:${target.eventId ?? ''}`}
-    account={account} target={target} header={header} scrollProps={scrollProps} /> : <ScrollView {...scrollProps}>{header}</ScrollView>;
+    account={account} target={target} header={header} /> : <ScrollView>{header}</ScrollView>;
 }
 
-function Discussion({ account, target, header, scrollProps }: {
-  account: string; target: CommentTarget; header: ReactNode; scrollProps?: ScrollProps;
+function Discussion({ account, target, header }: {
+  account: string; target: CommentTarget; header: ReactNode;
 }) {
   const state = useApplicationComments(account, target);
   useErrorToast(state.error && 'comments.load_failed');
@@ -51,7 +48,7 @@ function Discussion({ account, target, header, scrollProps }: {
   const chooseReply = useCallback((comment: ApplicationComment) => setReplyId(comment.event.id), []);
   const cancelReply = useCallback(() => setReplyId(undefined), []);
   const sent = useCallback((parentId?: string) => setReplyId(current => current === parentId ? undefined : current), []);
-  return <FlatList data={state.rows} extraData={replyId} keyExtractor={row => row.comment.event.id} {...scrollProps}
+  return <FlatList data={state.rows} extraData={replyId} keyExtractor={row => row.comment.event.id}
     onEndReached={() => {
       if (state.loaded && state.hasMore && !state.loading && !state.error) void state.session.load();
     }} onEndReachedThreshold={0.3}
@@ -169,7 +166,7 @@ export function CommentComposer({ account, session, reply, inputRef, autoFocus, 
         placeholder={t(reply ? 'comments.reply_placeholder' : 'comments.placeholder')} />
       {error ? <AppText variant="caption" tone="danger">{t('comments.post_failed')}</AppText> : null}
       <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: spacing.sm }}>
-        {reply ? <AppButton variant="secondary" fullWidth={false} size="sm" label={t('common.cancel')}
+        {reply ? <AppButton variant="floating" fullWidth={false} size="sm" label={t('common.cancel')}
           accessibilityLabel={t('comments.cancel_reply')} disabled={busy} onPress={onCancelReply} /> : null}
         <AppButton variant="primary" fullWidth={false} size="sm" label={t('comments.post')} loading={busy} disabled={!content.trim()}
           onPress={() => { void post(); }} />

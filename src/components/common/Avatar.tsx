@@ -11,6 +11,9 @@ type Props = {
   /** Kept for call-site compatibility; the generated avatar is pubkey-derived. */
   name?: string | null;
   size?: number;
+  /** Called when the picture or its fallback artwork is ready to capture. */
+  onArtworkReady?: () => void;
+  transitionDuration?: number;
 };
 
 const svgCache = new Map<string, string>();
@@ -95,7 +98,7 @@ function generateAvatarSvg(pubkey: string, circularLayers: boolean): string {
   return svg;
 }
 
-export function Avatar({ pubkey, picture, size = 44 }: Props) {
+export function Avatar({ pubkey, picture, size = 44, onArtworkReady, transitionDuration = 150 }: Props) {
   const c = useThemeColors();
   const gradientId = `avatar-${useId().replace(/:/g, '')}`;
   const pictureUrl = typeof picture === 'string' ? picture : null;
@@ -142,6 +145,10 @@ export function Avatar({ pubkey, picture, size = 44 }: Props) {
     return { svg };
   }, [gradientId, pubkey, showGradient]);
 
+  useEffect(() => {
+    if (showGradient) onArtworkReady?.();
+  }, [gradientArtwork, onArtworkReady, showGradient]);
+
   return (
     <View
       style={{
@@ -181,8 +188,9 @@ export function Avatar({ pubkey, picture, size = 44 }: Props) {
           source={imageSource}
           cachePolicy="memory-disk"
           recyclingKey={pictureUrl ?? undefined}
-          transition={150}
+          transition={transitionDuration}
           contentFit="cover"
+          onDisplay={onArtworkReady}
           onError={() => {
             if (pictureUrl && currentPictureUrl.current === pictureUrl) {
               failedUrl.current = pictureUrl;

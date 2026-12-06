@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton } from '@/components/common/IconButton';
 import { IS_ELECTRON } from '@/lib/platform';
-import { iconStrokeWidth } from '@/theme/icons';
+import { insetIconViewBox } from '@/theme/icons';
 import { desktopChrome, spacing, uiDensity, useThemeColors } from '@/theme';
 
 export function ScannerCloseButton({ onClose }: { onClose: () => void }) {
@@ -20,7 +20,7 @@ export function ScannerCloseButton({ onClose }: { onClose: () => void }) {
       onPress={onClose}
       hitSlop={spacing.sm}
       style={{ position: 'absolute', top, start: spacing.lg }}
-      icon={<X strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={c.onOverlay} />}
+      icon={<X {...insetIconViewBox(18)} size={uiDensity.headerActionIconSize} color={c.onOverlay} />}
       accessibilityLabel={t('common.close')}
     />
   );

@@ -11,10 +11,11 @@ import {
   useRef,
   useState,
   type Ref,
+  type RefObject,
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useIsRTL } from '@/i18n/direction';
-import { BUBBLE_SELECTION_OFFSET } from './bubble-layout';
+import { BUBBLE_SELECTION_OFFSET, messageBubbleTopGap } from './bubble-layout';
 import {
   ActivityIndicator,
   FlatList,
@@ -41,12 +42,11 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 import { MessageLayoutViewport, type MessageCellFrame } from './message-row-layout';
 import { iconStrokeWidth } from '@/theme/icons';
-import { radius, shadow, spacing, useThemeColors } from '@/theme';
+import { radius, spacing, uiDensity, useThemeColors } from '@/theme';
 
 import type { messages as messagesSchema } from '@/db/schema';
 import { AppText } from '@/components/common/AppText';
 import { CountBadge } from '@/components/common/CountBadge';
-import { FrostedBackdrop } from '@/components/common/FrostedBackdrop';
 import { IconButton } from '@/components/common/IconButton';
 import { ImageVisibilityStore } from '@/components/common/VisibilityAwareImage';
 import { platform } from '@/platform';
@@ -89,7 +89,7 @@ import {
 import { DatePill, DateSeparator } from './message-date-separator';
 import { LoadedMessageWindowCache } from '@/lib/chat/loaded-message-window';
 import { MessageListData, MessageListRowCache, type ListItem } from './message-list-data';
-import { MessageListCell } from './MessageListCell';
+import { MessageListCell, MessageSendBubble, MessageSendLayoutContext, messageTailPadding } from './MessageListCell';
 import { RemovingMessageRow } from './RemovingMessageRow';
 import { includeRemovingMessages, messageInsertionIndex, useRemovingMessages } from './message-removal';
 import type { ComposerInsets } from './composer-panel-scheduling';
@@ -128,13 +128,15 @@ function isGroupSystemMessage(message: MessageRow, group: boolean): boolean {
  * (Telegram/Signal). Distinct from the content-hugging `DatePill` by spanning
  * the row; deliberately calm (`surfaceMuted`, not an alarm red) like the date
  * capsule family. Rendered once, above the first unread message. */
-function UnreadDivider({ label, onLayout }: {
+function UnreadDivider({ label, onLayout, viewRef }: {
   label: string;
+  viewRef?: Ref<View>;
   onLayout?: (event: LayoutChangeEvent) => void;
 }) {
   const c = useThemeColors();
   return (
     <View
+      ref={viewRef}
       onLayout={onLayout}
       style={{
         marginVertical: spacing.sm,
@@ -192,6 +194,8 @@ export type MessageListHandle = {
 
 type Props = {
   ref?: Ref<MessageListHandle>;
+  viewportRef?: Ref<View>;
+  composerSendEntrance?: RefObject<string | null>;
   messages: MessageRow[];
   pendingAttachments: PendingAttachment[];
   /** Incremented only by an attachment send/retry on this mounted chat page. */
@@ -248,6 +252,8 @@ type Props = {
   onJumpToTail: () => void;
   /** A message to scroll to + flash once it's in the window (a search jump). */
   focusMessageId?: string;
+  /** Distinguishes repeated requests to scroll to the same message. */
+  focusRequestId?: string;
   /** Frozen read cursor captured when the chat opened: `(order_at, id)`. The
    * first message strictly after it (same key the list sorts by) gets the
    * "unread messages" divider above it. Null → no divider (nothing read, or
@@ -304,6 +310,7 @@ const MAX_SMOOTH_REPLY_DISTANCE = 50;
 /** Keep normal history releases aligned with FlatList's cell batch. Waiting two
  * frames between batches gives input a chance to run without starving flings. */
 const MESSAGE_CELL_RENDER_BATCH_PERIOD_MS = 32;
+const UNREAD_DIVIDER_MIN_COUNT = 15;
 
 const ANCHORED_VISIBLE_POSITION = { minIndexForVisible: 1 } as const;
 // Drag-end precedes momentum-start. Keep the captured frame across that gap.
@@ -312,6 +319,8 @@ const DRAG_IDLE_DELAY_MS = 250;
 
 export function MessageList({
   ref,
+  viewportRef,
+  composerSendEntrance,
   messages,
   pendingAttachments,
   pendingTailVersion,
@@ -344,6 +353,7 @@ export function MessageList({
   onFocusAnchor,
   onJumpToTail,
   focusMessageId,
+  focusRequestId,
   unreadBoundaryOrderAt,
   unreadBoundaryId,
   firstUnreadOrderAt,
@@ -394,21 +404,25 @@ export function MessageList({
     ? oldestBoundary
     : oldestBoundary.createdAt;
   const listRef = useRef<FlatList<ListItem>>(null);
-  const composerInset = composerInsets?.live;
-  const settledComposerInset = composerInsets?.settled;
+  const composerInset = composerInsets?.inline ? undefined : composerInsets?.live;
+  const settledComposerInset = composerInsets?.inline ? undefined : composerInsets?.settled;
+  const composerRowExtra = composerInsets?.rowExtra;
+  const measureInlineUnread = composerInsets?.inline === true && composerRowExtra != null;
   const timelineMotionStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: -(composerInset?.value ?? 0) }],
   }));
+  // Keep the scroll viewport behind the fixed fade when the input grows.
+  const tailClearanceStyle = useAnimatedStyle(() => ({ height: composerRowExtra?.value ?? 0 }));
   const historyClearanceStyle = useAnimatedStyle(() => ({
     height: topInset + (settledComposerInset?.value ?? 0),
   }));
   const [imageVisibility] = useState(() =>
     Platform.OS === 'android' ? new ImageVisibilityStore() : null,
   );
-  const hasTranslatedViewport = composerInsets != null;
+  const hasTranslatedViewport = composerInset != null;
   const [NativeTimelineTouchView] = useState(getTimelineTouchView);
   const TimelineTouchView = hasTranslatedViewport ? NativeTimelineTouchView : null;
-  const observesViewportClip = hasTranslatedViewport || imageVisibility != null;
+  const observesViewportClip = hasTranslatedViewport || imageVisibility != null || composerRowExtra != null;
   const scrollMetricsRef = useRef({
     offsetY: 0,
     viewportHeight: 0,
@@ -428,13 +442,15 @@ export function MessageList({
   const [inlineDateFrames] = useState(() => new Map<string, MessageCellFrame>());
   const imageCandidates = useRef(new Set<string>());
   const viewportClip = useRef(topInset);
+  const viewportRowExtra = useRef(0);
   const composerClipped = useRef(false);
   const viewableItemsRef = useRef<ViewToken<ListItem>[]>([]);
   const isFrameInViewport = useCallback((frame: MessageCellFrame | null | undefined) => {
     if (!frame) return false;
     const { offsetY, viewportHeight } = scrollMetricsRef.current;
     const visibleHeight = viewportHeight - viewportClip.current;
-    return visibleHeight > 0 && frame.y < offsetY + visibleHeight && frame.y + frame.height > offsetY;
+    return visibleHeight > 0 && frame.y < offsetY + visibleHeight &&
+      frame.y + frame.height > offsetY + viewportRowExtra.current;
   }, []);
   const refreshImageVisibility = useCallback(() => {
     if (!imageVisibility) return;
@@ -475,12 +491,15 @@ export function MessageList({
     id: string, index: number, viewPosition: number, animated: boolean,
   ) => {
     const inset = composerInset?.get() ?? 0;
+    const rowExtra = composerRowExtra?.get() ?? 0;
+    const bottomClearance = bottomInset + rowExtra;
+    const adjusted = inset > 0 || rowExtra > 0;
     const height = scrollMetricsRef.current.viewportHeight;
-    const frame = inset > 0 ? cellFrames.get(`m:${id}`) : undefined;
+    const frame = adjusted ? cellFrames.get(`m:${id}`) : undefined;
     if (frame && height > 0) {
-      const space = Math.max(0, height - inset - topInset - bottomInset - frame.height);
+      const space = Math.max(0, height - inset - topInset - bottomClearance - frame.height);
       listRef.current?.scrollToOffset({
-        offset: Math.max(0, frame.y - bottomInset - viewPosition * space),
+        offset: Math.max(0, frame.y - bottomClearance - viewPosition * space),
         animated,
       });
       return;
@@ -488,10 +507,10 @@ export function MessageList({
     listRef.current?.scrollToIndex({
       index,
       viewPosition,
-      ...(inset > 0 && { viewOffset: bottomInset - viewPosition * (inset + topInset + bottomInset) }),
+      ...(adjusted && { viewOffset: bottomClearance - viewPosition * (inset + topInset + bottomClearance) }),
       animated,
     });
-  }, [bottomInset, cellFrames, composerInset, topInset]);
+  }, [bottomInset, cellFrames, composerInset, composerRowExtra, topInset]);
   // Warm one page before the first interaction. Once the reader starts moving
   // toward history, keep paging by distance for the rest of the session instead
   // of requiring a fresh gesture for every page.
@@ -530,12 +549,13 @@ export function MessageList({
   // A new object also lets a repeated distant jump to the same id reposition.
   const [localFocus, setLocalFocus] = useState<{
     id: string;
-    sourceFocusId: string | undefined;
+    sourceFocusRequest: string | null;
     requestId: number;
   } | null>(null);
-  const currentLocalFocus = localFocus?.sourceFocusId === focusMessageId ? localFocus : null;
+  const externalFocusRequest = focusMessageId ? focusRequestId ?? focusMessageId : null;
+  const currentLocalFocus = localFocus?.sourceFocusRequest === externalFocusRequest ? localFocus : null;
   const activeFocusId = currentLocalFocus?.id ?? focusMessageId ?? null;
-  const activeFocusRequest = currentLocalFocus ?? activeFocusId;
+  const activeFocusRequest = currentLocalFocus ?? externalFocusRequest;
   const focusHandledRef = useRef<typeof activeFocusRequest>(null);
   const navigationSequenceRef = useRef(0);
   const cancelFocusPositioningRef = useRef<(() => void) | null>(null);
@@ -561,10 +581,8 @@ export function MessageList({
     ? `reply:${currentLocalFocus.requestId}`
     : activeFocusId ?? 'tail';
   const tailMode = activeFocusId == null && !anchored;
-  // A small unread tail already fits in the first page, so marking its boundary
-  // adds visual noise and can perturb the list after first paint. Only
-  // keep the divider affordance when the unread tail fills at least one page.
-  const showUnreadDivider = showNewMessageIndicators && unreadCount >= MESSAGES_PAGE_SIZE;
+  // Keep unread navigation stable when the history page size changes.
+  const showUnreadDivider = showNewMessageIndicators && unreadCount >= UNREAD_DIVIDER_MIN_COUNT;
   const pendingIdsSignature = pendingAttachments
     .map((pending) => pending.tempId)
     .join('|');
@@ -608,33 +626,33 @@ export function MessageList({
   const previousContentLayout = useRef<{
     width: number;
     height: number;
-    footer: number;
+    clearance: number;
     rowCount: number;
     windowScope: string;
   } | null>(null);
-  const footerOnlyResize = useRef(false);
+  const clearanceOnlyResize = useRef(false);
   const deferredNewerEdge = useRef(false);
 
   function handleContentSizeChange(width: number, contentHeight: number) {
     scrollMetricsRef.current.contentHeight = contentHeight;
-    if (settledComposerInset) {
-      const footer = topInset + settledComposerInset.get();
+    if (settledComposerInset || composerRowExtra) {
+      const clearance = topInset + (settledComposerInset?.get() ?? 0) + (composerRowExtra?.get() ?? 0);
       const rowCount = data.length;
       const previous = previousContentLayout.current;
-      previousContentLayout.current = { width, height: contentHeight, footer, rowCount, windowScope };
+      previousContentLayout.current = { width, height: contentHeight, clearance, rowCount, windowScope };
       if (previous) {
         const sameWindow = previous.windowScope === windowScope && previous.rowCount === rowCount &&
           previous.width === width;
         if (!sameWindow || previous.height !== contentHeight) {
-          const footerDelta = footer - previous.footer;
+          const clearanceDelta = clearance - previous.clearance;
           // Staged arrivals can replace the data object without changing the
           // rows in the viewport. Compare the laid-out content at this edge.
-          footerOnlyResize.current = sameWindow && footerDelta !== 0 &&
-            Math.abs(contentHeight - previous.height - footerDelta) < 1;
-          if (!footerOnlyResize.current) deferredNewerEdge.current = false;
+          clearanceOnlyResize.current = sameWindow && clearanceDelta !== 0 &&
+            Math.abs(contentHeight - previous.height - clearanceDelta) < 1;
+          if (!clearanceOnlyResize.current) deferredNewerEdge.current = false;
         }
       }
-      if (footerOnlyResize.current) {
+      if (clearanceOnlyResize.current) {
         refreshVisibleMessageChrome();
         return;
       }
@@ -739,6 +757,7 @@ export function MessageList({
   // absent. Drives the jump-to-unread button.
   const [unreadDir, setUnreadDir] = useState<'above' | 'below' | null>(null);
   const unreadDirectionRef = useRef<typeof unreadDir>(null);
+  const inlineUnreadDivider = useRef<View>(null);
   const unreadDividerFrame = useRef<{ key: string; layout: MessageCellFrame } | null>(null);
   const unreadMessageKey = useRef<string | null>(null);
   // Floating sticky date header: the date of the topmost visible message,
@@ -1007,7 +1026,7 @@ export function MessageList({
   }
 
   function replayDeferredNewerEdge() {
-    footerOnlyResize.current = false;
+    clearanceOnlyResize.current = false;
     deferredNewerEdge.current = false;
     requestNewerFromScroll();
   }
@@ -1225,7 +1244,15 @@ export function MessageList({
       : unreadIndex < minIdx ? 'below'
       : null;
     const divider = unreadDividerFrame.current;
-    if (direction == null && unreadIndex != null && clipped && divider?.key === unreadMessageKey.current) {
+    if (direction == null && unreadIndex != null && clipped && inlineUnreadDivider.current) {
+      // The tail spacer can move the marker without resizing its DOM node.
+      const marker = inlineUnreadDivider.current.getBoundingClientRect?.();
+      const viewport = listRef.current?.getScrollableNode()?.getBoundingClientRect?.();
+      if (marker && marker.height > 0 && viewport && viewport.height > 0) {
+        if (marker.bottom <= viewport.top + viewportClip.current) direction = 'above';
+        else if (marker.top >= viewport.bottom - bottomInset - viewportRowExtra.current) direction = 'below';
+      }
+    } else if (direction == null && unreadIndex != null && clipped && divider?.key === unreadMessageKey.current) {
       const cell = cellFrames.get(divider.key);
       if (cell) {
         // CellRenderer flips this row back upright. Convert the marker's
@@ -1234,7 +1261,7 @@ export function MessageList({
         const start = cell.y + cell.height - y - height;
         const { offsetY, viewportHeight } = scrollMetricsRef.current;
         if (start >= offsetY + viewportHeight - viewportClip.current) direction = 'above';
-        else if (start + height <= offsetY) direction = 'below';
+        else if (start + height <= offsetY + viewportRowExtra.current) direction = 'below';
       }
     }
     if (direction !== unreadDirectionRef.current) {
@@ -1296,7 +1323,7 @@ export function MessageList({
     const observed = observedDisappearingIds.current;
     if (frames.size && !overlayPresentation.getSnapshot()) {
       const { offsetY, viewportHeight } = scrollMetricsRef.current;
-      const viewportStart = offsetY + bottomInset + (composerOcclusionExtra?.get() ?? 0);
+      const viewportStart = offsetY + bottomInset + (composerRowExtra?.get() ?? 0) + (composerOcclusionExtra?.get() ?? 0);
       const viewportEnd = offsetY + viewportHeight - topInset - (composerInset?.get() ?? 0);
       const visibleHeight = viewportEnd - viewportStart;
       if (visibleHeight > 0) {
@@ -1348,7 +1375,7 @@ export function MessageList({
       }, disappearingRetryDelay.current);
       disappearingRetryDelay.current = Math.min(8000, disappearingRetryDelay.current * 2);
     });
-  }, [bottomInset, cellFrames, composerInset, composerOcclusionExtra, setTimedSampling, topInset]);
+  }, [bottomInset, cellFrames, composerInset, composerRowExtra, composerOcclusionExtra, setTimedSampling, topInset]);
   useLayoutEffect(() => {
     visibleObserver.current = observeDisappearingRows;
     disappearingObserver.current = ready && pendingInitialPosition.ready && liveDataEnabled
@@ -1384,11 +1411,12 @@ export function MessageList({
       refreshVisibleMessageChrome();
     },
   ).current;
-  const [setViewportClip] = useState(() => (clip: number, hasComposerClip: boolean) => {
-    const clipChanged = viewportClip.current !== clip;
+  const [setViewportClip] = useState(() => (clip: number, hasComposerClip: boolean, rowExtra = 0) => {
+    const clipChanged = viewportClip.current !== clip || viewportRowExtra.current !== rowExtra;
     const composerClipChanged = composerClipped.current !== hasComposerClip;
     if (!clipChanged && !composerClipChanged) return;
     viewportClip.current = clip;
+    viewportRowExtra.current = rowExtra;
     composerClipped.current = hasComposerClip;
     if (clipChanged && imageVisibility?.isActive()) refreshImageVisibility();
     if (hasComposerClip || composerClipChanged) {
@@ -1402,10 +1430,10 @@ export function MessageList({
   // bubble is mounted. Other list consumers keep their settled-inset path.
   useAnimatedReaction(
     () => hasDisappearingFrames.value
-      ? [composerInset?.value ?? 0, composerOcclusionExtra?.value ?? 0]
+      ? [composerInset?.value ?? 0, composerOcclusionExtra?.value ?? 0, composerRowExtra?.value ?? 0]
       : null,
     (insets, previous) => {
-      if (insets && (insets[0] !== previous?.[0] || insets[1] !== previous?.[1])) {
+      if (insets && (insets[0] !== previous?.[0] || insets[1] !== previous?.[1] || insets[2] !== (previous?.[2] ?? 0))) {
         scheduleOnRN(observeComposerMovement);
       }
     },
@@ -1415,11 +1443,13 @@ export function MessageList({
     () => {
       if (!observesViewportClip) return null;
       const inset = settledComposerInset?.value ?? 0;
-      return { clip: topInset + inset, hasComposerClip: inset > 0 };
+      const rowExtra = composerRowExtra?.value ?? 0;
+      return { clip: topInset + inset, hasComposerClip: inset > 0 || rowExtra > 0, rowExtra };
     },
     (viewport, previous) => {
-      if (viewport && (viewport.clip !== previous?.clip || viewport.hasComposerClip !== previous.hasComposerClip)) {
-        scheduleOnRN(setViewportClip, viewport.clip, viewport.hasComposerClip);
+      if (viewport && (viewport.clip !== previous?.clip || viewport.hasComposerClip !== previous.hasComposerClip ||
+          viewport.rowExtra !== previous.rowExtra)) {
+        scheduleOnRN(setViewportClip, viewport.clip, viewport.hasComposerClip, viewport.rowExtra);
       }
     },
   );
@@ -1600,12 +1630,12 @@ export function MessageList({
   const scrollToMeasuredMessage = useCallback((id: string, viewPosition: number, animated: boolean): boolean => {
     if (!IS_ELECTRON) return false;
     const measured = measureMessageScrollOffset(
-      listRef.current?.getScrollableNode(), id, viewPosition, topInset, bottomInset,
+      listRef.current?.getScrollableNode(), id, viewPosition, topInset, bottomInset + (composerRowExtra?.get() ?? 0),
     );
     if (!measured) return false;
     listRef.current?.scrollToOffset({ offset: measured.offset, animated });
     return true;
-  }, [topInset, bottomInset]);
+  }, [topInset, bottomInset, composerRowExtra]);
 
   /** Centre an item after the bounded focus window has committed, then correct
    * once more after variable-height rows have settled under the cover. */
@@ -1697,7 +1727,7 @@ export function MessageList({
     setReady(true);
     const idx = dataIndexById.get(firstUnreadId);
     if (idx == null) {
-      setLocalFocus({ id: firstUnreadId, sourceFocusId: focusMessageId, requestId: navigationSequenceRef.current });
+      setLocalFocus({ id: firstUnreadId, sourceFocusRequest: externalFocusRequest, requestId: navigationSequenceRef.current });
       onFocusAnchor({ id: firstUnreadId, orderAt: firstUnreadOrderAt });
       return;
     }
@@ -1739,9 +1769,9 @@ export function MessageList({
     }
     const target = resolveTarget(id) ?? retainedTarget;
     if (!target) return;
-    setLocalFocus({ id, sourceFocusId: focusMessageId, requestId: navigationSequenceRef.current });
+    setLocalFocus({ id, sourceFocusRequest: externalFocusRequest, requestId: navigationSequenceRef.current });
     onFocusAnchor({ id, orderAt: target.orderAt });
-  }, [activeFocusRequest, cancelMessagePositioning, dataIndexById, flash, focusMessageId, onFocusAnchor, reducedMotion, resolveTarget, scrollToMeasuredMessage, scrollToMessageIndex, setReady, setLocalFocus]);
+  }, [activeFocusRequest, cancelMessagePositioning, dataIndexById, externalFocusRequest, flash, onFocusAnchor, reducedMotion, resolveTarget, scrollToMeasuredMessage, scrollToMessageIndex, setReady, setLocalFocus]);
 
   useImperativeHandle(ref, () => ({
     scrollToMessage(message) {
@@ -1878,7 +1908,7 @@ export function MessageList({
     router.push(`/profile/${encodeURIComponent(pubkey)}`);
   }, []);
   const renderItem = useCallback(
-    ({ item }: ListRenderItemInfo<ListItem>) => {
+    ({ item, index }: ListRenderItemInfo<ListItem>) => {
       const older = item.older;
       if (item.kind === 'pending') {
         // Pending attachments are always our own. Match MessageBubble's
@@ -1933,6 +1963,7 @@ export function MessageList({
                 true,
                 older ? olderIsSelf : item.boundaryIsSelf,
               )}
+              separatorAbove={dateLabel != null}
               replyTo={replyPreview}
               onPressReply={
                 replyId ? () => rowActionsRef.current.scrollToMessage(replyId, undefined, { kind: 'pending', id: item.pending.tempId }) : undefined
@@ -1984,6 +2015,7 @@ export function MessageList({
         : null;
       // The unread divider sits above the first message past the watermark.
       const showUnread = msg.id === firstUnreadId;
+      const separatorAbove = showUnread || showDate;
       const parsedAction = group ? parseGroupAction(msg.tags) : { status: 'none' as const };
       const systemAction = parsedAction.status === 'valid';
       if (systemAction) {
@@ -2004,7 +2036,13 @@ export function MessageList({
                   : undefined
               }
             />
-            {showUnread ? <UnreadDivider label={t('chat.unread_divider')} onLayout={hasTranslatedViewport ? recordUnreadDivider : undefined} /> : null}
+            {showUnread ? (
+              <UnreadDivider
+                label={t('chat.unread_divider')}
+                onLayout={hasTranslatedViewport ? recordUnreadDivider : undefined}
+                viewRef={measureInlineUnread ? inlineUnreadDivider : undefined}
+              />
+            ) : null}
             {dateLabel ? <DateSeparator label={dateLabel} /> : null}
           </>
         );
@@ -2110,84 +2148,93 @@ export function MessageList({
         : null;
       const attachmentSender = attachment ? msg.senderPubkey : undefined;
 
+      const bubble = (
+        <MessageBubble
+          content={msg.content}
+          tags={msg.tags}
+          isSelf={isSelf}
+          createdAt={msg.createdAt}
+          orderAt={msg.orderAt}
+          rumorId={msg.id}
+          onBodyFrame={onDisappearingMessagesVisible && !group && !proximity && msg.disappearAfterSeconds != null &&
+            msg.expiresAt == null && msg.senderPubkey !== accountPubkey && !msg.deleted
+            ? recordDisappearingFrame : undefined}
+          persistedDelivery={persistedDelivery}
+          replyTo={replyPreview}
+          reactions={reactions}
+          attachment={attachment}
+          attachmentSenderPubkey={attachmentSender}
+          presentation={presentation}
+          interactive={interactive}
+          conversationKey={msg.conversationKey}
+          proximity={proximity}
+          remoteContentMode={remoteContentMode}
+          // While selecting, disable swipe/long-press so a tap toggles instead.
+          onSwipeReply={
+            selectionMode || !canSwipeReply
+              ? undefined
+              : () => rowActionsRef.current.onSwipeReply?.(msg)
+          }
+          onLongPress={
+            selectionMode
+              ? undefined
+              : (rect) =>
+                  rowActionsRef.current.onLongPress(msg, rect, {
+                    content: msg.content,
+                    tags: msg.tags,
+                    isSelf,
+                    createdAt: msg.createdAt,
+                    rumorId: msg.id,
+                    persistedDelivery,
+                    replyTo: replyPreview,
+                    attachment,
+                    attachmentSenderPubkey: attachmentSender,
+                    remoteContentMode,
+                    reactions,
+                  })
+          }
+          onShowDelivery={
+            canShowDelivery ? () => rowActionsRef.current.onShowDelivery?.(msg.id) : undefined
+          }
+          onPressReply={
+            msg.replyToId && !replyDeleted && !resolveTarget(msg.replyToId)?.deleted
+              ? () => rowActionsRef.current.scrollToMessage(msg.replyToId!, undefined, { kind: 'message', id: msg.id })
+              : undefined
+          }
+          highlighted={flashTarget?.id === msg.id}
+          highlightTick={
+            flashTarget?.id === msg.id ? flashTarget.tick : 0
+          }
+          groupStart={groupStart}
+          groupSenderPubkey={group && !isSelf ? msg.senderPubkey : undefined}
+          groupSenderName={groupSenderName}
+          groupSenderPicture={senderProfile?.picture}
+          showGroupSenderName={group && !isSelf && groupStart}
+          showGroupSenderAvatar={group && !isSelf && groupRunEnd}
+          onGroupSenderPress={
+            group
+              ? () => openGroupMemberProfile(msg.senderPubkey)
+              : undefined
+          }
+          separatorAbove={separatorAbove}
+          onTapReaction={(r) => rowActionsRef.current.onTapReaction(msg, r)}
+          selectionMode={selectionMode}
+          selectionShiftStyle={selectionShiftStyle}
+          selected={selectedIds?.has(msg.id) ?? false}
+          onToggleSelect={() => rowActionsRef.current.onToggleSelect?.(msg.id)}
+        />
+      );
       const content = (
         <>
-          <MessageBubble
-            content={msg.content}
-            tags={msg.tags}
-            isSelf={isSelf}
-            createdAt={msg.createdAt}
-            orderAt={msg.orderAt}
-            rumorId={msg.id}
-            onBodyFrame={onDisappearingMessagesVisible && !group && !proximity && msg.disappearAfterSeconds != null &&
-              msg.expiresAt == null && msg.senderPubkey !== accountPubkey && !msg.deleted
-              ? recordDisappearingFrame : undefined}
-            persistedDelivery={persistedDelivery}
-            replyTo={replyPreview}
-            reactions={reactions}
-            attachment={attachment}
-            attachmentSenderPubkey={attachmentSender}
-            presentation={presentation}
-            interactive={interactive}
-            conversationKey={msg.conversationKey}
-            proximity={proximity}
-            remoteContentMode={remoteContentMode}
-            // While selecting, disable swipe/long-press so a tap toggles instead.
-            onSwipeReply={
-              selectionMode || !canSwipeReply
-                ? undefined
-                : () => rowActionsRef.current.onSwipeReply?.(msg)
-            }
-            onLongPress={
-              selectionMode
-                ? undefined
-                : (rect) =>
-                    rowActionsRef.current.onLongPress(msg, rect, {
-                      content: msg.content,
-                      tags: msg.tags,
-                      isSelf,
-                      createdAt: msg.createdAt,
-                      rumorId: msg.id,
-                      persistedDelivery,
-                      replyTo: replyPreview,
-                      attachment,
-                      attachmentSenderPubkey: attachmentSender,
-                      remoteContentMode,
-                      reactions,
-                    })
-            }
-            onShowDelivery={
-              canShowDelivery ? () => rowActionsRef.current.onShowDelivery?.(msg.id) : undefined
-            }
-            onPressReply={
-              msg.replyToId && !replyDeleted && !resolveTarget(msg.replyToId)?.deleted
-                ? () => rowActionsRef.current.scrollToMessage(msg.replyToId!, undefined, { kind: 'message', id: msg.id })
-                : undefined
-            }
-            highlighted={flashTarget?.id === msg.id}
-            highlightTick={
-              flashTarget?.id === msg.id ? flashTarget.tick : 0
-            }
-            groupStart={groupStart}
-            groupSenderPubkey={group && !isSelf ? msg.senderPubkey : undefined}
-            groupSenderName={groupSenderName}
-            groupSenderPicture={senderProfile?.picture}
-            showGroupSenderName={group && !isSelf && groupStart}
-            showGroupSenderAvatar={group && !isSelf && groupRunEnd}
-            onGroupSenderPress={
-              group
-                ? () => openGroupMemberProfile(msg.senderPubkey)
-                : undefined
-            }
-            separatorAbove={showUnread}
-            onTapReaction={(r) => rowActionsRef.current.onTapReaction(msg, r)}
-            selectionMode={selectionMode}
-            selectionShiftStyle={selectionShiftStyle}
-            selected={selectedIds?.has(msg.id) ?? false}
-            onToggleSelect={() => rowActionsRef.current.onToggleSelect?.(msg.id)}
-          />
+          <MessageSendBubble id={msg.id} atTail={index === 0} topGap={messageBubbleTopGap(groupStart, separatorAbove)}>
+            {bubble}
+          </MessageSendBubble>
           {showUnread ? (
-            <UnreadDivider label={t('chat.unread_divider')} onLayout={hasTranslatedViewport ? recordUnreadDivider : undefined} />
+            <UnreadDivider
+              label={t('chat.unread_divider')}
+              onLayout={hasTranslatedViewport ? recordUnreadDivider : undefined}
+              viewRef={measureInlineUnread ? inlineUnreadDivider : undefined}
+            />
           ) : null}
           {dateLabel ? (
             <DateSeparator
@@ -2211,7 +2258,7 @@ export function MessageList({
       accountPubkey, attachmentLabels, canShowDelivery, canSwipeReply, onDisappearingMessagesVisible, recordDisappearingFrame,
       conversationKey, group, openGroupMemberProfile,
       oldestBoundary, dateTimeFormatPreferences,
-      deliveriesByMessageId, firstUnreadId, flashTarget, hasTranslatedViewport, interactive, recordInlineDate, recordUnreadDivider,
+      deliveriesByMessageId, firstUnreadId, flashTarget, hasTranslatedViewport, interactive, measureInlineUnread, recordInlineDate, recordUnreadDivider,
       presentationsByMessageId, profileMap,
       proximity, reactionsByMessageId, remoteContentMode, replySenderName,
       resolveTarget, selectedIds, selectionMode,
@@ -2221,6 +2268,11 @@ export function MessageList({
   const historyIndicator = (
     <View style={{ height: topInset, justifyContent: 'center' }}>
       {loadingOlder ? <ActivityIndicator color={c.textMuted} /> : null}
+    </View>
+  );
+  const tailClearance = (
+    <View style={{ height: bottomInset + messageTailPadding, justifyContent: 'center' }}>
+      {loadingNewer ? <ActivityIndicator color={c.textMuted} /> : null}
     </View>
   );
   const timeline = waitingForFocus ? null : (
@@ -2281,7 +2333,7 @@ export function MessageList({
         if (disappearingFrames.current.size && (moved || viewportResized)) visibleObserver.current();
         if (moved && composerClipped.current) refreshVisibleMessageChrome();
         if (moved && userScrollInProgressRef.current) {
-          footerOnlyResize.current = false;
+          clearanceOnlyResize.current = false;
           if (ready && deferredNewerEdge.current) {
             if (y > e.nativeEvent.layoutMeasurement.height) {
               deferredNewerEdge.current = false;
@@ -2328,7 +2380,7 @@ export function MessageList({
       CellRendererComponent={MessageListCell}
       // Inverted list end = oldest → load an older page.
       onEndReached={() => {
-        if (!footerOnlyResize.current) requestOlderFromScroll();
+        if (!clearanceOnlyResize.current) requestOlderFromScroll();
       }}
       onEndReachedThreshold={MESSAGE_HISTORY_PREFETCH_VIEWPORTS}
       // Inverted list start = newest → in an anchored window page forward;
@@ -2338,7 +2390,7 @@ export function MessageList({
       // and `loadNewer` would move the target mid-positioning (the cause of jumps
       // landing near, but not on, the target).
       onStartReached={() => {
-        if (footerOnlyResize.current) {
+        if (clearanceOnlyResize.current) {
           deferredNewerEdge.current = true;
           return;
         }
@@ -2374,28 +2426,41 @@ export function MessageList({
           {loadingOlder ? historyIndicator : null}
         </Animated.View>
       ) : historyIndicator}
-      ListHeaderComponent={
-          <View
-            style={{
-              height: bottomInset + spacing.md,
-              justifyContent: 'center',
-            }}
-          >
-            {loadingNewer ? <ActivityIndicator color={c.textMuted} /> : null}
-          </View>
-      }
+      ListHeaderComponent={composerRowExtra ? (
+        <>
+          {tailClearance}
+          <Animated.View style={tailClearanceStyle} />
+        </>
+      ) : tailClearance}
     />
   );
 
-  const translatedTimeline = composerInset ? (
-    <Animated.View style={[styles.timeline, timelineMotionStyle]}>{timeline}</Animated.View>
-  ) : timeline;
+  const newestCell = data[0];
+  const newestMessageId = newestCell?.kind === 'message' ? newestCell.message.id : null;
+  const canAnimateSend = !reducedMotion && tailMode && atBottomRef.current &&
+    pendingInitialPosition.ready && !waitingForFocus;
+  useLayoutEffect(() => {
+    if (!canAnimateSend && newestMessageId != null && composerSendEntrance?.current === newestMessageId) {
+      composerSendEntrance.current = null;
+    }
+  }, [canAnimateSend, composerSendEntrance, newestMessageId]);
+  const sendEntrance = canAnimateSend && newestMessageId != null && newestMessageId === composerSendEntrance?.current
+    ? composerSendEntrance
+    : null;
+  const translatedTimeline = (
+    <MessageSendLayoutContext value={sendEntrance}>
+      {composerInset ? (
+        <Animated.View style={[styles.timeline, timelineMotionStyle]}>{timeline}</Animated.View>
+      ) : timeline}
+    </MessageSendLayoutContext>
+  );
 
   return (
     <MessageLayoutViewport
+      ref={viewportRef}
       imageVisibility={imageVisibility}
-      onCellFrame={composerInsets || imageVisibility || onDisappearingMessagesVisible ? recordCellFrame : undefined}
-      timedCellFramesOnly={!composerInsets && imageVisibility == null}
+      onCellFrame={hasTranslatedViewport || imageVisibility || onDisappearingMessagesVisible ? recordCellFrame : undefined}
+      timedCellFramesOnly={!hasTranslatedViewport && imageVisibility == null}
     >
       {TimelineTouchView ? (
         <TimelineTouchView style={styles.timelineClip} onTouchCancelled={handleTouchCancel}>
@@ -2403,9 +2468,8 @@ export function MessageList({
         </TimelineTouchView>
       ) : composerInset ? (
         <View style={styles.timelineClip}>{translatedTimeline}</View>
-      ) : timeline}
-      {/* Floating sticky date header — overlaid at the top, identical capsule to
-          the inline separators, parked at their resting position (marginTop 8). */}
+      ) : translatedTimeline}
+      {/* The floating date shares the inline capsule and sits below the top chrome. */}
       <Animated.View
         style={[
           {
@@ -2430,49 +2494,22 @@ export function MessageList({
         hasNewer={hasMoreNewer}
         bottomInset={bottomInset}
         composerInset={composerInset}
+        composerRowExtra={composerRowExtra}
       >
         <View>
-          <View
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: radius.full,
-              ...shadow.float,
-            }}
-          >
-            <View
-              style={{
-                position: 'absolute',
-                top: 0,
-                right: 0,
-                bottom: 0,
-                left: 0,
-                borderRadius: radius.full,
-                overflow: 'hidden',
-                pointerEvents: 'none',
-              }}
-            >
-              <FrostedBackdrop surface="surfaceElevated" />
-            </View>
-            <IconButton
-              accessibilityLabel={t(
-                showUnreadAction
-                  ? 'chat.scroll_to_unread'
-                  : 'chat.scroll_to_latest',
-              )}
-              icon={
-                unreadAbove ? (
-                  <ChevronUp strokeWidth={iconStrokeWidth.default} size={22} color={c.text} />
-                ) : (
-                  <ChevronDown strokeWidth={iconStrokeWidth.default} size={22} color={c.text} />
-                )
-              }
-              onPress={showUnreadAction ? scrollToUnread : scrollToBottom}
-              size={40}
-              variant="plain"
-              style={{ zIndex: 1 }}
-            />
-          </View>
+          <IconButton
+            accessibilityLabel={t(
+              showUnreadAction
+                ? 'chat.scroll_to_unread'
+                : 'chat.scroll_to_latest',
+            )}
+            icon={unreadAbove
+              ? <ChevronUp strokeWidth={iconStrokeWidth.default} size={22} color={c.text} />
+              : <ChevronDown strokeWidth={iconStrokeWidth.default} size={22} color={c.text} />}
+            onPress={showUnreadAction ? scrollToUnread : scrollToBottom}
+            size={uiDensity.composerActionSize}
+            variant="floating"
+          />
           {!showUnreadAction && showNewMessageIndicators && stagedCount > 0 ? (
             <View
               style={{

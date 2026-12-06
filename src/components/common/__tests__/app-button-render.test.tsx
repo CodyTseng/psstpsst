@@ -3,9 +3,10 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppButton } from '../AppButton';
 import { AppText } from '../AppText';
+import { FloatingMaterial, GlassSurface } from '../FloatingMaterial';
 import { InteractionOverlay } from '../InteractionOverlay';
 import { InteractivePressable, resolveInteractiveState } from '../InteractivePressable';
-import { darkPalette, lightPalette, spacing, uiDensity } from '@/theme';
+import { darkPalette, lightPalette, radius, spacing, uiDensity } from '@/theme';
 
 let mockPreference: 'light' | 'dark' = 'light';
 
@@ -57,16 +58,66 @@ describe('AppButton layout', () => {
     mockPreference = preference;
     act(() => {
       renderer = create(<AppButton label="1×" variant="overlay" compact fullWidth={false}
-        minimumSize={uiDensity.headerActionSize} labelVariant="caption" corner="full" />);
+        minimumSize={uiDensity.headerActionSize} labelVariant="caption" />);
     });
     const palette = preference === 'dark' ? darkPalette : lightPalette;
     const pressable = renderer!.root.findByType(InteractivePressable);
     expect(pressable.props.style({ pressed: false })).toMatchObject({
       minWidth: uiDensity.headerActionSize, minHeight: uiDensity.headerActionSize,
       backgroundColor: palette.overlayControl,
+      borderColor: palette.overlayControlBorder,
+      borderWidth: 1,
+      borderRadius: radius.full,
     });
     expect(pressable.props.style({ pressed: true }).backgroundColor).toBe(palette.overlayControlActive);
     expect(renderer!.root.findByType(AppText).props.style.color).toBe(palette.onOverlay);
+  });
+
+  it.each(['primary', 'danger'] as const)('passes the %s fill to glass as a tint and opaque fallback', (variant) => {
+    const fill = variant === 'primary' ? lightPalette.accent : lightPalette.dangerSoft;
+    const button = (loading: boolean) => <AppButton label="Continue" variant={variant} tintedGlass loading={loading} />;
+    act(() => { renderer = create(button(false)); });
+    expect(renderer!.root.findByType(GlassSurface).props).toMatchObject({
+      tintColor: fill, color: fill, cornerRadius: radius.full,
+    });
+    act(() => { renderer!.update(button(true)); });
+    const pressable = renderer!.root.findByType(InteractivePressable);
+    expect(pressable.props.style({ pressed: false }).backgroundColor).toBe(fill);
+    expect(pressable.props.disabled).toBe(true);
+    expect(renderer!.root.findAllByType(GlassSurface)).toHaveLength(0);
+  });
+
+  it.each(['primary', 'secondary', 'danger'] as const)('matches the %s button to the shared single-line field height', variant => {
+    act(() => { renderer = create(<AppButton label="Save" variant={variant} minimumSize={uiDensity.headerActionSize} />); });
+    const style = renderer!.root.findByType(InteractivePressable).props.style({ pressed: false });
+    expect(style).toMatchObject({
+      minHeight: uiDensity.inputHeight,
+      paddingVertical: uiDensity.button.md.verticalPadding,
+    });
+  });
+
+  it('keeps the standard capsule while swapping only the floating toolbar material', () => {
+    const onPress = jest.fn();
+    act(() => { renderer = create(<AppButton label="Save" onPress={onPress} />); });
+    const buttonStyle = () => renderer!.root.findByType(InteractivePressable).props.style({ pressed: false });
+    expect(buttonStyle()).toMatchObject({ borderRadius: radius.full, backgroundColor: lightPalette.accent });
+    expect(renderer!.root.findAllByType(FloatingMaterial)).toHaveLength(0);
+
+    act(() => { renderer!.update(<AppButton label="Save" variant="floating" onPress={onPress} />); });
+    expect(buttonStyle()).toMatchObject({ borderRadius: radius.full, minHeight: uiDensity.headerActionSize, backgroundColor: 'transparent' });
+    expect(renderer!.root.findByType(FloatingMaterial).props.solid).toBe(false);
+    act(() => { renderer!.root.findByType(InteractivePressable).props.onPress(); });
+    expect(onPress).toHaveBeenCalledTimes(1);
+
+    act(() => { renderer!.update(<AppButton label="Save" variant="floating" onPress={onPress} loading />); });
+    expect(renderer!.root.findByType(InteractivePressable).props.disabled).toBe(true);
+    expect(renderer!.root.findByType(FloatingMaterial).props.solid).toBe(false);
+    expect(buttonStyle().opacity).toBe(1);
+
+    act(() => { renderer!.update(<AppButton label="Save" variant="floating" onPress={onPress} disabled />); });
+    expect(renderer!.root.findByType(InteractivePressable).props.disabled).toBe(true);
+    expect(renderer!.root.findByType(FloatingMaterial).props.solid).toBe(false);
+    expect(StyleSheet.flatten(renderer!.root.findByType(AppText).parent!.props.style).opacity).toBe(0.5);
   });
 
   it('can keep a changing text action to one stable line', () => {
@@ -133,7 +184,7 @@ describe('AppButton layout', () => {
     expect(pressable.props.style({ pressed: true })).toMatchObject({
       backgroundColor: 'transparent',
     });
-    expect(pressable.props.children({ pressed: true }).props.children[0].type).toBe(
+    expect(pressable.props.children({ pressed: true }).props.children[2].type).toBe(
       InteractionOverlay,
     );
   });
@@ -159,7 +210,7 @@ describe('AppButton layout', () => {
     ).toBe(true);
   });
 
-  it.each(['primary', 'accentGhost', 'danger'] as const)(
+  it.each(['primary', 'ghost', 'danger'] as const)(
     'keeps the %s fill and layers the shared interaction overlay',
     (variant) => {
       act(() => {
@@ -170,7 +221,7 @@ describe('AppButton layout', () => {
       expect(pressable.props.style({ pressed: true }).backgroundColor).toBe(
         pressable.props.style({ pressed: false }).backgroundColor,
       );
-      expect(pressable.props.children({ pressed: true }).props.children[0].type).toBe(
+      expect(pressable.props.children({ pressed: true }).props.children[2].type).toBe(
         InteractionOverlay,
       );
     },
@@ -195,11 +246,11 @@ describe('AppButton layout', () => {
       expect(pressable.props.style({ pressed: true })).toMatchObject({
         backgroundColor: palette.surfaceElevated,
       });
-      expect(pressable.props.children({ pressed: true }).props.children[0].type).toBe(
+      expect(pressable.props.children({ pressed: true }).props.children[2].type).toBe(
         InteractionOverlay,
       );
       expect(
-        pressable.props.children({ pressed: true }).props.children[0].props.borderRadius,
+        pressable.props.children({ pressed: true }).props.children[2].props.borderRadius,
       ).toBeUndefined();
     },
   );

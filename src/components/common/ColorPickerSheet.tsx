@@ -22,7 +22,7 @@ import { SegmentedControl } from './SegmentedControl';
 import { AppInput } from './AppInput';
 import { BottomSheet } from './BottomSheet';
 import { ColorSpectrum } from './ColorSpectrum';
-import { IconButton } from './IconButton';
+import { SheetHeaderButton } from './SheetHeader';
 import { useSheetBodyGestures } from './sheet-body-gestures';
 
 const AnimatedSvg = Animated.createAnimatedComponent(Svg);
@@ -76,7 +76,6 @@ export function ColorPickerSheet({ visible, initialColors, initialMode, autoFore
     if (parsed && typeof parsed === 'object') onApply(parsed);
   };
   const switchMode = (nextMode: AccentMode) => {
-    if (mode === nextMode) return;
     const next = drafts[nextMode] ?? drafts[nextMode === 'light' ? 'dark' : 'light'] ?? fallback[nextMode];
     const nextHsv = hexToHsv(normalizeCustomAccent(next.color) ?? fallback[nextMode].color);
     hsv.set(nextHsv);
@@ -97,9 +96,8 @@ export function ColorPickerSheet({ visible, initialColors, initialMode, autoFore
         <MessageAppearancePreview colors={foregroundColors} backgroundStyle={previewStyle} />
       }
       headerAction={
-        <IconButton
-          variant="accent"
-          size={uiDensity.headerActionSize}
+        <SheetHeaderButton
+          accent
           disabled={!canApply}
           accessibilityLabel={t('common.done')}
           onPress={apply}

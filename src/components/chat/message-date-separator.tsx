@@ -36,7 +36,7 @@ export function DateSeparator({ label, cellKey, onFrame }: {
   }, [cellKey, onFrame]);
   return (
     <View
-      style={{ alignItems: 'center', marginVertical: spacing.sm }}
+      style={{ alignItems: 'center', marginVertical: spacing.md }}
       onLayout={cellKey && onFrame ? ({ nativeEvent }) => onFrame(cellKey, nativeEvent.layout) : undefined}
     >
       <DatePill label={label} />

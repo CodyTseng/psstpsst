@@ -60,11 +60,11 @@ export async function setConversationMuted(
   accountPubkey: string,
   conversationKey: string,
   muted: boolean,
-  opts: { signer?: Signer } = {},
+  opts: { signer?: Signer; existingOnly?: boolean } = {},
 ): Promise<void> {
   await db.transaction(async (tx) => {
     await markPrivateListDirty(accountPubkey, MUTED_D, tx);
-    if (muted) {
+    if (muted && !opts.existingOnly) {
       const now = Math.floor(Date.now() / 1000);
       await tx
         .insert(conversations)
@@ -86,7 +86,7 @@ export async function setConversationMuted(
     } else {
       await tx
         .update(conversations)
-        .set({ muted: false })
+        .set({ muted })
         .where(
           and(
             eq(conversations.accountPubkey, accountPubkey),

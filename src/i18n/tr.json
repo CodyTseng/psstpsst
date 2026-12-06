@@ -153,6 +153,7 @@
     "profile_switch": "{{address}} olarak değiştir"
   },
   "conversations": {
+    "note_to_self": "Kendime not",
     "select_chat_prompt": "Mesajlaşmaya başlamak için bir sohbet seçin",
     "empty_title": "Henüz sohbet yok",
     "empty_hint": "Şifreli bir sohbet başlatmak için yukarıdaki + düğmesine dokun.",
@@ -421,6 +422,7 @@
     "unmute": "Sesi aç"
   },
   "voice": {
+    "start_recording": "Kaydı başlat",
     "permission": "Sesli mesaj kaydetmek için mikrofon erişimi gerekir. Ayarlar'dan etkinleştir.",
     "preparing": "Hazırlanıyor…",
     "cancel": "Kaydı iptal et",
@@ -1192,7 +1194,6 @@
     "permissions_save": "Kaydet ve yenile",
     "new_window": "Yeni pencere",
     "open_window": "Yeni pencerede aç",
-    "runtime_forward": "İleri",
     "runtime_more": "Uygulama menüsü",
     "runtime_reload": "Yenile",
     "update_available": "Güncelleme mevcut",
@@ -1200,7 +1201,7 @@
     "update_later": "Daha sonra",
     "update_restart": "Yeniden başlat",
     "runtime_access_reload": "İzinleri değiştirmek uygulamayı yeniden yükler.",
-    "title": "Keşfet",
+    "title": "Uygulamalar",
     "recent": "Son ziyaretler",
     "remove_from_history": "Geçmişten kaldır",
     "empty_title": "Henüz uygulama eklenmedi",

@@ -9,7 +9,6 @@ import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/Scre
 import { StandaloneEmojiGrid } from '@/components/emoji/standalone-emoji-grid';
 import { useAddCustomEmoji } from '@/hooks/use-add-custom-emoji';
 import { useCustomEmojis } from '@/hooks/use-custom-emojis';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { showCustomEmojiDetail } from '@/stores/custom-emoji-detail.store';
 import { useActiveAccount } from '@/stores/active-account.store';
 import { spacing, useThemeColors } from '@/theme';
@@ -22,11 +21,28 @@ export default function PersonalEmojisScreen() {
   const accountPubkey = useActiveAccount((state) => state.activePubkey);
   const collection = useCustomEmojis(accountPubkey);
   const addStandaloneEmoji = useAddCustomEmoji();
-  const { scrolled, scrollProps } = useScrolled();
   const [editing, setEditing] = useState(false);
 
   return (
-    <AppScreen edges={[]}>
+    <AppScreen edges={[]}
+      floatingHeader={
+        <ScreenHeader
+          title={t('emoji.personal_collection')}
+          right={
+            collection.loaded ? (
+              <AppButton
+                label={editing ? t('common.done') : t('common.edit')}
+                variant="floating"
+                labelNumberOfLines={1}
+                fullWidth={false}
+                disabled={!editing && collection.standalone.length === 0}
+                onPress={() => setEditing((current) => !current)}
+              />
+            ) : undefined
+          }
+        />
+      }
+    >
       {collection.loaded ? (
         <StandaloneEmojiGrid
           active
@@ -36,8 +52,6 @@ export default function PersonalEmojisScreen() {
           doneActionInGrid={false}
           onAdd={() => void addStandaloneEmoji()}
           onSelect={showCustomEmojiDetail}
-          onScroll={scrollProps.onScroll}
-          scrollEventThrottle={scrollProps.scrollEventThrottle}
           safeBottom={insets.bottom}
           contentTopInset={titleClearance}
         />
@@ -54,21 +68,6 @@ export default function PersonalEmojisScreen() {
           <ActivityIndicator color={c.accent} />
         </View>
       )}
-      <ScreenHeader
-        bordered={scrolled}
-        title={t('emoji.personal_collection')}
-        right={
-          collection.loaded ? (
-            <AppButton
-              label={editing ? t('common.done') : t('common.edit')}
-              variant="text"
-              fullWidth={false}
-              disabled={!editing && collection.standalone.length === 0}
-              onPress={() => setEditing((current) => !current)}
-            />
-          ) : undefined
-        }
-      />
     </AppScreen>
   );
 }

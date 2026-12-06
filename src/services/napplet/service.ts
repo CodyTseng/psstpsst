@@ -385,13 +385,6 @@ export const nappletService = {
       throw error;
     }
   },
-  async goForward() {
-    const active = runtime, state = nappletStore.getState();
-    if (!active || navigatingHistory === active || state.sharing || state.overlayActive || state.prompt || state.panel || state.configuration) return;
-    navigatingHistory = active;
-    try { await active.goForward(); }
-    finally { if (navigatingHistory === active) navigatingHistory = null; }
-  },
   async goBack({ closeAtRoot = true }: { closeAtRoot?: boolean } = {}) {
     const active = runtime;
     const state = nappletStore.getState();

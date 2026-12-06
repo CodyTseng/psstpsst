@@ -14,7 +14,7 @@ import { AppScreen } from '@/components/common/AppScreen';
 import type { messages as messagesSchema } from '@/db/schema';
 import type { Rumor } from '@/db/schema/types';
 import { conversationAttachmentSources } from '@/lib/conversation/capabilities';
-import { getBottomChromeInset } from '@/lib/layout/bottom-chrome';
+import { getComposerBottomInset } from '@/lib/layout/bottom-chrome';
 import { useActiveAccount } from '@/stores/active-account.store';
 import { useScreenshotPreviewStore } from '@/stores/screenshot-preview.store';
 import { bottomBarHeight, headerHeight } from '@/theme';
@@ -89,7 +89,7 @@ export function ScreenshotChat({ previewId }: { previewId: string | undefined })
     [accountPubkey, conversation],
   );
   const topInset = headerHeight + insets.top;
-  const bottomInset = bottomBarHeight + getBottomChromeInset(insets.bottom);
+  const bottomInset = bottomBarHeight + getComposerBottomInset(insets.bottom);
 
   return (
     <AppScreen edges={[]}>

@@ -3,8 +3,10 @@ import { useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator,ScrollView,StyleSheet,View } from 'react-native';
 import X from 'lucide-react-native/icons/x';
 import Ellipsis from 'lucide-react-native/icons/ellipsis';
-import { SquareTopDown } from '@solar-icons/react-native/category/arrows-action/Linear/SquareTopDown';
+import ExternalLink from 'lucide-react-native/icons/external-link';
+import { HeaderActionGroup } from '@/components/common/HeaderActionGroup';
 import { useTranslation } from 'react-i18next';
+import { DesktopTitlebarButton } from '@/components/common/DesktopTitlebarButton';
 import { useDesktopWindowTitlebar } from '@/components/common/DesktopWindowFrame';
 import { AppScreen } from '@/components/common/AppScreen';
 import { ScreenHeader,useScreenHeaderClearance } from '@/components/common/ScreenHeader';
@@ -17,25 +19,25 @@ import type { ArtifactProgress } from '@/services/napplet/artifacts';
 import { APPLICATION_ICON_SIZE, ApplicationIcon } from './ApplicationIcon';
 import type { ApplicationInfo } from '@/services/explore/model';
 import { iconStrokeWidth } from '@/theme/icons';
-import { contentWidth,spacing,uiDensity,useThemeColors,ThemeColorsContext } from '@/theme';
+import { contentWidth,desktopChrome,spacing,uiDensity,useThemeColors,ThemeColorsContext } from '@/theme';
 import { useApplicationNavigation } from '@/hooks/use-application-navigation';
 import { platform } from '@/platform';
 import { useNappletAppearance } from '@/platform/napplet-appearance';
-import { ApplicationNavigation, APPLICATION_NAVIGATION_WIDTH } from './ApplicationNavigation';
+import { ApplicationNavigation } from './ApplicationNavigation';
 import { showToast } from '@/stores/toast.store';
 import { ApplicationTaskContext } from './ApplicationTaskContext';
 import { applicationChromeColors } from '@/theme/application-chrome';
-import { IS_ANDROID } from '@/lib/platform';
+import { IS_ANDROID, IS_ELECTRON } from '@/lib/platform';
 import { ApplicationTaskControls } from './ApplicationTaskControls';
 
 /** Shared runtime chrome and status presentation; protocol lifetimes stay in route adapters. */
-export function ApplicationRuntimePage({title,application,containerId,active=true,loading,download,error,hidden=false,windowed=false,menuEnabled,showMenu=true,openingWindow=false,onOpenWindow,onClose,onBack,onForward,canReturnToParent=false,navigationBlocked=false,onMore,onRetry,children,overlay,update}:{
+export function ApplicationRuntimePage({title,application,containerId,active=true,loading,download,error,hidden=false,windowed=false,menuEnabled,showMenu=true,openingWindow=false,onClose,onBack,canReturnToParent=false,navigationBlocked=false,onMore,onOpenWindow,onRetry,children,overlay,update}:{
   update?:ApplicationUpdateTarget;
   containerId?:string|null;active?:boolean;
   title?:string;application?:ApplicationInfo;loading?:boolean;download?:ArtifactProgress;error?:string|null;hidden?:boolean;windowed?:boolean;menuEnabled:boolean;showMenu?:boolean;
-  openingWindow?:boolean;onOpenWindow?():void;
-  canReturnToParent?:boolean;navigationBlocked?:boolean;onBack?():void|Promise<void>;onForward?():void|Promise<void>;
-  onClose():void;onMore():void;onRetry():void;children?:ReactNode;overlay?:ReactNode;
+  openingWindow?:boolean;
+  canReturnToParent?:boolean;navigationBlocked?:boolean;onBack?():void|Promise<void>;
+  onClose():void;onMore():void;onOpenWindow?():void;onRetry():void;children?:ReactNode;overlay?:ReactNode;
 }) {
   const {t}=useTranslation(),c=useThemeColors(),clearance=useScreenHeaderClearance();
   useApplicationUpdates(update, active && !loading && !error && !hidden);
@@ -43,7 +45,8 @@ export function ApplicationRuntimePage({title,application,containerId,active=tru
   const taskId = useContext(ApplicationTaskContext);
   const navigating = useRef(false);
   const [navigationPending, setNavigationPending] = useState(false);
-  const navigationEnabled = !!onBack && !!onForward && !!containerId && active && !loading && !error && !hidden && !openingWindow && !navigationBlocked && !navigationPending;
+  const runtimeControlsEnabled = !!containerId && active && !loading && !error && !hidden && !openingWindow && !navigationBlocked && !navigationPending;
+  const navigationEnabled = !!onBack && runtimeControlsEnabled;
   const navigate = async (action?: () => void | Promise<void>) => {
     if (!navigationEnabled || navigating.current || !action) return;
     navigating.current = true; setNavigationPending(true);
@@ -51,9 +54,9 @@ export function ApplicationRuntimePage({title,application,containerId,active=tru
     catch { showToast(t('applications.request_failed'), { variant: 'error' }); }
     finally { navigating.current = false; setNavigationPending(false); }
   };
-  const canGoBack = history.canGoBack || canReturnToParent;
-  const navigation = <ApplicationNavigation enabled={navigationEnabled} canGoBack={canGoBack} canGoForward={history.canGoForward}
-    onBack={() => { if (canGoBack) void navigate(onBack); }} onForward={() => { if (history.canGoForward) void navigate(onForward); }} />;
+  const canGoBack = !!onBack && (history.canGoBack || canReturnToParent);
+  const backEnabled = navigationEnabled && canGoBack;
+  const goBack = () => { if (backEnabled) void navigate(onBack); };
   const documentAppearance = useNappletAppearance(containerId);
   const appearance = !loading && !error && !hidden ? documentAppearance : undefined;
   const chromeColors = useMemo(() => applicationChromeColors(c, appearance), [c, appearance]);
@@ -61,20 +64,32 @@ export function ApplicationRuntimePage({title,application,containerId,active=tru
   const androidTask = IS_ANDROID && taskId !== null;
   const showHeader = !nativeWindow && !androidTask;
   const contentTop = showHeader ? clearance : 0;
-  const more = <IconButton size={uiDensity.headerActionSize}
-    icon={<Ellipsis strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={chromeColors.text}/>}
+  const isWebPage = application?.kind === 'website' || application?.kind === 'nsite';
+  const showBack = IS_ELECTRON || (IS_ANDROID && isWebPage) || canGoBack;
+  const more = (variant: 'plain' | 'floating') => <IconButton variant={variant} size={uiDensity.headerActionSize}
+    icon={<Ellipsis strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={chromeColors.text} fill={chromeColors.text}/>}
     accessibilityLabel={t('applications.runtime_more')} onPress={onMore} disabled={!menuEnabled || openingWindow}/>;
-  const actions = onOpenWindow && !nativeWindow && taskId === null ? <View style={{flexDirection:'row',alignItems:'center',gap:spacing.xs}}>
-    <IconButton size={uiDensity.headerActionSize}
-      icon={<SquareTopDown size={uiDensity.headerActionIconSize} color={chromeColors.text}/>}
-      accessibilityLabel={t('applications.open_in_new_window')} onPress={onOpenWindow} disabled={!menuEnabled || openingWindow}/>
-    {showMenu ? more : null}
-  </View> : showMenu ? more : undefined;
-  useDesktopWindowTitlebar(nativeWindow && active ? { title, actions: showMenu ? more : undefined, navigation, navigationWidth: APPLICATION_NAVIGATION_WIDTH, colors: chromeColors } : null);
+  const closeButton = (variant: 'plain' | 'floating') => <IconButton variant={variant} size={uiDensity.headerActionSize}
+    icon={<X strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={chromeColors.text}/>}
+    accessibilityLabel={t('common.close')} onPress={onClose}/>;
+  const actions = showMenu ? more('floating') : undefined;
+  const openWindowButton = (variant: 'plain' | 'floating') => <IconButton variant={variant} size={uiDensity.headerActionSize}
+    icon={<ExternalLink strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={chromeColors.text}/>}
+    accessibilityLabel={t('applications.open_in_new_window')} onPress={onOpenWindow} disabled={!runtimeControlsEnabled}/>;
+  const headerActions = onOpenWindow ? (showMenu
+    ? <HeaderActionGroup>{openWindowButton('plain')}{more('plain')}</HeaderActionGroup>
+    : openWindowButton('floating')) : actions;
+  useDesktopWindowTitlebar(nativeWindow && active ? {
+    title,
+    actions: showMenu ? <DesktopTitlebarButton symbol="more" label={t('applications.runtime_more')}
+      onPress={onMore} disabled={!menuEnabled || openingWindow} /> : undefined,
+    navigation: canGoBack ? <DesktopTitlebarButton symbol="back" label={t('common.back')}
+      onPress={goBack} disabled={!backEnabled} /> : undefined,
+    navigationWidth: canGoBack ? desktopChrome.titlebarButtonSize : 0,
+    colors: chromeColors,
+  } : null);
   const taskControls = androidTask ? <ApplicationTaskControls taskId={taskId} active={active && !hidden && !navigationBlocked}
-    enabled={navigationEnabled} canGoBack={canGoBack} canGoForward={history.canGoForward}
-    onBack={() => { if (canGoBack) void navigate(onBack); }}
-    onForward={() => { if (history.canGoForward) void navigate(onForward); }}
+    canGoBack={backEnabled} onBack={goBack}
     menuEnabled={showMenu && menuEnabled && !openingWindow} onMore={onMore} /> : undefined;
   return <AppScreen edges={androidTask ? ['top', 'bottom'] : ['bottom']}
     appearance={appearance}
@@ -82,12 +97,12 @@ export function ApplicationRuntimePage({title,application,containerId,active=tru
     statusBarActive={active}>
     <View style={{flex:1,display:hidden?'none':'flex'}}>
       {showHeader ? <ThemeColorsContext.Provider value={chromeColors}><ScreenHeader title={title} back={false}
-        left={<View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-          <IconButton size={uiDensity.headerActionSize} icon={<X strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={chromeColors.text}/>} accessibilityLabel={t('common.close')} onPress={onClose}/>
-          {navigation}
-        </View>}
-        titleSideInset={uiDensity.headerActionSize + spacing.xs + APPLICATION_NAVIGATION_WIDTH + spacing.lg}
-        right={actions}/></ThemeColorsContext.Provider> : null}
+        left={showBack ? <HeaderActionGroup>
+          {closeButton('plain')}
+          <ApplicationNavigation variant="plain" enabled={backEnabled} onBack={goBack} />
+        </HeaderActionGroup> : closeButton('floating')}
+        titleSideInset={uiDensity.headerActionSize * (showBack ? 2 : 1) + spacing.lg}
+        right={headerActions}/></ThemeColorsContext.Provider> : null}
 
       <View style={{flex:1,marginTop:contentTop,overflow:'hidden'}}>
         {children}

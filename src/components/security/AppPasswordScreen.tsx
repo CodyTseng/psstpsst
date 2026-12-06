@@ -52,7 +52,6 @@ export function AppPasswordScreen({ mode, onUnlocked }: Props) {
           <AppButton
             label={t(mode === 'setup' ? 'secure_storage.create' : 'secure_storage.unlock')}
             variant="primary"
-            size="lg"
             loading={submitting}
             onPress={() => void submit()}
           />

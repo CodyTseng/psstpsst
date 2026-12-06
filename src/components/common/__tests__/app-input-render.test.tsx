@@ -2,9 +2,15 @@ import { createRef } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { ThemeColorsContext, lightPalette, darkPalette } from '@/theme';
+import { ThemeColorsContext, lightPalette, darkPalette, radius, spacing, typography, uiDensity } from '@/theme';
 import { AppInput } from '../AppInput';
 import { AppText } from '../AppText';
+import { FloatingMaterial } from '../FloatingMaterial';
+
+let mockIsIOS = false;
+jest.mock('@/lib/platform', () => Object.defineProperty(
+  { ...jest.requireActual('@/lib/platform') }, 'IS_IOS', { get: () => mockIsIOS },
+));
 
 jest.mock('react-native/Libraries/Components/Pressable/Pressable', () => ({ default: 'InputShell' }));
 
@@ -19,6 +25,7 @@ describe('AppInput field chrome', () => {
   afterEach(() => {
     act(() => renderer?.unmount());
     renderer = undefined;
+    mockIsIOS = false;
   });
 
   it.each([lightPalette, darkPalette])('keeps segment chrome transparent when focused in either theme', colors => {
@@ -26,7 +33,7 @@ describe('AppInput field chrome', () => {
       renderer = create(<ThemeColorsContext.Provider value={colors}><AppInput variant="segment" value="11" /></ThemeColorsContext.Provider>);
     });
     const shell = () => renderer!.root.findByType(Pressable);
-    expect(shell().props.style.borderWidth).toBe(0);
+    expect(renderer!.root.findAllByType(FloatingMaterial)).toHaveLength(0);
     expect(shell().props.tabIndex).toBe(-1);
     expect(StyleSheet.flatten(renderer!.root.findByType(TextInput).props.style)).toMatchObject({ minWidth: 0, width: '100%' });
     expect(shell().props.style.backgroundColor).toBe('transparent');
@@ -102,7 +109,8 @@ describe('AppInput field chrome', () => {
       renderer = create(<AppInput trailingAccessory={<View testID="field-action" />} />);
     });
 
-    expect(renderer!.root.findByProps({ testID: 'field-action' })).toBeTruthy();
+    const action = renderer!.root.findByProps({ testID: 'field-action' });
+    expect(action.parent?.props.style).toMatchObject({ gap: spacing.sm });
     expect(renderer!.root.findByType(TextInput)).toBeTruthy();
   });
 
@@ -115,9 +123,9 @@ describe('AppInput field chrome', () => {
     expect(StyleSheet.flatten(action.parent?.props.style)).toMatchObject({ flexShrink: 0 });
   });
 
-  it('ellipsizes single-line placeholders by default', () => {
+  it.each(['default', 'segment'] as const)('centers and ellipsizes the %s placeholder with the editable font metrics', variant => {
     act(() => {
-      renderer = create(<AppInput placeholder="A long placeholder" />);
+      renderer = create(<AppInput variant={variant} placeholder="A long placeholder" />);
     });
 
     const input = renderer!.root.findByType(TextInput);
@@ -133,7 +141,14 @@ describe('AppInput field chrome', () => {
       children: 'A long placeholder',
       numberOfLines: 1,
       ellipsizeMode: 'tail',
+      variant: variant === 'segment' ? 'title' : 'body',
+      naturalLineHeight: !typography[variant === 'segment' ? 'title' : 'body'].fontFamily,
     });
+    expect(placeholder.parent?.props.style).toMatchObject({ insetBlock: 0, justifyContent: 'center' });
+    const editableArea = renderer!.root.findAllByType(View).find(
+      (view) => StyleSheet.flatten(view.props.style)?.minWidth === 0,
+    );
+    expect(editableArea?.props.style).toMatchObject({ alignSelf: 'stretch', alignItems: 'center' });
 
     act(() => {
       input.props.onChangeText('value');
@@ -154,6 +169,41 @@ describe('AppInput field chrome', () => {
       numberOfLines: 4,
       placeholder: 'A multiline placeholder',
     });
+    expect(renderer!.root.findByType(Pressable).props.style).toMatchObject({
+      borderRadius: radius['2xl'], minHeight: uiDensity.multilineInputMinHeight,
+    });
+    expect(renderer!.root.findByType(FloatingMaterial).props.cornerRadius).toBe(radius['2xl']);
+  });
+
+  it.each([
+    ['light', false], ['dark', false], ['light', true], ['dark', true],
+  ] as const)('keeps the expected field outlines in %s appearance (iOS: %s)', (appearance, isIOS) => {
+    mockIsIOS = isIOS;
+    const colors = appearance === 'light' ? lightPalette : darkPalette;
+    const render = (invalid: boolean) => (
+      <ThemeColorsContext.Provider value={colors}><AppInput value="Example" invalid={invalid} /></ThemeColorsContext.Provider>
+    );
+    act(() => { renderer = create(render(false)); });
+    const material = renderer!.root.findByType(FloatingMaterial);
+    const shell = renderer!.root.findByType(Pressable);
+    expect(shell.props.style).toMatchObject({
+      borderRadius: radius.full,
+      backgroundColor: 'transparent',
+      height: uiDensity.inputHeight,
+    });
+    expect(material.props.cornerRadius).toBe(radius.full);
+    const hasOutline = (color: string) => shell.findAllByType(View).some(view =>
+      view.props.pointerEvents === 'none' && StyleSheet.flatten(view.props.style)?.borderColor === color);
+    expect(hasOutline(colors.accent)).toBe(false);
+    act(() => { renderer!.root.findByType(TextInput).props.onFocus({}); });
+    expect(hasOutline(colors.accent)).toBe(!isIOS);
+    act(() => { renderer!.update(render(true)); });
+    expect(hasOutline(colors.danger)).toBe(true);
+    expect(hasOutline(colors.accent)).toBe(!isIOS);
+    act(() => { renderer!.root.findByType(TextInput).props.onBlur({}); });
+    expect(hasOutline(colors.danger)).toBe(true);
+    expect(hasOutline(colors.accent)).toBe(false);
+    expect(material).toBe(renderer!.root.findByType(FloatingMaterial));
   });
 
   it('aligns a centered placeholder with the editable text', () => {

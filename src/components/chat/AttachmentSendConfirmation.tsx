@@ -1,5 +1,4 @@
 import { FileText } from '@solar-icons/react-native/category/files/Linear/FileText';
-import { Plain3 as Send } from '@solar-icons/react-native/category/messages/Linear/Plain3';
 import { TrashBinTrash as Trash } from '@solar-icons/react-native/category/ui/Linear/TrashBinTrash';
 import { Gallery } from '@solar-icons/react-native/category/video/Linear/Gallery';
 import { MusicNote } from '@solar-icons/react-native/category/video/Linear/MusicNote';
@@ -22,7 +21,10 @@ import {
 import { AppText } from '@/components/common/AppText';
 import { BottomSheet } from '@/components/common/BottomSheet';
 import { DialogSurface } from '@/components/common/DialogSurface';
+import { FloatingMaterial, GlassSurface } from '@/components/common/FloatingMaterial';
 import { IconButton } from '@/components/common/IconButton';
+import { SheetHeaderButton } from '@/components/common/SheetHeader';
+import { ComposerSendButton } from './ComposerSendButton';
 import { ListRow } from '@/components/common/ListRow';
 import { useElectronComposerTypingFocus } from '@/hooks/use-electron-composer-typing-focus';
 import X from 'lucide-react-native/icons/x';
@@ -36,9 +38,8 @@ import {
   type ImageSendQuality,
 } from '@/lib/attachments/image-quality';
 import { formatFileSize } from '@/lib/nostr/file-tags';
-import { DESKTOP_OS, IS_ELECTRON } from '@/lib/platform';
+import { DESKTOP_OS, IS_ELECTRON, IS_IOS } from '@/lib/platform';
 import { useChatPrefsStore } from '@/stores/chat-prefs.store';
-import { useDirectionalIconStyle } from '@/i18n/direction';
 import { iconStrokeWidth } from '@/theme/icons';
 import {
   contentWidth,
@@ -98,7 +99,6 @@ const PREVIEW_MAX_HEIGHT = contentWidth.dialog - spacing['2xl'];
 const SINGLE_PREVIEW_MIN_SIZE = contentWidth.dialog / 2;
 const MEDIA_COLUMNS = 3;
 const CONFIRMATION_ICON_SIZE = 22;
-const CONFIRMATION_SEND_ICON_SIZE = 18;
 
 function FileKindIcon({ kind }: { kind: ComposerMediaKind | null }) {
   const c = useThemeColors();
@@ -228,10 +228,10 @@ function MediaGridCell({
         </>
       ) : null}
       <IconButton
-        variant="surface"
+        variant="overlay"
         size={spacing['2xl']}
         style={{ position: 'absolute', top: spacing.xs, end: spacing.xs }}
-        icon={<Trash size={spacing.lg} color={c.danger} />}
+        icon={<Trash size={spacing.lg} color={c.onOverlay} />}
         onPress={onRemove}
         accessibilityLabel={t('attach.remove_file', {
           name: item.name ?? t('attach.unnamed_file'),
@@ -380,7 +380,6 @@ export function AttachmentSendConfirmContent({
 }: ContentProps) {
   const { t } = useTranslation();
   const c = useThemeColors();
-  const directionalIconStyle = useDirectionalIconStyle();
   const enterToSend = useChatPrefsStore((state) => state.enterToSend);
   const inputRef = useRef<TextInput>(null);
   useElectronComposerTypingFocus({ enabled: true, inputRef });
@@ -462,11 +461,13 @@ export function AttachmentSendConfirmContent({
             flex: 1,
             minHeight: uiDensity.composerActionSize,
             paddingHorizontal: spacing.lg,
-            borderRadius: radius.xl,
-            backgroundColor: inputBackgroundColor,
+            borderRadius: uiDensity.composerActionSize / 2,
             justifyContent: 'center',
           }}
         >
+          {IS_IOS
+            ? <GlassSurface color={inputBackgroundColor} borderColor={c.border} cornerRadius={uiDensity.composerActionSize / 2} />
+            : <FloatingMaterial cornerRadius={uiDensity.composerActionSize / 2} />}
           <TextInput
             key={enterToSend ? 'enter-send' : 'enter-newline'}
             ref={inputRef}
@@ -494,19 +495,9 @@ export function AttachmentSendConfirmContent({
             }}
           />
         </View>
-        <IconButton
-          variant="accent"
-          size={uiDensity.composerActionSize}
+        <ComposerSendButton
           disabled={sendDisabled}
           onPress={onSubmit}
-          icon={
-            <Send
-              size={CONFIRMATION_SEND_ICON_SIZE}
-              color={sendDisabled ? c.textMuted : c.accentForeground}
-              style={directionalIconStyle}
-            />
-          }
-          accessibilityLabel={t('attach.send')}
         />
       </View>
     </View>
@@ -525,16 +516,13 @@ function ConfirmationHeader({ title, onClose }: { title: string; onClose: () => 
         paddingHorizontal: uiDensity.headerActionSize + spacing.sm,
       }}
     >
-      <IconButton
-        variant="plain"
-        size={uiDensity.headerActionSize}
-        onPress={onClose}
-        style={{ position: 'absolute', start: 0 }}
-        icon={
-          <X strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={c.text} />
-        }
-        accessibilityLabel={t('common.close')}
-      />
+      <View style={{ position: 'absolute', start: 0 }}>
+        <SheetHeaderButton
+          onPress={onClose}
+          icon={<X strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={c.text} />}
+          accessibilityLabel={t('common.close')}
+        />
+      </View>
       <AppText variant="subtitle" align="center" numberOfLines={1}>
         {title}
       </AppText>

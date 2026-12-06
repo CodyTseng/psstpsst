@@ -191,7 +191,31 @@ export default function ImportNostrContacts() {
   const allAdded = state === 'ready' && candidates.length > 0 && importableCount === 0;
 
   return (
-    <AppScreen edges={['bottom']}>
+    <AppScreen edges={['bottom']}
+      floatingHeader={
+        <ScreenHeader
+          title={t('import_contacts.title')}
+          right={
+            state === 'ready' && !empty && !allAdded ? (
+              <AppButton
+                label={
+                  allImportableSelected
+                    ? t('import_contacts.clear_selection')
+                    : t('import_contacts.select_all')
+                }
+                variant="floating"
+                labelNumberOfLines={1}
+                compact
+                compactAxis="horizontal"
+                corner="full"
+                fullWidth={false}
+                onPress={toggleAll}
+              />
+            ) : null
+          }
+        />
+      }
+    >
       {state === 'loading' ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: titleClearance }}>
           <ActivityIndicator color={c.textMuted} />
@@ -298,7 +322,6 @@ export default function ImportNostrContacts() {
             <AppButton
               label={t('import_contacts.import_selected', { count: selectedCount })}
               variant="primary"
-              size="lg"
               loading={importing}
               disabled={selectedCount === 0 || allAdded}
               onPress={() => void importSelected()}
@@ -306,24 +329,6 @@ export default function ImportNostrContacts() {
           </View>
         </>
       )}
-      <ScreenHeader
-        title={t('import_contacts.title')}
-        right={
-          state === 'ready' && !empty && !allAdded ? (
-            <AppButton
-              label={
-                allImportableSelected
-                  ? t('import_contacts.clear_selection')
-                  : t('import_contacts.select_all')
-              }
-              variant="text"
-              corner="full"
-              fullWidth={false}
-              onPress={toggleAll}
-            />
-          ) : null
-        }
-      />
     </AppScreen>
   );
 }

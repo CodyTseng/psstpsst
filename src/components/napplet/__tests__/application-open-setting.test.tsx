@@ -2,6 +2,7 @@ import { useToastStore } from '@/stores/toast.store';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { ApplicationOpenSetting } from '../ApplicationOpenSetting';
 import { Toggle } from '@/components/common/Toggle';
+import { ListRow } from '@/components/common/ListRow';
 import { getData, setData } from '@/services/napplet/repository';
 import type { ExploreEntry } from '@/services/explore/model';
 
@@ -27,6 +28,20 @@ it('persists the selected opening mode for this account and page', async () => {
   await act(async () => { renderer.root.findByType(Toggle).props.onValueChange(true); });
   expect(setData).toHaveBeenCalledWith({ accountPubkey: 'account', appKey: website.address }, 'host', 'open-in-window', 'true');
   expect(renderer.root.findByType(Toggle).props.value).toBe(true);
+});
+
+it('offers one-time opening without changing the default preference', async () => {
+  const onOpenWindow = jest.fn();
+  await act(async () => {
+    renderer = create(<ApplicationOpenSetting entry={website} account="account" onOpenWindow={onOpenWindow} />);
+  });
+  const actions = renderer.root.findAllByType(ListRow);
+  expect(actions.map(row => row.props.title)).toEqual([
+    'applications.open_in_new_window', 'applications.default_open_in_new_window',
+  ]);
+  act(() => { actions[0].props.onPress(); });
+  expect(onOpenWindow).toHaveBeenCalledTimes(1);
+  expect(setData).not.toHaveBeenCalled();
 });
 
 it('rolls back an optimistic switch when saving fails', async () => {

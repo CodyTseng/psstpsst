@@ -16,6 +16,7 @@ import '@/services/notifications/background-task';
 
 import { reloadAppAsync } from 'expo';
 import Constants from 'expo-constants';
+import { LucideProvider } from 'lucide-react-native/context';
 import {
   DarkTheme,
   DefaultTheme,
@@ -78,6 +79,7 @@ import { useReactionPrefsStore } from '@/stores/reaction-prefs.store';
 import { useDesktopLayoutStore } from '@/stores/desktop-layout.store';
 import { useThemeStore } from '@/stores/theme.store';
 import { useTouchLayoutStore } from '@/stores/touch-layout.store';
+import { iconSize, iconStrokeWidth } from '@/theme/icons';
 import {
   SystemColorSchemeProvider,
   useEffectiveColorScheme,
@@ -148,20 +150,22 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 
   return (
     <SystemColorSchemeProvider>
-      <SafeAreaProvider>
-        <AppErrorScreen
-          title={t('error.unexpected_title')}
-          message={t('error.unexpected_message')}
-          retryLabel={t('common.retry')}
-          homeLabel={t('error.return_to_chats')}
-          exportLabel={t('error.export_diagnostics')}
-          repeated={repeated}
-          busy={busy}
-          onRetry={retryRoute}
-          onHome={returnHome}
-          onExport={exportDiagnostics}
-        />
-      </SafeAreaProvider>
+      <LucideProvider size={iconSize.standard} strokeWidth={iconStrokeWidth.default}>
+        <SafeAreaProvider>
+          <AppErrorScreen
+            title={t('error.unexpected_title')}
+            message={t('error.unexpected_message')}
+            retryLabel={t('common.retry')}
+            homeLabel={t('error.return_to_chats')}
+            exportLabel={t('error.export_diagnostics')}
+            repeated={repeated}
+            busy={busy}
+            onRetry={retryRoute}
+            onHome={returnHome}
+            onExport={exportDiagnostics}
+          />
+        </SafeAreaProvider>
+      </LucideProvider>
     </SystemColorSchemeProvider>
   );
 }
@@ -178,21 +182,22 @@ export default function RootLayout() {
   // present and draggable; other runtimes render children untouched.
   return (
     <SystemColorSchemeProvider>
-      <View {...webDirectionProps} style={{ flex: 1, direction }}>
-        <DesktopWindowFrame applicationWindow={IS_ELECTRON && platform.napplet.windows?.isHost === true}
-          title={IS_ELECTRON && platform.appUpdate.isHost ? t('app_update.window_title') : undefined}>
-          {/* Keep native event owners mounted while account gates replace screens.
-              In particular, dismissing a focused onboarding input must not tear
-              down the keyboard animation listeners during its final frames. */}
-          <GestureHandlerRootView style={{ flex: 1 }}>
-            <KeyboardProvider>
-              <SafeAreaProvider>
-                {IS_ELECTRON && platform.appUpdate.isHost ? <AppUpdateWindowRoot /> : platform.napplet.windows?.isHost ? <ApplicationWindowRoot /> : <RootLayoutContent />}
-              </SafeAreaProvider>
-            </KeyboardProvider>
-          </GestureHandlerRootView>
-        </DesktopWindowFrame>
-      </View>
+      <LucideProvider size={iconSize.standard} strokeWidth={iconStrokeWidth.default}>
+        <View {...webDirectionProps} style={{ flex: 1, direction }}>
+          <DesktopWindowFrame title={IS_ELECTRON && platform.appUpdate.isHost ? t('app_update.window_title') : undefined}>
+            {/* Keep native event owners mounted while account gates replace screens.
+                In particular, dismissing a focused onboarding input must not tear
+                down the keyboard animation listeners during its final frames. */}
+            <GestureHandlerRootView style={{ flex: 1 }}>
+              <KeyboardProvider>
+                <SafeAreaProvider>
+                  {IS_ELECTRON && platform.appUpdate.isHost ? <AppUpdateWindowRoot /> : platform.napplet.windows?.isHost ? <ApplicationWindowRoot /> : <RootLayoutContent />}
+                </SafeAreaProvider>
+              </KeyboardProvider>
+            </GestureHandlerRootView>
+          </DesktopWindowFrame>
+        </View>
+      </LucideProvider>
     </SystemColorSchemeProvider>
   );
 }

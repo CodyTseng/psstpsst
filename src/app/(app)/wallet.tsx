@@ -18,7 +18,6 @@ import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/Scre
 import { WalletPickerSheet } from '@/components/wallet/WalletPickerSheet';
 import { WalletTransactionRow } from '@/components/wallet/WalletTransactionRow';
 import { useReceivingWallet } from '@/hooks/use-receiving-wallet';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { useWallets, useWalletTransactions } from '@/hooks/use-wallets';
 import { formatNumber } from '@/services/wallet/bolt11';
 import { refreshWallet, type WalletError } from '@/services/wallet/wallet.service';
@@ -34,7 +33,6 @@ export default function WalletScreen() {
   const insets = useSafeAreaInsets();
   const topClearance = useScreenHeaderClearance();
   const accountPubkey = useActiveAccount((s) => s.activePubkey);
-  const { scrolled, scrollProps } = useScrolled();
   const navigation = useNavigation();
   const { wallets, loaded: walletsLoaded } = useWallets(accountPubkey);
   const { receivingAddress, showReceivingWalletConfirmation } = useReceivingWallet(accountPubkey);
@@ -153,7 +151,52 @@ export default function WalletScreen() {
   });
 
   return (
-    <AppScreen edges={[]}>
+    <AppScreen edges={[]}
+      floatingHeader={
+        <ScreenHeader
+          title={defaultWallet ? undefined : t('wallet.title')}
+          titleControl={
+            defaultWallet ? (
+              <AppButton
+                label={walletName}
+                labelVariant="subtitle"
+                labelNumberOfLines={1}
+                variant="text"
+                corner="full"
+                fullWidth={false}
+                iconRight={<ChevronDown strokeWidth={iconStrokeWidth.default} size={16} color={c.text} />}
+                onPress={() => setPickerOpen(true)}
+              />
+            ) : undefined
+          }
+          right={
+            defaultWallet ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                <IconButton
+                  variant="floating"
+                  size={uiDensity.headerActionSize}
+                  onPress={refresh}
+                  hitSlop={6}
+                  icon={
+                    <Animated.View style={{ transform: [{ rotate: refreshRotation }] }}>
+                      <RefreshCw size={uiDensity.headerActionIconSize} color={c.text} />
+                    </Animated.View>
+                  }
+                  accessibilityLabel={t('wallet.refresh')}
+                />
+                <IconButton
+                  variant="floating"
+                  size={uiDensity.headerActionSize}
+                  icon={<Info size={uiDensity.headerActionIconSize} color={c.text} />}
+                  accessibilityLabel={t('wallet.details')}
+                  onPress={() => router.push({ pathname: '/wallet-detail/[id]', params: { id: defaultWallet.id } })}
+                />
+              </View>
+            ) : undefined
+          }
+        />
+      }
+    >
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
@@ -161,7 +204,6 @@ export default function WalletScreen() {
           paddingBottom: Math.max(insets.bottom + spacing.lg, spacing['2xl']),
           gap: spacing.xl,
         }}
-        {...scrollProps}
       >
         {!walletsLoaded ? null : defaultWallet ? (
           <>
@@ -231,7 +273,7 @@ export default function WalletScreen() {
                   ))}
                 </View>
               ) : (
-                <AppCard variant="plain">
+                <AppCard>
                   <AppText variant="body" tone="muted" align="center">
                     {t('wallet.no_transactions')}
                   </AppText>
@@ -265,49 +307,6 @@ export default function WalletScreen() {
           onAdd={openAddWallet}
         />
       ) : null}
-      <ScreenHeader
-        bordered={scrolled}
-        title={defaultWallet ? undefined : t('wallet.title')}
-        titleControl={
-          defaultWallet ? (
-            <AppButton
-              label={walletName}
-              labelVariant="subtitle"
-              labelNumberOfLines={1}
-              variant="text"
-              corner="full"
-              fullWidth={false}
-              iconRight={<ChevronDown strokeWidth={iconStrokeWidth.default} size={16} color={c.text} />}
-              onPress={() => setPickerOpen(true)}
-            />
-          ) : undefined
-        }
-        right={
-          defaultWallet ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-              <IconButton
-                variant="plain"
-                size={uiDensity.headerActionSize}
-                onPress={refresh}
-                hitSlop={6}
-                icon={
-                  <Animated.View style={{ transform: [{ rotate: refreshRotation }] }}>
-                    <RefreshCw size={uiDensity.headerActionIconSize} color={c.text} />
-                  </Animated.View>
-                }
-                accessibilityLabel={t('wallet.refresh')}
-              />
-              <IconButton
-                variant="plain"
-                size={uiDensity.headerActionSize}
-                icon={<Info size={uiDensity.headerActionIconSize} color={c.text} />}
-                accessibilityLabel={t('wallet.details')}
-                onPress={() => router.push({ pathname: '/wallet-detail/[id]', params: { id: defaultWallet.id } })}
-              />
-            </View>
-          ) : undefined
-        }
-      />
     </AppScreen>
   );
 }

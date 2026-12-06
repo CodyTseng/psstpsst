@@ -5,7 +5,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '@/components/common/BottomSheet';
-import { AppButton } from '@/components/common/AppButton';
+import { ActionRow } from '@/components/common/ActionRow';
 import { AppText } from '@/components/common/AppText';
 import { ListGroup } from '@/components/common/ListGroup';
 import { ListRow } from '@/components/common/ListRow';
@@ -67,7 +67,9 @@ export function PermissionRuleEditor({ rule, title, visible, onSave, onClose, on
   function close() { if (anchor) setAnchor(undefined); else if (!busy) onClose(); }
   return <BottomSheet visible={visible} title={title} onClose={close} onClosed={onClosed}
     contentStyle={{ gap: spacing.lg }}
-    fixedFooter={<AppButton label={t('common.save')} disabled={!changed} loading={busy} onPress={() => { void save(); }} />}
+    fixedFooter={<ActionRow layout="vertical" confirm={{
+      label: t('common.save'), disabled: !changed, loading: busy, onPress: () => { void save(); },
+    }} />}
     modalOverlay={anchor ? <ContextMenuOverlay anchor={anchor} placement="above" align="end"
       density={IS_ELECTRON ? 'pointer' : 'touch'} onClose={() => setAnchor(undefined)}
       items={options.map((option) => ({ ...option, selected: option.key === selected,

@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { View, type PressableProps } from 'react-native';
 import { InteractivePressable as Pressable } from './InteractivePressable';
 import { InteractionOverlay } from './InteractionOverlay';
+import { FloatingMaterial, GlassSurface } from './FloatingMaterial';
+import { IS_IOS } from '@/lib/platform';
 import { radius, searchFieldLayout, uiDensity, useThemeColors } from '@/theme';
 
 type Props = {
@@ -10,6 +12,7 @@ type Props = {
   action?: ReactNode;
   overlay?: ReactNode;
   filled?: boolean;
+  showMaterial?: boolean;
   onPress?: () => void;
   onLongPress?: PressableProps['onLongPress'];
   accessibilityLabel?: string;
@@ -19,10 +22,12 @@ type Props = {
 };
 
 /** Search inputs and suggestions share three columns and one action-padding compensation. */
-export function SearchRowLayout({ icon, children, action, overlay, filled = false,
+export function SearchRowLayout({ icon, children, action, overlay, filled = false, showMaterial = true,
   onPress, onLongPress, accessibilityLabel, accessibilityActions, onAccessibilityAction, disabled,
 }: Props) {
   const c = useThemeColors();
+  const nativeField = IS_IOS && filled;
+  const contentInset = nativeField ? 0 : searchFieldLayout.borderWidth;
   const [hovered, setHovered] = useState(false);
   const [pressed, setPressed] = useState(false);
   const content = <>
@@ -36,11 +41,15 @@ export function SearchRowLayout({ icon, children, action, overlay, filled = fals
   return <View style={{
     flexDirection: 'row', alignItems: 'center', gap: searchFieldLayout.gap,
     height: uiDensity.searchBarHeight,
-    paddingHorizontal: searchFieldLayout.paddingHorizontal,
-    borderWidth: searchFieldLayout.borderWidth, borderColor: 'transparent',
-    borderRadius: radius.md, overflow: 'hidden',
-    backgroundColor: filled ? c.surfaceMuted : 'transparent',
+    // Reserve the same inset for the content when the material owns the outline.
+    paddingHorizontal: searchFieldLayout.paddingHorizontal + contentInset,
+    paddingVertical: contentInset,
+    borderRadius: filled ? radius.full : radius.md,
+    overflow: nativeField ? undefined : 'hidden',
   }}>
+    {filled && showMaterial && (nativeField
+      ? <GlassSurface color={c.surfaceElevated} borderColor={c.border} cornerRadius={radius.full} />
+      : <FloatingMaterial />)}
     {overlay}
     {!disabled && (hovered || pressed) ? <InteractionOverlay /> : null}
     {onPress ? <Pressable style={contentStyle} accessibilityRole="button"

@@ -289,6 +289,7 @@ export default function WalletReceiveScreen() {
           <AppButton
             variant="secondary"
             size="xl"
+            corner="lg"
             disabled={!amount}
             onPress={deleteDigit}
             iconLeft={<Delete size={22} color={c.text} />}
@@ -302,7 +303,11 @@ export default function WalletReceiveScreen() {
   if (invalidChatRoute) return <InvalidRouteRedirect />;
 
   return (
-    <AppScreen edges={[]}>
+    <AppScreen edges={[]}
+      floatingHeader={
+        <ScreenHeader title={t('wallet.receive')} />
+      }
+    >
       {!invoice ? (
         <View
           style={{
@@ -354,7 +359,6 @@ export default function WalletReceiveScreen() {
             <AppButton
               label={t('wallet.create_invoice')}
               variant="primary"
-              size="lg"
               disabled={!amount || (sendToChat ? !selectedReceiveSource : !wallet)}
               loading={loading}
               onPress={createInvoice}
@@ -437,7 +441,6 @@ export default function WalletReceiveScreen() {
         </View>
       )}
 
-      <ScreenHeader title={t('wallet.receive')} />
 
       {IS_ELECTRON ? (
         // A pure value entry — the desktop form is the centered input dialog
@@ -502,6 +505,7 @@ function KeypadDigit({ digit, onPress }: { digit: string; onPress: (digit: strin
         labelVariant="title"
         variant="secondary"
         size="xl"
+        corner="lg"
         onPress={() => onPress(digit)}
       />
     </View>

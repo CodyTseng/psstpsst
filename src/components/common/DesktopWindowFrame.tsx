@@ -17,9 +17,8 @@ import { DESKTOP_OS, IS_ELECTRON } from '@/lib/platform';
 import { platform } from '@/platform';
 import { useThemeStore } from '@/stores/theme.store';
 import { serializeAccent } from '@/theme/accents';
-import { desktopChrome, spacing, uiDensity, useThemeColors, ThemeColorsContext, type ThemeColors } from '@/theme';
+import { desktopChrome, spacing, useThemeColors, ThemeColorsContext, type ThemeColors } from '@/theme';
 
-const TITLEBAR_HEIGHT = desktopChrome.titlebarHeight;
 type WindowTitlebar = { title?: string; actions?: ReactNode; navigation?: ReactNode; navigationWidth?: number; colors?: ThemeColors };
 const WindowTitlebarContext = createContext<(value: WindowTitlebar | null) => void>(() => {});
 
@@ -83,7 +82,7 @@ export function useImmersiveDesktopTitlebarWhileMounted(enabled: boolean) {
  * the centred product name. An immersive route turns it into a transparent
  * overlay so artwork continues beneath the OS caption buttons.
  */
-function DesktopTitlebar({ immersive, application, applicationWindow, defaultTitle = 'PsstPsst' }: { immersive: boolean; application: WindowTitlebar | null; applicationWindow: boolean; defaultTitle?: string }) {
+function DesktopTitlebar({ immersive, application, defaultTitle = 'PsstPsst' }: { immersive: boolean; application: WindowTitlebar | null; defaultTitle?: string }) {
   const hostColors = useThemeColors();
   const c = application?.colors ?? hostColors;
   const preference = useThemeStore(state => state.preference);
@@ -95,9 +94,9 @@ function DesktopTitlebar({ immersive, application, applicationWindow, defaultTit
   const navigationWidth = application?.navigationWidth ?? 0;
   const titleSideInset = application
     ? Math.max((DESKTOP_OS === 'darwin' ? desktopChrome.nativeControlsWidth : 0) + navigationWidth,
-      (DESKTOP_OS === 'darwin' ? 0 : desktopChrome.nativeControlsWidth) + (application.actions ? uiDensity.headerActionSize : 0)) + spacing.sm + spacing.lg
+      (DESKTOP_OS === 'darwin' ? 0 : desktopChrome.nativeControlsWidth) + (application.actions ? desktopChrome.titlebarButtonSize : 0)) + spacing.sm + spacing.lg
     : desktopChrome.nativeControlsWidth;
-  const height = applicationWindow || application ? desktopChrome.applicationTitlebarHeight : TITLEBAR_HEIGHT;
+  const height = desktopChrome.titlebarHeight;
   const title = application?.title ?? defaultTitle;
   useLayoutEffect(() => {
     if (DESKTOP_OS === 'darwin') return;
@@ -166,7 +165,7 @@ function DesktopTitlebar({ immersive, application, applicationWindow, defaultTit
  * app, or overlays it for a focused immersive route. Other runtimes render
  * children untouched.
  */
-export function DesktopWindowFrame({ children, title, applicationWindow = false }: { children: ReactNode; title?: string; applicationWindow?: boolean }) {
+export function DesktopWindowFrame({ children, title }: { children: ReactNode; title?: string }) {
   const c = useThemeColors();
   const [immersive, setImmersive] = useState(false);
   const [titlebar, setTitlebar] = useState<WindowTitlebar | null>(null);
@@ -175,7 +174,7 @@ export function DesktopWindowFrame({ children, title, applicationWindow = false 
     <ImmersiveTitlebarContext.Provider value={setImmersive}>
     <WindowTitlebarContext.Provider value={setTitlebar}>
       <View style={{ flex: 1, backgroundColor: c.background }}>
-        <DesktopTitlebar immersive={immersive} application={titlebar} applicationWindow={applicationWindow} defaultTitle={title} />
+        <DesktopTitlebar immersive={immersive} application={titlebar} defaultTitle={title} />
         <View style={{ flex: 1 }}>{children}</View>
       </View>
     </WindowTitlebarContext.Provider>

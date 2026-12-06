@@ -1,3 +1,5 @@
+import { StackActions } from 'expo-router/react-navigation';
+
 import {
   getPrimaryPaneBaseState,
   isDuplicateActivePush,
@@ -27,6 +29,27 @@ describe('responsive stack router', () => {
 
   it('does not intercept primary focus when the primary route is already active', () => {
     expect(shouldKeepDetailFocused({ ...state, index: 0 }, 'tabs')).toBe(false);
+  });
+
+  it('returns from message search to the original chat and keeps its parameters', () => {
+    const router = responsiveStackRouter({ initialRouteName: PRIMARY_ROUTE_NAME });
+    const options = {
+      routeNames: [PRIMARY_ROUTE_NAME, 'chat/[key]', 'chat-search/[key]'],
+      routeParamList: {},
+      routeGetIdList: {},
+    };
+    type RouterState = Parameters<typeof router.getStateForAction>[0];
+    let current = router.getInitialState(options) as RouterState;
+    const params = { key: 'peer', transport: 'proximity', from: 'requests' };
+    current = router.getStateForAction(current, StackActions.push('chat/[key]', params), options) as RouterState;
+    const chat = current.routes[current.index];
+    current = router.getStateForAction(current, StackActions.push('chat-search/[key]', params), options) as RouterState;
+    const focus = { focus: 'message', focusOrderAt: '100' };
+    const result = router.getStateForAction(
+      current, StackActions.popTo(chat.name, focus, { merge: true }), options,
+    );
+    expect(result?.routes).toHaveLength(2);
+    expect(result?.routes[1]).toMatchObject({ key: chat.key, params: { ...params, ...focus } });
   });
 
   it('recognizes only marked pushes as atomic primary-pane resets', () => {

@@ -10,16 +10,18 @@ type Props = {
   /** A list of `ListRow`s. */
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
+  /** Align separators to the text in lists whose rows have no leading icon. */
+  separatorInset?: number;
 };
 
 /**
  * Groups related rows into one iOS-style card: a single rounded `surfaceElevated`
- * panel with hairline separators between rows (the rows render embedded, see
+ * panel with an outer border and hairline separators between rows (the rows render embedded, see
  * {@link ListGroupContext}). A `SectionLabel` heading above it is optional and
  * usually skipped — stacked groups read fine separated by spacing alone
  * (DESIGN §8). For a lone row, a standalone `ListRow variant="card"` still works.
  */
-export function ListGroup({ children, style }: Props) {
+export function ListGroup({ children, style, separatorInset = ROW_CONTENT_INSET }: Props) {
   const c = useThemeColors();
   const rows = Children.toArray(children).filter(Boolean);
 
@@ -29,6 +31,8 @@ export function ListGroup({ children, style }: Props) {
         style={[
           {
             borderRadius: radius.lg,
+            borderWidth: 1,
+            borderColor: c.border,
             backgroundColor: c.surfaceElevated,
             overflow: 'hidden',
           },
@@ -42,7 +46,7 @@ export function ListGroup({ children, style }: Props) {
                 style={{
                   height: StyleSheet.hairlineWidth,
                   backgroundColor: c.border,
-                  marginStart: ROW_CONTENT_INSET,
+                  marginStart: separatorInset,
                 }}
               />
             ) : null}

@@ -4,16 +4,17 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { ActivityIndicator } from 'react-native';
 import { naddrEncode } from 'nostr-tools/nip19';
 import ExploreScreen from '../../../app/(app)/(tabs)/explore';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import type { ExploreEntry } from '@/services/explore/model';
 import { SearchTransition } from '@/components/search/SearchTransition';
+import { HeaderSearchButton } from '@/components/search/HeaderSearchButton';
 import { SearchBar } from '@/components/search/SearchBar';
 import { QrScanButton } from '@/components/common/QrScanButton';
-import { IconButton } from '@/components/common/IconButton';
+import { FloatingIconButton } from '@/components/common/FloatingIconButton';
+import { HeaderActionGroup } from '@/components/common/HeaderActionGroup';
 import { ApplicationGrid } from '../ApplicationGrid';
-import { AppButton } from '@/components/common/AppButton';
 import { AppText } from '@/components/common/AppText';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
-import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { ExploreDiscovery } from '../ExploreDiscovery';
 import { useExploreSearchHandoffStore } from '@/stores/explore-search-handoff.store';
 import { useToastStore } from '@/stores/toast.store';
@@ -31,7 +32,7 @@ const mockTabsNavigation = { addListener: jest.fn(() => () => {}), getState: () 
 let mockHandoff: string | undefined;
 let mockFocused = true;
 let mockExplore: { account: string | null; loaded: boolean; entries: ExploreEntry[] } = { account: 'account', loaded: true, entries: [] };
-jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({ searchHandoff: mockHandoff }), useIsFocused: () => mockFocused, useNavigation: () => mockTabsNavigation, useRoute: () => ({ key: 'explore' }) }));
+jest.mock('expo-router', () => ({ router: { push: (href: string) => mockNavigate(href) }, useLocalSearchParams: () => ({ searchHandoff: mockHandoff }), useIsFocused: () => mockFocused, useNavigation: () => mockTabsNavigation, useRoute: () => ({ key: 'explore' }) }));
 jest.mock('@/platform', () => ({ platform: { napplet: {} } }));
 jest.mock('@/services/explore/windows', () => ({ tryOpenApplicationWindow: jest.fn(async () => false) }));
 jest.mock('@/services/applications/network', () => ({ ApplicationNetwork: jest.fn() }));
@@ -43,28 +44,49 @@ jest.mock('@/hooks/use-explore-share', () => ({ useExploreShare: () => jest.fn()
 jest.mock('@/stores/explore.store', () => ({ useExplore: () => mockExplore }));
 jest.mock('@/stores/active-account.store', () => ({ useActiveAccount: (select: (state: { activePubkey: string }) => unknown) => select({ activePubkey: 'account' }) }));
 jest.mock('@/components/navigation/primary-pane-navigation', () => ({ usePrimaryPaneNavigation: () => ({ open: mockNavigate }) }));
-jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, start: 0, end: 0 }) }));
+jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: jest.requireActual('react-native').View, useSafeAreaInsets: () => ({ top: 0, bottom: 0, start: 0, end: 0 }) }));
 jest.mock('react-i18next', () => { const t = (key: string) => key; return { useTranslation: () => ({ t }) }; });
 jest.mock('@/stores/theme.store', () => ({ useThemeStore: (select: (state: object) => unknown) => select({ accent: 'blue' }) }));
-jest.mock('@/components/common/AppScreen', () => ({ AppScreen: ({ children }: { children: React.ReactNode }) => children }));
-jest.mock('@/components/common/ScreenHeader', () => ({ ScreenHeader: ({ left, right, below, titleControl }: { left?: React.ReactNode; right?: React.ReactNode; below?: React.ReactNode; titleControl?: React.ReactNode }) => <>{left}{right}{titleControl}{below}</>, useScreenHeaderClearance: () => 64 }));
-jest.mock('@/components/search/SearchTransition', () => ({ SearchTransition: ({ active, contentActive, activeChrome, activeContent, children }: { active: boolean; contentActive: boolean; activeChrome: React.ReactNode; activeContent: React.ReactNode; children: React.ReactNode }) => <>{active ? activeChrome : null}{contentActive ? activeContent : children}</> }));
+jest.mock('@/components/common/AppScreen', () => ({
+  useAppScreenHorizontalEdges: () => ['left', 'right'],
+  AppScreen: ({ children, floatingHeader }: { children: React.ReactNode; floatingHeader?: React.ReactNode }) => <>{children}{floatingHeader}</>,
+}));
+jest.mock('@/components/common/ScreenHeader', () => ({ ScreenHeader: ({ left, right, below, renderTitleControl }: { left?: React.ReactNode; right?: React.ReactNode; below?: React.ReactNode; renderTitleControl?: (width: number) => React.ReactNode }) => <>{left}{right}{renderTitleControl?.(104)}{below}</>, useScreenHeaderClearance: (below = 0) => 76 + below }));
+jest.mock('@/components/search/SearchTransition', () => ({ SearchTransition: ({ active, contentActive = active, activeChrome, persistentChrome, activeContent, children }: { active: boolean; contentActive: boolean; activeChrome: React.ReactNode; persistentChrome: React.ReactNode; activeContent: React.ReactNode; children: React.ReactNode }) => <>{active ? activeChrome : null}{contentActive ? activeContent : children}{persistentChrome}</> }));
+jest.mock('react-native-keyboard-controller', () => ({
+  KeyboardController: { isVisible: () => false },
+  useKeyboardHandler: jest.fn(),
+}));
+jest.mock('react-native-reanimated', () => ({
+  __esModule: true,
+  default: { View: jest.requireActual<typeof import('react-native')>('react-native').View },
+  useAnimatedStyle: (style: () => object) => style(),
+  withTiming: (value: number) => value,
+  useSharedValue: (value: number | boolean) => ({ get: () => value, set: jest.fn() }),
+}));
+jest.mock('@/components/common/HeaderBackButton', () => ({ HeaderBackButton: 'BackButton' }));
+jest.mock('lucide-react-native/icons/search', () => () => null, { virtual: true });
+jest.mock('lucide-react-native/icons/x', () => () => null, { virtual: true });
 jest.mock('@/components/search/SearchBar', () => ({ SearchBar: 'SearchBar', SEARCH_BAR_SCREEN_GUTTER: 12 }));
 jest.mock('@/components/common/IconButton', () => ({ IconButton: 'IconButton' }));
+jest.mock('@/components/common/FloatingIconButton', () => ({ FloatingIconButton: 'FloatingIconButton' }));
 jest.mock('lucide-react-native/icons/arrow-up-left', () => ({ __esModule: true, default: () => null }));
 jest.mock('lucide-react-native/icons/rotate-ccw-clock', () => ({ __esModule: true, default: () => null }));
-jest.mock('@/components/common/AppButton', () => ({ AppButton: 'Button' }));
 jest.mock('@/components/common/AppText', () => ({ AppText: 'Text' }));
 jest.mock('@/components/common/QrScanButton', () => ({ QrScanButton: 'ScanButton' }));
-jest.mock('@/components/common/SegmentedControl', () => ({ SegmentedControl: 'Tabs' }));
 jest.mock('@/components/napplet/ExploreDiscovery', () => ({ ExploreDiscovery: ({ header, suggestions }: { header?: React.ReactNode; suggestions?: React.ReactNode }) => <>{header}{suggestions}</> }));
 jest.mock('@/components/napplet/ApplicationGrid', () => ({ ApplicationGrid: ({ header }: { header?: React.ReactNode }) => <>{header}</> }));
 jest.mock('@solar-icons/react-native/category/settings/Linear/Settings', () => ({ Settings: () => null }), { virtual: true });
+jest.mock('@/components/common/SegmentedControl', () => ({ SegmentedControl: 'SegmentedControl' }));
 jest.mock('@solar-icons/react-native/category/settings/Linear/Widget', () => ({ Widget: () => null }), { virtual: true });
 
 let renderer: ReactTestRenderer;
 beforeEach(async () => { jest.useFakeTimers(); jest.clearAllMocks(); jest.mocked(readSearchHistory).mockResolvedValue([]); discoveryStore.setState({ addressCache: { account: null, entries: [] } }); mockHandoff = undefined; mockFocused = true; mockExplore = { account: 'account', loaded: true, entries: [] }; useExploreSearchHandoffStore.setState({ pending: null }); await act(async () => { renderer = create(<ExploreScreen />); }); });
 afterEach(() => { act(() => renderer?.unmount()); jest.useRealTimers(); });
+
+async function selectDiscover() {
+  await act(async () => renderer.root.findByType(SegmentedControl).props.onChange('discover'));
+}
 
 it('does not flash a spinner or empty state for a quick local Favorites read', async () => {
   mockExplore = { account: 'account', loaded: false, entries: [] };
@@ -92,44 +114,71 @@ it('shows the grid when the local Favorites snapshot is ready', async () => {
   expect(renderer.root.findByType(ApplicationGrid).props.items).toEqual(mockExplore.entries);
 });
 
-it('uses the shared header-sized scanner and points empty Favorites to Discover', async () => {
-  const scanner = renderer.root.findByType(QrScanButton);
-  expect(renderer.root.findByType(ScreenHeader).props.left.type).toBe(QrScanButton);
-  expect(renderer.root.findByType(ScreenHeader).props.title).toBeUndefined();
-  expect(renderer.root.findByType(ScreenHeader).props.below).toBeUndefined();
-  expect(renderer.root.findByType(ScreenHeader).props.belowHeight).toBeUndefined();
-  expect(renderer.root.findByType(SearchBar).props.onPress).toEqual(expect.any(Function));
-  expect(renderer.root.findByType(ScreenHeader).props.titleControl.type).toBe(SegmentedControl);
-  expect(scanner.props).toMatchObject({ size: uiDensity.headerActionSize, iconSize: uiDensity.headerActionIconSize, variant: 'plain' });
-  const discover = renderer.root.findByType(AppButton);
-  expect(discover.props.label).toBe('applications.discover');
-  await act(async () => { discover.props.onPress(); });
-  expect(renderer.root.findByType(ExploreDiscovery).props.query ?? '').toBe('');
+it('switches Apps sections in the same header without navigating', async () => {
+  const header = renderer.root.findByType(ScreenHeader);
+  expect(header.props).toMatchObject({ tabRoot: true });
+  expect(header.props.title).toBeUndefined();
+  expect(header.props.left).toBeUndefined();
+  const group = header.findByType(HeaderActionGroup);
+  expect(group.findByType(QrScanButton).props).toMatchObject({
+    size: uiDensity.headerActionSize, iconSize: uiDensity.headerActionIconSize, variant: 'plain', shape: 'circle',
+  });
+  expect(group.findByType(HeaderSearchButton).props).toMatchObject({
+    label: 'applications.search_placeholder', variant: 'plain',
+  });
+  expect(group.findAllByType(FloatingIconButton).map(button => button.props.accessibilityLabel))
+    .toEqual(['applications.search_placeholder']);
+  const settings = header.findAllByType(FloatingIconButton)
+    .find(button => button.props.accessibilityLabel === 'settings.title');
+  expect(settings).toBeDefined();
+  expect(settings?.props.variant).toBeUndefined();
+  const segments = header.findByType(SegmentedControl);
+  expect(segments.props).toMatchObject({ compact: true, availableWidth: 104, value: 'my-apps', options: [
+    { value: 'my-apps', label: 'applications.my_apps' },
+    { value: 'discover', label: 'applications.discover' },
+  ] });
+  expect(renderer.root.findAllByType(ExploreDiscovery)).toHaveLength(0);
+
+  await selectDiscover();
+  expect(segments.props.value).toBe('discover');
   expect(mockNavigate).not.toHaveBeenCalled();
+  expect(renderer.root.findByType(ExploreDiscovery).props.headerHeight).toBe(76);
+  expect(renderer.root.findByType(ExploreDiscovery).props.scope).toBe('discover');
 });
 
-it('uses scrolling search headers in both modes and exits empty search on drag', async () => {
-  const favorite = { key: 'favorite', desktopPosition: 0, lastUsedAt: null } as ExploreEntry;
-  mockExplore.entries = [favorite];
-  await act(async () => { renderer.update(<ExploreScreen />); });
-  expect(renderer.root.findByType(ApplicationGrid).props.header.type).toBeDefined();
-  await act(async () => { renderer.root.findByType(SearchBar).props.onPress(); });
+it.each(['my-apps', 'discover'])('opens an empty docked search and exits from the close button', async scope => {
+  if (scope === 'discover') await selectDiscover();
+  expect(renderer.root.findAllByType(SearchBar).filter(node => !node.props.onPress)).toHaveLength(0);
+  await act(async () => { renderer.root.findByType(HeaderSearchButton).props.onPress(); });
   expect(renderer.root.findByType(SearchTransition).props.active).toBe(true);
-  expect(renderer.root.findByType(SearchTransition).props.contentActive).toBe(false);
-  await act(async () => { renderer.root.findByType(ApplicationGrid).props.onScrollBeginDrag(); });
-  expect(renderer.root.findByType(SearchTransition).props.active).toBe(false);
-  await act(async () => { renderer.root.findByType(SegmentedControl).props.onChange('discover'); });
-  expect(renderer.root.findByType(ExploreDiscovery).props.header.type).toBeDefined();
-  await act(async () => { renderer.root.findByType(SearchBar).props.onPress(); });
-  await act(async () => { renderer.root.findByType(ExploreDiscovery).props.onScrollBeginDrag(); });
-  expect(renderer.root.findByType(SearchTransition).props.active).toBe(false);
+  expect(renderer.root.findByType(SearchBar).props.value).toBe('');
+  const close = renderer.root.findAllByType(FloatingIconButton).find(button => button.props.accessibilityLabel === 'search.cancel')!;
+  await act(async () => { close.props.onPress(); });
+  expect(renderer.root.findAllByType(SearchBar).filter(node => !node.props.onPress)).toHaveLength(0);
+});
+
+it('refocuses the mounted Discover input without clearing the query', async () => {
+  const focus = jest.fn();
+  await act(async () => {
+    renderer.unmount();
+    renderer = create(<ExploreScreen />, {
+      createNodeMock: node => node.type === SearchBar ? { focus } : null,
+    });
+  });
+  await selectDiscover();
+  await act(async () => { renderer.root.findByType(SearchTransition).props.onActivate(); });
+  const input = () => renderer.root.findByType(SearchBar);
+  await act(async () => { input().props.onChangeText('notes'); });
+  await act(async () => { renderer.root.findByType(SearchTransition).props.onRefocus(); });
+  expect(focus).toHaveBeenCalledTimes(2);
+  expect(input().props.value).toBe('notes');
 });
 
 it.each(['https://example.com/app', 'http://example.com/app'])('opens scanned %s directly in the website runtime', async value => {
   await act(async () => { renderer.root.findByType(QrScanButton).props.onScanned(`  ${value}  `); });
   await act(async () => { await jest.advanceTimersByTimeAsync(0); });
-  expect(renderer.root.findByType(SegmentedControl).props.value).toBe('my-apps');
-  expect(renderer.root.findByType(SearchBar).props.value).toBe('');
+  expect(renderer.root.findByType(ScreenHeader).props.tabRoot).toBe(true);
+  expect(renderer.root.findAllByType(SearchBar).filter(node => !node.props.onPress)).toHaveLength(0);
   expect(exploreService.prepare).toHaveBeenCalledWith(expect.objectContaining({ kind: 'website', address: value }), 'account');
   expect(mockNavigate).toHaveBeenCalledWith('/explore-run?runId=7');
   expect(resolveApplicationAddress).not.toHaveBeenCalled();
@@ -144,7 +193,28 @@ it.each([35129, 35130, 35128])('opens scanned kind-%s naddr details after verifi
   expect(mockNavigate).toHaveBeenCalledWith(`/explore-details?key=${value}&catalog=1`);
   expect(discoveryStore.getState().addressCache.entries).toEqual([app]);
   expect(exploreService.prepare).not.toHaveBeenCalled();
-  expect(renderer.root.findByType(SearchBar).props.value).toBe('');
+  expect(renderer.root.findAllByType(SearchBar).filter(node => !node.props.onPress)).toHaveLength(0);
+});
+
+it.each(['my-apps', 'discover'])('cancels a pending naddr lookup when docked search closes', async scope => {
+  let finish!: (app: ExploreEntry) => void;
+  jest.mocked(resolveApplicationAddress).mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  const value = naddrEncode({ kind: 35130, pubkey: 'a'.repeat(64), identifier: 'cancelled' });
+  if (scope === 'discover') await selectDiscover();
+  await act(async () => { renderer.root.findByType(HeaderSearchButton).props.onPress(); });
+  await act(async () => { renderer.root.findByType(SearchBar).props.onChangeText(value); });
+  await act(async () => { renderer.root.findByType(SearchBar).props.onSubmitEditing(); });
+  await act(async () => { await jest.advanceTimersByTimeAsync(0); });
+  const signal = jest.mocked(resolveApplicationAddress).mock.calls[0][3];
+  const close = renderer.root.findAllByType(FloatingIconButton).find(button => button.props.accessibilityLabel === 'search.cancel')!;
+
+  await act(async () => { close.props.onPress(); });
+  await act(async () => { finish({ key: value } as ExploreEntry); });
+
+  expect(renderer.root.findAllByType(SearchBar).filter(node => !node.props.onPress)).toHaveLength(0);
+  expect(signal.aborted).toBe(true);
+  expect(mockNavigate).not.toHaveBeenCalled();
+  expect(discoveryStore.getState().addressCache.entries).toEqual([]);
 });
 
 it('ignores a late naddr result after a replacement scan', async () => {
@@ -176,7 +246,7 @@ it('reports a failed naddr lookup without launching or recording an application'
 
 it('keeps invalid scans out of discovery search', async () => {
   await act(async () => { renderer.root.findByType(QrScanButton).props.onScanned('not-an-app-address'); });
-  expect(renderer.root.findByType(SegmentedControl).props.value).toBe('my-apps');
+  expect(renderer.root.findByType(ScreenHeader).props.tabRoot).toBe(true);
   expect(renderer.root.findAllByType(ExploreDiscovery)).toHaveLength(0);
   expect(useToastStore.getState()).toMatchObject({ message: 'applications.invalid_manifest', variant: 'error', target: 'primary' });
   expect(renderer.root.findAllByType(AppText).some(node => node.props.children === 'applications.invalid_manifest')).toBe(false);
@@ -188,10 +258,10 @@ it('opens a home-scanned website directly without changing scope', async () => {
   act(() => { id = useExploreSearchHandoffStore.getState().start({ account: 'account', value }); });
   mockHandoff = String(id);
   await act(async () => { renderer.update(<ExploreScreen />); });
-  expect(renderer.root.findByType(SegmentedControl).props.value).toBe('my-apps');
+  expect(renderer.root.findByType(ScreenHeader).props.tabRoot).toBe(true);
   await act(async () => { await jest.advanceTimersByTimeAsync(0); });
   expect(mockNavigate).toHaveBeenCalledWith('/explore-run?runId=7');
-  expect(renderer.root.findByType(SearchBar).props.value).toBe('');
+  expect(renderer.root.findAllByType(SearchBar).filter(node => !node.props.onPress)).toHaveLength(0);
   expect(useExploreSearchHandoffStore.getState().pending).toBeNull();
 });
 
@@ -200,23 +270,27 @@ it("does not consume another account's scan", async () => {
   act(() => { id = useExploreSearchHandoffStore.getState().start({ account: 'other', value: 'https://example.com/private' }); });
   mockHandoff = String(id);
   await act(async () => { renderer.update(<ExploreScreen />); });
-  expect(renderer.root.findByType(SegmentedControl).props.value).toBe('my-apps');
+  expect(renderer.root.findByType(ScreenHeader).props.tabRoot).toBe(true);
   expect(renderer.root.findAllByType(ExploreDiscovery)).toHaveLength(0);
 });
 
-it('shares query text across modes and restricts Favorites keyword scope to shortcuts', async () => {
+it('keeps saved-app and catalogue searches independent', async () => {
   const favorite = { key: 'favorite', title: 'Saved app', desktopPosition: 0, lastUsedAt: null } as ExploreEntry;
   const recent = { key: 'recent', title: 'Recent app', desktopPosition: null, lastUsedAt: 10 } as ExploreEntry;
   mockExplore.entries = [favorite, recent];
   await act(async () => { renderer.update(<ExploreScreen />); });
-  await act(async () => { renderer.root.findByType(SearchBar).props.onPress(); });
-  await act(async () => { renderer.root.findAllByType(SearchBar).find(node => node.props.autoFocus)!.props.onChangeText('app'); });
+  await act(async () => { renderer.root.findByType(HeaderSearchButton).props.onPress(); });
+  await act(async () => { renderer.root.findByType(SearchBar).props.onChangeText('app'); });
   expect(renderer.root.findByType(ExploreDiscovery).props.scope).toBe('my-apps');
   expect(renderer.root.findByType(ExploreDiscovery).props.favorites).toEqual([favorite]);
-  await act(async () => { renderer.root.findByType(SegmentedControl).props.onChange('discover'); });
-  expect(renderer.root.findByType(SearchBar).props.value).toBe('app');
-  expect(renderer.root.findByType(ExploreDiscovery).props.query).toBe('app');
-  expect(renderer.root.findByType(ExploreDiscovery).props.scope).toBe('discover');
+  const close = renderer.root.findAllByType(FloatingIconButton).find(button => button.props.accessibilityLabel === 'search.cancel')!;
+  await act(async () => close.props.onPress());
+  await selectDiscover();
+  expect(renderer.root.findAllByType(SearchBar).filter(node => !node.props.onPress)).toHaveLength(0);
+  await act(async () => { renderer.root.findByType(HeaderSearchButton).props.onPress(); });
+  expect(renderer.root.findByType(SearchBar).props.value).toBe('');
+  await act(async () => { renderer.root.findByType(SearchBar).props.onChangeText('catalogue'); });
+  expect(renderer.root.findByType(ExploreDiscovery).props).toMatchObject({ query: 'catalogue', scope: 'discover' });
 });
 
 it('keeps settings accessible in both modes and recent apps out of the Favorites grid', async () => {
@@ -226,13 +300,17 @@ it('keeps settings accessible in both modes and recent apps out of the Favorites
   await act(async () => { renderer.update(<ExploreScreen />); });
   expect(renderer.root.findByType(ApplicationGrid).props.items).toEqual([favorite]);
   expect(renderer.root.findByType(ApplicationGrid).props.recent).toBeUndefined();
-  const settings = renderer.root.findByType(IconButton);
-  expect(settings.props.accessibilityLabel).toBe('settings.title');
-  await act(async () => { settings.props.onPress(); });
+  const settings = renderer.root.findAllByType(FloatingIconButton)
+    .find(button => button.props.accessibilityLabel === 'settings.title');
+  expect(settings).toBeDefined();
+  await act(async () => { settings!.props.onPress(); });
   expect(mockNavigate).toHaveBeenCalledWith('/explore-settings');
-  await act(async () => { renderer.root.findByType(SegmentedControl).props.onChange('discover'); });
-  const discoverSettings = renderer.root.findByType(IconButton);
-  expect(discoverSettings.props.accessibilityLabel).toBe('settings.title');
+  await selectDiscover();
+  const discoveryHeader = renderer.root.findByType(ScreenHeader);
+  expect(discoveryHeader.props.tabRoot).toBe(true);
+  expect(discoveryHeader.findAllByType(QrScanButton)).toHaveLength(1);
+  const discoverSettings = discoveryHeader.findAllByType(FloatingIconButton)
+    .find(button => button.props.accessibilityLabel === 'settings.title')!;
   await act(async () => { discoverSettings.props.onPress(); });
   expect(mockNavigate).toHaveBeenLastCalledWith('/explore-settings');
 });
@@ -242,7 +320,8 @@ it('shows empty Favorites for accounts with only recent apps while keeping setti
   await act(async () => { renderer.update(<ExploreScreen />); });
   expect(renderer.root.findAllByType(ApplicationGrid)).toHaveLength(0);
   expect(renderer.root.findAllByType(AppText).some(node => node.props.children === 'applications.empty_title')).toBe(true);
-  expect(renderer.root.findByType(IconButton).props.accessibilityLabel).toBe('settings.title');
+  expect(renderer.root.findAllByType(FloatingIconButton).map(button => button.props.accessibilityLabel))
+    .toEqual(['applications.search_placeholder', 'settings.title']);
 });
 
 
@@ -301,7 +380,7 @@ it('opens action discovery and keeps its filter after consuming the handoff', as
 });
 
 it('applies new action handoffs while Discover is already selected without a route-param change', async () => {
-  await act(async () => { renderer.root.findByType(SegmentedControl).props.onChange('discover'); });
+  await selectDiscover();
   const first = { name: 'relay', auxiliary: false };
   await act(async () => { useExploreSearchHandoffStore.getState().start({ account: 'account', value: '', action: first }); });
   expect(renderer.root.findByType(ExploreDiscovery).props.actionFilter).toEqual(first);
@@ -313,6 +392,7 @@ it('applies new action handoffs while Discover is already selected without a rou
 });
 
 it('keeps an applied or cleared filter when navigation params arrive after the handoff is consumed', async () => {
+  await selectDiscover();
   let id = 0;
   const action = { name: 'relay', auxiliary: false };
   await act(async () => { id = useExploreSearchHandoffStore.getState().start({ account: 'account', value: '', action }); });
@@ -325,26 +405,39 @@ it('keeps an applied or cleared filter when navigation params arrive after the h
   expect(renderer.root.findByType(ExploreDiscovery).props.actionFilter).toBeUndefined();
 });
 
-it('waits for focus before accepting a handoff when the hidden tab has no matching route params', async () => {
+it('waits for focus before accepting a handoff when the hidden Apps route has no matching route params', async () => {
   mockFocused = false;
   await act(async () => { renderer.update(<ExploreScreen />); });
   const action = { name: 'relay', auxiliary: false };
   await act(async () => { useExploreSearchHandoffStore.getState().start({ account: 'account', value: '', action }); });
   expect(useExploreSearchHandoffStore.getState().pending?.action).toEqual(action);
-  expect(renderer.root.findAllByType(ExploreDiscovery)).toHaveLength(0);
+  expect(renderer.root.findByType(SegmentedControl).props.value).toBe('my-apps');
   mockFocused = true;
   await act(async () => { renderer.update(<ExploreScreen />); });
   expect(useExploreSearchHandoffStore.getState().pending).toBeNull();
   expect(renderer.root.findByType(ExploreDiscovery).props.actionFilter).toEqual(action);
 });
 
+it('keeps a capability filter in Discover only when switching sections', async () => {
+  const action = { name: 'view:1', auxiliary: true };
+  await act(async () => { useExploreSearchHandoffStore.getState().start({ account: 'account', value: '', action }); });
+  await act(async () => renderer.root.findByType(SegmentedControl).props.onChange('my-apps'));
+  await act(async () => renderer.root.findByType(HeaderSearchButton).props.onPress());
+  await act(async () => renderer.root.findByType(SearchBar).props.onChangeText('saved'));
+  expect(renderer.root.findByType(ExploreDiscovery).props).toMatchObject({ scope: 'my-apps', actionFilter: undefined });
+  const close = renderer.root.findAllByType(FloatingIconButton).find(button => button.props.accessibilityLabel === 'search.cancel')!;
+  await act(async () => close.props.onPress());
+  await selectDiscover();
+  expect(renderer.root.findByType(ExploreDiscovery).props.actionFilter).toEqual(action);
+});
+
 
 it('opens visited suggestions directly while the trailing action only fills the input', async () => {
   jest.mocked(readSearchHistory).mockResolvedValue(['https://example.com/notes', 'https://other.com/']);
-  await act(async () => { renderer.root.findByType(SearchBar).props.onPress(); });
+  await act(async () => { renderer.root.findByType(HeaderSearchButton).props.onPress(); });
   const suggestions = () => renderer.root.findAllByType(ListRow);
   expect(suggestions()).toHaveLength(0);
-  const input = () => renderer.root.findAllByType(SearchBar).find(node => node.props.autoFocus)!;
+  const input = () => renderer.root.findByType(SearchBar);
   await act(async () => { input().props.onChangeText('example'); });
   expect(suggestions()).toHaveLength(1);
   const stopPropagation = jest.fn();
@@ -354,7 +447,7 @@ it('opens visited suggestions directly while the trailing action only fills the 
   expect(suggestions()).toHaveLength(0);
   expect(exploreService.prepare).not.toHaveBeenCalled();
   await act(async () => { input().props.onChangeText('   '); });
-  expect(renderer.root.findByType(SearchTransition).props.contentActive).toBe(false);
+  expect(renderer.root.findAllByType(ExploreDiscovery)).toHaveLength(0);
   await act(async () => { input().props.onChangeText('example'); });
   await act(async () => { suggestions()[0].props.onPress(); });
   expect(renderer.root.findByType(SearchTransition).props.active).toBe(false);
@@ -364,8 +457,8 @@ it('opens visited suggestions directly while the trailing action only fills the 
 
 
 it('opens website search results directly without navigating through details', async () => {
-  await act(async () => { renderer.root.findByType(SearchBar).props.onPress(); });
-  await act(async () => { renderer.root.findAllByType(SearchBar).find(node => node.props.autoFocus)!.props.onChangeText('example.com'); });
+  await act(async () => { renderer.root.findByType(HeaderSearchButton).props.onPress(); });
+  await act(async () => { renderer.root.findByType(SearchBar).props.onChangeText('example.com'); });
   const website = { key: 'https://example.com/', address: 'https://example.com/', kind: 'website', desktopPosition: null } as ExploreEntry;
   await act(async () => { await renderer.root.findByType(ExploreDiscovery).props.onOpenWebsite(website); });
   expect(exploreService.prepare).toHaveBeenCalledWith(website, 'account');

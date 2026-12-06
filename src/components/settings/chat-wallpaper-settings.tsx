@@ -14,7 +14,6 @@ import { IconButton } from '@/components/common/IconButton';
 import { AppText } from '@/components/common/AppText';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
 import { useWallpaperPreference } from '@/hooks/use-chat-wallpaper';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { IS_ELECTRON } from '@/lib/platform';
 import { platform } from '@/platform';
 import {
@@ -33,7 +32,6 @@ export function ChatWallpaperSettings({ scope }: { scope?: WallpaperScope }) {
   const { t } = useTranslation();
   const c = useThemeColors();
   const clearance = useScreenHeaderClearance();
-  const { scrolled, scrollProps } = useScrolled();
   const [width, setWidth] = useState(0);
   const [picking, setPicking] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
@@ -121,12 +119,18 @@ export function ChatWallpaperSettings({ scope }: { scope?: WallpaperScope }) {
   }
 
   return (
-    <AppScreen edges={['bottom']}>
+    <AppScreen edges={['bottom']}
+      floatingHeader={
+        <ScreenHeader title={t('wallpaper.title')}
+          right={library.images.length > 0 || editing ? <AppButton
+            label={t(editing ? 'common.done' : 'common.edit')} variant="floating" labelNumberOfLines={1}
+            disabled={!ready || busy} onPress={() => setEditing((current) => !current)} /> : undefined} />
+      }
+    >
       <View style={{ flex: 1 }} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
         {ready && width > 0 ? (
           <FlatList
             key={columns}
-            {...scrollProps}
             data={tiles}
             numColumns={columns}
             keyExtractor={(item) => item.id}
@@ -153,10 +157,6 @@ export function ChatWallpaperSettings({ scope }: { scope?: WallpaperScope }) {
           </View>
         )}
       </View>
-      <ScreenHeader bordered={scrolled} title={t('wallpaper.title')}
-        right={library.images.length > 0 || editing ? <AppButton
-          label={t(editing ? 'common.done' : 'common.edit')} variant="text"
-          disabled={!ready || busy} onPress={() => setEditing((current) => !current)} /> : undefined} />
     </AppScreen>
   );
 }

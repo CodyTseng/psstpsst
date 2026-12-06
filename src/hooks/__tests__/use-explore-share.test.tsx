@@ -8,6 +8,7 @@ import { KIND_CHAT } from '@/services/crypto/nip17-gift-wrap';
 import type { ExploreEntry } from '@/services/explore/model';
 import type { ApplicationWindowAction } from '@/platform/ports/application-window';
 import { notifyExploreVisit, subscribeExploreVisits } from '@/services/explore/visits';
+import { useExploreSearchHandoffStore } from '@/stores/explore-search-handoff.store';
 
 const mockStart = jest.fn();
 jest.mock('@/stores/forward-draft.store', () => ({ useForwardDraftStore: { getState: () => ({ start: mockStart }) } }));
@@ -16,7 +17,7 @@ jest.mock('@/services/explore/service', () => ({ exploreService: {} }));
 jest.mock('@/services/explore/application-presence', () => ({ applicationPresence: { observeWindows: () => () => {} } }));
 jest.mock('@/services/explore/visits', () => ({ subscribeExploreVisits: jest.fn(), notifyExploreVisit: jest.fn() }));
 jest.mock('@/platform', () => ({ platform: { napplet: {} } }));
-jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
 
 let renderer: ReactTestRenderer;
 let share: ReturnType<typeof useExploreShare>;
@@ -73,4 +74,21 @@ it('forwards committed visits to history without subscribing a Favorites reader'
   expect(notifyExploreVisit).toHaveBeenCalledWith(action);
   expect(subscribeExploreVisits).not.toHaveBeenCalled();
   expect(router.push).not.toHaveBeenCalled();
+});
+
+it('routes a window capability action to Discover with an account-scoped filter', () => {
+  let receive!: (action: ApplicationWindowAction) => void;
+  platform.napplet.windows = { onAction: (listener: typeof receive) => { receive = listener; return () => {}; } } as NonNullable<typeof platform.napplet.windows>;
+  act(() => { renderer = create(<Harness />); });
+  try {
+    act(() => receive({ type: 'discover', accountPubkey: 'other', name: 'view:1', auxiliary: true }));
+    expect(router.navigate).not.toHaveBeenCalled();
+
+    act(() => receive({ type: 'discover', accountPubkey: 'account', name: 'view:1', auxiliary: true }));
+    const handoff = useExploreSearchHandoffStore.getState().pending;
+    expect(handoff).toMatchObject({ account: 'account', action: { name: 'view:1', auxiliary: true } });
+    expect(router.navigate).toHaveBeenCalledWith({ pathname: '/explore', params: { searchHandoff: String(handoff?.id) } });
+  } finally {
+    useExploreSearchHandoffStore.setState({ pending: null });
+  }
 });

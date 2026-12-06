@@ -8,13 +8,11 @@ import { BlockedListItem } from '@/components/blocked/BlockedListItem';
 import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { useBlockedUsers } from '@/hooks/use-blocked';
 import { useActiveAccount } from '@/stores/active-account.store';
 import { useThemeColors } from '@/theme';
 
 export default function BlockedUsers() {
-  const { scrolled, scrollProps } = useScrolled();
   const { t } = useTranslation();
   const c = useThemeColors();
   const titleClearance = useScreenHeaderClearance();
@@ -38,7 +36,11 @@ export default function BlockedUsers() {
   }, [blockedKeys, loaded]);
 
   return (
-    <AppScreen edges={[]}>
+    <AppScreen edges={[]}
+      floatingHeader={
+        <ScreenHeader title={t('blocked.title')} />
+      }
+    >
       {!loaded ? (
         // Blank until the first query resolves, so the empty state never flashes
         // before the list lands (DESIGN §12 rule 17). Fast local query → blank.
@@ -54,7 +56,6 @@ export default function BlockedUsers() {
         </View>
       ) : (
         <FlatList
-          {...scrollProps}
           data={shown}
           contentContainerStyle={{ paddingTop: titleClearance }}
           keyExtractor={(pubkey) => pubkey}
@@ -67,7 +68,6 @@ export default function BlockedUsers() {
           )}
         />
       )}
-      <ScreenHeader bordered={scrolled} title={t('blocked.title')} />
     </AppScreen>
   );
 }

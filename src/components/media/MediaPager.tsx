@@ -575,6 +575,7 @@ function AttachmentMediaImagePage({ meta, senderPubkey, active, imageRef, cached
       ) : null}
       {state.status === 'loading' ? (
         <IconButton
+          variant="overlay"
           onPress={pause}
           accessibilityLabel={t('common.pause')}
           size={56}

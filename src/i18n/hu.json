@@ -153,6 +153,7 @@
     "profile_switch": "Váltás erre: {{address}}"
   },
   "conversations": {
+    "note_to_self": "Jegyzet magamnak",
     "select_chat_prompt": "Válassz egy beszélgetést az üzenetküldéshez",
     "empty_title": "Még nincsenek beszélgetések",
     "empty_hint": "Koppints a fenti + gombra egy titkosított csevegés indításához.",
@@ -421,6 +422,7 @@
     "unmute": "Némítás feloldása"
   },
   "voice": {
+    "start_recording": "Felvétel indítása",
     "permission": "Hangüzenetek rögzítéséhez mikrofon-hozzáférés szükséges. Engedélyezd a Beállításokban.",
     "preparing": "Előkészítés…",
     "cancel": "Felvétel megszakítása",
@@ -1192,7 +1194,6 @@
     "permissions_save": "Mentés és újratöltés",
     "new_window": "Új ablak",
     "open_window": "Megnyitás új ablakban",
-    "runtime_forward": "Előre",
     "runtime_more": "Alkalmazásmenü",
     "runtime_reload": "Újratöltés",
     "update_available": "Frissítés érhető el",
@@ -1200,7 +1201,7 @@
     "update_later": "Később",
     "update_restart": "Újraindítás",
     "runtime_access_reload": "A jogosultságok módosítása újratölti az alkalmazást.",
-    "title": "Felfedezés",
+    "title": "Alkalmazások",
     "recent": "Legutóbbi látogatások",
     "remove_from_history": "Eltávolítás az előzményekből",
     "empty_title": "Még nincsenek hozzáadott alkalmazások",

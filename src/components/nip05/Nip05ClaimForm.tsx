@@ -264,7 +264,7 @@ export function Nip05ClaimForm({
               : t('nip05.claim')
         }
         variant="primary"
-        size="lg"
+        corner="full"
         loading={claiming}
         disabled={!claimable}
         onPress={() => void claim()}

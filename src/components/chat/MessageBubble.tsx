@@ -43,11 +43,10 @@ import { spacing, typography, useThemeColors } from '@/theme';
 import { BubbleBody, type RemoteContentMode } from './BubbleBody';
 import { ATTACHMENT_FAILURE_TARGET_SIZE } from './attachment-layout';
 import {
-  BUBBLE_GAP,
-  BUBBLE_GROUP_GAP,
   BUBBLE_MAX_WIDTH,
   BUBBLE_PADDING_HORIZONTAL,
   BUBBLE_PADDING_VERTICAL,
+  messageBubbleTopGap,
   BUBBLE_ROW_PADDING_HORIZONTAL,
   BUBBLE_SELECTION_OFFSET,
 } from './bubble-layout';
@@ -393,7 +392,7 @@ function MessageBubbleBase({
             BUBBLE_ROW_PADDING_HORIZONTAL +
             (!isSelf && groupSenderPubkey ? GROUP_SENDER_COLUMN_WIDTH : 0),
           paddingEnd: BUBBLE_ROW_PADDING_HORIZONTAL,
-          marginTop: separatorAbove ? 0 : groupStart ? BUBBLE_GROUP_GAP : BUBBLE_GAP,
+          marginTop: messageBubbleTopGap(groupStart, separatorAbove),
           backgroundColor: rowBackground ?? 'transparent',
         }}
       >

@@ -22,6 +22,7 @@ import { AppInput } from '@/components/common/AppInput';
 import { AppText } from '@/components/common/AppText';
 import { BottomSheet } from '@/components/common/BottomSheet';
 import { IconButton } from '@/components/common/IconButton';
+import { SheetHeaderButton } from '@/components/common/SheetHeader';
 import { supportsHoverPointer } from '@/components/common/InteractivePressable';
 import { InputDialog } from '@/components/common/InputDialog';
 import { ListRow } from '@/components/common/ListRow';
@@ -159,10 +160,9 @@ export function WalletPickerSheet({
   }
 
   const headerAction = !renaming && wallets.length > 0 ? (
-    <IconButton
+    <SheetHeaderButton
       accessibilityLabel={t(editing ? 'common.done' : 'common.edit')}
-      variant={editing ? 'accent' : 'secondary'}
-      size={uiDensity.headerActionSize}
+      accent={editing}
       icon={editing
         ? <Check strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={c.accentForeground} />
         : <SquarePen strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={c.text} />}

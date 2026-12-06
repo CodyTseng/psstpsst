@@ -153,6 +153,7 @@
     "profile_switch": "Mudar para {{address}}"
   },
   "conversations": {
+    "note_to_self": "Nota para mim",
     "select_chat_prompt": "Selecione uma conversa para começar a enviar mensagens",
     "empty_title": "Nenhuma conversa ainda",
     "empty_hint": "Toque no botão + acima para iniciar uma conversa criptografada.",
@@ -424,6 +425,7 @@
     "unmute": "Ativar som"
   },
   "voice": {
+    "start_recording": "Iniciar gravação",
     "permission": "É necessário acessar o microfone para gravar mensagens de voz. Ative o acesso nas Configurações.",
     "preparing": "Preparando…",
     "cancel": "Cancelar gravação",
@@ -1197,7 +1199,6 @@
     "permissions_save": "Salvar e recarregar",
     "new_window": "Nova janela",
     "open_window": "Abrir em nova janela",
-    "runtime_forward": "Avançar",
     "runtime_more": "Menu do aplicativo",
     "runtime_reload": "Recarregar",
     "update_available": "Atualização disponível",
@@ -1205,7 +1206,7 @@
     "update_later": "Mais tarde",
     "update_restart": "Reiniciar",
     "runtime_access_reload": "Alterar as permissões recarrega o aplicativo.",
-    "title": "Explorar",
+    "title": "Apps",
     "recent": "Visitas recentes",
     "remove_from_history": "Remover do histórico",
     "empty_title": "Nenhum app adicionado",

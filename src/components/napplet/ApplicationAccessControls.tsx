@@ -2,7 +2,7 @@ import { useErrorToast } from '@/hooks/use-error-toast';
 import { ActivityIndicator,View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { AppText } from '@/components/common/AppText';
-import { AppButton } from '@/components/common/AppButton';
+import { ActionRow } from '@/components/common/ActionRow';
 import { ListGroup } from '@/components/common/ListGroup';
 import { ListRow } from '@/components/common/ListRow';
 import { Toggle } from '@/components/common/Toggle';
@@ -33,7 +33,13 @@ export function ApplicationAccessControls({required,optional=[],automatic=[],sel
             trailing={automatic.includes(domain)?<AppText variant="caption" tone="success">{t('applications.permissions_allow')}</AppText>:<Toggle value={enabled} disabled={busy||!onToggle} accessibilityLabel={label(domain)}
               onValueChange={value=>onToggle?.(domain,value)}/>}/>;
         })}</ListGroup>
-        {changed&&onSave?<AppButton label={t('applications.permissions_save')} loading={busy} onPress={onSave}/>:null}
+        {changed && onSave ? (
+          <ActionRow layout="vertical" confirm={{
+            label: t('applications.permissions_save'),
+            loading: busy,
+            onPress: onSave,
+          }} />
+        ) : null}
       </>:null}
     </View>:null}
   </View>;

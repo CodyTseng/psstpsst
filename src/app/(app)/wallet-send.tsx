@@ -25,7 +25,6 @@ import { ExternalInvoicePayment } from '@/components/wallet/external-invoice-pay
 import { WalletAmountDisplay } from '@/components/wallet/WalletAmountDisplay';
 import { WalletPaymentConfirmSheet } from '@/components/wallet/WalletPaymentConfirmSheet';
 import { WalletPaymentStatus, type WalletPaymentStatusValue } from '@/components/wallet/WalletPaymentStatus';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { useWallets } from '@/hooks/use-wallets';
 import { backSafely } from '@/lib/navigation';
 import { useClipboard } from '@/hooks/use-clipboard';
@@ -83,7 +82,6 @@ export default function WalletSendScreen() {
   const [lnurlRequest, setLnurlRequest] = useState<LnurlPayRequest | null>(null);
   const [reviewInvoice, setReviewInvoice] = useState<ParsedInvoice | null>(null);
   const [step, setStep] = useState<SendStep>(initialInput ? 'manual' : 'scan');
-  const { scrolled, scrollProps } = useScrolled({ resetKey: step });
   const [resolving, setResolving] = useState(false);
   const [paying, setPaying] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -428,9 +426,9 @@ export default function WalletSendScreen() {
   const paymentDescription = lnurlRequest ? description : reviewInvoice?.description;
 
   return (
-    <AppScreen edges={[]}>
+    <AppScreen edges={[]} floatingHeader={step !== 'scan' ? <ScreenHeader title={t('wallet.send')} /> : null}>
       {step === 'manual' ? (
-        <ScrollView {...scrollProps} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, paddingTop: titleClearance + spacing.lg, gap: spacing.xl }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, paddingTop: titleClearance + spacing.lg, gap: spacing.xl }}>
           <AppInput
             description={t('wallet.send_hint')}
             value={paymentInput}
@@ -492,6 +490,7 @@ export default function WalletSendScreen() {
                   <AppButton
                     variant="secondary"
                     size="xl"
+                    corner="lg"
                     disabled={!amount}
                     onPress={deleteAmountDigit}
                     iconLeft={<Delete size={22} color={c.text} />}
@@ -520,7 +519,6 @@ export default function WalletSendScreen() {
               <AppButton
                 label={t('wallet.continue')}
                 variant="primary"
-                size="lg"
                 disabled={!amountValid || !walletsLoaded}
                 loading={paying}
                 onPress={() => void prepareExternalInvoice()}
@@ -548,7 +546,6 @@ export default function WalletSendScreen() {
         </View>
       ) : step === 'review' && reviewInvoice ? (
         <ScrollView
-          {...scrollProps}
           contentContainerStyle={{
             flexGrow: 1,
             padding: spacing.lg,
@@ -625,7 +622,7 @@ export default function WalletSendScreen() {
               <AppText variant="body" tone="muted">
                 {t('scan.permission')}
               </AppText>
-              <AppButton label={t('scan.allow_camera')} variant="primary" onPress={() => void requestPermission()} />
+              <AppButton label={t('scan.allow_camera')} variant="primary" corner="full" onPress={() => void requestPermission()} />
             </View>
           )}
 
@@ -667,11 +664,7 @@ export default function WalletSendScreen() {
           ) : null}
         </View>
       )}
-      {step === 'scan' ? (
-        <ScannerCloseButton onClose={backSafely} />
-      ) : (
-        <ScreenHeader bordered={(step === 'manual' || step === 'review') && scrolled} title={t('wallet.send')} />
-      )}
+      {step === 'scan' ? <ScannerCloseButton onClose={backSafely} /> : null}
       <BottomSheet
         visible={descriptionOpen}
         onClose={() => setDescriptionOpen(false)}
@@ -731,6 +724,7 @@ function KeypadDigit({ digit, onPress }: { digit: string; onPress: (digit: strin
         labelVariant="title"
         variant="secondary"
         size="xl"
+        corner="lg"
         onPress={() => onPress(digit)}
       />
     </View>

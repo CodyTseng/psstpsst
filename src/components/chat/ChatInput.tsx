@@ -1,9 +1,9 @@
 import { CommandSuggestions } from './CommandSuggestions';
+import { ComposerSendButton } from './ComposerSendButton';
 import { useCommands } from '@/hooks/use-commands';
 import { useCommandCompletion } from '@/hooks/use-command-completion';
 import type { CommandContext } from '@/lib/nostr/commands';
 import { Keyboard as KeyboardIcon } from '@solar-icons/react-native/category/devices/Linear/Keyboard';
-import { Plain3 as Send } from '@solar-icons/react-native/category/messages/Linear/Plain3';
 import { Microphone as Mic } from '@solar-icons/react-native/category/video/Linear/Microphone';
 import { SmileCircle as Smile } from '@solar-icons/react-native/category/faces/Linear/SmileCircle';
 import {
@@ -22,8 +22,10 @@ import {
   useState,
 } from "react";
 import {
+  ActivityIndicator,
   Keyboard,
   type NativeSyntheticEvent,
+  Platform,
   StyleSheet,
   TextInput,
   type TextInputKeyPressEventData,
@@ -49,8 +51,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 
 import { ChatComposerFeedbackSlot } from '@/components/chat/ChatComposerFeedbackSlot';
+import { AppText } from "@/components/common/AppText";
 import { IconButton } from "@/components/common/IconButton";
 import { ChromeBackdrop } from "@/components/common/ChromeBackdrop";
+import { FloatingIconButton } from "@/components/common/FloatingIconButton";
+import { FloatingMaterial, GlassSurface } from "@/components/common/FloatingMaterial";
 import { InteractivePressable as Pressable } from "@/components/common/InteractivePressable";
 import Plus from "lucide-react-native/icons/plus";
 import { CustomEmojiImage } from "@/components/emoji/CustomEmojiImage";
@@ -58,14 +63,14 @@ import { useCustomEmojis } from "@/hooks/use-custom-emojis";
 import { useElectronComposerEscape } from '@/hooks/use-electron-composer-escape';
 import { useElectronComposerFilePaste } from '@/hooks/use-electron-composer-file-paste';
 import { useElectronComposerTypingFocus } from '@/hooks/use-electron-composer-typing-focus';
-import { useDirectionalIconStyle, useIsRTL } from "@/i18n/direction";
+import { useIsRTL } from "@/i18n/direction";
 import { classifyMessageSendFailure } from '@/lib/chat/message-send-error';
 import { impact } from "@/lib/haptics";
-import { getBottomChromeInset } from "@/lib/layout/bottom-chrome";
+import { getComposerBottomInset } from "@/lib/layout/bottom-chrome";
 import { normalizeBareNostrUris } from "@/lib/nostr/normalize-content";
 import type { CustomEmoji } from "@/lib/nostr/custom-emoji";
 import type { ComposerFile } from '@/lib/attachments/composer-file';
-import { DESKTOP_OS, IS_ELECTRON } from "@/lib/platform";
+import { DESKTOP_OS, IS_ANDROID, IS_ELECTRON, IS_IOS } from "@/lib/platform";
 import {
   markChatComposerMounted,
   markChatInputFocus,
@@ -83,10 +88,10 @@ import {
   bottomBarHeight,
   emojiSize,
   radius,
-  shadow,
   spacing,
   typography,
   uiDensity,
+  useSurfaceShadow,
   useThemeColors,
 } from "@/theme";
 
@@ -98,8 +103,10 @@ import {
 import { ComposerAttachmentMenu } from './ComposerAttachmentMenu';
 import { useChatComposerPanel } from './chat-composer-panel-context';
 import {
+  composerKeyboardOccupiedHeight,
   type ComposerInsets,
   interpolateComposerPanelToKeyboard,
+  resolveComposerEmojiHeight,
   scheduleComposerPanelWorkAfterPaint,
 } from './composer-panel-scheduling';
 import { ComposerEmojiPickerPanel } from './ComposerEmojiPickerPanel';
@@ -139,6 +146,8 @@ type Props = {
   onCancelReply?: () => void;
   /** Changes whenever an explicit reply action should restore input focus. */
   focusRequestVersion?: number;
+  /** Keep the draft's layout while message access is being checked. */
+  checking?: boolean;
   disabled?: boolean;
   /** Conversation key this composer drafts for. The unsent text is persisted
    * under it (so the conversation list shows a "Draft" preview and it survives
@@ -162,9 +171,17 @@ const REPLY_BLOCK_HEIGHT = 48;
 const COMPOSER_PANEL_MIN_HEIGHT = 330;
 const COMPOSER_PANEL_MAX_HEIGHT = 350;
 const COMPOSER_PANEL_SCREEN_RATIO = 0.385;
+// The composer already supplies part or all of the gap below its controls.
+const COMPOSER_KEYBOARD_OFFSET = IS_IOS || IS_ANDROID ? spacing.sm - uiDensity.composerPaddingBottom : 0;
 const COMPOSER_ACTION_SIZE = uiDensity.composerActionSize;
-const INPUT_ACTION_SIZE = spacing['2xl'];
-const INPUT_ACTION_INSET = spacing.xs;
+const COMPOSER_ICON_SIZE = IS_ELECTRON ? uiDensity.headerActionIconSize : 20;
+const COMPOSER_PLUS_ICON_SIZE = IS_ELECTRON ? COMPOSER_ICON_SIZE : 22;
+const COMPOSER_RADIUS = COMPOSER_ACTION_SIZE / 2;
+const INPUT_ACTION_SIZE = IS_ELECTRON
+  ? COMPOSER_ACTION_SIZE - spacing.xs * 2
+  : spacing['2xl'];
+const INPUT_ACTION_BOTTOM = (COMPOSER_ACTION_SIZE - INPUT_ACTION_SIZE) / 2;
+const INPUT_ACTION_INSET = IS_ANDROID ? INPUT_ACTION_BOTTOM : spacing.xs;
 const INPUT_CONTENT_INSET = 14;
 const INPUT_ACTION_GAP = spacing.sm;
 const INPUT_ACTION_RESERVE =
@@ -198,16 +215,18 @@ export function ChatInput({
   onPressReply,
   onCancelReply,
   focusRequestVersion,
-  disabled,
+  checking = false,
+  disabled: unavailable,
   draftKey,
   liveDataEnabled = true,
   composerInsets,
   composerOcclusionExtra,
 }: Props) {
+  const disabled = unavailable || checking;
   const { t } = useTranslation();
-  const directionalIconStyle = useDirectionalIconStyle();
   const isRTL = useIsRTL();
   const c = useThemeColors();
+  const surfaceShadow = useSurfaceShadow();
   const insets = useSafeAreaInsets();
   const { height: screenHeight, width: screenWidth } = useWindowDimensions();
   const [inputBoxHeight, setInputBoxHeight] = useState<number>(COMPOSER_ACTION_SIZE);
@@ -219,10 +238,13 @@ export function ChatInput({
   const keyboardHeight = useSharedValue(0);
   const keyboardProgress = useSharedValue(0);
   const keyboardMoving = useSharedValue(false);
-  const composerRowExtra = useSharedValue(0);
+  const keyboardOccupiedHeight = useDerivedValue(() =>
+    composerKeyboardOccupiedHeight(keyboardHeight.value, keyboardProgress.value, COMPOSER_KEYBOARD_OFFSET),
+  );
+  const composerRowExtra = composerInsets?.rowExtra;
   const composerInset = composerInsets?.live;
   const settledComposerInset = composerInsets?.settled;
-  const overlayComposer = composerInsets != null;
+  const overlayComposer = composerInsets != null && !composerInsets.inline;
   useKeyboardHandler(
     {
       onStart: () => {
@@ -253,10 +275,12 @@ export function ChatInput({
   useLayoutEffect(() => () => {
     composerInset?.set(0);
     settledComposerInset?.set(0);
-  }, [composerInset, settledComposerInset]);
+    composerRowExtra?.set(0);
+  }, [composerInset, settledComposerInset, composerRowExtra]);
   const inputRef = useRef<TextInput>(null);
   const attachmentButtonRef = useRef<View>(null);
   const emojiButtonRef = useRef<View>(null);
+  const desktopPanelRequest = useRef(0);
   const [desktopAttachmentAnchor, setDesktopAttachmentAnchor] = useState<{
     x: number;
     y: number;
@@ -327,7 +351,7 @@ export function ChatInput({
   // Triggering a reply focuses the field so the keyboard rises together with
   // the quote. The request version also handles choosing the same reply again.
   useEffect(() => {
-    if (!replyTo) return;
+    if (checking || !replyTo) return;
     inputRef.current?.focus();
     if (IS_ELECTRON || KeyboardController.isVisible()) return;
 
@@ -336,7 +360,7 @@ export function ChatInput({
     // Modal teardown has reached the platform, so the software keyboard opens.
     const timer = setTimeout(() => KeyboardController.setFocusTo("current"), 0);
     return () => clearTimeout(timer);
-  }, [focusRequestVersion, replyTo]);
+  }, [checking, focusRequestVersion, replyTo]);
   // When on, the return key sends (`submitBehavior="submit"` →
   // onSubmitEditing). Touch inserts a line break by long-pressing Send;
   // Electron keeps the browser-native Shift+Enter newline.
@@ -357,7 +381,7 @@ export function ChatInput({
     selectionRef.current = { start: next.length, end: next.length };
     inputRef.current?.focus();
   }, (text) => { void sendText(text); });
-  const commandMenuVisible = completion.matches.length > 0;
+  const commandMenuVisible = !checking && completion.matches.length > 0;
   const commandMenuExtension = inputBoxHeight / 2;
   // The menu remains inside the feedback hit region; controls overlap its
   // opaque lower extension, ending the command rows at the input's top edge.
@@ -410,7 +434,10 @@ export function ChatInput({
   const [lineUnit, setLineUnit] = useState(INPUT_LINE_HEIGHT);
   // While recording, the whole composer row is replaced by the voice recorder.
   const [recording, setRecording] = useState(false);
-  const showingVoiceRecorder = recording && onSendVoice != null;
+  const showingVoiceRecorder = !checking && recording && onSendVoice != null;
+  useLayoutEffect(() => {
+    if (showingVoiceRecorder) composerRowExtra?.set(0);
+  }, [composerRowExtra, showingVoiceRecorder]);
   // Entering animations are for later mic/send and emoji/keyboard state changes.
   // Suppressing them on the initial mount keeps the route's first real composer
   // fully opaque while the native push is moving.
@@ -423,6 +450,16 @@ export function ChatInput({
   // The provider keeps this volatile state below the chat's data component, so
   // opening composer chrome never re-runs message queries or list derivations.
   const { open: trayOpen, setOpen: setTrayOpen } = useChatComposerPanel();
+  useLayoutEffect(() => {
+    if (!checking) return;
+    ++desktopPanelRequest.current;
+    inputRef.current?.blur();
+    setTrayOpen(false);
+    setDesktopAttachmentAnchor(null);
+    setDesktopEmojiMounted(false);
+    setDesktopEmojiVisible(false);
+    setRecording(false);
+  }, [checking, setTrayOpen]);
   // Keep the heavy picker absent until its first real presentation. Its module
   // is preloaded by the chat shell; mounting the complete hidden tree in every
   // conversation adds entry and exit work even when the user never opens it.
@@ -454,10 +491,11 @@ export function ChatInput({
     emojiPanelSize.screenHeight === screenHeight && emojiPanelSize.screenWidth === screenWidth
       ? emojiPanelSize.height
       : fallbackEmojiHeight;
-  const SAFE = getBottomChromeInset(insets.bottom);
+  const SAFE = getComposerBottomInset(insets.bottom);
   const panelCapacity = Math.max(SAFE, attachmentHeight, emojiHeight);
   const attachmentOpen = trayOpen && panelMode === 'attachments';
   const emojiOpen = trayOpen && panelMode === 'emoji';
+  const emojiActionColor = disabled ? c.textMuted : c.text;
   useEffect(() => {
     if (trayOpen && draftKey) markChatPanelCommit(draftKey);
   }, [draftKey, panelMode, trayOpen]);
@@ -483,7 +521,7 @@ export function ChatInput({
   // unmount the cell before its click lands.
   const [inputFocused, setInputFocused] = useState(false);
   const suggestionsVisible =
-    emojiSuggestions.length > 0 && (IS_ELECTRON || inputFocused);
+    !checking && emojiSuggestions.length > 0 && (IS_ELECTRON || inputFocused);
 
   // Auto-grow height — applied ONLY for multiple lines. A single line keeps the
   // input height-less (it hugs its content and the wrapper centres it), so the
@@ -501,9 +539,9 @@ export function ChatInput({
       ? Math.min(Math.max(contentHeight, lineCount * lineUnit), INPUT_MAX_HEIGHT)
       : undefined;
 
-  // Content opacity stays independent from the slot height, allowing attachment
-  // and emoji panels to cross-fade while the slot eases to the new natural size.
+  // Panel content feedback stays independent from the animated slot height.
   const attachmentProgress = useSharedValue(0);
+  const attachmentGlassVisible = useSharedValue(false);
   const emojiProgress = useSharedValue(0);
   // Absolute custom-panel height. Each surface owns its target: attachments hug
   // their tile row, while emoji keeps its taller keyboard-like browsing area.
@@ -521,9 +559,10 @@ export function ChatInput({
         const endHeight = open ? targetHeight : SAFE;
         panelTargetHeight.value = endHeight;
         keyboardTakeover.value = 0;
+        if (IS_IOS && open) attachmentGlassVisible.value = mode === 'attachments';
         // Keep the current panel height when switching between panels.
-        if (open && customPanelHeight.value <= SAFE && keyboardHeight.value > SAFE) {
-          customPanelHeight.value = keyboardHeight.value;
+        if (open && customPanelHeight.value <= SAFE && keyboardOccupiedHeight.value > SAFE) {
+          customPanelHeight.value = keyboardOccupiedHeight.value;
         }
         const fade = { duration: 140, easing: COMPOSER_PANEL_EASE };
         attachmentProgress.value = withTiming(open && mode === 'attachments' ? 1 : 0, fade);
@@ -533,15 +572,17 @@ export function ChatInput({
           easing: COMPOSER_PANEL_EASE,
         }, (finished) => {
           if (!finished) return;
+          if (IS_IOS && !open) attachmentGlassVisible.value = false;
           if (mode === 'emoji') scheduleOnRN(setEmojiMounted, open);
         });
       });
     },
     [
+      attachmentGlassVisible,
       attachmentProgress,
       customPanelHeight,
       emojiProgress,
-      keyboardHeight,
+      keyboardOccupiedHeight,
       keyboardTakeover,
       panelTargetHeight,
       SAFE,
@@ -573,11 +614,12 @@ export function ChatInput({
         panelTargetHeight.value = customPanelHeight.value;
       }
       keyboardTakeover.value = 1;
+      if (IS_IOS) attachmentGlassVisible.value = false;
       const fade = { duration: 140, easing: COMPOSER_PANEL_EASE };
       attachmentProgress.value = withTiming(0, fade);
       emojiProgress.value = withTiming(0, fade);
     });
-  }, [attachmentProgress, customPanelHeight, emojiProgress, keyboardTakeover, panelTargetHeight, SAFE, overlayComposer]);
+  }, [attachmentGlassVisible, attachmentProgress, customPanelHeight, emojiProgress, keyboardTakeover, panelTargetHeight, SAFE, overlayComposer]);
 
   useAnimatedReaction(
     () => keyboardProgress.value,
@@ -605,28 +647,33 @@ export function ChatInput({
   const plusStyle = useAnimatedStyle(() => ({
     transform: [{ rotate: `${attachmentProgress.value * 45}deg` }],
   }));
-  // The slot is the tallest of the keyboard, the animated active panel, or the
+  // The slot is the tallest of the keyboard with clearance, the animated active panel, or the
   // home-indicator safe area. Keyboard and custom surfaces never stack.
   const occupiedHeight = useDerivedValue(() => {
-    const kb = keyboardHeight.value;
+    const kb = keyboardOccupiedHeight.value;
     const customHeight = customPanelHeight.value;
     const handingOff = keyboardTakeover.value === 1;
     return handingOff
       ? interpolateComposerPanelToKeyboard(customHeight, kb, keyboardProgress.value, SAFE)
       : Math.max(kb, customHeight, SAFE);
   });
+  const feedbackAdjustment = (suggestionsVisible ? SUGGESTION_STRIP_HEIGHT : 0) - commandMenuOverlap;
+  const composerFeedbackClearance = aboveInputHeight + feedbackAdjustment;
   const surfaceMotion = useAnimatedStyle(() => overlayComposer
     ? { transform: [{ translateY: SAFE - occupiedHeight.value }] }
-    : { transform: undefined });
+    : { marginTop: -(bottomBarHeight + SAFE + composerFeedbackClearance + (composerRowExtra?.value ?? 0)) });
   const inlinePanelStyle = useAnimatedStyle(() =>
     overlayComposer ? {} : { height: occupiedHeight.value },
   );
+  const backdropStyle = useAnimatedStyle(() => ({
+    height: bottomBarHeight + (overlayComposer ? panelCapacity : occupiedHeight.value),
+  }));
   useAnimatedReaction(
     () => {
-      if (!composerInset) return null;
+      if (!overlayComposer || !composerInset) return null;
       if (showingVoiceRecorder) return { inset: 0, settled: true };
       return {
-        inset: occupiedHeight.value - SAFE + composerRowExtra.value,
+        inset: occupiedHeight.value - SAFE,
         settled: !keyboardMoving.value && customPanelHeight.value === panelTargetHeight.value,
       };
     },
@@ -636,7 +683,10 @@ export function ChatInput({
       if (surface.settled && settledComposerInset) settledComposerInset.value = surface.inset;
     },
   );
-  const attachmentStyle = useAnimatedStyle(() => ({ opacity: attachmentProgress.value }));
+  const attachmentStyle = useAnimatedStyle(() => IS_IOS
+    // Keep native glass at full opacity for the duration of the composer slide.
+    ? { display: attachmentGlassVisible.value ? 'flex' as const : 'none' as const }
+    : { opacity: attachmentProgress.value });
   const emojiStyle = useAnimatedStyle(() => ({ opacity: emojiProgress.value }));
 
   // Stable across renders (a ref holds the latest parent callback) so the
@@ -652,6 +702,7 @@ export function ChatInput({
 
   function toggleTray() {
     if (IS_ELECTRON) {
+      const request = ++desktopPanelRequest.current;
       setTrayOpen(false);
       setDesktopEmojiVisible(false);
       if (desktopAttachmentAnchor) {
@@ -659,6 +710,7 @@ export function ChatInput({
         return;
       }
       attachmentButtonRef.current?.measureInWindow((x, y) => {
+        if (request !== desktopPanelRequest.current) return;
         setDesktopAttachmentAnchor({ x, y });
       });
       return;
@@ -688,6 +740,7 @@ export function ChatInput({
 
   function toggleEmojiPicker() {
     if (IS_ELECTRON) {
+      const request = ++desktopPanelRequest.current;
       setTrayOpen(false);
       setDesktopAttachmentAnchor(null);
       if (desktopEmojiVisible) {
@@ -695,6 +748,7 @@ export function ChatInput({
         return;
       }
       emojiButtonRef.current?.measureInWindow((x, y, width, height) => {
+        if (request !== desktopPanelRequest.current) return;
         setDesktopEmojiAnchor({ x, y, width, height });
         setDesktopEmojiMounted(true);
         setDesktopEmojiVisible(true);
@@ -708,9 +762,9 @@ export function ChatInput({
       return;
     }
     if (draftKey) markChatPanelRequest(draftKey);
-    const visibleKeyboardHeight = keyboardHeight.get();
-    const nextEmojiHeight =
-      visibleKeyboardHeight > SAFE ? visibleKeyboardHeight : fallbackEmojiHeight;
+    const nextEmojiHeight = resolveComposerEmojiHeight(
+      keyboardOccupiedHeight.get(), keyboardProgress.get(), SAFE, emojiHeight,
+    );
     // The UI-thread transition starts immediately. If idle prewarming has not
     // finished, its completion mounts the heavy picker after the motion settles.
     setEmojiPanelSize({
@@ -724,10 +778,10 @@ export function ChatInput({
     setTrayOpen(true);
   }
 
-  const sendRef = useRef(onSend);
-  sendRef.current = onSend;
+  const sendRef = useRef<typeof onSend | undefined>(onSend);
+  sendRef.current = checking ? undefined : onSend;
   const sendEmoji = useCallback((emoji: CustomEmoji) => {
-    void sendRef.current(`:${emoji.shortcode}:`, [emoji]);
+    void sendRef.current?.(`:${emoji.shortcode}:`, [emoji]);
   }, []);
 
   const selectEmojiSuggestion = useCallback(
@@ -953,14 +1007,18 @@ export function ChatInput({
     onPasteFiles,
   });
   useElectronComposerEscape({
-    active: (!!commandPeer && liveDataEnabled && !disabled && completion.dismissible) || replyTo != null,
+    active: !checking && ((!!commandPeer && liveDataEnabled && !disabled && completion.dismissible) || replyTo != null),
     onCancel: commandPeer && liveDataEnabled && !disabled && completion.dismissible ? completion.dismiss : onCancelReply,
   });
 
-  const feedbackAdjustment = (suggestionsVisible ? SUGGESTION_STRIP_HEIGHT : 0) - commandMenuOverlap;
-  const composerFeedbackClearance = aboveInputHeight + feedbackAdjustment;
+  const hiddenControlAccessibility = checking ? {
+    accessibilityElementsHidden: true,
+    importantForAccessibility: 'no-hide-descendants',
+    'aria-hidden': true,
+    ...(Platform.OS === 'web' ? { inert: true } : {}),
+  } as const : undefined;
 
-  if (recording && onSendVoice) {
+  if (!checking && recording && onSendVoice) {
     return (
       <VoiceRecorderBar
         composerOcclusionExtra={composerOcclusionExtra}
@@ -981,10 +1039,7 @@ export function ChatInput({
         // Keep the complete panel inside its touchable parent. The part below
         // the screen is clipped by the window as the whole composer slides.
         { bottom: SAFE - panelCapacity },
-        surfaceMotion,
-      ] : {
-        marginTop: -(bottomBarHeight + SAFE + composerFeedbackClearance),
-      }, { zIndex: 1, pointerEvents: 'box-none' }]}
+      ] : undefined, surfaceMotion, { zIndex: 1, pointerEvents: 'box-none' }]}
     >
       <View
         style={{
@@ -995,8 +1050,12 @@ export function ChatInput({
           bottom: 0,
           pointerEvents: 'none',
         }}
+        {...(IS_ELECTRON && { dataSet: { psstpsstScrollbarOcclusion: 'bottom' } })}
       >
-        <ChromeBackdrop scrollbarOcclusion="bottom" />
+        {/* The scrollbar clears the full row. Anchor the fade to the panel edge. */}
+        <Animated.View style={[styles.backdrop, backdropStyle]}>
+          <ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight={bottomBarHeight} />
+        </Animated.View>
       </View>
       <ChatComposerFeedbackSlot
         occlusion={composerOcclusionExtra}
@@ -1017,7 +1076,7 @@ export function ChatInput({
       </ChatComposerFeedbackSlot>
       {suggestionsVisible ? (
         // Shortcode suggestions: a floating `surfaceElevated` card above the
-        // input bar's top hairline, hugging its content with its leading
+        // input control, hugging its content with its leading
         // edge flush to the input box's leading edge. Its strip height is
         // compensated in this container's negative top margin, so the
         // message list never reflows.
@@ -1039,15 +1098,13 @@ export function ChatInput({
               flexDirection: "row",
               gap: spacing.xs,
               padding: spacing.xs,
-              // Let the floating card cross the row hairline by the same inset
-              // as the desktop emoji picker, leaving `spacing.xs` above the
-              // input controls.
+              // Keep the card close to the floating input controls.
               marginBottom: -spacing.xs,
               backgroundColor: c.surfaceElevated,
               borderWidth: StyleSheet.hairlineWidth,
               borderColor: c.border,
               borderRadius: radius.lg,
-              ...shadow.float,
+              ...surfaceShadow,
             }}
           >
             {emojiSuggestions.map((emoji, index) => (
@@ -1079,40 +1136,32 @@ export function ChatInput({
       <View
         onLayout={({ nativeEvent: { layout } }) => {
           setPanelWidth((width) => width === layout.width ? width : layout.width);
-          if (overlayComposer) composerRowExtra.set(Math.max(0, layout.height - bottomBarHeight));
+          composerRowExtra?.set(Math.max(0, layout.height - bottomBarHeight));
         }}
         style={{
           marginTop: -commandMenuOverlap,
           zIndex: commandMenuVisible ? 2 : undefined,
-          // Single-line height matches the tab bar (shared `bottomBarHeight`) so
-          // the bottom edge doesn't shift between a tab screen and a chat; grows
-          // past it as the field wraps to multiple lines. The 40px input/buttons
-          // + 16px vertical padding already fill the 56, so the hairline border
-          // would push the border-box to 56 + hairline — shave the top padding by
-          // that hairline so the total lands *exactly* on bottomBarHeight.
+          // Keep the resting composer compact. The row expands as text wraps.
           minHeight: bottomBarHeight,
           paddingHorizontal: spacing.lg,
-          paddingTop: spacing.sm - StyleSheet.hairlineWidth,
-          paddingBottom: 8,
-          // Hairline to match the tab bar's top border (the two bottom bars
-          // should read identically).
-          borderTopWidth: StyleSheet.hairlineWidth,
-          borderTopColor: commandMenuVisible ? 'transparent' : c.border,
+          paddingTop: uiDensity.composerPaddingTop,
+          paddingBottom: uiDensity.composerPaddingBottom,
           flexDirection: "row",
           alignItems: "flex-end",
           gap: spacing.sm,
         }}
       >
         {showAttach ? (
-          <View ref={attachmentButtonRef} collapsable={false}>
-            <IconButton
-              variant="surface"
+          <View ref={attachmentButtonRef} collapsable={false}
+            {...hiddenControlAccessibility} style={checking && styles.hiddenControl}>
+            <FloatingIconButton
               size={COMPOSER_ACTION_SIZE}
               onPress={toggleTray}
               disabled={!canAttach}
+              accessibilityLabel={t('message_detail.attachment')}
               icon={
                 <Animated.View style={plusStyle}>
-                  <Plus strokeWidth={iconStrokeWidth.default} size={22} color={c.text} />
+                  <Plus strokeWidth={iconStrokeWidth.default} size={COMPOSER_PLUS_ICON_SIZE} color={c.text} />
                 </Animated.View>
               }
             />
@@ -1120,28 +1169,33 @@ export function ChatInput({
         ) : null}
         <Animated.View
           testID="composer-text-field"
+          {...hiddenControlAccessibility}
           onLayout={event => {
             const height = event.nativeEvent.layout.height;
             setInputBoxHeight(current => current === height ? current : height);
           }}
-          style={{
+          style={[{
             flex: 1,
             position: "relative",
-            minHeight: 40,
+            minHeight: COMPOSER_ACTION_SIZE,
             // Cap text growth; widen the cap while a reply quote is shown so the
             // quote + up-to-five text lines both fit.
             maxHeight:
               INPUT_MAX_HEIGHT + 16 + (replyTo ? REPLY_BLOCK_HEIGHT : 0),
             paddingHorizontal: INPUT_CONTENT_INSET,
             paddingVertical: 8,
-            borderRadius: radius.xl,
-            backgroundColor: c.surface,
+            borderRadius: COMPOSER_RADIUS,
             justifyContent: "center",
             // Breathing room between the reply quote and the text field (only
             // applies while a quote is shown — the field is otherwise alone).
             gap: spacing.md,
-          }}
+          }, checking && styles.hiddenControl]}
         >
+          {IS_ANDROID || IS_ELECTRON ? (
+            <FloatingMaterial cornerRadius={COMPOSER_RADIUS} />
+          ) : (
+            <GlassSurface color={c.surfaceElevated} borderColor={c.border} cornerRadius={COMPOSER_RADIUS} />
+          )}
           {replyTo ? (
             <QuotedReply
               bare
@@ -1149,6 +1203,8 @@ export function ChatInput({
               contentPreview={replyTo.contentPreview}
               onPress={onPressReply}
               onCancel={onCancelReply}
+              cancelSize={INPUT_ACTION_SIZE}
+              cancelIconSize={COMPOSER_ICON_SIZE}
               style={{
                 // Make the whole upper composer region interactive while
                 // preserving the quote text and trailing control alignment.
@@ -1156,9 +1212,6 @@ export function ChatInput({
                 marginBottom: -spacing.xs,
                 marginStart: -INPUT_CONTENT_INSET,
                 marginEnd: -INPUT_CONTENT_INSET,
-                // Stretch through the input's padding; the shared quote's
-                // percentage cap would pull the trailing control inward.
-                maxWidth: undefined,
                 paddingTop: spacing.sm,
                 paddingBottom: spacing.xs,
                 paddingStart: INPUT_CONTENT_INSET,
@@ -1179,6 +1232,8 @@ export function ChatInput({
             key={enterToSend ? "enter-send" : "enter-newline"}
             ref={inputRef}
             value={value}
+            editable={!checking}
+            tabIndex={checking ? -1 : undefined}
             // While the suggestion card owns the arrow keys on Electron, the
             // field keeps focus but hides its caret.
             caretHidden={IS_ELECTRON && selectedSuggestionIndex !== null}
@@ -1234,12 +1289,14 @@ export function ChatInput({
               color: c.text,
               fontSize: typography.body.fontSize,
               fontFamily: typography.body.fontFamily,
+              // Keep the web textarea in the same paint layer as its floating background.
+              position: 'relative',
               // Chromium resolves `normal` to 21px for the 14px desktop font,
               // one pixel above our 20px empty-state cap. Use the registered
               // desktop body metric so content and viewport heights agree.
               lineHeight: IS_ELECTRON ? INPUT_LINE_HEIGHT : undefined,
               // Single line: no explicit height — the input hugs its content and
-              // the wrapper (minHeight 40 + justifyContent center) centres it, so
+              // the wrapper's minHeight and justifyContent centre it, so
               // the line sits dead-centre (on native, don't add lineHeight or
               // minHeight: any forced size leaves slack that iOS top-anchors).
               // Multi-line:
@@ -1269,7 +1326,7 @@ export function ChatInput({
               style={{
                 position: "absolute",
                 end: INPUT_ACTION_INSET,
-                bottom: INPUT_ACTION_INSET,
+                bottom: INPUT_ACTION_BOTTOM,
               }}
             >
               <IconButton
@@ -1283,9 +1340,9 @@ export function ChatInput({
                     entering={composerHasMounted.current ? FadeIn.duration(120) : undefined}
                   >
                     {emojiOpen ? (
-                      <KeyboardIcon size={20} color={c.textMuted} />
+                      <KeyboardIcon size={COMPOSER_ICON_SIZE} color={emojiActionColor} />
                     ) : (
-                      <Smile size={20} color={c.textMuted} />
+                      <Smile size={COMPOSER_ICON_SIZE} color={emojiActionColor} />
                     )}
                   </Animated.View>
                 }
@@ -1297,10 +1354,11 @@ export function ChatInput({
         </Animated.View>
         {showVoice || showSend ? (
           <View
-            style={{
+            {...hiddenControlAccessibility}
+            style={[{
               width: COMPOSER_ACTION_SIZE,
               height: COMPOSER_ACTION_SIZE,
-            }}
+            }, checking && styles.hiddenControl]}
           >
             {showMic ? (
               <Animated.View
@@ -1309,12 +1367,12 @@ export function ChatInput({
                 exiting={FadeOut.duration(120)}
                 style={StyleSheet.absoluteFill}
               >
-                <IconButton
-                  variant="surface"
+                <FloatingIconButton
                   size={COMPOSER_ACTION_SIZE}
                   onPress={startRecording}
                   disabled={!canVoice}
-                  icon={<Mic size={20} color={c.text} />}
+                  accessibilityLabel={t('voice.start_recording')}
+                  icon={<Mic size={COMPOSER_ICON_SIZE} color={c.text} />}
                 />
               </Animated.View>
             ) : showSend ? (
@@ -1329,9 +1387,7 @@ export function ChatInput({
                 exiting={ZoomOut.duration(110)}
                 style={StyleSheet.absoluteFill}
               >
-                <IconButton
-                  variant="accent"
-                  size={COMPOSER_ACTION_SIZE}
+                <ComposerSendButton
                   onPress={handleSend}
                   // Touch users can long-press to insert a line break. Electron
                   // uses Shift+Enter and keeps this pointer-only action disabled.
@@ -1339,16 +1395,18 @@ export function ChatInput({
                     !IS_ELECTRON && enterToSend ? insertNewline : undefined
                   }
                   disabled={!canSend}
-                  icon={
-                    <Send
-                      size={18}
-                      color={canSend ? c.accentForeground : c.textMuted}
-                      style={directionalIconStyle}
-                    />
-                  }
                 />
               </Animated.View>
             ) : null}
+          </View>
+        ) : null}
+        {checking ? (
+          <View style={styles.checking}>
+            <FloatingMaterial solid cornerRadius={COMPOSER_RADIUS} />
+            <ActivityIndicator size="small" color={c.textMuted} />
+            <AppText variant="body" tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
+              {t('composer.checking')}
+            </AppText>
           </View>
         ) : null}
       </View>
@@ -1408,7 +1466,7 @@ export function ChatInput({
           </Animated.View>
         ) : null}
       </Animated.View>
-      {IS_ELECTRON && desktopAttachmentAnchor ? (
+      {!checking && IS_ELECTRON && desktopAttachmentAnchor ? (
         <ComposerAttachmentMenu
           anchor={desktopAttachmentAnchor}
           sources={attachmentSources}
@@ -1416,7 +1474,7 @@ export function ChatInput({
           onClose={() => setDesktopAttachmentAnchor(null)}
         />
       ) : null}
-      {IS_ELECTRON && desktopEmojiMounted ? (
+      {!checking && IS_ELECTRON && desktopEmojiMounted ? (
         <Suspense fallback={null}>
           <LazyEmojiPickerSheet
             visible={desktopEmojiVisible}
@@ -1439,5 +1497,20 @@ export function ChatInput({
 
 const styles = StyleSheet.create({
   overlayComposer: { position: 'absolute', start: 0, end: 0 },
+  backdrop: { position: 'absolute', start: 0, end: 0, bottom: 0 },
   panel: { overflow: 'hidden' },
+  hiddenControl: { opacity: 0, pointerEvents: 'none' },
+  checking: {
+    position: 'absolute',
+    start: spacing.lg,
+    end: spacing.lg,
+    top: uiDensity.composerPaddingTop,
+    bottom: uiDensity.composerPaddingBottom,
+    paddingHorizontal: spacing.md,
+    borderRadius: COMPOSER_RADIUS,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+  },
 });

@@ -25,6 +25,7 @@ const PACK_EDIT_RAIL_WIDTH = 36;
 const PACK_EDIT_TRANSITION_MS = 180;
 const PACK_ROW_HEIGHT = uiDensity.conversationRowHeight;
 const PACK_COVER_SIZE = uiDensity.conversationAvatarSize;
+const PACK_ACTION_PLACEHOLDER_HEIGHT = uiDensity.button.sm.height;
 
 type PersonalCollectionProps = {
   emojis: CustomEmoji[];
@@ -193,7 +194,7 @@ export const EmojiPackListRow = memo(function EmojiPackListRow({
             <View
               style={{
                 width: 64,
-                height: 36,
+                height: PACK_ACTION_PLACEHOLDER_HEIGHT,
                 borderRadius: radius.full,
                 backgroundColor: c.surfaceMuted,
               }}
@@ -253,7 +254,7 @@ export function EmojiPackRowSkeleton() {
       <View
         style={{
           width: 64,
-          height: 36,
+          height: PACK_ACTION_PLACEHOLDER_HEIGHT,
           borderRadius: radius.full,
           backgroundColor: c.surfaceMuted,
         }}

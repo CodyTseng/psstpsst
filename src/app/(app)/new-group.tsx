@@ -11,7 +11,6 @@ import { AppText } from '@/components/common/AppText';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
 import { ContactSectionList } from '@/components/contacts/ContactSectionList';
 import { useContactEntries } from '@/hooks/use-contact-entries';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { LARGE_GROUP_WARNING_THRESHOLD } from '@/lib/group';
 import { platform } from '@/platform';
 import { groupService } from '@/services/group/group.service';
@@ -28,7 +27,6 @@ export default function NewGroup() {
     [accountPubkey, contactEntries],
   );
   const titleClearance = useScreenHeaderClearance();
-  const { scrolled, scrollProps } = useScrolled();
   const [loading, setLoading] = useState(false);
   const [confirmingSelection, setConfirmingSelection] = useState(false);
   const selectionConfirmationPending = useRef(false);
@@ -82,12 +80,15 @@ export default function NewGroup() {
   }
 
   return (
-    <AppScreen edges={['bottom']}>
+    <AppScreen edges={['bottom']}
+      floatingHeader={
+        <ScreenHeader title={t('group.create_title')} />
+      }
+    >
       <View style={{ flex: 1, paddingTop: titleClearance }}>
         {loaded ? (
           entries.length > 0 ? (
             <ContactSectionList
-              {...scrollProps}
               entries={entries}
               onSelect={(pubkey) => void toggleSelected(pubkey)}
               selectedPubkeys={selectedPubkeys}
@@ -143,7 +144,6 @@ export default function NewGroup() {
           />
         </View>
       </View>
-      <ScreenHeader title={t('group.create_title')} bordered={scrolled} />
     </AppScreen>
   );
 }

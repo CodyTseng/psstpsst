@@ -6,7 +6,7 @@ import { InteractivePressable } from '../InteractivePressable';
 import { ListGroup } from '../ListGroup';
 import { ListRow } from '../ListRow';
 import { InteractionOverlay } from '../InteractionOverlay';
-import { uiDensity } from '@/theme';
+import { lightPalette, radius, uiDensity } from '@/theme';
 
 // The real store persists through the db (expo-sqlite), which jest-expo leaves
 // without a native binding; ListRow only needs a static accent.
@@ -231,6 +231,13 @@ describe('ListRow layout', () => {
       );
     });
 
+    const group = renderer!.root.findByType(ListGroup).findAllByType(View)[0];
+    expect(StyleSheet.flatten(group.props.style)).toMatchObject({
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: lightPalette.border,
+      overflow: 'hidden',
+    });
     const rows = renderer!.root.findAllByType(InteractivePressable);
     expect(rows).toHaveLength(2);
     for (const row of rows) {

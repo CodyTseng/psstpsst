@@ -15,7 +15,6 @@ import { CustomEmojiGrid } from '@/components/emoji/custom-emoji-grid';
 import { EmojiPackAuthorRow } from '@/components/emoji/EmojiPackAuthorRow';
 import { EmojiPackSkeleton } from '@/components/emoji/EmojiPackCard';
 import { useCustomEmojis } from '@/hooks/use-custom-emojis';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { backSafely } from '@/lib/navigation';
 import type { EmojiPack } from '@/lib/nostr/custom-emoji';
 import { platform } from '@/platform';
@@ -29,14 +28,14 @@ import { KIND_CHAT } from '@/services/crypto/nip17-gift-wrap';
 import { routeEmojiCoordinateParam } from '@/lib/navigation/route-params';
 import { useActiveAccount } from '@/stores/active-account.store';
 import { useForwardDraftStore } from '@/stores/forward-draft.store';
-import { radius, shadow, spacing, uiDensity, useThemeColors } from '@/theme';
+import { radius, spacing, uiDensity, useSurfaceShadow, useThemeColors } from '@/theme';
 
 export default function EmojiPackDetailScreen() {
   const { t } = useTranslation();
   const c = useThemeColors();
+  const surfaceShadow = useSurfaceShadow();
   const insets = useSafeAreaInsets();
   const titleClearance = useScreenHeaderClearance();
-  const { scrolled, scrollProps } = useScrolled();
   const params = useLocalSearchParams<{ coordinate: string | string[] }>();
   const parsedCoordinate = routeEmojiCoordinateParam(params.coordinate);
   const coordinate = parsedCoordinate ?? '';
@@ -117,7 +116,24 @@ export default function EmojiPackDetailScreen() {
   if (!parsedCoordinate) return <InvalidRouteRedirect />;
 
   return (
-    <AppScreen edges={[]}>
+    <AppScreen edges={[]}
+      floatingHeader={
+        <ScreenHeader
+          title={pack?.title || t('emoji.untitled_pack')}
+          right={
+            pack?.authorPubkey === accountPubkey ? (
+              <IconButton
+                variant="floating"
+                size={uiDensity.headerActionSize}
+                icon={<Edit3 size={uiDensity.headerActionIconSize} color={c.text} />}
+                accessibilityLabel={t('common.edit')}
+                onPress={() => router.push({ pathname: '/emoji-pack-editor', params: { coordinate } })}
+              />
+            ) : undefined
+          }
+        />
+      }
+    >
       {pack ? (
         <>
           <CustomEmojiGrid
@@ -148,7 +164,6 @@ export default function EmojiPackDetailScreen() {
               paddingTop: titleClearance + spacing.md,
               paddingBottom: floatingActionBottom + spacing['3xl'] + spacing.lg,
             }}
-            {...scrollProps}
           />
           <View
             style={{
@@ -164,7 +179,7 @@ export default function EmojiPackDetailScreen() {
                   flex: 1,
                   backgroundColor: c.surfaceElevated,
                   borderRadius: radius.full,
-                  ...shadow.float,
+                  ...surfaceShadow,
                 }}
               >
                 <AppButton
@@ -180,7 +195,7 @@ export default function EmojiPackDetailScreen() {
                   flex: 1,
                   backgroundColor: c.surfaceElevated,
                   borderRadius: radius.full,
-                  ...shadow.float,
+                  ...surfaceShadow,
                 }}
               >
                 <AppButton
@@ -214,6 +229,7 @@ export default function EmojiPackDetailScreen() {
               <AppButton
                 label={t('common.back')}
                 variant="primary"
+                corner="full"
                 fullWidth={false}
                 onPress={backSafely}
               />
@@ -223,21 +239,6 @@ export default function EmojiPackDetailScreen() {
           )}
         </View>
       )}
-      <ScreenHeader
-        bordered={scrolled}
-        title={pack?.title || t('emoji.untitled_pack')}
-        right={
-          pack?.authorPubkey === accountPubkey ? (
-            <IconButton
-              variant="plain"
-              size={uiDensity.headerActionSize}
-              icon={<Edit3 size={uiDensity.headerActionIconSize} color={c.text} />}
-              accessibilityLabel={t('common.edit')}
-              onPress={() => router.push({ pathname: '/emoji-pack-editor', params: { coordinate } })}
-            />
-          ) : undefined
-        }
-      />
     </AppScreen>
   );
 }

@@ -11,7 +11,7 @@ import { ApplicationPanel } from '../ApplicationPanel';
 jest.mock('@/platform', () => ({ platform: { urlOpener: { openExternalUrl: jest.fn(async () => true) } } }));
 jest.mock('@/hooks/use-open-publisher', () => ({ useOpenPublisher: () => jest.fn() }));
 jest.mock('@/hooks/use-explore-share', () => ({ useExploreShare: () => jest.fn() }));
-jest.mock('@/services/explore/service', () => ({ exploreService: { isCurrentRun: () => true, signingSource: () => 'https://example.com',
+jest.mock('@/services/explore/service', () => ({ exploreService: { isCurrentRun: jest.fn(() => true), signingSource: () => 'https://example.com',
   activate: jest.fn(async () => {}), reset: jest.fn(async () => {}) } }));
 jest.mock('@/stores/toast.store', () => ({ showToast: jest.fn() }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
@@ -35,6 +35,21 @@ it('shows the webpage preference after its information alongside the browser act
   expect(sheet.props.children[0].type).toBe(ApplicationPanel);
   expect(sheet.props.children[1].type).toBe(ApplicationOpenSetting);
   expect(sheet.props.fixedFooter.props.onOpenExternal).toEqual(expect.any(Function));
+  act(() => renderer.unmount());
+});
+
+it.each([true, false])('closes More before opening a window for a current run: %s', (current) => {
+  let renderer!: ReactTestRenderer;
+  const onPageChange = jest.fn(), onOpenWindow = jest.fn();
+  jest.mocked(exploreService.isCurrentRun).mockReturnValueOnce(current);
+  act(() => { renderer = create(<ExploreApplicationSheet entry={website} account="account" runId={1}
+    page="about" onPageChange={onPageChange} onOpenWindow={onOpenWindow} />); });
+  const sheet = renderer.root.findByType(BottomSheet);
+  act(() => { sheet.props.children[1].props.onOpenWindow(); });
+  expect(onPageChange).toHaveBeenCalledWith(null);
+  expect(onOpenWindow).not.toHaveBeenCalled();
+  act(() => { sheet.props.onClosed(); sheet.props.onClosed(); });
+  expect(onOpenWindow).toHaveBeenCalledTimes(current ? 1 : 0);
   act(() => renderer.unmount());
 });
 

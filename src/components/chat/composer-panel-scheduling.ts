@@ -1,9 +1,11 @@
 import type { SharedValue } from 'react-native-reanimated';
 
-/** Live timeline displacement and the last settled clearance for its history edge. */
+/** Keyboard/panel displacement and the extra list padding for a growing input row. */
 export type ComposerInsets = {
   live: SharedValue<number>;
   settled: SharedValue<number>;
+  rowExtra?: SharedValue<number>;
+  inline?: boolean;
 };
 
 /**
@@ -26,6 +28,23 @@ export function scheduleComposerPanelWorkAfterPaint(work: () => void): () => voi
     cancelAnimationFrame(frame);
     if (timeout !== null) clearTimeout(timeout);
   };
+}
+
+/** Adjust for the composer's existing bottom padding as the keyboard moves. */
+export function composerKeyboardOccupiedHeight(height: number, progress: number, offset: number): number {
+  'worklet';
+  const adjustment = offset * Math.min(1, Math.max(0, progress));
+  return height > 0 ? Math.max(0, height + adjustment) : height;
+}
+
+/** Only use a fully open software keyboard to size the emoji picker. */
+export function resolveComposerEmojiHeight(
+  keyboardHeight: number,
+  progress: number,
+  restingInset: number,
+  previousHeight: number,
+): number {
+  return progress >= 1 && keyboardHeight > restingInset ? keyboardHeight : previousHeight;
 }
 
 /** Directly interpolates the occupied slot from an open panel to the keyboard. */

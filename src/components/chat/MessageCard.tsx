@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { AppCard } from '@/components/common/AppCard';
 import { AppText } from '@/components/common/AppText';
 import { InteractionOverlay } from '@/components/common/InteractionOverlay';
 import { InteractivePressable } from '@/components/common/InteractivePressable';
-import { contentWidth, spacing, useThemeColors } from '@/theme';
+import { contentWidth, spacing } from '@/theme';
 import { MessageCardFooter } from './MessageCardFooter';
 
 /** Shared frame and interaction geometry for rich message references. */
@@ -14,12 +14,11 @@ export function MessageCard({ header, children, type, footer, metaSlot, onPress,
   header: ReactNode; children?: ReactNode; footer?: ReactNode; metaSlot?: ReactNode;
   onPress?: () => void; disabled?: boolean; accessibilityLabel?: string;
 }) {
-  const c = useThemeColors();
   const { t } = useTranslation();
-  const render = (pressed: boolean) => <AppCard variant="plain" style={{
+  const render = (pressed: boolean) => <AppCard bordered style={{
     width: contentWidth.messageCard, maxWidth: '100%', minWidth: 0,
     padding: spacing.md, paddingBottom: spacing.sm,
-    borderWidth: StyleSheet.hairlineWidth, borderColor: c.border, overflow: 'hidden',
+    overflow: 'hidden',
   }}>
     {pressed ? <InteractionOverlay /> : null}
     <View style={{ gap: spacing.md }}>{header}{children}</View>

@@ -4,6 +4,7 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import { withSpring } from 'react-native-reanimated';
 
 import { InteractivePressable } from '@/components/common/InteractivePressable';
+import { InteractionOverlay } from '@/components/common/InteractionOverlay';
 import type { ConversationWithLast } from '@/hooks/use-conversations';
 import { darkPalette, lightPalette } from '@/theme';
 import { IncomingMessageBanner } from '../IncomingMessageBanner';
@@ -232,7 +233,11 @@ it.each([['light', lightPalette], ['dark', darkPalette]] as const)(
     const card = renderer.root.findByType(InteractivePressable);
     expect(StyleSheet.flatten(card.props.style)).toMatchObject({
       backgroundColor: palette.surfaceFloating, borderColor: palette.border,
+      overflow: 'hidden',
     });
+    const feedback = card.props.children({ pressed: true }).props.children[0];
+    expect(feedback.type).toBe(InteractionOverlay);
+    expect(feedback.props.borderRadius).toBeUndefined();
     act(() => { card.props.onPress(); });
     expect(onOpen).toHaveBeenCalledWith('/chat/alice');
     expect(renderer.toJSON()).toBeNull();

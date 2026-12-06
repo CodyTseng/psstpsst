@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useRef } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
-import { contentWidth, radius, shadow, spacing, useThemeColors } from '@/theme';
+import { contentWidth, radius, spacing, useSurfaceShadow, useThemeColors } from '@/theme';
 
 type Props = {
   visible: boolean;
@@ -26,6 +26,7 @@ export function DialogSurface({
   overlay,
 }: Props) {
   const c = useThemeColors();
+  const surfaceShadow = useSurfaceShadow();
   const wasVisible = useRef(visible);
 
   useEffect(() => {
@@ -71,7 +72,7 @@ export function DialogSurface({
             borderWidth: StyleSheet.hairlineWidth,
             borderColor: c.border,
             gap: spacing.lg,
-            ...shadow.float,
+            ...surfaceShadow,
           }}
         >
           {children}

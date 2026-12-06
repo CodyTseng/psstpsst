@@ -1,3 +1,4 @@
+import { useContext } from 'react';
 import {
   ActivityIndicator,
   type PressableProps,
@@ -7,21 +8,23 @@ import {
 } from 'react-native';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
+import { IS_ANDROID, IS_ELECTRON } from '@/lib/platform';
 
 import { AppText } from './AppText';
-import { InteractionOverlay } from './InteractionOverlay';
+import { FloatingMaterial, GlassSurface } from './FloatingMaterial';
+import { ButtonGroupFeedbackContext, InteractionOverlay } from './InteractionOverlay';
 import { radius, uiDensity, useThemeColors, type FontWeight } from '@/theme';
 
 type Variant =
   | 'primary'
   | 'secondary'
   | 'overlay'
+  | 'floating'
   | 'ghost'
-  | 'accentGhost'
   | 'text'
   | 'accentText'
   | 'danger';
-type Size = 'sm' | 'md' | 'lg' | 'xl';
+type Size = keyof typeof uiDensity.button;
 
 type Props = Omit<PressableProps, 'children' | 'style'> & {
   /** Button text. Optional so the button can be icon-only (e.g. a back control
@@ -29,6 +32,8 @@ type Props = Omit<PressableProps, 'children' | 'style'> & {
    * for that case. */
   label?: string;
   variant?: Variant;
+  /** Use the semantic fill as a Liquid Glass tint where supported. */
+  tintedGlass?: boolean;
   size?: Size;
   loading?: boolean;
   iconLeft?: React.ReactNode;
@@ -47,9 +52,10 @@ type Props = Omit<PressableProps, 'children' | 'style'> & {
   contentAlign?: 'center' | 'baseline';
   contentJustify?: 'center' | 'start' | 'between';
   fullWidth?: boolean;
-  /** Corner radius: `sm` for compact desktop utility actions, `lg` (default, the standard button) or `full` (a pill that
-   * hugs its content — pair with `fullWidth={false}`). Unframed artwork tiles
-   * use `none` so the icon's own rounded clipping cannot cut into its caption. */
+  /** Fill a column wrapper so side-by-side actions match the tallest label. */
+  fillHeight?: boolean;
+  /** Standard buttons are capsules. Use `lg` for keypads and `sm` for compact
+   * desktop utilities. Unframed artwork tiles use `none`. */
   corner?: 'sm' | 'lg' | 'full' | 'none';
   /** Icon-button parity: instead of the text-button height + wide horizontal
    * padding, hug the content with an **equal inset on all four sides** (like
@@ -71,6 +77,7 @@ const COMPACT_INSET = 8;
 export function AppButton({
   label,
   variant = 'primary',
+  tintedGlass = false,
   size: sizeProp,
   loading,
   iconLeft,
@@ -86,6 +93,7 @@ export function AppButton({
   contentAlign = 'center',
   contentJustify = 'center',
   fullWidth: fullWidthProp,
+  fillHeight = false,
   corner: cornerProp,
   compact: compactProp,
   compactAxis: compactAxisProp,
@@ -96,12 +104,14 @@ export function AppButton({
   ...rest
 }: Props) {
   const c = useThemeColors();
+  const buttonFeedbackInset = useContext(ButtonGroupFeedbackContext);
   const stretchContent = contentJustify !== 'center';
   const iconOpacityFeedback = interactionFeedback === 'iconOpacity';
   const textChrome = variant === 'text' || variant === 'accentText';
-  const size = sizeProp ?? 'md';
-  const fullWidth = fullWidthProp ?? !textChrome;
-  const corner = cornerProp ?? (textChrome ? 'full' : 'lg');
+  const floating = variant === 'floating';
+  const size = sizeProp ?? (floating ? 'sm' : 'md');
+  const fullWidth = fullWidthProp ?? (!textChrome && !floating);
+  const corner = cornerProp ?? 'full';
   const compact = compactProp ?? false;
   const compactAxis = compactAxisProp ?? 'all';
   const compactInset = compactInsetProp ?? COMPACT_INSET;
@@ -126,14 +136,11 @@ export function AppButton({
       text: c.text,
       border: c.border,
     },
-    overlay: { bg: c.overlayControl, text: c.onOverlay },
+    overlay: { bg: c.overlayControl, text: c.onOverlay, border: c.overlayControlBorder },
+    floating: { bg: 'transparent', text: c.text },
     ghost: {
       bg: 'transparent',
       text: c.textMuted,
-    },
-    accentGhost: {
-      bg: 'transparent',
-      text: c.accent,
     },
     // Pure text chrome (title-bar right slot, sheet shell top action): no fill
     // at rest and no capsule — press feedback is opacity only.
@@ -159,10 +166,22 @@ export function AppButton({
   const quietChrome = variant === 'ghost' || variant === 'text' || variant === 'accentText';
   const textColor = largeNumericLabel ? c.text : v.text;
   const isDisabled = disabled || loading;
+  const emphasis = !selected && (variant === 'primary' || variant === 'danger');
+  const coloredMaterial = emphasis && (IS_ANDROID || IS_ELECTRON);
+  const tintedSurface = tintedGlass && emphasis && !isDisabled && !coloredMaterial;
   const buttonRadius = corner === 'none' ? 0 : corner === 'full' ? radius.full : corner === 'sm' ? radius.sm : radius.lg;
+  const materialRadius = floating || coloredMaterial ? buttonRadius : undefined;
+  const mediaChrome = variant === 'overlay';
+  const insetMediaFeedback = mediaChrome && buttonFeedbackInset > 0;
+  const showsInteractionOverlay = !isDisabled && !iconOpacityFeedback && !textChrome &&
+    (!mediaChrome || insetMediaFeedback);
   // Text chrome stays visually equal to its text line. Expand only the hit
   // target, so accessibility does not force a larger layout box.
   const resolvedHitSlop = hitSlop ?? (textChrome ? compactInset : undefined);
+  const resolvedMinimumSize = minimumSize ?? (floating ? uiDensity.headerActionSize : undefined);
+  const minHeight = textChrome || compact
+    ? resolvedMinimumSize
+    : Math.max(sizing.height, resolvedMinimumSize ?? 0);
 
   return (
     <Pressable
@@ -185,54 +204,57 @@ export function AppButton({
                 ? { padding: 0 }
                 : { padding: compactInset }
             : {
-                // A label must remain readable in every locale. Standard buttons
-                // retain their registered height for one line and grow only when
-                // a full-width label genuinely needs another line.
-                minHeight: sizing.height,
                 paddingHorizontal: sizing.horizontalPadding,
+                paddingVertical: sizing.verticalPadding,
               }),
-        ...(minimumSize === undefined ? {} : { minWidth: minimumSize, minHeight: minimumSize }),
-        backgroundColor: selected ? c.accent : variant === 'overlay' && pressed && !isDisabled ? c.overlayControlActive : v.bg,
+        ...(minHeight === undefined ? {} : { minHeight }),
+        minWidth: resolvedMinimumSize,
+        flexGrow: fillHeight ? 1 : undefined,
+        backgroundColor: selected ? c.accent
+          : tintedSurface || (pressed && insetMediaFeedback && showsInteractionOverlay) ? 'transparent'
+          : mediaChrome && pressed && !isDisabled && !insetMediaFeedback ? c.overlayControlActive
+          : v.bg,
         borderColor: selected ? 'transparent' : v.border ?? 'transparent',
         borderWidth: selected ? 0 : v.border ? 1 : 0,
         borderRadius: buttonRadius,
-        // Clip the interaction layer with the control itself. Giving an inset
-        // absolute child the same capsule radius leaves a visible ring between
-        // the hover fill and a bordered control on React Native Web.
-        overflow: 'hidden',
+        overflow: materialRadius === undefined ? 'hidden' : 'visible',
         alignItems: stretchContent ? 'stretch' : 'center',
         justifyContent: contentJustify === 'start' ? 'flex-start' : 'center',
         flexDirection: orientation === 'vertical' ? 'column' : 'row',
         maxWidth: '100%',
-        opacity: isDisabled ? 0.5 : pressed && !iconOpacityFeedback ? (v.pressedOpacity ?? 1) : 1,
+        opacity: isDisabled && !floating ? 0.5 : pressed && !iconOpacityFeedback ? (v.pressedOpacity ?? 1) : 1,
         alignSelf: fullWidth ? 'stretch' : 'flex-start',
       })}
     >
       {({ pressed }) => (
         <>
+          {materialRadius !== undefined ? <FloatingMaterial cornerRadius={materialRadius} solid={!!isDisabled && !floating}
+            fillColor={coloredMaterial ? v.bg : undefined} outlineColor={coloredMaterial ? v.text : undefined} />
+            : tintedSurface ? <GlassSurface color={v.bg} tintColor={v.bg} cornerRadius={buttonRadius} /> : null}
           {selected ? (
-            <>
-              <View
-                style={{
-                  position: 'absolute',
-                  top: uiDensity.selectedControlRingWidth,
-                  end: uiDensity.selectedControlRingWidth,
-                  bottom: uiDensity.selectedControlRingWidth,
-                  start: uiDensity.selectedControlRingWidth,
-                  backgroundColor: c.accentSoft,
-                  borderRadius: Math.max(
-                    0,
-                    buttonRadius - uiDensity.selectedControlRingWidth,
-                  ),
-                  pointerEvents: 'none',
-                }}
-              />
-              {!isDisabled && pressed && !iconOpacityFeedback && !textChrome && variant !== 'overlay' ? (
-                <InteractionOverlay />
-              ) : null}
-            </>
-          ) : !isDisabled && pressed && !iconOpacityFeedback && !textChrome && variant !== 'overlay' ? (
-            <InteractionOverlay />
+            <View
+              style={{
+                position: 'absolute',
+                top: uiDensity.selectedControlRingWidth,
+                end: uiDensity.selectedControlRingWidth,
+                bottom: uiDensity.selectedControlRingWidth,
+                start: uiDensity.selectedControlRingWidth,
+                backgroundColor: c.accentSoft,
+                borderRadius: Math.max(
+                  0,
+                  buttonRadius - uiDensity.selectedControlRingWidth,
+                ),
+                pointerEvents: 'none',
+              }}
+            />
+          ) : null}
+          {pressed && showsInteractionOverlay ? (
+            <InteractionOverlay
+              borderRadius={buttonFeedbackInset ? buttonRadius : materialRadius}
+              inset={buttonFeedbackInset}
+              color={insetMediaFeedback ? c.overlayControlActive : undefined}
+              restingColor={insetMediaFeedback && !selected ? c.overlayControl : undefined}
+            />
           ) : null}
           <View
             // Loading changes opacity and adds the spinner. Keep this native node
@@ -250,10 +272,10 @@ export function AppButton({
               maxWidth: '100%',
               width: stretchContent ? '100%' : undefined,
               alignSelf: stretchContent ? 'stretch' : undefined,
-              opacity: loading ? 0 : 1,
+              opacity: loading ? 0 : disabled && floating ? 0.5 : 1,
             }}
           >
-            {iconLeft ? <View style={{ flexShrink: 0, opacity: !isDisabled && pressed && iconOpacityFeedback ? 0.7 : 1 }}>{iconLeft}</View> : null}
+            {iconLeft ? <View style={{ flexShrink: 0, maxWidth: '100%', opacity: !isDisabled && pressed && iconOpacityFeedback ? 0.7 : 1 }}>{iconLeft}</View> : null}
             {label != null ? (
               <AppText
                 variant={labelVariant}
@@ -294,7 +316,7 @@ export function AppButton({
           </View>
           {loading ? (
             <View
-              style={[StyleSheet.absoluteFill, styles.loadingIndicator, { pointerEvents: 'none' }]}
+              style={[StyleSheet.absoluteFill, styles.loadingIndicator, { opacity: floating ? 0.5 : 1, pointerEvents: 'none' }]}
             >
               <ActivityIndicator size="small" color={textColor} />
             </View>

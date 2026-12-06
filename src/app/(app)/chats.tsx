@@ -17,12 +17,10 @@ import { MessageExpirySetting } from '@/components/settings/message-expiry-setti
 import { IS_ELECTRON } from '@/lib/platform';
 import { useActiveAccount } from '@/stores/active-account.store';
 import { useChatPrefsStore } from '@/stores/chat-prefs.store';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { spacing, useThemeColors } from '@/theme';
 
 /** Device-level composer, reaction, and embedded-note preferences. */
 export default function ChatsSettings() {
-  const { scrolled, scrollProps } = useScrolled();
   const { t } = useTranslation();
   const c = useThemeColors();
   const titleClearance = useScreenHeaderClearance();
@@ -31,14 +29,18 @@ export default function ChatsSettings() {
   const setEnterToSend = useChatPrefsStore((s) => s.setEnterToSend);
 
   return (
-    <AppScreen edges={[]}>
-      <ScrollView {...scrollProps} contentContainerStyle={{ padding: spacing.lg, paddingTop: titleClearance + spacing.sm, gap: spacing.lg }}>
+    <AppScreen edges={[]}
+      floatingHeader={
+        <ScreenHeader title={t('settings.chats')} />
+      }
+    >
+      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: titleClearance + spacing.sm, gap: spacing.lg }}>
         <View style={{ gap: spacing.sm }}>
           <ListGroup>
             <ListRow
               icon={<CornerDownLeft size={22} color={c.text} />}
               title={t('chats.enter_to_send')}
-              trailing={<Toggle value={enterToSend} onValueChange={setEnterToSend} />}
+              trailing={<Toggle value={enterToSend} onValueChange={setEnterToSend} accessibilityLabel={t('chats.enter_to_send')} />}
             />
           </ListGroup>
           <AppText variant="caption" tone="muted" style={{ paddingHorizontal: spacing.xs }}>
@@ -67,7 +69,6 @@ export default function ChatsSettings() {
           {accountPubkey ? <MessageExpirySetting accountPubkey={accountPubkey} /> : null}
         </ListGroup>
       </ScrollView>
-      <ScreenHeader bordered={scrolled} title={t('settings.chats')} />
     </AppScreen>
   );
 }

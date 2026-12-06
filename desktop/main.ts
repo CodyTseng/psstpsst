@@ -167,8 +167,7 @@ const WINDOW_CHROME_COLORS = {
 } as const;
 const WINDOW_CHROME = desktopChromeForPlatform(process.platform);
 const TITLEBAR_OVERLAY_HEIGHT = WINDOW_CHROME.titlebarHeight;
-// Vertically centres the 12px-diameter traffic lights in the 28px strip:
-// (28 - 12) / 2. The x offset keeps the `hiddenInset` default.
+// Keep the shared macOS traffic-light inset in the 28px strip.
 const TRAFFIC_LIGHT_POSITION = { x: 12, y: 8 } as const;
 
 function isTrustedRendererLocation(value: string): boolean {
@@ -512,7 +511,7 @@ function registerIpcHandlers(): void {
     }
     if (value.titlebarHeight !== undefined && (!Number.isInteger(value.titlebarHeight) || Number(value.titlebarHeight) < 28 || Number(value.titlebarHeight) > 80)) throw new TypeError('Invalid title bar height');
     const titlebarHeight = applicationWindows.owns(event.sender)
-      ? WINDOW_CHROME.applicationTitlebarHeight : Number(value.titlebarHeight ?? TITLEBAR_OVERLAY_HEIGHT);
+      ? TITLEBAR_OVERLAY_HEIGHT : Number(value.titlebarHeight ?? TITLEBAR_OVERLAY_HEIGHT);
     const transparentTitlebar = value.transparentTitlebar === true;
     const window = BrowserWindow.fromWebContents(event.sender);
     if (!window) return;
@@ -1124,7 +1123,6 @@ async function registerProtocols(): Promise<void> {
 function createWindow(kind: 'main' | 'application' | 'update' = 'main'): BrowserWindow {
   const application = kind === 'application';
   const auxiliary = kind !== 'main';
-  const titlebarHeight = application ? WINDOW_CHROME.applicationTitlebarHeight : TITLEBAR_OVERLAY_HEIGHT;
   const update = kind === 'update';
   // The renderer may take a moment to report the effective theme; guess from
   // the OS scheme so the pre-paint frame and caption overlay start close.
@@ -1154,12 +1152,12 @@ function createWindow(kind: 'main' | 'application' | 'update' = 'main'): Browser
     // themed caption overlay.
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden',
     ...(process.platform === 'darwin'
-      ? { trafficLightPosition: { x: TRAFFIC_LIGHT_POSITION.x, y: TRAFFIC_LIGHT_POSITION.y + (titlebarHeight - TITLEBAR_OVERLAY_HEIGHT) / 2 } }
+      ? { trafficLightPosition: TRAFFIC_LIGHT_POSITION }
       : {
           titleBarOverlay: {
             color: initialChrome.titlebar,
             symbolColor: initialChrome.text,
-            height: titlebarHeight,
+            height: TITLEBAR_OVERLAY_HEIGHT,
           },
         }),
     webPreferences: {

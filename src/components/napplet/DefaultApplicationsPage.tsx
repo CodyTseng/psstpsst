@@ -18,7 +18,6 @@ import { useDefaultHandlerApplication } from '@/hooks/use-default-handler-applic
 import type { DefaultHandler } from '@/services/explore/default-handlers';
 import { ApplicationIcon } from './ApplicationIcon';
 import { useDefaultHandlers } from '@/hooks/use-default-handlers';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { applicationListEntry } from '@/services/explore/model';
 import type { RuntimePromptChoice } from '@/services/napplet/runtime';
 import { useApplicationChoices, type ApplicationChoiceRequest } from '@/hooks/use-application-choices';
@@ -31,7 +30,6 @@ export function DefaultApplicationsPage({ account }: { account: string }) {
   const c = useThemeColors();
   const clearance = useScreenHeaderClearance();
   const bottomInset = useSafeAreaInsets().bottom;
-  const { scrolled, scrollProps } = useScrolled();
   const defaults = useDefaultHandlers(account);
   const request = useMemo<ApplicationChoiceRequest | null>(() => {
     if (!defaults.selected || !defaults.candidates.loaded || defaults.candidates.error) return null;
@@ -43,8 +41,12 @@ export function DefaultApplicationsPage({ account }: { account: string }) {
   }, [account, defaults.selected, defaults.selectionId, defaults.candidates.loaded, defaults.candidates.error, defaults.candidates.entries]);
   const choices = useApplicationChoices(request);
   const canBrowse = defaults.selected?.type.kind === 'action';
-  return <AppScreen edges={[]}>
-    <FlatList data={defaults.entries} keyExtractor={entry => JSON.stringify(entry.type)} {...scrollProps}
+  return <AppScreen edges={[]}
+    floatingHeader={
+      <ScreenHeader title={t('applications.default_apps')} />
+    }
+  >
+    <FlatList data={defaults.entries} keyExtractor={entry => JSON.stringify(entry.type)}
       contentContainerStyle={{ paddingTop: clearance + spacing.sm, paddingBottom: spacing['2xl'], flexGrow: 1 }}
       ListEmptyComponent={<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg, gap: spacing.lg }}>
         {!defaults.loaded ? <DelayedActivityIndicator color={c.textMuted} /> : defaults.error ? <>
@@ -58,7 +60,6 @@ export function DefaultApplicationsPage({ account }: { account: string }) {
       </View>}
       ListHeaderComponent={defaults.entries.length && defaults.error ? <AppButton label={t('common.retry')} onPress={defaults.retry} /> : null}
       renderItem={({ item }) => <DefaultApplicationRow account={account} preference={item} onSelect={defaults.select} />} />
-    <ScreenHeader title={t('applications.default_apps')} bordered={scrolled} />
     <BottomSheet<RuntimePromptChoice> visible={!!defaults.selected} title={t('applications.default_app_title')}
       onClose={() => { if (!defaults.saving) defaults.select(null); }}
       fixedSubheader={defaults.selected ? <View style={{ gap: spacing.sm }}>

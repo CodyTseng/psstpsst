@@ -1,10 +1,18 @@
+import { VerifiedCheck as SolidBadgeCheck } from '@solar-icons/react-native/category/money/Bold/VerifiedCheck';
+import { Notebook } from '@solar-icons/react-native/category/notes/Linear/Notebook';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { StyleSheet, View } from 'react-native';
 
-import { spacing, uiDensity } from '@/theme';
+import { darkPalette, spacing, uiDensity } from '@/theme';
 
 import { IdentityListItem } from '../IdentityListItem';
 import { InteractivePressable } from '../InteractivePressable';
+import { NoteToSelfAvatar } from '../NoteToSelfAvatar';
+import { SelfBadge } from '../SelfBadge';
+
+jest.mock('@solar-icons/react-native/category/notes/Linear/Notebook', () => ({ Notebook: () => null }), { virtual: true });
+jest.mock('@solar-icons/react-native/category/money/Bold/VerifiedCheck', () => ({ VerifiedCheck: () => null }), { virtual: true });
+jest.mock('@solar-icons/react-native/category/money/Linear/VerifiedCheck', () => ({ VerifiedCheck: () => null }), { virtual: true });
 
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
@@ -20,12 +28,12 @@ jest.mock('@/i18n/direction', () => ({
 }));
 
 jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ i18n: { resolvedLanguage: 'en', language: 'en' } }),
+  useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: 'en', language: 'en' } }),
 }));
 
 jest.mock('@/stores/theme.store', () => ({
-  useThemeStore: (selector: (state: { accent: 'blue' }) => unknown) =>
-    selector({ accent: 'blue' }),
+  useThemeStore: (selector: (state: { accent: 'blue'; preference: 'dark' }) => unknown) =>
+    selector({ accent: 'blue', preference: 'dark' }),
 }));
 
 jest.mock('@/lib/platform', () => ({
@@ -78,6 +86,30 @@ describe('IdentityListItem layout', () => {
       flexDirection: 'row',
       gap: spacing.md,
     });
+  });
+
+  it('draws the Solar Bold verification badge over the accent foreground backing', () => {
+    act(() => {
+      renderer = create(<IdentityListItem leading={<NoteToSelfAvatar size={36} />}
+        title="Note to Self" titleSuffix={<SelfBadge iconOnly />} onPress={jest.fn()} />);
+    });
+
+    const notebook = renderer!.root.findByType(Notebook);
+    expect(notebook.props).toMatchObject({ color: darkPalette.accentForeground, size: 21 });
+    const avatar = StyleSheet.flatten(notebook.parent?.props.style);
+    expect(avatar).toMatchObject({ width: 36, height: 36, borderRadius: 18, backgroundColor: darkPalette.accent });
+    expect(avatar).not.toHaveProperty('borderWidth');
+    const badge = renderer!.root.findByType(SolidBadgeCheck);
+    expect(badge.props).toMatchObject({ size: 16, color: darkPalette.accent });
+    expect(StyleSheet.flatten(badge.props.style)).toMatchObject({ position: 'absolute' });
+    const backing = badge.parent!.findByType(View);
+    expect(StyleSheet.flatten(backing.props.style)).toMatchObject({
+      width: 8,
+      height: 8,
+      backgroundColor: darkPalette.accentForeground,
+    });
+    const titleRow = renderer!.root.findByType(SelfBadge).parent;
+    expect(StyleSheet.flatten(titleRow?.props.style)).toMatchObject({ gap: spacing.xs });
   });
 
   it('keeps a trailing action outside the shrinking identity column', () => {

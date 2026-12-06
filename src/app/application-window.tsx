@@ -31,7 +31,6 @@ export default function ApplicationWindowScreen() {
     loading={release ? napplet.launch?.showLoading : explore.loading} error={release ? napplet.launch?.error : explore.error}
     download={release ? napplet.launch?.download : explore.download}
     onBack={() => release ? nappletService.goBack({ closeAtRoot: false }) : exploreService.goBack(explore.runId, { closeAtRoot: false })}
-    onForward={() => release ? nappletService.goForward() : exploreService.goForward(explore.runId)}
     navigationBlocked={!!panel || !!napplet.prompt || !!napplet.configuration || !!napplet.panel || napplet.overlayActive}
     menuEnabled={!!containerId} onClose={close}
     onMore={() => { if (release) nappletService.openPanel('about'); else setPanel('about'); }}

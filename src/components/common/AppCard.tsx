@@ -1,26 +1,18 @@
 import { forwardRef } from 'react';
-import { View, type ViewProps } from 'react-native';
+import { StyleSheet, View, type ViewProps } from 'react-native';
 
 import { radius, uiDensity, useThemeColors } from '@/theme';
 
-type Variant = 'plain' | 'outlined' | 'muted';
-
 type Props = ViewProps & {
-  variant?: Variant;
+  variant?: 'plain' | 'muted';
+  bordered?: boolean;
 };
 
 export const AppCard = forwardRef<View, Props>(function AppCard(
-  { variant = 'outlined', style, ...rest },
+  { variant = 'plain', bordered = false, style, ...rest },
   ref,
 ) {
   const c = useThemeColors();
-
-  const variantStyle =
-    variant === 'plain'
-      ? { backgroundColor: c.surface }
-      : variant === 'muted'
-        ? { backgroundColor: c.surfaceMuted }
-        : { backgroundColor: c.surfaceElevated, borderWidth: 1, borderColor: c.border };
 
   return (
     <View
@@ -30,8 +22,9 @@ export const AppCard = forwardRef<View, Props>(function AppCard(
         {
           borderRadius: radius.xl,
           padding: uiDensity.cardPadding,
+          backgroundColor: variant === 'muted' ? c.surfaceMuted : c.surface,
         },
-        variantStyle,
+        bordered && { borderWidth: StyleSheet.hairlineWidth, borderColor: c.border },
         style,
       ]}
     />

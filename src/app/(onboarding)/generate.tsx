@@ -21,12 +21,10 @@ import {
   persistGeneratedAccount,
 } from '@/services/account/account.service';
 import { useClipboard } from '@/hooks/use-clipboard';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { iconStrokeWidth } from '@/theme/icons';
 import { spacing, useThemeColors } from '@/theme';
 
 export default function Generate() {
-  const { scrolled, scrollProps } = useScrolled();
   const { t, i18n } = useTranslation();
   const { copied, copyWith } = useClipboard();
   const [backupCompleted, setBackupCompleted] = useState(false);
@@ -74,10 +72,9 @@ export default function Generate() {
 
   return (
     <AppScreen edges={['bottom']}>
-      <OnboardingFormLayout bordered={scrolled} title={t('generate.title')}>
+      <OnboardingFormLayout title={t('generate.title')}>
         <AppContentColumn>
           <ScrollView
-            {...scrollProps}
             contentContainerStyle={{
               paddingHorizontal: spacing.lg,
               paddingTop: spacing.sm,
@@ -90,13 +87,11 @@ export default function Generate() {
             </AppText>
 
             <AppCard
-              variant="outlined"
               style={{
                 flexDirection: 'row',
                 alignItems: 'flex-start',
                 gap: spacing.md,
                 backgroundColor: c.warningSoft,
-                borderColor: 'transparent',
               }}
             >
               <View style={{ marginTop: spacing.xs }}>
@@ -133,7 +128,6 @@ export default function Generate() {
               <AppButton
                 label={t('generate.continue')}
                 variant="primary"
-                size="lg"
                 loading={continuing}
                 disabled={!keyMaterial || !backupCompleted}
                 onPress={() => void handleContinue()}

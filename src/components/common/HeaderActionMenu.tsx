@@ -1,7 +1,5 @@
-import { Platform } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { IS_ELECTRON } from '@/lib/platform';
+import { spacing } from '@/theme';
 
 import {
   CONTEXT_MENU_ICON_SIZE,
@@ -17,10 +15,12 @@ type Props = {
   anchor: HeaderActionMenuAnchor | null;
   onClose: () => void;
   items: HeaderActionMenuItem[];
+  align?: 'start' | 'end';
 };
 
 export type HeaderActionMenuAnchor = {
   x: number;
+  /** Trigger bottom edge in window coordinates. */
   y: number;
 };
 
@@ -29,22 +29,17 @@ export const HEADER_ACTION_MENU_ICON_SIZE = IS_ELECTRON
   : CONTEXT_MENU_ICON_SIZE.touch;
 
 /** Top-end ScreenHeader wrapper around the shared anchored action menu. */
-export function HeaderActionMenu({ visible, anchor, onClose, items }: Props) {
-  const insets = useSafeAreaInsets();
+export function HeaderActionMenu({ visible, anchor, onClose, items, align = 'end' }: Props) {
   if (!visible || !anchor) return null;
-
-  // With an edge-to-edge Android window, measureInWindow reports Y from the
-  // app-content origin while a statusBarTranslucent Modal starts at the physical
-  // screen origin. Preserve the anchor below the trigger in modal coordinates.
-  const menuTop = anchor.y + (Platform.OS === 'android' ? insets.top : 0);
 
   return (
     <ContextMenu
-      anchor={{ x: anchor.x, y: menuTop } satisfies ContextMenuAnchor}
-      align="end"
+      anchor={{ x: anchor.x, y: anchor.y + spacing.xs } satisfies ContextMenuAnchor}
+      align={align}
       density={IS_ELECTRON ? 'pointer' : 'touch'}
       items={items}
       onClose={onClose}
+      forwardOutsideContextMenu={false}
     />
   );
 }

@@ -15,7 +15,6 @@ import { QrScanButton } from '@/components/common/QrScanButton';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { ConversationListItem } from '@/components/conversation/ConversationListItem';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { useRequestConversations } from '@/hooks/use-conversations';
 import { useQuietMessageRequests } from '@/hooks/use-quiet-message-requests';
 import { useFocusAfterTransition } from '@/hooks/use-focus-after-transition';
@@ -32,7 +31,6 @@ import { showToast } from '@/stores/toast.store';
 import { spacing, typography, useThemeColors } from '@/theme';
 
 export default function SearchUser() {
-  const { scrolled, scrollProps } = useScrolled();
   const { t } = useTranslation();
   const c = useThemeColors();
   const titleClearance = useScreenHeaderClearance();
@@ -109,13 +107,16 @@ export default function SearchUser() {
   }
 
   return (
-    <AppScreen edges={['bottom']}>
+    <AppScreen edges={['bottom']}
+      floatingHeader={
+        <ScreenHeader title={t('add_contact.title')} />
+      }
+    >
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={KEYBOARD_AVOIDING_BEHAVIOR}
       >
         <FlatList
-          {...scrollProps}
           data={requestItems}
           style={{ flex: 1 }}
           keyboardShouldPersistTaps="handled"
@@ -148,7 +149,6 @@ export default function SearchUser() {
                 <AppButton
                   label={t('add_contact.add')}
                   variant="primary"
-                  size="lg"
                   loading={loading}
                   disabled={!input.trim()}
                   onPress={() => void openProfile(input)}
@@ -239,7 +239,6 @@ export default function SearchUser() {
           contentContainerStyle={{ flexGrow: 1, paddingBottom: spacing.lg }}
         />
       </KeyboardAvoidingView>
-      <ScreenHeader title={t('add_contact.title')} bordered={scrolled} />
     </AppScreen>
   );
 }

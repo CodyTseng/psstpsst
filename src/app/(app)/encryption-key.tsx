@@ -29,14 +29,12 @@ import {
 } from '@/services/dm/encryption-key-rotation-prefs';
 import { loadEncryptionKeypair } from '@/services/dm/encryption-key.service';
 import { useActiveAccount } from '@/stores/active-account.store';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { iconStrokeWidth } from '@/theme/icons';
 import { spacing, useThemeColors } from '@/theme';
 
 const INTERVAL_SAVE_DELAY_MS = 300;
 
 export default function EncryptionKeySettings() {
-  const { scrolled, scrollProps } = useScrolled();
   const { t } = useTranslation();
   const dateTimeFormatPreferences = useDateTimePreferences();
   const c = useThemeColors();
@@ -160,9 +158,12 @@ export default function EncryptionKeySettings() {
       : t('key_rotation.interval_days', { count: intervalDays });
 
   return (
-    <AppScreen edges={[]}>
+    <AppScreen edges={[]}
+      floatingHeader={
+        <ScreenHeader title={t('key_rotation.title')} />
+      }
+    >
       <ScrollView
-        {...scrollProps}
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
           paddingTop: titleClearance + spacing.sm,
@@ -179,6 +180,7 @@ export default function EncryptionKeySettings() {
                 automaticUpdatesEnabled === undefined ? undefined : (
                   <Toggle
                     value={automaticUpdatesEnabled}
+                    accessibilityLabel={t('key_rotation.enabled')}
                     onValueChange={toggleAutomaticUpdates}
                   />
                 )
@@ -233,7 +235,6 @@ export default function EncryptionKeySettings() {
           </AppText>
         </View>
       </ScrollView>
-      <ScreenHeader bordered={scrolled} title={t('key_rotation.title')} />
 
       {IS_ELECTRON ? (
         // Desktop edits the interval in the centered input dialog — the

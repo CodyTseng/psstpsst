@@ -38,7 +38,6 @@ import {
   type VisibleNearbyPeer,
 } from '@/components/proximity/nearby-peer-visibility';
 import { NearbyOutgoingRequestSheet } from '@/components/proximity/nearby-outgoing-request-sheet';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { useProximityIdentity, useProximityPeers } from '@/hooks/use-proximity';
 import { isWideLayoutSize } from '@/lib/layout/wide-layout';
 import { resolveDisplayName } from '@/lib/nostr/display-name';
@@ -137,7 +136,6 @@ function NearbyPeerRows({
 }
 
 export default function NearbyPage() {
-  const { scrolled, scrollProps } = useScrolled();
   const { t } = useTranslation();
   const c = useThemeColors();
   const { width, height } = useWindowDimensions();
@@ -367,9 +365,12 @@ export default function NearbyPage() {
   const firstUse = starting || (identityLoaded && identity == null && !permissionRequested);
 
   return (
-    <AppScreen edges={['bottom']}>
+    <AppScreen edges={['bottom']}
+      floatingHeader={
+        <ScreenHeader title={t('nearby.title')} />
+      }
+    >
       <ScrollView
-        {...scrollProps}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingTop: top + spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.lg }}
       >
@@ -384,10 +385,12 @@ export default function NearbyPage() {
             <AppText variant="body" tone="muted" align="center">
               {t('nearby.intro_message')}
             </AppText>
-            <View style={{ width: '100%', maxWidth: 320, paddingTop: spacing.sm }}>
+            <View style={{ width: '100%', maxWidth: 320, paddingTop: spacing.sm, flexDirection: 'row', justifyContent: 'center' }}>
               <AppButton
                 label={t('nearby.start')}
                 variant="primary"
+                tintedGlass
+                fullWidth={false}
                 loading={starting}
                 onPress={startDiscovery}
               />
@@ -411,12 +414,15 @@ export default function NearbyPage() {
                     gap: uiDensity.settingsIdentityGap,
                     padding: uiDensity.settingsIdentityPadding,
                     borderRadius: radius.lg,
+                    overflow: 'hidden',
+                    borderWidth: 1,
+                    borderColor: c.border,
                     backgroundColor: c.surfaceElevated,
                   }}
                 >
                   {({ pressed }) => (
                     <>
-                      {pressed ? <InteractionOverlay borderRadius={radius.lg} /> : null}
+                      {pressed ? <InteractionOverlay /> : null}
                       <Avatar
                         pubkey={identity.proximityPubkey}
                         name={visibleLocalName}
@@ -452,6 +458,7 @@ export default function NearbyPage() {
                     trailing={
                       <Toggle
                         value={featureEnabled}
+                        accessibilityLabel={t('nearby.visibility_title')}
                         onValueChange={(next) => void toggleFeature(next)}
                         disabled={featureToggleBusy}
                       />
@@ -584,7 +591,6 @@ export default function NearbyPage() {
           </>
         )}
       </ScrollView>
-      <ScreenHeader bordered={scrolled} title={t('nearby.title')} />
       {identity ? (
         <NearbyNameEditor
           key={`${identity.proximityPubkey}:${identity.updatedAt}`}
@@ -674,7 +680,6 @@ function NearbyNameEditor({
           trailingAccessory={
             <IconButton
               variant="secondary"
-              shape="square"
               size={uiDensity.inputHeight}
               icon={<RefreshCw size={20} color={c.text} />}
               accessibilityLabel={t('nearby.randomize_name')}
@@ -708,7 +713,6 @@ function NearbyNameEditor({
         trailingAccessory={
           <IconButton
             variant="secondary"
-            shape="square"
             size={uiDensity.inputHeight}
             icon={<RefreshCw size={20} color={c.text} />}
             accessibilityLabel={t('nearby.randomize_name')}

@@ -3,6 +3,7 @@ import type { SharedValue } from 'react-native-reanimated';
 import { BlockedBadge } from '@/components/blocked/BlockedBadge';
 import { Avatar } from '@/components/common/Avatar';
 import { IdentityListItem } from '@/components/common/IdentityListItem';
+import { NoteToSelfAvatar } from '@/components/common/NoteToSelfAvatar';
 import { SelfBadge } from '@/components/common/SelfBadge';
 import { useIsBlocked } from '@/hooks/use-blocked';
 import { useActiveAccount } from '@/stores/active-account.store';
@@ -51,13 +52,12 @@ export function ContactListItem({
 }: Props) {
   const accountPubkey = useActiveAccount((s) => s.activePubkey) ?? '';
   const blocked = useIsBlocked(accountPubkey, counterpartyPubkey) === true;
-  // Genuinely our own key → the unforgeable "You" marker on the note-to-self row.
-  const isSelf = !!accountPubkey && counterpartyPubkey === accountPubkey;
+  const isNoteToSelf = showSelfBadge && !!accountPubkey && counterpartyPubkey === accountPubkey;
 
   return (
     <IdentityListItem
       onPress={onPress}
-      leading={(
+      leading={isNoteToSelf ? <NoteToSelfAvatar size={uiDensity.contactAvatarSize} /> : (
         <Avatar
           pubkey={counterpartyPubkey}
           picture={picture}
@@ -67,9 +67,8 @@ export function ContactListItem({
       )}
       title={displayName}
       subtitle={secondaryName}
-      titlePrefix={
-        isSelf && showSelfBadge ? <SelfBadge /> : blocked ? <BlockedBadge /> : undefined
-      }
+      titlePrefix={!isNoteToSelf && blocked ? <BlockedBadge /> : undefined}
+      titleSuffix={isNoteToSelf ? <SelfBadge iconOnly /> : undefined}
       trailing={trailing}
       selected={selected}
       selectProgress={selectProgress}

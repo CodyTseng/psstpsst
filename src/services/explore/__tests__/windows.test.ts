@@ -61,3 +61,16 @@ it('rejects unavailable accounts before creating a window', async () => {
     expect(resolveFavoriteMetadata).not.toHaveBeenCalled();
   } finally { warn.mockRestore(); }
 });
+
+it('skips the desktop bridge when the inline launch is no longer current after account validation', async () => {
+  const entry = applicationEntryFromAddress('https://site.example')!;
+  let finishValidation!: (available: boolean) => void;
+  jest.mocked(canReceiveForAccount).mockImplementationOnce(() => new Promise(resolve => { finishValidation = resolve; }));
+  let current = true;
+  const launch = openApplicationWindow(entry, accountPubkey, undefined, () => current);
+  current = false;
+  finishValidation(true);
+
+  await expect(launch).resolves.toBe(false);
+  expect(platform.napplet.windows!.open).not.toHaveBeenCalled();
+});

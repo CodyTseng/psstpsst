@@ -133,7 +133,7 @@ export function WalletPaymentStatus({
         accessibilityElementsHidden={processing}
         importantForAccessibility={processing ? 'no-hide-descendants' : 'auto'}
       >
-        <AppButton label={actionLabel} variant="primary" size="lg" onPress={onAction} />
+        <AppButton label={actionLabel} variant="primary" onPress={onAction} />
       </Animated.View>
     </View>
   );

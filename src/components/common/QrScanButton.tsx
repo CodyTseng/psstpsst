@@ -9,6 +9,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton } from './IconButton';
+import { FloatingIconButton } from './FloatingIconButton';
 import { RoundOverlayAction } from './RoundOverlayAction';
 import { ScannerCloseButton } from './scanner-close-button';
 import { platform } from '@/platform';
@@ -19,7 +20,7 @@ type Props = {
   onScanned: (data: string) => void;
   /** Container size — defaults to the platform input height. */
   size?: number;
-  variant?: 'plain' | 'surface' | 'secondary' | 'accent' | 'overlay';
+  variant?: 'plain' | 'surface' | 'secondary' | 'accent' | 'overlay' | 'floating';
   shape?: 'circle' | 'square';
   iconSize?: number;
   showTrigger?: boolean;
@@ -108,7 +109,14 @@ export const QrScanButton = forwardRef<QrScanButtonHandle, Props>(function QrSca
 
   return (
     <>
-      {showTrigger ? (
+      {!showTrigger ? null : variant === 'floating' ? (
+        <FloatingIconButton
+          size={size}
+          onPress={handleOpen}
+          icon={<Scanner size={iconSize} color={c.text} />}
+          accessibilityLabel={t('scan.title')}
+        />
+      ) : (
         <IconButton
           variant={variant}
           shape={shape}
@@ -117,7 +125,7 @@ export const QrScanButton = forwardRef<QrScanButtonHandle, Props>(function QrSca
           icon={<Scanner size={iconSize} color={c.text} />}
           accessibilityLabel={t('scan.title')}
         />
-      ) : null}
+      )}
 
       <Modal visible={open} animationType={reducedMotion ? 'fade' : 'slide'} onRequestClose={() => setOpen(false)}>
         <View style={{ flex: 1, backgroundColor: c.background }}>

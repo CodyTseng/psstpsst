@@ -14,7 +14,6 @@ import { ListRow } from '@/components/common/ListRow';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
 import { platform } from '@/platform';
 import { useActiveAccount } from '@/stores/active-account.store';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { spacing, useThemeColors } from '@/theme';
 
 /**
@@ -22,7 +21,6 @@ import { spacing, useThemeColors } from '@/theme';
  * copy the private key, manage encryption-key rotation, and remove the account.
  */
 export default function AccountSettings() {
-  const { scrolled, scrollProps } = useScrolled();
   const { t, i18n } = useTranslation();
   const c = useThemeColors();
   const titleClearance = useScreenHeaderClearance();
@@ -55,9 +53,12 @@ export default function AccountSettings() {
   }
 
   return (
-    <AppScreen edges={[]}>
+    <AppScreen edges={[]}
+      floatingHeader={
+        <ScreenHeader title={t('settings.account')} />
+      }
+    >
       <ScrollView
-        {...scrollProps}
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
           paddingTop: titleClearance + spacing.sm,
@@ -82,7 +83,6 @@ export default function AccountSettings() {
 
         <AppButton label={t('account.remove')} variant="danger" onPress={handleRemoveAccount} />
       </ScrollView>
-      <ScreenHeader bordered={scrolled} title={t('settings.account')} />
     </AppScreen>
   );
 }

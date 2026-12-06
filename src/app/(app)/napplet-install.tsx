@@ -35,8 +35,11 @@ export default function NappletInstallScreen() {
       .finally(() => setBusy(false));
   }
   return (
-    <AppScreen edges={[]}>
-      <ScreenHeader title={t('applications.install_link')} />
+    <AppScreen edges={[]}
+      floatingHeader={
+        <ScreenHeader title={t('applications.install_link')} />
+      }
+    >
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{

@@ -10,7 +10,8 @@ export type SettingsSelection =
   | 'relays'
   | 'media-servers'
   | 'data'
-  | 'about';
+  | 'about'
+  | 'design-gallery';
 
 export type ContactsSelection = 'groups';
 
@@ -47,6 +48,7 @@ const SETTINGS_ITEM_BY_ROUTE: Readonly<Record<string, SettingsSelection>> = {
   'media-servers': 'media-servers',
   data: 'data',
   about: 'about',
+  'design-gallery': 'design-gallery',
   'open-source': 'about',
   'open-source-project': 'about',
 };

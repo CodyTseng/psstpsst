@@ -5,6 +5,7 @@ import {
   getSearchActivationShortcutLabel,
   isSearchActivationShortcut,
   resolveSearchPlaceholder,
+  SearchShortcutPaneContext,
 } from '../search-shortcut';
 import { SearchTransition } from '../SearchTransition';
 
@@ -317,6 +318,50 @@ describe('SearchTransition', () => {
       act(() => listeners.forEach((listener) => listener(escapeEvent)));
       expect(escapeEvent.preventDefault).toHaveBeenCalledTimes(1);
       expect(onCancel).toHaveBeenCalledTimes(1);
+
+      onActivate.mockClear();
+      const activateDetail = jest.fn();
+      const cancelDetail = jest.fn();
+      const refocusPrimary = jest.fn();
+      const refocusDetail = jest.fn();
+      const panes = (split: boolean, active: boolean) => (
+        <>
+          <SearchShortcutPaneContext.Provider value={split ? 'primary' : 'single'}>
+            <SearchTransition active={active} activeContent={<View />} onActivate={onActivate}
+              onRefocus={refocusPrimary} onCancel={onCancel}>
+              <View />
+            </SearchTransition>
+          </SearchShortcutPaneContext.Provider>
+          {split ? (
+            <SearchShortcutPaneContext.Provider value="detail">
+              <SearchTransition active={active} activeContent={<View />} onActivate={activateDetail}
+                onRefocus={refocusDetail} onCancel={cancelDetail}>
+                <View />
+              </SearchTransition>
+            </SearchShortcutPaneContext.Provider>
+          ) : null}
+        </>
+      );
+
+      act(() => renderer!.update(panes(true, false)));
+      act(() => listeners.forEach((listener) => listener(activationEvent)));
+      expect(onActivate).not.toHaveBeenCalled();
+      expect(activateDetail).toHaveBeenCalledTimes(1);
+      expect(refocusDetail).not.toHaveBeenCalled();
+
+      act(() => renderer!.update(panes(true, true)));
+      act(() => listeners.forEach((listener) => listener(activationEvent)));
+      expect(refocusPrimary).not.toHaveBeenCalled();
+      expect(refocusDetail).toHaveBeenCalledTimes(1);
+      expect(activateDetail).toHaveBeenCalledTimes(1);
+      act(() => listeners.forEach((listener) => listener(escapeEvent)));
+      expect(onCancel).toHaveBeenCalledTimes(1);
+      expect(cancelDetail).toHaveBeenCalledTimes(1);
+
+      act(() => renderer!.update(panes(false, false)));
+      act(() => listeners.forEach((listener) => listener(activationEvent)));
+      expect(onActivate).toHaveBeenCalledTimes(1);
+      expect(activateDetail).toHaveBeenCalledTimes(1);
     } finally {
       act(() => renderer?.unmount());
       renderer = undefined;

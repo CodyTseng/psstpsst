@@ -39,12 +39,10 @@ import { ListRow } from '@/components/common/ListRow';
 import { ChatWallpaperRow } from '@/components/settings/chat-wallpaper-row';
 import { MessageExpirySetting } from '@/components/settings/message-expiry-setting';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
-import { SelfBadge } from '@/components/common/SelfBadge';
 import { Nip05Label } from '@/components/profile/Nip05Label';
 import { NpubQrSheet } from '@/components/profile/NpubQrSheet';
 import { ProfileAction } from '@/components/profile/ProfileAction';
 import { ReportUserSheet } from '@/components/profile/report-user-sheet';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { useIsBlocked } from '@/hooks/use-blocked';
 import { useContact } from '@/hooks/use-contacts';
 import { useConversation } from '@/hooks/use-conversations';
@@ -74,7 +72,6 @@ import Users from 'lucide-react-native/icons/users';
  * Own profile uses {@link ProfileView}.
  */
 export function PeerProfile({ pubkey }: { pubkey: string }) {
-  const { scrolled, scrollProps } = useScrolled();
   const { t } = useTranslation();
   const { copyText, copiedKey } = useClipboard<'npub' | 'nip05' | 'lightning'>({ toastTarget: 'detail' });
   const c = useThemeColors();
@@ -85,7 +82,7 @@ export function PeerProfile({ pubkey }: { pubkey: string }) {
   // Note-to-self: the conversation-detail view for your own thread. Keep the
   // conversation actions (message / search / media / mute / QR / share) but drop
   // the ones that can't apply to yourself (add/remove contact, nickname, block).
-  const isSelf = pubkey === accountPubkey;
+  const isSelf = !!accountPubkey && pubkey === accountPubkey;
 
   const profile = useProfile(pubkey);
   const contact = useContact(accountPubkey, pubkey);
@@ -110,10 +107,8 @@ export function PeerProfile({ pubkey }: { pubkey: string }) {
   // Public profile name only (no petname) — used for the QR card (public
   // identity) and to show the real name beneath a user-set nickname.
   const profileName = resolveName(profile);
-  const petname = contact?.petname ?? null;
-  const title =
-    resolveName({ petname, displayName: profile?.displayName, name: profile?.name }) ??
-    t('profile.unnamed');
+  const petname = isSelf ? null : contact?.petname;
+  const title = petname || profileName || t('profile.unnamed');
 
   const [qrOpen, setQrOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -254,9 +249,22 @@ export function PeerProfile({ pubkey }: { pubkey: string }) {
   }
 
   return (
-    <AppScreen edges={[]}>
+    <AppScreen edges={[]}
+      floatingHeader={
+        <ScreenHeader
+          right={
+            <IconButton
+              variant="floating"
+              size={uiDensity.headerActionSize}
+              icon={<Share2 size={uiDensity.headerActionIconSize} color={c.text} />}
+              accessibilityLabel={t('profile.share')}
+              onPress={handleShare}
+            />
+          }
+        />
+      }
+    >
       <ScrollView
-        {...scrollProps}
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
           paddingTop: titleClearance + spacing.sm,
@@ -285,7 +293,6 @@ export function PeerProfile({ pubkey }: { pubkey: string }) {
             <AppText variant="title" numberOfLines={2} align="center">
               {title}
             </AppText>
-            {isSelf ? <SelfBadge style={{ alignSelf: 'center' }} /> : null}
             {petname && profileName ? (
               <AppText variant="body" tone="muted" numberOfLines={1} align="center">
                 {profileName}
@@ -352,7 +359,6 @@ export function PeerProfile({ pubkey }: { pubkey: string }) {
             <AppButton
               label={t('profile.add_contact')}
               variant="primary"
-              size="lg"
               loading={busyContact}
               iconLeft={<UserPlus size={18} color={c.accentForeground} />}
               onPress={addToContacts}
@@ -528,18 +534,6 @@ export function PeerProfile({ pubkey }: { pubkey: string }) {
           </View>
         ) : null}
       </ScrollView>
-      <ScreenHeader
-        bordered={scrolled}
-        right={
-          <IconButton
-            variant="plain"
-            size={uiDensity.headerActionSize}
-            icon={<Share2 size={uiDensity.headerActionIconSize} color={c.text} />}
-            accessibilityLabel={t('profile.share')}
-            onPress={handleShare}
-          />
-        }
-      />
 
       <NpubQrSheet
         toastTarget="detail"

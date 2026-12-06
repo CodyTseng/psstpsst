@@ -1,11 +1,11 @@
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/common/AppButton';
 import { AppText } from '@/components/common/AppText';
 import { ChromeBackdrop } from '@/components/common/ChromeBackdrop';
-import { headerHeight, spacing, useThemeColors } from '@/theme';
+import { headerHeight, spacing } from '@/theme';
 
 type Props = {
   count: number;
@@ -19,13 +19,13 @@ type Props = {
  */
 export function SelectionHeader({ count, onCancel }: Props) {
   const { t } = useTranslation();
-  const c = useThemeColors();
   const insets = useSafeAreaInsets();
+  const height = headerHeight + insets.top;
 
   return (
     <View
       style={{
-        height: headerHeight + insets.top,
+        height,
         justifyContent: 'center',
         paddingTop: insets.top,
         position: 'absolute',
@@ -33,11 +33,9 @@ export function SelectionHeader({ count, onCancel }: Props) {
         start: 0,
         end: 0,
         zIndex: 1,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: c.border,
       }}
     >
-      <ChromeBackdrop scrollbarOcclusion="top" />
+      <ChromeBackdrop scrollbarOcclusion="top" floatingFadeHeight={height} />
       {/* Centered count, behind the (left-aligned) cancel button. */}
       <View
         style={{ position: 'absolute', left: 0, right: 0, top: insets.top, bottom: 0, alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}
@@ -46,8 +44,8 @@ export function SelectionHeader({ count, onCancel }: Props) {
           {t('chat.selected_count', { count })}
         </AppText>
       </View>
-      <View style={{ flexDirection: 'row', paddingHorizontal: spacing.sm }}>
-        <AppButton variant="text" label={t('common.cancel')} onPress={onCancel} />
+      <View style={{ flexDirection: 'row', paddingHorizontal: spacing.lg }}>
+        <AppButton variant="floating" label={t('common.cancel')} labelNumberOfLines={1} onPress={onCancel} />
       </View>
     </View>
   );

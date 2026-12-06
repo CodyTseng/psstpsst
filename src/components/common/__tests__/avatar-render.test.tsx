@@ -82,6 +82,22 @@ describe('Avatar gradient references', () => {
     expect(gradient.props.style).toMatchObject({ borderRadius: 22 });
   });
 
+  it('signals capture readiness only after a picture displays or its fallback renders', () => {
+    const onArtworkReady = jest.fn();
+    act(() => { renderer = create(
+      <Avatar pubkey={pubkey} picture="https://example.com/avatar.png"
+        onArtworkReady={onArtworkReady} transitionDuration={0} />,
+    ); });
+    expect(onArtworkReady).not.toHaveBeenCalled();
+    const picture = renderer!.root.findByType(Image);
+    expect(picture.props.transition).toBe(0);
+    act(() => picture.props.onDisplay());
+    expect(onArtworkReady).toHaveBeenCalledTimes(1);
+    act(() => picture.props.onError());
+    expect(gradientSvgs()).toHaveLength(1);
+    expect(onArtworkReady).toHaveBeenCalledTimes(2);
+  });
+
   it('shows the gradient only after failure and retries when the same URL loads elsewhere', () => {
     const sharedUrl = 'https://example.com/avatar.png';
     const otherUrl = 'https://example.com/other.png';

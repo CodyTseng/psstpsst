@@ -17,13 +17,14 @@ jest.mock('react-i18next', () => ({ useTranslation: () => ({
     return options?.defaultValue ?? key;
   },
 }) }));
-jest.mock('@/components/common/AppScreen', () => ({ AppScreen: 'Screen' }));
+jest.mock('@/components/common/AppScreen', () => ({
+  AppScreen: ({ children, floatingHeader }: { children: React.ReactNode; floatingHeader?: React.ReactNode }) => <>{children}{floatingHeader}</>,
+}));
 jest.mock('@/components/common/AppText', () => ({ AppText: 'Text' }));
 jest.mock('@/components/common/AppButton', () => ({ AppButton: 'Button' }));
 jest.mock('@/components/common/ListGroup', () => ({ ListGroup: 'ListGroup' }));
 jest.mock('@/components/common/ListRow', () => ({ ListRow: 'ListRow' }));
 jest.mock('@/components/common/ScreenHeader', () => ({ ScreenHeader: 'Header', useScreenHeaderClearance: () => 56 }));
-jest.mock('@/hooks/use-scrolled', () => ({ useScrolled: () => ({ scrolled: false, scrollProps: {} }) }));
 jest.mock('../NappletInfo', () => ({ ApplicationInfo: 'Info' }));
 jest.mock('../ApplicationComments', () => ({ ApplicationComments: 'Comments' }));
 jest.mock('../ApplicationDetailsMembership', () => ({ ApplicationDetailsMembership: ({ children }: {

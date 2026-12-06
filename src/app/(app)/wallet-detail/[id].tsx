@@ -12,7 +12,6 @@ import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/Scre
 import { WalletNameRow } from '@/components/wallet/WalletNameRow';
 import { InvalidRouteRedirect } from '@/components/navigation/InvalidRouteRedirect';
 import { useReceivingWallet } from '@/hooks/use-receiving-wallet';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { routeOpaqueIdParam } from '@/lib/navigation/route-params';
 import { useWallets } from '@/hooks/use-wallets';
 import { useActiveAccount } from '@/stores/active-account.store';
@@ -26,7 +25,6 @@ export default function WalletDetailScreen() {
   const { t } = useTranslation();
   const c = useThemeColors();
   const topClearance = useScreenHeaderClearance();
-  const { scrolled, scrollProps } = useScrolled();
   const accountPubkey = useActiveAccount((s) => s.activePubkey);
   const { wallets, loaded } = useWallets(accountPubkey);
   const wallet = wallets.find((item) => item.id === id && item.accountPubkey === accountPubkey);
@@ -37,9 +35,12 @@ export default function WalletDetailScreen() {
   if (!parsedId) return <InvalidRouteRedirect />;
 
   return (
-    <AppScreen edges={['bottom']}>
+    <AppScreen edges={['bottom']}
+      floatingHeader={
+        <ScreenHeader title={t('wallet.details')} />
+      }
+    >
       <ScrollView
-        {...scrollProps}
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
           paddingTop: topClearance + spacing.sm,
@@ -81,7 +82,6 @@ export default function WalletDetailScreen() {
           </View>
         )}
       </ScrollView>
-      <ScreenHeader bordered={scrolled} title={t('wallet.details')} />
     </AppScreen>
   );
 }

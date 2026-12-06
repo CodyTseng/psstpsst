@@ -6,6 +6,7 @@ import OpenSource from '@/app/(app)/open-source';
 import OpenSourceProject from '@/app/(app)/open-source-project';
 import { AppText } from '@/components/common/AppText';
 import { ListRow } from '@/components/common/ListRow';
+import { HeaderSearchButton } from '@/components/search/HeaderSearchButton';
 import { SearchBar } from '@/components/search/SearchBar';
 import { LicenseState } from '../LicenseState';
 import { darkPalette, lightPalette } from '@/theme';
@@ -27,6 +28,7 @@ jest.mock('react-i18next', () => ({ useTranslation: () => ({
 }) }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn() },
+  useIsFocused: () => true,
   useLocalSearchParams: () => ({ id: mockId }),
 }));
 jest.mock('@/hooks/use-licenses', () => ({
@@ -43,6 +45,13 @@ jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   default: { View: jest.requireActual<typeof import('react-native')>('react-native').View },
   FadeIn: { duration: () => undefined },
+  useAnimatedStyle: (style: () => object) => style(),
+  withTiming: (value: number) => value,
+  useSharedValue: (value: number | boolean) => ({ get: () => value, set: jest.fn() }),
+}));
+jest.mock('react-native-keyboard-controller', () => ({
+  KeyboardController: { isVisible: () => false },
+  useKeyboardHandler: jest.fn(),
 }));
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: jest.requireActual<typeof import('react-native')>('react-native').View,
@@ -61,8 +70,9 @@ it.each(['light', 'dark'] as const)('renders searchable catalog and readable det
   const row = renderer.root.findAllByType(ListRow).find((node) => node.props.title === mockProject.name)!;
   act(() => { row.props.onPress(); });
   expect(router.push).toHaveBeenCalledWith({ pathname: '/open-source-project', params: { id: mockProject.id } });
-  act(() => { renderer.root.findByType(SearchBar).props.onChangeText('does not exist'); });
-  expect(renderer.root.findByType(FlatList).props.data).toEqual([]);
+  act(() => { renderer.root.findByType(HeaderSearchButton).props.onPress(); });
+  act(() => { renderer.root.findAllByType(SearchBar).find(node => !node.props.onPress)!.props.onChangeText('does not exist'); });
+  expect(renderer.root.findAllByType(FlatList).at(-1)?.props.data).toEqual([]);
   expect(renderer.root.findByType(LicenseState).props.title).toBe('licenses.no_results');
   act(() => renderer.update(<OpenSourceProject />));
   const notice = renderer.root.findAllByType(AppText).find((node) => node.props.children === 'Copyright Example. Permission granted.')!;

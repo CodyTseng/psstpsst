@@ -149,7 +149,7 @@ describe('message tail cache', () => {
   it('skips rows older than a full window and trims inserts to the page size', async () => {
     const conversationKey = 'merge-window';
     mockRawQuery.mockResolvedValueOnce(
-      Array.from({ length: 15 }, (_, index) =>
+      Array.from({ length: 20 }, (_, index) =>
         rawMessage(`m${index}`, conversationKey, { order_at: 100 - index }),
       ),
     );
@@ -161,7 +161,7 @@ describe('message tail cache', () => {
       messageRow('ancient', conversationKey, { orderAt: 1 }),
     );
     let ids = getWarmedMessageTail('account', conversationKey)?.map((row) => row.id);
-    expect(ids).toHaveLength(15);
+    expect(ids).toHaveLength(20);
     expect(ids).not.toContain('ancient');
 
     // Newer than the head: inserted at the front, oldest dropped.
@@ -171,8 +171,8 @@ describe('message tail cache', () => {
     );
     ids = getWarmedMessageTail('account', conversationKey)?.map((row) => row.id);
     expect(ids?.[0]).toBe('fresh');
-    expect(ids).toHaveLength(15);
-    expect(ids).not.toContain('m14');
+    expect(ids).toHaveLength(20);
+    expect(ids).not.toContain('m19');
   });
 
   it('keeps only one tail page when a paginated live result refreshes the cache', () => {
@@ -184,11 +184,11 @@ describe('message tail cache', () => {
     replaceWarmedMessageTail('account', conversationKey, rows);
 
     expect(getWarmedMessageTail('account', conversationKey)?.map((row) => row.id)).toEqual(
-      rows.slice(0, 15).map((row) => row.id),
+      rows.slice(0, 20).map((row) => row.id),
     );
     expect(
       getWarmedMessageTailPresentation('account', conversationKey)?.rowsNewestFirst,
-    ).toHaveLength(15);
+    ).toHaveLength(20);
   });
 
   it('ignores a message already in the window', async () => {

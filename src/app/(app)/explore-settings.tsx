@@ -10,7 +10,6 @@ import { DirectionalChevron } from '@/components/common/DirectionalChevron';
 import { ListGroup } from '@/components/common/ListGroup';
 import { ListRow } from '@/components/common/ListRow';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { spacing, useThemeColors } from '@/theme';
 import { iconStrokeWidth } from '@/theme/icons';
 
@@ -18,11 +17,14 @@ export default function ExploreSettingsScreen() {
   const { t } = useTranslation();
   const c = useThemeColors();
   const clearance = useScreenHeaderClearance();
-  const { scrolled, scrollProps } = useScrolled();
 
   return (
-    <AppScreen edges={[]}>
-      <ScrollView {...scrollProps} contentContainerStyle={{
+    <AppScreen edges={[]}
+      floatingHeader={
+        <ScreenHeader title={t('settings.title')} />
+      }
+    >
+      <ScrollView contentContainerStyle={{
         paddingHorizontal: spacing.lg,
         paddingTop: clearance + spacing.sm,
         paddingBottom: spacing['2xl'],
@@ -48,7 +50,6 @@ export default function ExploreSettingsScreen() {
           />
         </ListGroup>
       </ScrollView>
-      <ScreenHeader title={t('settings.title')} bordered={scrolled} />
     </AppScreen>
   );
 }

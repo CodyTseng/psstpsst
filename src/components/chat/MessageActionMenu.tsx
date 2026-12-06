@@ -1,7 +1,8 @@
 import MaskedView from '@react-native-masked-view/masked-view';
 import { BlurView } from 'expo-blur';
-import { MenuDots as MoreHorizontal } from '@solar-icons/react-native/category/ui/Linear/MenuDots';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import Ellipsis from 'lucide-react-native/icons/ellipsis';
+import { type ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Animated,
   Easing,
@@ -16,12 +17,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { AppText } from '@/components/common/AppText';
+import { FloatingMaterial } from '@/components/common/FloatingMaterial';
+import { ButtonGroupFeedbackContext, groupedButtonFeedbackInset, InteractionOverlay } from '@/components/common/InteractionOverlay';
 import { useFocusedOverlayDismiss } from '@/components/common/use-focused-overlay-dismiss';
 import { useOverlayPresentation } from '@/hooks/use-overlay-presentation';
 import {
   ACTION_MENU_ICON_SIZE,
   ACTION_MENU_METRICS,
+  ACTION_MENU_PADDING,
   ActionMenuPanel,
+  actionMenuChromeHeight,
   actionMenuHeight,
   type ActionMenuDensity,
   type ActionMenuItem,
@@ -29,7 +34,7 @@ import {
 import { CustomEmojiImage } from '@/components/emoji/CustomEmojiImage';
 import { useIsRTL } from '@/i18n/direction';
 import type { FileAttachmentMeta } from '@/lib/nostr/file-tags';
-import { IS_ELECTRON } from '@/lib/platform';
+import { IS_ELECTRON, IS_IOS } from '@/lib/platform';
 import type { ReactionAggregate } from '@/lib/nostr/reactions';
 import {
   quickReactionKey,
@@ -40,11 +45,12 @@ import type { MessageDelivery } from '@/stores/delivery-status.store';
 import {
   emojiSize,
   radius,
-  shadow,
   spacing,
   useEffectiveColorScheme,
+  useSurfaceShadow,
   useThemeColors,
 } from '@/theme';
+import { insetIconViewBox } from '@/theme/icons';
 
 import { BubbleBody, type RemoteContentMode } from './BubbleBody';
 import { ElectronHoverGroup } from './electron-hover-group';
@@ -120,29 +126,8 @@ const GAP = 10;
 // Electron stacks the reaction pill against the action panel (same side):
 // there they read as one cluster, so their gap tightens below the surface GAP.
 const ELECTRON_PILL_MENU_STACKED_GAP = spacing.xs;
-const REACTION_PILL_METRICS = IS_ELECTRON
-  ? {
-      buttonSize: 32,
-      visualSize: 16,
-      moreIconSize: 16,
-      gap: spacing.xs,
-      paddingH: spacing.xs,
-      paddingV: spacing.xs,
-      unicodeStyle: { fontSize: 16, lineHeight: 20 },
-    }
-  : {
-      buttonSize: 40,
-      visualSize: emojiSize.quickReactionPillImage,
-      moreIconSize: 22,
-      gap: spacing.xs,
-      paddingH: spacing.xs,
-      paddingV: spacing.xs,
-      unicodeStyle: emojiSize.quickReactionPill,
-    };
-const PILL_H =
-  REACTION_PILL_METRICS.buttonSize +
-  REACTION_PILL_METRICS.paddingV * 2 +
-  StyleSheet.hairlineWidth * 2;
+const PILL_BUTTON_SIZE = 40;
+const PILL_MORE_ICON_SIZE = 22;
 // How far up from a clipped copy's bottom edge it fades out into the backdrop.
 const FADE_H = 48;
 const ELECTRON_HOVER_CLOSE_DELAY_MS = 120;
@@ -158,7 +143,8 @@ export const MESSAGE_ACTION_MENU_ICON_SIZE = ACTION_MENU_ICON_SIZE[MENU_DENSITY]
 
 type ReactionPillButtonProps = {
   active?: boolean;
-  accessibilityLabel?: string;
+  width: number;
+  accessibilityLabel: string;
   children: ReactNode;
   measureAnchorOnPress?: boolean;
   onPress: (anchor?: EmojiPickerPopoverAnchor) => void;
@@ -166,13 +152,14 @@ type ReactionPillButtonProps = {
 
 function ReactionPillButton({
   active = false,
+  width,
   accessibilityLabel,
   children,
   measureAnchorOnPress = false,
   onPress,
 }: ReactionPillButtonProps) {
   const c = useThemeColors();
-  const [hovered, setHovered] = useState(false);
+  const buttonFeedbackInset = useContext(ButtonGroupFeedbackContext);
   const buttonRef = useRef<View>(null);
 
   function handlePress() {
@@ -192,23 +179,26 @@ function ReactionPillButton({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={handlePress}
-      onHoverIn={() => setHovered(true)}
-      onHoverOut={() => setHovered(false)}
       hitSlop={IS_ELECTRON ? 0 : 2}
       style={({ pressed }) => ({
-        width: REACTION_PILL_METRICS.buttonSize,
-        height: REACTION_PILL_METRICS.buttonSize,
+        width,
+        height: PILL_BUTTON_SIZE,
         borderRadius: radius.full,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: active
           ? c.accentSoft
-          : pressed || (IS_ELECTRON && hovered)
-            ? c.interactionOverlay
-            : 'transparent',
+          : pressed && !buttonFeedbackInset ? c.interactionOverlay : 'transparent',
       })}
     >
-      {children}
+      {({ pressed }) => (
+        <>
+          {pressed && !active && buttonFeedbackInset > 0 ? (
+            <InteractionOverlay borderRadius={radius.full} inset={buttonFeedbackInset} />
+          ) : null}
+          {children}
+        </>
+      )}
     </Pressable>
   );
 }
@@ -216,7 +206,7 @@ function ReactionPillButton({
 /**
  * Message context menu. Touch platforms focus the source with a backdrop and a
  * pixel-identical lifted copy; Electron keeps the original bubble as the only
- * copy and presents the pointer-density reaction pill and menu immediately.
+ * copy and presents the reaction pill and pointer-density menu immediately.
  * Touch placement follows the measured bubble. Electron placement follows the
  * context-menu pointer while retaining the bubble rect for hover dismissal.
  */
@@ -235,8 +225,10 @@ export function MessageActionMenu({
   onClosed,
   hideReactions = false,
 }: Props) {
+  const { t } = useTranslation();
   const c = useThemeColors();
   const scheme = useEffectiveColorScheme();
+  const surfaceShadow = useSurfaceShadow();
   const isRTL = useIsRTL();
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
@@ -367,14 +359,22 @@ export function MessageActionMenu({
   const safeLeft = insets.left + MARGIN;
   const safeRight = W - insets.right - MARGIN;
 
+  const pillChildCount = quickEmojis.length + 1; // Reactions and More.
+  const pillFeedbackInset = quickEmojis.length > 0 ? groupedButtonFeedbackInset : 0;
+  // Match the menu's visible clearance, including the inset within each button.
+  const pillPadding = ACTION_MENU_PADDING - pillFeedbackInset;
+  const pillHeight = PILL_BUTTON_SIZE + pillPadding * 2;
+  const pillSpacing = pillPadding * (pillChildCount + 1); // Outer insets and gaps between buttons.
+  const pillButtonWidth = Math.min(PILL_BUTTON_SIZE, (safeRight - safeLeft - pillSpacing) / pillChildCount);
+  const pillW = pillSpacing + pillChildCount * pillButtonWidth;
   const safeHeight = Math.max(0, safeBottom - safeTop);
-  const menuChromeHeight = (StyleSheet.hairlineWidth + menuMetrics.menuPaddingV) * 2;
+  const menuChromeHeight = actionMenuChromeHeight();
   const bubbleTop = vRect.y;
   const bubbleBottom = vRect.y + vRect.height;
   const menuMinimumHeight = menuMetrics.rowHeight + menuChromeHeight;
-  const showReactionPill = wantsReactionPill && (IS_ELECTRON ||
-    safeHeight >= PILL_H + GAP + menuMinimumHeight);
-  const touchMenuHeight = Math.min(menuH, safeHeight - (showReactionPill ? PILL_H + GAP : 0));
+  const showReactionPill = wantsReactionPill && pillButtonWidth >= PILL_MORE_ICON_SIZE && (IS_ELECTRON ||
+    safeHeight >= pillHeight + GAP + menuMinimumHeight);
+  const touchMenuHeight = Math.min(menuH, safeHeight - (showReactionPill ? pillHeight + GAP : 0));
   const copyStart = isRTL ? W - vRect.x - vRect.width : vRect.x;
   const bodyStart = isRTL
     ? vRect.x + vRect.width - vBodyRect.x - vBodyRect.width
@@ -389,7 +389,7 @@ export function MessageActionMenu({
     contentBottom: contentViewportBottom ?? safeBottom,
     safeTop,
     safeBottom,
-    pillHeight: PILL_H,
+    pillHeight,
     menuHeight: touchMenuHeight,
     menuTopInset: insets.top,
     compactGap: spacing.xs / 2,
@@ -397,7 +397,7 @@ export function MessageActionMenu({
     gap: GAP,
   });
   const { visibleTop, visibleBottom } = touchPlacement;
-  const menuHeight = IS_ELECTRON ? menuH : touchMenuHeight;
+  let menuHeight = IS_ELECTRON ? menuH : touchMenuHeight;
   let { pillTop, menuTop } = touchPlacement;
 
   // Compare the painted slice with the original source and body frames.
@@ -412,22 +412,15 @@ export function MessageActionMenu({
   const fadeFrac = Math.min(0.5, FADE_H / Math.max(1, copyH));
 
   // Horizontal: align the cluster to the bubble's side, clamped to the margins.
-  const leftFor = (w: number) => Math.max(MARGIN, Math.min(vRect.x, W - MARGIN - w));
+  const leftFor = (w: number) => Math.max(safeLeft, Math.min(vRect.x, safeRight - w));
   const rightFor = (w: number) =>
-    Math.max(MARGIN, Math.min(W - (vRect.x + vRect.width), W - MARGIN - w));
+    Math.max(W - safeRight, Math.min(W - (vRect.x + vRect.width), W - safeLeft - w));
   let menuSide: { left?: number; right?: number } = isSelf
     ? { right: rightFor(menuMetrics.width) }
     : { left: leftFor(menuMetrics.width) };
   let pillSide: { left?: number; right?: number } = isSelf
-    ? { right: rightFor(0) }
-    : { left: leftFor(0) };
-
-  const pillChildCount = quickEmojis.length + 1; // reactions + more
-  const pillW =
-    REACTION_PILL_METRICS.paddingH * 2 +
-    pillChildCount * REACTION_PILL_METRICS.buttonSize +
-    (pillChildCount - 1) * REACTION_PILL_METRICS.gap +
-    StyleSheet.hairlineWidth * 2;
+    ? { right: rightFor(pillW) }
+    : { left: leftFor(pillW) };
 
   if (IS_ELECTRON && vRect.pointer) {
     const pointerPlacement = placeDesktopMessageActionMenu({
@@ -439,12 +432,13 @@ export function MessageActionMenu({
       menuWidth: menuMetrics.width,
       menuHeight: menuH,
       pillWidth: pillW,
-      pillHeight: PILL_H,
+      pillHeight,
       showPill: showReactionPill,
       gap: GAP,
       stackedGap: ELECTRON_PILL_MENU_STACKED_GAP,
     });
     menuTop = pointerPlacement.menuTop;
+    menuHeight = pointerPlacement.menuHeight;
     pillTop = pointerPlacement.pillTop;
     menuSide = { left: pointerPlacement.menuLeft };
     pillSide = { left: pointerPlacement.pillLeft };
@@ -460,10 +454,10 @@ export function MessageActionMenu({
     const rects = [inflate(vRect.x, vRect.y, vRect.width, vRect.height)];
     if (showReactionPill) {
       const pillLeft = pillSide.left ?? W - (pillSide.right ?? MARGIN) - pillW;
-      rects.push(inflate(pillLeft, pillTop, pillW, PILL_H));
+      rects.push(inflate(pillLeft, pillTop, pillW, pillHeight));
     }
     const menuLeft = menuSide.left ?? W - (menuSide.right ?? MARGIN) - menuMetrics.width;
-    rects.push(inflate(menuLeft, menuTop, menuMetrics.width, menuH));
+    rects.push(inflate(menuLeft, menuTop, menuMetrics.width, menuHeight));
     hoverRectsRef.current = rects;
   }
 
@@ -583,53 +577,60 @@ export function MessageActionMenu({
               position: 'absolute',
               top: pillTop,
               ...pillSide,
+              width: pillW,
               flexDirection: 'row',
               alignItems: 'center',
-              gap: REACTION_PILL_METRICS.gap,
-              backgroundColor: c.surfaceElevated,
+              gap: pillPadding,
               borderRadius: radius.full,
-              borderWidth: StyleSheet.hairlineWidth,
-              borderColor: c.border,
-              paddingHorizontal: REACTION_PILL_METRICS.paddingH,
-              paddingVertical: REACTION_PILL_METRICS.paddingV,
-              opacity: IS_ELECTRON ? 1 : popOpacity,
+              padding: pillPadding,
+              // UIKit samples the backdrop while the pill scales at full opacity.
+              opacity: IS_ELECTRON || IS_IOS ? 1 : popOpacity,
+              pointerEvents: visible ? 'auto' : 'none',
               transform: IS_ELECTRON
                 ? undefined
                 : [{ scale: popScale }],
-              ...shadow.float,
+              ...surfaceShadow,
             }}
           >
-            {quickEmojis.map((reaction) => {
-              const reactionId = quickReactionKey(reaction);
-              const active = reactedReactionKeys.includes(reactionId);
-              return (
-                <ReactionPillButton
-                  key={reactionId}
-                  accessibilityLabel={quickReactionLabel(reaction)}
-                  onPress={() => onReact(reaction)}
-                  active={active}
-                >
-                  {typeof reaction === 'string' ? (
-                    <AppText style={REACTION_PILL_METRICS.unicodeStyle}>{reaction}</AppText>
-                  ) : (
-                    <CustomEmojiImage
-                      emoji={reaction}
-                      size={REACTION_PILL_METRICS.visualSize}
-                      clickable={false}
-                    />
-                  )}
-                </ReactionPillButton>
-              );
-            })}
-            <ReactionPillButton
-              measureAnchorOnPress={IS_ELECTRON}
-              onPress={onMore}
-            >
-              <MoreHorizontal
-                size={REACTION_PILL_METRICS.moreIconSize}
-                color={c.textMuted}
-              />
-            </ReactionPillButton>
+            <FloatingMaterial />
+            <ButtonGroupFeedbackContext.Provider value={pillFeedbackInset}>
+              {quickEmojis.map((reaction) => {
+                const reactionId = quickReactionKey(reaction);
+                const active = reactedReactionKeys.includes(reactionId);
+                return (
+                  <ReactionPillButton
+                    key={reactionId}
+                    width={pillButtonWidth}
+                    accessibilityLabel={quickReactionLabel(reaction)}
+                    onPress={() => onReact(reaction)}
+                    active={active}
+                  >
+                    {typeof reaction === 'string' ? (
+                      <AppText style={emojiSize.quickReactionPill}>{reaction}</AppText>
+                    ) : (
+                      <CustomEmojiImage
+                        emoji={reaction}
+                        size={emojiSize.quickReactionPillImage}
+                        clickable={false}
+                      />
+                    )}
+                  </ReactionPillButton>
+                );
+              })}
+              <ReactionPillButton
+                width={pillButtonWidth}
+                accessibilityLabel={t('chat.emoji.open')}
+                measureAnchorOnPress={IS_ELECTRON}
+                onPress={onMore}
+              >
+                <Ellipsis
+                  {...insetIconViewBox(22)}
+                  size={PILL_MORE_ICON_SIZE}
+                  color={c.textMuted}
+                  fill={c.textMuted}
+                />
+              </ReactionPillButton>
+            </ButtonGroupFeedbackContext.Provider>
           </Animated.View>
         ) : null}
 

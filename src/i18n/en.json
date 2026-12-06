@@ -153,6 +153,7 @@
     "profile_switch": "Switch to {{address}}"
   },
   "conversations": {
+    "note_to_self": "Note to Self",
     "select_chat_prompt": "Select a chat to start messaging",
     "empty_title": "No conversations yet",
     "empty_hint": "Tap the + button above to start an encrypted chat.",
@@ -421,6 +422,7 @@
     "unmute": "Unmute"
   },
   "voice": {
+    "start_recording": "Start recording",
     "permission": "Microphone access is needed to record voice messages. Enable it in Settings.",
     "preparing": "Preparing…",
     "cancel": "Cancel recording",
@@ -1192,7 +1194,6 @@
     "permissions_save": "Save and reload",
     "new_window": "New window",
     "open_window": "Open in new window",
-    "runtime_forward": "Forward",
     "runtime_more": "App menu",
     "runtime_reload": "Reload",
     "update_available": "Update available",
@@ -1200,7 +1201,7 @@
     "update_later": "Later",
     "update_restart": "Restart",
     "runtime_access_reload": "Changing app access reloads the app.",
-    "title": "Explore",
+    "title": "Apps",
     "recent": "Recently visited",
     "remove_from_history": "Remove from history",
     "empty_title": "No apps added yet",

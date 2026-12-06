@@ -22,7 +22,6 @@ import {
   SquareImageCropper,
   type SquareImageCropperHandle,
 } from '@/components/emoji/SquareImageCropper';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { useCustomEmojis } from '@/hooks/use-custom-emojis';
 import { backSafely } from '@/lib/navigation';
 import { isAnimatedGifImage } from '@/lib/image/animated-image';
@@ -47,7 +46,6 @@ import { iconStrokeWidth } from '@/theme/icons';
 import { spacing, useThemeColors } from '@/theme';
 
 export default function AddCustomEmojiScreen() {
-  const { scrolled, scrollProps } = useScrolled();
   const { t } = useTranslation();
   const c = useThemeColors();
   const titleClearance = useScreenHeaderClearance();
@@ -212,9 +210,22 @@ export default function AddCustomEmojiScreen() {
   if (invalidRoute) return <InvalidRouteRedirect />;
 
   return (
-    <AppScreen edges={[]}>
+    <AppScreen edges={[]}
+      floatingHeader={
+        <ScreenHeader
+          title={t('emoji.name_custom_emoji')}
+          onBack={() => {
+            if (!saving) {
+              if (draftRequestId) {
+                cancelEmojiDraftRequest(draftRequestId);
+              }
+              backSafely();
+            }
+          }}
+        />
+      }
+    >
       <AppFormScrollView
-        {...scrollProps}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
@@ -336,24 +347,13 @@ export default function AddCustomEmojiScreen() {
             <AppButton
               label={t('common.back')}
               variant="secondary"
+              corner="full"
               fullWidth={false}
               onPress={backSafely}
             />
           </View>
         )}
       </AppFormScrollView>
-      <ScreenHeader
-        bordered={scrolled}
-        title={t('emoji.name_custom_emoji')}
-        onBack={() => {
-          if (!saving) {
-            if (draftRequestId) {
-              cancelEmojiDraftRequest(draftRequestId);
-            }
-            backSafely();
-          }
-        }}
-      />
     </AppScreen>
   );
 }

@@ -22,7 +22,6 @@ import { ProfileAction } from '@/components/profile/ProfileAction';
 import { useConversation } from '@/hooks/use-conversations';
 import { useIsGroupSaved } from '@/hooks/use-common-groups';
 import { useGroupPresentation } from '@/hooks/use-group-presentation';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { dmService } from '@/services/dm/dm.service';
 import { groupService } from '@/services/group/group.service';
 import { setGroupSaved } from '@/services/group/saved-groups.service';
@@ -55,7 +54,6 @@ export default function GroupInfoScreen() {
   const { t } = useTranslation();
   const c = useThemeColors();
   const clearance = useScreenHeaderClearance();
-  const { scrolled, scrollProps } = useScrolled();
 
   async function removeMember(pubkey: string) {
     const confirmed = await platform.confirmationDialog.confirm({
@@ -138,12 +136,15 @@ export default function GroupInfoScreen() {
   }
 
   return (
-    <AppScreen edges={['bottom']}>
+    <AppScreen edges={['bottom']}
+      floatingHeader={
+        <ScreenHeader />
+      }
+    >
       {!loaded || !conversation?.groupId ? (
         <View style={{ flex: 1, paddingTop: clearance + spacing.sm }} />
       ) : (
         <FlatList
-          {...scrollProps}
           data={members}
           keyExtractor={(pubkey) => pubkey}
           contentContainerStyle={{
@@ -245,6 +246,7 @@ export default function GroupInfoScreen() {
                       trailing={
                         <Toggle
                           value={saved}
+                          accessibilityLabel={t('group.save_to_contacts')}
                           onValueChange={() => void toggleSaved()}
                           disabled={!savedLoaded || saving}
                         />
@@ -284,7 +286,6 @@ export default function GroupInfoScreen() {
           )}
         />
       )}
-      <ScreenHeader bordered={scrolled} />
     </AppScreen>
   );
 }

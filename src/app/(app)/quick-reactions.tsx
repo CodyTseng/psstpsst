@@ -6,7 +6,6 @@ import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
 import { QuickReactionsEditor } from '@/components/chat/QuickReactionsEditor';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { useCustomEmojis } from '@/hooks/use-custom-emojis';
 import { quickReactionKey } from '@/lib/nostr/quick-reaction';
 import { useActiveAccount } from '@/stores/active-account.store';
@@ -21,7 +20,6 @@ import {
  * reset the whole set to the defaults.
  */
 export default function QuickReactionsSettings() {
-  const { scrolled, scrollProps } = useScrolled();
   const { t } = useTranslation();
   const accountPubkey = useActiveAccount((state) => state.activePubkey);
   const emojiCollection = useCustomEmojis(accountPubkey);
@@ -38,9 +36,12 @@ export default function QuickReactionsSettings() {
     );
 
   return (
-    <AppScreen edges={[]}>
+    <AppScreen edges={[]}
+      floatingHeader={
+        <ScreenHeader title={t('chats.quick_reactions')} />
+      }
+    >
       <ScrollView
-        {...scrollProps}
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: titleClearance + 8, paddingBottom: 32, gap: 16 }}
       >
         <QuickReactionsEditor
@@ -61,7 +62,6 @@ export default function QuickReactionsSettings() {
           onPress={() => setQuickEmojis(DEFAULT_QUICK_EMOJIS)}
         />
       </ScrollView>
-      <ScreenHeader bordered={scrolled} title={t('chats.quick_reactions')} />
     </AppScreen>
   );
 }

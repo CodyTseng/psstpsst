@@ -3,12 +3,9 @@ import { ScrollView, View } from 'react-native';
 
 import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
-import { ListGroup } from '@/components/common/ListGroup';
-import { ListRow } from '@/components/common/ListRow';
-import { RadioIndicator } from '@/components/common/radio-indicator';
+import { OptionGroup } from '@/components/common/OptionGroup';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
 import { CustomDateFormatSetting } from '@/components/settings/CustomDateFormatSetting';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { setDateTimePreferences, type TimeFormat, type DateFormat } from '@/services/preferences/date-time-preferences';
 import { useDateTimePreferences } from '@/stores/date-time.store';
 import { spacing } from '@/theme';
@@ -20,12 +17,15 @@ const EXAMPLES = { '12h': '1:05 PM', '24h': '13:05', ymd: '2026-01-05', dmy: '05
 export default function DateTimeSettings() {
   const { t } = useTranslation();
   const { timeFormat, dateFormat, customDateFormat } = useDateTimePreferences();
-  const { scrolled, scrollProps } = useScrolled();
   const clearance = useScreenHeaderClearance();
   return (
-    <AppScreen edges={[]}>
+    <AppScreen
+      edges={[]}
+      floatingHeader={
+        <ScreenHeader title={t('date_time.title')} />
+      }
+    >
       <ScrollView
-        {...scrollProps}
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
           paddingTop: clearance + spacing.sm,
@@ -35,39 +35,33 @@ export default function DateTimeSettings() {
       >
         <View style={{ gap: spacing.sm }}>
           <AppText variant="caption" tone="muted">{t('date_time.time_format')}</AppText>
-          <ListGroup>
-            {TIMES.map(value => (
-              <ListRow
-                key={value}
-                title={t(`date_time.${value === 'system' ? 'auto' : value}`)}
-                value={value === 'system' ? undefined : EXAMPLES[value]}
-                selectionMode="single"
-                active={timeFormat === value}
-                trailing={<RadioIndicator selected={timeFormat === value} />}
-                onPress={() => void setDateTimePreferences({ timeFormat: value })}
-              />
-            ))}
-          </ListGroup>
+          <OptionGroup
+            label={t('date_time.time_format')}
+            value={timeFormat}
+            options={TIMES.map(value => ({
+              value,
+              label: t(`date_time.${value === 'system' ? 'auto' : value}`),
+              detail: value === 'system' ? undefined : EXAMPLES[value],
+            }))}
+            onChange={value => void setDateTimePreferences({ timeFormat: value })}
+          />
         </View>
         <View style={{ gap: spacing.sm }}>
           <AppText variant="caption" tone="muted">{t('date_time.date_format')}</AppText>
-          <ListGroup>
-            {DATES.map(value => (
-              <ListRow
-                key={value}
-                title={t(`date_time.${value === 'system' ? 'auto' : value}`)}
-                value={value === 'system' ? undefined : EXAMPLES[value]}
-                selectionMode="single"
-                active={dateFormat === value}
-                trailing={<RadioIndicator selected={dateFormat === value} />}
-                onPress={() => void setDateTimePreferences({ dateFormat: value })}
-              />
-            ))}
+          <OptionGroup
+            label={t('date_time.date_format')}
+            value={dateFormat}
+            options={DATES.map(value => ({
+              value,
+              label: t(`date_time.${value === 'system' ? 'auto' : value}`),
+              detail: value === 'system' ? undefined : EXAMPLES[value],
+            }))}
+            onChange={value => void setDateTimePreferences({ dateFormat: value })}
+          >
             <CustomDateFormatSetting selected={dateFormat === 'custom'} pattern={customDateFormat} />
-          </ListGroup>
+          </OptionGroup>
         </View>
       </ScrollView>
-      <ScreenHeader bordered={scrolled} title={t('date_time.title')} />
     </AppScreen>
   );
 }

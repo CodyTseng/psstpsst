@@ -1,4 +1,5 @@
 import { memo, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { FlatList, StyleSheet, View, type ScrollViewProps } from 'react-native';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
@@ -9,6 +10,7 @@ import { Avatar } from '@/components/common/Avatar';
 import { GroupAvatar } from '@/components/common/GroupAvatar';
 import { NearbyBadge } from '@/components/common/NearbyBadge';
 import { SelectionDot } from '@/components/common/SelectionDot';
+import { NoteToSelfAvatar } from '@/components/common/NoteToSelfAvatar';
 import { SelfBadge } from '@/components/common/SelfBadge';
 import type { ConversationWithLast } from '@/hooks/use-conversations';
 import { useContact } from '@/hooks/use-contacts';
@@ -36,6 +38,7 @@ export const ConversationRecipientRow = memo(function ConversationRecipientRow({
   onSelect,
 }: RowProps) {
   const c = useThemeColors();
+  const { t } = useTranslation();
   const isRTL = useIsRTL();
   const accountPubkey = useActiveAccount((state) => state.activePubkey) ?? '';
   const conversation = item.conversation;
@@ -43,7 +46,7 @@ export const ConversationRecipientRow = memo(function ConversationRecipientRow({
   const relayPubkey = conversation.deliveryKind === 'relay' && !isGroup
     ? conversation.conversationKey
     : null;
-  const isSelf = relayPubkey === accountPubkey;
+  const isSelf = !!relayPubkey && relayPubkey === accountPubkey;
   const profile = useProfile(relayPubkey);
   const contact = useContact(accountPubkey, relayPubkey ?? '');
   const groupPresentation = useGroupPresentation(
@@ -54,7 +57,7 @@ export const ConversationRecipientRow = memo(function ConversationRecipientRow({
   );
   const displayName = isGroup
     ? groupPresentation.title
-    : conversation.name ||
+    : isSelf ? t('conversations.note_to_self') : conversation.name ||
       resolveDisplayName(conversation.conversationKey, {
         petname: contact?.petname,
         displayName: profile?.displayName,
@@ -102,6 +105,8 @@ export const ConversationRecipientRow = memo(function ConversationRecipientRow({
       >
         {isGroup ? (
           <GroupAvatar members={groupPresentation.avatarMembers} size={uiDensity.contactAvatarSize} />
+        ) : isSelf ? (
+          <NoteToSelfAvatar size={uiDensity.contactAvatarSize} />
         ) : (
           <Avatar
             pubkey={conversation.conversationKey}
@@ -110,12 +115,12 @@ export const ConversationRecipientRow = memo(function ConversationRecipientRow({
             size={uiDensity.contactAvatarSize}
           />
         )}
-        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          {isSelf ? <SelfBadge /> : null}
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: isSelf ? spacing.xs : 6 }}>
           {conversation.deliveryKind === 'proximity' ? <NearbyBadge /> : null}
           <AppText variant="subtitle" numberOfLines={1} style={{ flexShrink: 1 }}>
             {displayName}
           </AppText>
+          {isSelf ? <SelfBadge iconOnly /> : null}
         </View>
       </Reanimated.View>
     </Pressable>

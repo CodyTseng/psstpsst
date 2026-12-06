@@ -153,6 +153,7 @@
     "profile_switch": "{{address}} पर स्विच करें"
   },
   "conversations": {
+    "note_to_self": "खुद के लिए नोट",
     "select_chat_prompt": "मैसेज भेजना शुरू करने के लिए कोई चैट चुनें",
     "empty_title": "अभी कोई बातचीत नहीं है",
     "empty_hint": "एन्क्रिप्टेड चैट शुरू करने के लिए ऊपर + बटन पर टैप करें।",
@@ -421,6 +422,7 @@
     "unmute": "आवाज़ चालू करें"
   },
   "voice": {
+    "start_recording": "रिकॉर्डिंग शुरू करें",
     "permission": "वॉइस मैसेज रिकॉर्ड करने के लिए माइक्रोफ़ोन का ऐक्सेस चाहिए। इसे सेटिंग में चालू करें।",
     "preparing": "तैयार किया जा रहा है…",
     "cancel": "रिकॉर्डिंग रद्द करें",
@@ -1192,7 +1194,6 @@
     "permissions_save": "सहेजें और फिर लोड करें",
     "new_window": "नई विंडो",
     "open_window": "नई विंडो में खोलें",
-    "runtime_forward": "आगे",
     "runtime_more": "ऐप मेन्यू",
     "runtime_reload": "फिर लोड करें",
     "update_available": "अपडेट उपलब्ध है",
@@ -1200,7 +1201,7 @@
     "update_later": "बाद में",
     "update_restart": "फिर शुरू करें",
     "runtime_access_reload": "अनुमतियाँ बदलने पर ऐप फिर से लोड होगा।",
-    "title": "एक्सप्लोर",
+    "title": "ऐप",
     "recent": "हाल की विज़िट",
     "remove_from_history": "इतिहास से हटाएँ",
     "empty_title": "अभी कोई ऐप नहीं जोड़ा गया",

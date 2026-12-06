@@ -1,9 +1,9 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { Animated, Platform, StyleSheet, View } from 'react-native';
 
 import { useEmptySearchScroll } from '@/hooks/use-empty-search-scroll';
 
-import { isSearchActivationShortcut } from '@/components/search/search-shortcut';
+import { isSearchActivationShortcut, SearchShortcutPaneContext } from '@/components/search/search-shortcut';
 
 export const SEARCH_ACTIVATION_TRANSITION_MS = 250;
 
@@ -12,8 +12,11 @@ type Props = {
   contentActive?: boolean;
   activeContent: ReactNode;
   activeChrome?: ReactNode;
+  persistentChrome?: ReactNode;
   focused?: boolean;
+  closeOnBlur?: boolean;
   onActivate: () => void;
+  onRefocus?: () => void;
   onCancel: () => void;
   children: ReactNode;
 };
@@ -29,8 +32,11 @@ export function SearchTransition({
   contentActive = active,
   activeContent,
   activeChrome,
+  persistentChrome,
   focused = true,
+  closeOnBlur = true,
   onActivate,
+  onRefocus,
   onCancel,
   children,
 }: Props) {
@@ -39,6 +45,8 @@ export function SearchTransition({
     () => contentActive ? { node: activeContent } : null,
   );
   const restingSurface = useRef<View>(null);
+  const surface = useRef<View>(null);
+  const shortcutPane = useContext(SearchShortcutPaneContext);
 
   // React retries this component before committing its children, so activating
   // the overlay retains its last search props through the exit animation.
@@ -60,8 +68,8 @@ export function SearchTransition({
   }, [contentActive, progress]);
 
   useEffect(() => {
-    if (!focused && active) onCancel();
-  }, [active, focused, onCancel]);
+    if (closeOnBlur && !focused && active) onCancel();
+  }, [active, closeOnBlur, focused, onCancel]);
 
   useEmptySearchScroll(restingSurface, focused && active && !contentActive, onCancel);
 
@@ -69,25 +77,39 @@ export function SearchTransition({
     if (!focused || typeof document === 'undefined') return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (active && event.key === 'Escape') {
+        // In split search, Escape belongs to the pane containing DOM focus.
+        // If nothing has focus, the detail owns the window shortcut.
+        if (shortcutPane !== 'single') {
+          const target = event.target;
+          const insideSurface = target && target instanceof Node
+            && (surface.current as unknown as HTMLElement | null)?.contains(target);
+          const noFocus = !target || target === document.body || target === document.documentElement;
+          if (!insideSurface && !(noFocus && shortcutPane === 'detail')) return;
+        }
         event.preventDefault();
         onCancel();
         return;
       }
-      if (isSearchActivationShortcut(event)) {
+      if (shortcutPane !== 'primary' && isSearchActivationShortcut(event)) {
         event.preventDefault();
-        if (!active) onActivate();
+        if (active) onRefocus?.();
+        else onActivate();
       }
     };
     // React Native Web's TextInput stops keydown propagation, so listen during
     // capture before the focused field consumes the event.
     document.addEventListener('keydown', handleKeyDown, true);
     return () => document.removeEventListener('keydown', handleKeyDown, true);
-  }, [active, focused, onActivate, onCancel]);
+  }, [active, focused, onActivate, onCancel, onRefocus, shortcutPane]);
 
   return (
-    <View style={styles.root}>
+    <View ref={surface} style={styles.root}>
       <Animated.View
         ref={restingSurface}
+        {...(Platform.OS === 'web' ? { inert: contentActive } : {})}
+        aria-hidden={contentActive || undefined}
+        accessibilityElementsHidden={contentActive}
+        importantForAccessibility={contentActive ? 'no-hide-descendants' : 'auto'}
         style={[
           StyleSheet.absoluteFill,
           {
@@ -102,6 +124,8 @@ export function SearchTransition({
 
       {contentActive || retainedContent ? (
         <Animated.View
+          {...(Platform.OS === 'web' ? { inert: !contentActive } : {})}
+          aria-hidden={!contentActive || undefined}
           style={[StyleSheet.absoluteFill, styles.active, { opacity: progress }, contentActive ? styles.interactive : styles.nonInteractive]}
         >
           {contentActive ? activeContent : retainedContent?.node}
@@ -110,9 +134,16 @@ export function SearchTransition({
 
       {activeChrome && (active || retainedContent) ? (
         <View
+          {...(Platform.OS === 'web' ? { inert: !active } : {})}
+          aria-hidden={!active || undefined}
           style={[StyleSheet.absoluteFill, styles.activeChrome, active ? styles.passThrough : styles.nonInteractive]}
         >
           {activeChrome}
+        </View>
+      ) : null}
+      {persistentChrome ? (
+        <View style={[StyleSheet.absoluteFill, styles.persistentChrome, styles.passThrough]}>
+          {persistentChrome}
         </View>
       ) : null}
     </View>
@@ -139,5 +170,8 @@ const styles = StyleSheet.create({
   },
   activeChrome: {
     zIndex: 2,
+  },
+  persistentChrome: {
+    zIndex: 3,
   },
 });

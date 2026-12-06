@@ -57,21 +57,34 @@ const navigatingHistory = new WeakSet<ExploreRuntime | NappletRuntime>();
 
 /** All task runtimes share the trusted process; each owns its WebView and cancellation scope. */
 export const applicationTasks = {
-  async open(entry: ExploreEntry, account: string, reviewed?: readonly string[], delivery?: Record<string, unknown>): Promise<void> {
+  async open(
+    entry: ExploreEntry,
+    account: string,
+    reviewed?: readonly string[],
+    delivery?: Record<string, unknown>,
+    isCurrent?: () => boolean,
+  ): Promise<boolean> {
     const tasks = platform.napplet.tasks;
     if (!tasks) throw new Error('applications.rebuild_required');
-    if (!await canReceiveForAccount(account)) throw new Error('account-unavailable');
+    const accountAvailable = await canReceiveForAccount(account);
+    if (isCurrent?.() === false) return false;
+    if (!accountAvailable) throw new Error('account-unavailable');
     if (nappletStore.getState().accountPubkey !== account) throw new Error('session-closed');
     const sourceId = applicationSourceId(entry.address);
     for (const [id, session] of sessions) if (session.account === account && (session.sourceId === sourceId || session.aliases.has(sourceId))) {
       try {
         await session.opened;
-        if (sessions.get(id) !== session) return this.open(entry, account, reviewed, delivery);
+        if (isCurrent?.() === false) return false;
+        if (sessions.get(id) !== session) return this.open(entry, account, reviewed, delivery, isCurrent);
         await tasks.focus(id);
         if (delivery) { session.delivery = delivery; if (session.runtime instanceof NappletRuntime) session.runtime.setDelivery(delivery); }
-        return;
-      } catch { await this.close(id); }
+        return true;
+      } catch {
+        if (isCurrent?.() === false) return false;
+        await this.close(id);
+      }
     }
+    if (isCurrent?.() === false) return false;
     if (sessions.size >= 16) throw new Error('quota-exceeded');
     if (!subscribed) {
       tasks.onClosed(id => { void this.close(id, false).catch(error => console.warn('[explore] Task cleanup failed', error)); });
@@ -82,9 +95,14 @@ export const applicationTasks = {
     sessions.set(id, session);
     applicationPresence.set(account, sourceId, true);
     applicationTaskStore.setState(state => ({ sessions: new Map(state.sessions).set(id, { entry, account, loading: true }) }));
+    if (isCurrent?.() === false) {
+      await this.close(id, false);
+      return false;
+    }
     session.opened = tasks.open(id, entry.title.slice(0, 200));
     try { await session.opened; }
     catch (error) { await this.close(id); throw error; }
+    return true;
   },
   async start(id: string) {
     const session = sessions.get(id), state = applicationTaskStore.getState().sessions.get(id);
@@ -244,15 +262,6 @@ export const applicationTasks = {
       } finally { navigatingHistory.delete(runtime); }
     }
     if (closeAtRoot) await this.close(id);
-  },
-  async forward(id: string) {
-    const state = nappletStore.getState();
-    if (state.prompt || state.configuration || state.panel || state.overlayActive || state.sharing) return;
-    const runtime = sessions.get(id)?.runtime;
-    if (!runtime || !applicationTaskStore.getState().sessions.get(id)?.containerId || navigatingHistory.has(runtime)) return;
-    navigatingHistory.add(runtime);
-    try { await runtime.goForward(); }
-    finally { navigatingHistory.delete(runtime); }
   },
   async restart(id: string, entry: ExploreEntry) {
     const old = sessions.get(id), previous = applicationTaskStore.getState().sessions.get(id);

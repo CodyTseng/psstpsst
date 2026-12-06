@@ -7,11 +7,9 @@ import {
   useState,
 } from 'react';
 import {
-  type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   SectionList,
-  StyleSheet,
   View,
 } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
@@ -48,6 +46,8 @@ type Props = {
   onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
   /** Lets the host dismiss an empty search overlay when list dragging begins. */
   onScrollBeginDrag?: () => void;
+  /** Scrollable top clearance for a header that overlays the list. */
+  contentTopInset?: number;
   /** Space after the final row, including any overlaid bottom chrome. */
   contentBottomInset?: number;
   /** Multi-select mode: when set, each row shows a selection dot reflecting
@@ -59,7 +59,7 @@ type Props = {
 };
 
 /**
- * The contacts list as a sticky-sectioned multilingual `SectionList` with the
+ * The contacts list as a multilingual `SectionList` with the
  * press-and-drag jump rail ({@link ContactIndexRail}) overlaid. Self-contained:
  * sectioning, the `getItemLayout` the rail needs to reach far sections, and the
  * jump/retry plumbing all live here so any screen can drop in the same list
@@ -72,6 +72,7 @@ export const ContactSectionList = forwardRef<ContactSectionListHandle, Props>(fu
     ListHeaderComponent,
     onScroll,
     onScrollBeginDrag,
+    contentTopInset = 0,
     contentBottomInset = spacing.lg,
     selectedPubkeys,
     selectProgress,
@@ -95,10 +96,9 @@ export const ContactSectionList = forwardRef<ContactSectionListHandle, Props>(fu
   }, [entries]);
 
   const sectionListRef = useRef<SectionList<ContactEntry, Section>>(null);
-  const listHeaderHeight = useRef(0);
-  const scrollOffset = useRef(0);
-  const stickySectionRef = useRef<string | null>(null);
-  const [stickySection, setStickySection] = useState<string | null>(null);
+  const [listHeaderHeight, setListHeaderHeight] = useState(0);
+  const hasListHeader = !!ListHeaderComponent || contentTopInset > 0;
+  const sectionsOffset = hasListHeader ? listHeaderHeight : 0;
   // Index jump target awaiting a retry. Without `getItemLayout`, scrolling to a
   // section that hasn't been measured yet fails (onScrollToIndexFailed) — but the
   // failed attempt still scrolls partway toward it, rendering more rows, so a
@@ -137,26 +137,27 @@ export const ContactSectionList = forwardRef<ContactSectionListHandle, Props>(fu
       for (let s = sectionLayout.length - 1; s >= 0; s--) {
         const m = sectionLayout[s];
         if (flatIndex < m.startFlat) continue;
+        const sectionOffset = sectionsOffset + m.startOffset;
         const local = flatIndex - m.startFlat; // 0 = header, 1..n = rows, n+1 = footer
         if (local === 0) {
-          return { length: SECTION_HEADER_HEIGHT, offset: m.startOffset, index: flatIndex };
+          return { length: SECTION_HEADER_HEIGHT, offset: sectionOffset, index: flatIndex };
         }
         if (local <= m.n) {
           return {
             length: ROW_HEIGHT,
-            offset: m.startOffset + SECTION_HEADER_HEIGHT + (local - 1) * ROW_HEIGHT,
+            offset: sectionOffset + SECTION_HEADER_HEIGHT + (local - 1) * ROW_HEIGHT,
             index: flatIndex,
           };
         }
         return {
           length: 0,
-          offset: m.startOffset + SECTION_HEADER_HEIGHT + m.n * ROW_HEIGHT,
+          offset: sectionOffset + SECTION_HEADER_HEIGHT + m.n * ROW_HEIGHT,
           index: flatIndex,
         };
       }
       return { length: 0, offset: 0, index: flatIndex };
     },
-    [sectionLayout],
+    [sectionLayout, sectionsOffset],
   );
 
   const scrollToSection = useCallback((sectionIndex: number) => {
@@ -164,9 +165,9 @@ export const ContactSectionList = forwardRef<ContactSectionListHandle, Props>(fu
       sectionIndex,
       itemIndex: 0,
       animated: false,
-      viewOffset: 0,
+      viewOffset: contentTopInset,
     });
-  }, []);
+  }, [contentTopInset]);
 
   const jumpTo = useCallback(
     (sectionIndex: number) => {
@@ -179,46 +180,6 @@ export const ContactSectionList = forwardRef<ContactSectionListHandle, Props>(fu
   // One letter per section, in list order — the rail's tappable/scrubbable index.
   const indexTitles = useMemo(() => sections.map((s) => s.title), [sections]);
 
-  const updateStickySection = useCallback(
-    (offset: number) => {
-      let next: string | null = null;
-      let nextOffset = -Infinity;
-      if (offset > 0) {
-        for (let index = 0; index < sections.length; index++) {
-          const headerOffset =
-            listHeaderHeight.current + (sectionLayout[index]?.startOffset ?? 0);
-          if (headerOffset <= offset && headerOffset > nextOffset) {
-            const section = sections[index];
-            next = section.title;
-            nextOffset = headerOffset;
-          }
-        }
-      }
-      if (stickySectionRef.current === next) return;
-      stickySectionRef.current = next;
-      setStickySection(next);
-    },
-    [sectionLayout, sections],
-  );
-
-  const handleListHeaderLayout = useCallback(
-    (event: LayoutChangeEvent) => {
-      listHeaderHeight.current = event.nativeEvent.layout.height;
-      updateStickySection(scrollOffset.current);
-    },
-    [updateStickySection],
-  );
-
-  const handleScroll = useCallback(
-    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const offset = Math.max(0, event.nativeEvent.contentOffset.y);
-      scrollOffset.current = offset;
-      updateStickySection(offset);
-      onScroll?.(event);
-    },
-    [onScroll, updateStickySection],
-  );
-
   return (
     <View style={{ flex: 1 }}>
       <SectionList
@@ -226,17 +187,17 @@ export const ContactSectionList = forwardRef<ContactSectionListHandle, Props>(fu
         sections={sections}
         keyExtractor={(item) => item.pubkey}
         getItemLayout={getItemLayout}
-        stickySectionHeadersEnabled
+        stickySectionHeadersEnabled={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         onScrollBeginDrag={onScrollBeginDrag}
-        onScroll={handleScroll}
+        onScroll={onScroll}
         scrollEventThrottle={16}
-        ListHeaderComponent={
-          ListHeaderComponent ? (
-            <View onLayout={handleListHeaderLayout}>{ListHeaderComponent}</View>
-          ) : null
-        }
+        ListHeaderComponent={hasListHeader ? (
+          <View style={{ paddingTop: contentTopInset }} onLayout={(event) => setListHeaderHeight(event.nativeEvent.layout.height)}>
+            {ListHeaderComponent}
+          </View>
+        ) : null}
         renderSectionHeader={({ section: { title } }) => (
           <View
             style={{
@@ -247,19 +208,6 @@ export const ContactSectionList = forwardRef<ContactSectionListHandle, Props>(fu
             }}
           >
             <SectionLabel weight="semibold">{title}</SectionLabel>
-            {stickySection === title ? (
-              <View
-                style={{
-                  position: 'absolute',
-                  start: 0,
-                  end: 0,
-                  bottom: 0,
-                  height: StyleSheet.hairlineWidth,
-                  backgroundColor: c.border,
-                  pointerEvents: 'none',
-                }}
-              />
-            ) : null}
           </View>
         )}
         renderItem={({ item }) => (
@@ -288,7 +236,7 @@ export const ContactSectionList = forwardRef<ContactSectionListHandle, Props>(fu
         contentContainerStyle={{ paddingBottom: contentBottomInset }}
       />
 
-      {sections.length >= 1 ? <ContactIndexRail titles={indexTitles} onJump={jumpTo} /> : null}
+      {sections.length >= 1 ? <ContactIndexRail titles={indexTitles} onJump={jumpTo} topInset={contentTopInset} /> : null}
     </View>
   );
 });

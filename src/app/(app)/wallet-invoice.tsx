@@ -18,7 +18,6 @@ import { ExternalInvoicePayment } from '@/components/wallet/external-invoice-pay
 import { WalletAmountDisplay } from '@/components/wallet/WalletAmountDisplay';
 import { WalletPaymentConfirmSheet } from '@/components/wallet/WalletPaymentConfirmSheet';
 import { WalletPaymentStatus, type WalletPaymentStatusValue } from '@/components/wallet/WalletPaymentStatus';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { useInvoiceTransaction } from '@/hooks/use-invoice-transaction';
 import { useWallets } from '@/hooks/use-wallets';
 import { backSafely } from '@/lib/navigation';
@@ -65,7 +64,6 @@ export default function WalletInvoiceScreen() {
   const { transaction } = useInvoiceTransaction(accountPubkey, parsedInvoice?.invoice);
   const [nowSeconds, setNowSeconds] = useState(() => Math.floor(Date.now() / 1000));
   const [paymentStatus, setPaymentStatus] = useState<'idle' | WalletPaymentStatusValue>('idle');
-  const { scrolled, scrollProps } = useScrolled({ resetKey: paymentStatus });
   const [paymentConfirmOpen, setPaymentConfirmOpen] = useState(false);
   const [paymentWalletId, setPaymentWalletId] = useState<string | null>(null);
   const paymentConfirmedRef = useRef(false);
@@ -214,7 +212,13 @@ export default function WalletInvoiceScreen() {
   }
 
   return (
-    <AppScreen edges={[]}>
+    <AppScreen edges={[]}
+      floatingHeader={
+        <ScreenHeader
+          title={t(externalPaymentView ? 'wallet.other_payment_options' : 'wallet.invoice')}
+        />
+      }
+    >
       {parsedInvoice && paymentStatus !== 'idle' ? (
         <View
           style={{
@@ -234,7 +238,7 @@ export default function WalletInvoiceScreen() {
           />
         </View>
       ) : (
-        <ScrollView {...scrollProps} contentContainerStyle={{ padding: spacing.lg, paddingTop: titleClearance + spacing.lg, gap: spacing.xl }}>
+        <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: titleClearance + spacing.lg, gap: spacing.xl }}>
           {parsedInvoice ? (
           <>
             <View style={{ alignItems: 'center', gap: spacing.md }}>
@@ -314,10 +318,6 @@ export default function WalletInvoiceScreen() {
           )}
         </ScrollView>
       )}
-      <ScreenHeader
-        bordered={paymentStatus === 'idle' && scrolled}
-        title={t(externalPaymentView ? 'wallet.other_payment_options' : 'wallet.invoice')}
-      />
       <WalletPaymentConfirmSheet
         visible={paymentConfirmOpen}
         amount={displayAmount}
