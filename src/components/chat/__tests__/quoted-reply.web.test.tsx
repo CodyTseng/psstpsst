@@ -4,9 +4,12 @@ import { act, type ReactNode } from 'react';
 import { QuotedReply } from '../QuotedReply';
 
 jest.mock('react-native', () => jest.requireActual('react-native-web/dist/cjs'));
-jest.mock('lucide-react-native/icons/x', () => (
-  ({ size, viewBox }: { size: number; viewBox?: string }) => <svg width={size} height={size} viewBox={viewBox} />
-));
+jest.mock('lucide-react-native/icons/x', () => function MockCloseIcon({ size, viewBox }: {
+  size: number;
+  viewBox?: string;
+}) {
+  return <svg width={size} height={size} viewBox={viewBox} />;
+});
 jest.mock('@/components/common/AppText', () => ({
   AppText: ({ children }: { children: ReactNode }) => <span>{children}</span>,
 }));

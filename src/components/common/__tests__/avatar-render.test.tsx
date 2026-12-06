@@ -82,7 +82,7 @@ describe('Avatar gradient references', () => {
     expect(gradient.props.style).toMatchObject({ borderRadius: 22 });
   });
 
-  it('signals capture readiness only after a picture displays or its fallback renders', () => {
+  it('signals capture readiness only after a picture displays or its fallback renders', async () => {
     const onArtworkReady = jest.fn();
     act(() => { renderer = create(
       <Avatar pubkey={pubkey} picture="https://example.com/avatar.png"
@@ -91,9 +91,9 @@ describe('Avatar gradient references', () => {
     expect(onArtworkReady).not.toHaveBeenCalled();
     const picture = renderer!.root.findByType(Image);
     expect(picture.props.transition).toBe(0);
-    act(() => picture.props.onDisplay());
+    await act(async () => { picture.props.onDisplay(); });
     expect(onArtworkReady).toHaveBeenCalledTimes(1);
-    act(() => picture.props.onError());
+    await act(async () => { picture.props.onError(); });
     expect(gradientSvgs()).toHaveLength(1);
     expect(onArtworkReady).toHaveBeenCalledTimes(2);
   });
