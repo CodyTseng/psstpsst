@@ -13,6 +13,7 @@ import { FloatingIconButton } from '@/components/common/FloatingIconButton';
 import { IdentityListItem } from '@/components/common/IdentityListItem';
 import { NotificationDot } from '@/components/common/NotificationDot';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
+import { buildScreenshotConversations } from '@/components/marketing/screenshot-preview-data';
 import { usePrimaryPaneNavigation } from '@/components/navigation/primary-pane-navigation';
 import {
   ContactSectionList,
@@ -21,10 +22,12 @@ import {
 import { ContactListItem } from '@/components/conversation/ContactListItem';
 import { HeaderSearchButton } from '@/components/search/HeaderSearchButton';
 import { PageSearch } from '@/components/search/PageSearch';
-import { useContactEntries } from '@/hooks/use-contact-entries';
+import { useContactEntries, type ContactEntry } from '@/hooks/use-contact-entries';
 import { useHasUnreadRequests } from '@/hooks/use-conversations';
+import { compareContactIndexes, getContactIndex } from '@/lib/contacts/contact-index';
 import { getTabBarBottomClearance } from '@/lib/layout/bottom-chrome';
 import { syncPersonalConfigs } from '@/services/relay/personal-configs.service';
+import { useScreenshotPreviewStore } from '@/stores/screenshot-preview.store';
 import { useActiveAccount } from '@/stores/active-account.store';
 import {
   radius,
@@ -40,13 +43,30 @@ export default function Contacts() {
   const bottomClearance = getTabBarBottomClearance(insets.bottom) + spacing.lg;
   const topClearance = useScreenHeaderClearance();
   const accountPubkey = useActiveAccount((s) => s.activePubkey);
-  const { entries, loaded } = useContactEntries(accountPubkey);
+  const preview = useScreenshotPreviewStore((state) => state.enabled);
+  const previewAnchor = useScreenshotPreviewStore((state) => state.timelineAnchorMs);
+  const real = useContactEntries(preview ? null : accountPubkey);
+  const selfName = t('conversations.note_to_self');
+  const previewConversations = useMemo(() => preview ? buildScreenshotConversations(previewAnchor) : [], [preview, previewAnchor]);
+  const previewEntries = useMemo<ContactEntry[]>(() => {
+    if (!preview) return [];
+    const entries: ContactEntry[] = previewConversations.map(({ pubkey, name, picture }) => ({
+      pubkey, displayName: name, secondaryName: null, picture, hasResolvedName: true, index: getContactIndex(name, true),
+    }));
+    if (accountPubkey) {
+      entries.push({ pubkey: accountPubkey, displayName: selfName, secondaryName: null,
+        picture: null, hasResolvedName: true, index: getContactIndex(selfName, true) });
+    }
+    return entries.sort((a, b) => compareContactIndexes(a.index, b.index));
+  }, [accountPubkey, preview, previewConversations, selfName]);
+  const entries = preview ? previewEntries : real.entries;
+  const loaded = preview || real.loaded;
   const selfEntry = entries.find((entry) => entry.pubkey === accountPubkey);
   const contactEntries = useMemo(
     () => entries.filter((entry) => entry.pubkey !== accountPubkey),
     [accountPubkey, entries],
   );
-  const hasUnreadRequests = useHasUnreadRequests(accountPubkey ?? '');
+  const hasUnreadRequests = useHasUnreadRequests(preview ? '' : accountPubkey ?? '');
   const focused = usePrimaryPaneFocused();
   const navigation = useNavigation();
   const groupedListRef = useRef<ContactSectionListHandle>(null);
@@ -56,9 +76,9 @@ export default function Contacts() {
   // appear here (TTL-gated, so a fresh cache costs zero network). Best-effort —
   // failures leave the local list untouched.
   useEffect(() => {
-    if (!accountPubkey) return;
+    if (!accountPubkey || preview) return;
     void syncPersonalConfigs(accountPubkey).catch(() => {});
-  }, [accountPubkey]);
+  }, [accountPubkey, preview]);
 
   const [query, setQuery] = useState('');
   const [searchActive, setSearchActive] = useState(false);
@@ -96,6 +116,11 @@ export default function Contacts() {
 
   function openChat(pubkey: string) {
     if (!accountPubkey) return;
+    if (preview) {
+      const item = previewConversations.find((conversation) => conversation.pubkey === pubkey);
+      if (item) openInDetailPane(`/chat/${item.pubkey}?preview=${item.id}`);
+      return;
+    }
     // conversation_key is just the counterparty pubkey.
     openInDetailPane(`/chat/${encodeURIComponent(pubkey)}`);
   }
@@ -117,6 +142,7 @@ export default function Contacts() {
               displayName={item.displayName}
               secondaryName={item.secondaryName}
               picture={item.picture}
+              liveDataEnabled={!preview}
               onPress={() => openChat(item.pubkey)}
             />
           )}
@@ -143,7 +169,7 @@ export default function Contacts() {
                 <View>
                   <FloatingIconButton
                     size={uiDensity.headerActionSize}
-                    onPress={() => openInDetailPane('/add-contact')}
+                    onPress={() => { if (!preview) openInDetailPane('/add-contact'); }}
                     icon={<UserPlus size={uiDensity.headerActionIconSize} color={c.text} />}
                     accessibilityLabel={t('contacts.add')}
                   />
@@ -165,6 +191,7 @@ export default function Contacts() {
           <ContactSectionList
             ref={groupedListRef}
             entries={contactEntries}
+            liveDataEnabled={!preview}
             onSelect={openChat}
             contentTopInset={topClearance}
             ListHeaderComponent={
@@ -190,13 +217,14 @@ export default function Contacts() {
                     </View>
                   )}
                   title={t('group.list_title')}
-                  onPress={() => openInDetailPane('/groups')}
+                  onPress={() => { if (!preview) openInDetailPane('/groups'); }}
                   active={selection.contactsItem === 'groups'}
                 />
                 {selfEntry ? (
                   <ContactListItem
                     counterpartyPubkey={selfEntry.pubkey}
                     displayName={selfEntry.displayName}
+                    liveDataEnabled={!preview}
                     onPress={() => openChat(selfEntry.pubkey)}
                   />
                 ) : null}

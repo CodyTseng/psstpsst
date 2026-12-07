@@ -9,6 +9,7 @@ import { InteractivePressable as Pressable } from '@/components/common/Interacti
 
 import { AttachmentFrame } from '@/components/chat/AttachmentFrame';
 import { AppText } from '@/components/common/AppText';
+import { useScreenshotAttachment } from '@/components/marketing/screenshot-attachment-context';
 import { useAttachment } from '@/hooks/use-attachment';
 import { retryOrShowIntegrityFailure } from '@/lib/attachments/failure';
 import type { FileAttachmentMeta } from '@/lib/nostr/file-tags';
@@ -74,6 +75,7 @@ export function AttachmentImage({
 }: Props) {
   const { t } = useTranslation();
   const c = useThemeColors();
+  const isScreenshotAttachment = useScreenshotAttachment(meta.url) !== undefined;
   const { state, load, pause, resume, retry } = useAttachment(meta, {
     autoLoad: autoDownload,
     senderPubkey,
@@ -124,7 +126,7 @@ export function AttachmentImage({
       >
         <Pressable
           hoverFeedback={false}
-          onPress={() => {
+          onPress={isScreenshotAttachment ? undefined : () => {
             if (isDownloading) {
               if (sharedActive) pauseAttachmentDownload(accountPubkey, meta.url);
               pause();
@@ -152,14 +154,16 @@ export function AttachmentImage({
               mediaViewer.open(state.localUri);
             }
           }}
-          disabled={state.status === 'idle' && !canPromptLoad && !isDownloading && !isPaused}
+          disabled={isScreenshotAttachment || (state.status === 'idle' && !canPromptLoad && !isDownloading && !isPaused)}
           style={{ width: '100%', height: '100%' }}
           accessibilityRole={
-            state.status === 'error' ||
-            state.status === 'ready' ||
-            isDownloading ||
-            isPaused ||
-            canPromptLoad
+            !isScreenshotAttachment && (
+              state.status === 'error' ||
+              state.status === 'ready' ||
+              isDownloading ||
+              isPaused ||
+              canPromptLoad
+            )
               ? 'button'
               : undefined
           }

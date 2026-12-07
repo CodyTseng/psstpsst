@@ -9,18 +9,7 @@ email address, and exchange encrypted messages over Nostr or nearby Bluetooth.
 [Downloads](#downloads) · [Build from source](#build-from-source) ·
 [Contribute](CONTRIBUTING.md) · [Privacy](https://psstpsst.chat/privacy/) · [Security](SECURITY.md)
 
-<p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/desktop-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="docs/images/desktop-light.png">
-    <img src="docs/images/desktop-light.png" alt="PsstPsst on desktop, with a conversation list and an open chat" width="72%">
-  </picture>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/mobile-dark-framed.svg">
-    <source media="(prefers-color-scheme: light)" srcset="docs/images/mobile-light-framed.svg">
-    <img src="docs/images/mobile-light-framed.svg" alt="PsstPsst conversation list on iOS" width="27%">
-  </picture>
-</p>
+![PsstPsst in dark mode showing a desktop conversation, the Android chat list, and photo and file sharing on iPhone](resources/screenshots/readme-screenshots.png)
 
 ## Downloads
 

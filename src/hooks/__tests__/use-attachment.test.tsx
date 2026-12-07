@@ -1,5 +1,6 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
+import { ScreenshotAttachmentContext } from '@/components/marketing/screenshot-attachment-context';
 import type { FileAttachmentMeta } from '@/lib/nostr/file-tags';
 import {
   fetchAndDecryptAttachment,
@@ -57,6 +58,25 @@ describe('useAttachment download controls', () => {
     renderer = undefined;
     jest.clearAllMocks();
     mockDownload.mockReset();
+  });
+
+  it('shows bundled screenshot media without touching the real cache or download service', async () => {
+    function Harness() {
+      result = useAttachment(META);
+      return null;
+    }
+    const context = (uri: string | null) => (
+      <ScreenshotAttachmentContext.Provider value={new Map([[META.url, uri]])}>
+        <Harness />
+      </ScreenshotAttachmentContext.Provider>
+    );
+    await act(async () => { renderer = create(context(null)); });
+    expect(result!.state.status).toBe('checking');
+    await act(async () => { renderer!.update(context('file:///fixture.jpg')); });
+    expect(result!.state).toEqual({ status: 'ready', localUri: 'file:///fixture.jpg' });
+    expect(getSessionCachedUri).not.toHaveBeenCalled();
+    expect(getCachedAttachmentUri).not.toHaveBeenCalled();
+    expect(fetchAndDecryptAttachment).not.toHaveBeenCalled();
   });
 
   it('checks only local cache until the user explicitly loads a non-contact attachment', async () => {

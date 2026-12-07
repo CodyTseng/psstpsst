@@ -43,6 +43,7 @@ type Props = {
   proximityDisplayName?: string | null;
   identityKind?: 'relay' | 'proximity';
   liveDataEnabled?: boolean;
+  detailsEnabled?: boolean;
   /** Fixture-only override for the back badge while live reads are disabled. */
   otherUnreadOverride?: number;
 };
@@ -58,6 +59,7 @@ export function ChatHeader({
   proximityDisplayName,
   identityKind = 'relay',
   liveDataEnabled = true,
+  detailsEnabled = true,
   otherUnreadOverride,
 }: Props) {
   const insets = useSafeAreaInsets();
@@ -122,7 +124,7 @@ export function ChatHeader({
   }
 
   const height = headerHeight + insets.top;
-  const canOpenDetails = isGroup ? !!conversationKey : !!counterpartyPubkey;
+  const canOpenDetails = detailsEnabled && (isGroup ? !!conversationKey : !!counterpartyPubkey);
   const titleSideClearance = Math.max(HEADER_SIDE_CLEARANCE, backWidth + spacing.lg + spacing.xs);
 
   return (
@@ -137,7 +139,7 @@ export function ChatHeader({
       <View style={[styles.titleSlot, { top: insets.top, start: titleSideClearance, end: titleSideClearance }]}>
         <InteractivePressable
           accessibilityRole={canOpenDetails ? 'button' : undefined}
-          onPress={openDetails}
+          onPress={canOpenDetails ? openDetails : undefined}
           disabled={!canOpenDetails}
           style={styles.title}
         >
@@ -167,9 +169,9 @@ export function ChatHeader({
 
       <View style={[styles.avatarSlot, { top: insets.top }]}>
         <InteractivePressable
-          accessibilityRole="button"
-          accessibilityLabel={t(isGroup ? 'group.info_title' : 'chat.view_profile')}
-          onPress={openDetails}
+          accessibilityRole={canOpenDetails ? 'button' : undefined}
+          accessibilityLabel={canOpenDetails ? t(isGroup ? 'group.info_title' : 'chat.view_profile') : undefined}
+          onPress={canOpenDetails ? openDetails : undefined}
           disabled={!canOpenDetails}
           style={styles.avatarButton}
         >

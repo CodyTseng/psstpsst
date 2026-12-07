@@ -1,3 +1,4 @@
+import { useScreenshotAttachment } from '@/components/marketing/screenshot-attachment-context';
 import { useAttachmentDownloadUri } from '@/hooks/use-attachment-download-uri';
 import * as Sharing from 'expo-sharing';
 import { FileText } from '@solar-icons/react-native/category/files/Linear/FileText';
@@ -78,7 +79,8 @@ export function AttachmentFile({
   // Whether the decrypted blob is already on disk (drives download-vs-file glyph).
   const [ownLocal, setLocal] = useState<boolean>(() => !!getSessionCachedUri(meta));
   const sharedUri = useAttachmentDownloadUri(meta);
-  const local = ownLocal || !!sharedUri;
+  const preview = useScreenshotAttachment(meta.url) !== undefined;
+  const local = preview || ownLocal || !!sharedUri;
   const [cacheChecked, setCacheChecked] = useState(() => !!getSessionCachedUri(meta));
   const [failKind, setFailKind] = useState<AttachmentErrorKind | null>(null);
 
@@ -110,7 +112,7 @@ export function AttachmentFile({
   }, [meta.cipherSha256Hex]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function open() {
-    if (busy && !transfer?.paused) return;
+    if (preview || (busy && !transfer?.paused)) return;
     const controller = new AbortController();
     downloadController.current = controller;
     setBusy(true);
@@ -179,7 +181,7 @@ export function AttachmentFile({
       pauseDownload();
       return;
     }
-    if (busy && !transfer?.paused) return;
+    if (preview || (busy && !transfer?.paused)) return;
     if (isPaused) {
       void open();
       return;

@@ -10,6 +10,7 @@ import { spacing, uiDensity, useThemeColors } from '@/theme';
 
 type Props = {
   pubkey: string;
+  picture?: number;
   displayName: string;
   secondaryText: string;
   secondaryTone?: 'muted' | 'success' | 'warning';
@@ -29,6 +30,7 @@ const CONTENT_INSET = spacing.lg + AVATAR_SIZE + spacing.md;
 /** Nearby row with secondary metadata and a separate detail action. */
 export function NearbyPeerListItem({
   pubkey,
+  picture,
   displayName,
   secondaryText,
   secondaryTone = 'muted',
@@ -72,7 +74,7 @@ export function NearbyPeerListItem({
             gap: spacing.md,
           }}
         >
-          <Avatar pubkey={pubkey} name={displayName} size={AVATAR_SIZE} />
+          <Avatar pubkey={pubkey} picture={picture} name={displayName} size={AVATAR_SIZE} />
           <View style={{ flex: 1, minWidth: 0, gap: spacing.xs }}>
             <AppText variant="subtitle" numberOfLines={1}>
               {displayName}

@@ -32,6 +32,7 @@ import { ListRow } from '@/components/common/ListRow';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
 import { SelfBadge } from '@/components/common/SelfBadge';
 import { Toggle } from '@/components/common/Toggle';
+import { ScreenshotNearby } from '@/components/marketing/ScreenshotNearby';
 import { NearbyPeerListItem } from '@/components/proximity/NearbyPeerListItem';
 import {
   buildVisibleNearbyPeers,
@@ -58,6 +59,7 @@ import { proximityService } from '@/services/proximity/proximity.service';
 import { useActiveAccount } from '@/stores/active-account.store';
 import { useProximityStore } from '@/stores/proximity.store';
 import type { NearbyPeer } from '@/stores/proximity.store';
+import { useScreenshotPreviewStore } from '@/stores/screenshot-preview.store';
 import { showToast } from '@/stores/toast.store';
 import { radius, spacing, uiDensity, useThemeColors } from '@/theme';
 
@@ -136,6 +138,11 @@ function NearbyPeerRows({
 }
 
 export default function NearbyPage() {
+  const preview = useScreenshotPreviewStore((state) => state.enabled);
+  return preview ? <ScreenshotNearby /> : <LiveNearbyPage />;
+}
+
+function LiveNearbyPage() {
   const { t } = useTranslation();
   const c = useThemeColors();
   const { width, height } = useWindowDimensions();

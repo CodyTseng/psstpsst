@@ -53,8 +53,9 @@
         {
           "backgroundColor": "#3A76F0",
           "android": {
-            "image": "./assets/images/splash-icon.png",
-            "imageWidth": 76
+            "drawable": {
+              "icon": "./assets/images/android-splash.xml"
+            }
           }
         }
       ],

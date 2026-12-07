@@ -37,6 +37,7 @@ const SECTION_HEADER_HEIGHT = uiDensity.sectionHeaderHeight;
 type Props = {
   /** Address-book-sorted entries (see {@link useContactEntries}); grouped here. */
   entries: ContactEntry[];
+  liveDataEnabled?: boolean;
   /** Tapping anywhere in a row, including its avatar. */
   onSelect: (pubkey: string) => void;
   /** Scrolls before the contact sections (e.g. a search affordance). */
@@ -68,6 +69,7 @@ type Props = {
 export const ContactSectionList = forwardRef<ContactSectionListHandle, Props>(function ContactSectionList(
   {
     entries,
+    liveDataEnabled,
     onSelect,
     ListHeaderComponent,
     onScroll,
@@ -216,6 +218,7 @@ export const ContactSectionList = forwardRef<ContactSectionListHandle, Props>(fu
             displayName={item.displayName}
             secondaryName={item.secondaryName}
             picture={item.picture}
+            liveDataEnabled={liveDataEnabled}
             onPress={() => onSelect(item.pubkey)}
             selected={selectedPubkeys ? selectedPubkeys.has(item.pubkey) : undefined}
             selectProgress={selectProgress}

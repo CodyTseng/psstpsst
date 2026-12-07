@@ -39,6 +39,7 @@ import { usePrimaryPaneNavigation } from '@/components/navigation/primary-pane-n
 import { Nip05Label } from '@/components/profile/Nip05Label';
 import { NpubQrSheet } from '@/components/profile/NpubQrSheet';
 import { useProfile } from '@/hooks/use-profile';
+import { useScreenshotPreviewAvatar } from '@/hooks/use-screenshot-preview-avatar';
 import { useWidePaneSelection } from '@/hooks/use-wide-pane-selection';
 import { getTabBarBottomClearance } from '@/lib/layout/bottom-chrome';
 import { IS_ELECTRON } from '@/lib/platform';
@@ -62,6 +63,7 @@ export function SettingsHub() {
   const screenshotPreviewEnabled = useScreenshotPreviewStore((state) => state.enabled);
   const setScreenshotPreviewEnabled = useScreenshotPreviewStore((state) => state.setEnabled);
   const profile = useProfile(activePubkey);
+  const previewAvatar = useScreenshotPreviewAvatar();
   const navigation = useNavigation();
   const scrollRef = useRef<ScrollView>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
@@ -149,7 +151,7 @@ export function SettingsHub() {
               ) : null}
               <Avatar
                 pubkey={activePubkey ?? ''}
-                picture={profile?.picture}
+                picture={previewAvatar ?? profile?.picture}
                 name={name}
                 size={uiDensity.settingsIdentityAvatarSize}
               />

@@ -5,6 +5,7 @@ import { AppTabs } from '../AppTabs.ios';
 import { NativeTabAvatar } from '../NativeTabAvatar';
 
 let mockPicture: string | null = 'https://example.com/old.png';
+let mockScreenshotPreviewEnabled = false;
 let mockBadges = { displayedTotalUnread: 0, quietRequests: false, unreadRequests: 0 };
 
 jest.mock('expo-router/unstable-native-tabs', () => {
@@ -18,6 +19,10 @@ jest.mock('@/hooks/use-profile', () => ({ useProfile: () => ({ picture: mockPict
 jest.mock('@/i18n/direction', () => ({ useLanguageDirection: () => 'ltr' }));
 jest.mock('@/stores/active-account.store', () => ({
   useActiveAccount: (select: (state: { activePubkey: string }) => unknown) => select({ activePubkey: 'account' }),
+}));
+jest.mock('@/stores/screenshot-preview.store', () => ({
+  useScreenshotPreviewStore: (select: (state: { enabled: boolean }) => unknown) =>
+    select({ enabled: mockScreenshotPreviewEnabled }),
 }));
 jest.mock('@/theme', () => ({ useEffectiveColorScheme: () => 'dark' }));
 jest.mock('../NativeTabAvatar', () => ({ NativeTabAvatar: () => null }));
@@ -80,5 +85,26 @@ it('clears a removed account picture while the new avatar capture is pending', (
   } finally {
     act(() => renderer.unmount());
     mockPicture = 'https://example.com/old.png';
+  }
+});
+
+
+it('uses the bundled account avatar only during screenshot preview', () => {
+  let renderer!: ReactTestRenderer;
+  act(() => { renderer = create(<AppTabs />); });
+  const picture = () => renderer.root.findByType(NativeTabAvatar).props.picture;
+
+  try {
+    expect(picture()).toBe(mockPicture);
+    mockScreenshotPreviewEnabled = true;
+    act(() => renderer.update(<AppTabs />));
+    expect(picture()).toBe(require('../../../../assets/images/marketing/avatars/capture-self.png'));
+
+    mockScreenshotPreviewEnabled = false;
+    act(() => renderer.update(<AppTabs />));
+    expect(picture()).toBe(mockPicture);
+  } finally {
+    mockScreenshotPreviewEnabled = false;
+    act(() => renderer.unmount());
   }
 });

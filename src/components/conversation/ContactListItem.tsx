@@ -15,7 +15,8 @@ type Props = {
   /** Published username, shown as a quiet grey second line beneath a nickname.
    * Null when there's no petname (the name then stands alone). */
   secondaryName?: string | null;
-  picture?: string | null;
+  picture?: string | number | null;
+  liveDataEnabled?: boolean;
   trailing?: React.ReactNode;
   onPress: () => void;
   /** Multi-select: `undefined` = no checkbox; `true`/`false` = show a leading
@@ -49,9 +50,10 @@ export function ContactListItem({
   selectProgress,
   showSelfBadge = true,
   trailingInset = 0,
+  liveDataEnabled = true,
 }: Props) {
   const accountPubkey = useActiveAccount((s) => s.activePubkey) ?? '';
-  const blocked = useIsBlocked(accountPubkey, counterpartyPubkey) === true;
+  const blocked = useIsBlocked(accountPubkey, counterpartyPubkey, liveDataEnabled) === true;
   const isNoteToSelf = showSelfBadge && !!accountPubkey && counterpartyPubkey === accountPubkey;
 
   return (

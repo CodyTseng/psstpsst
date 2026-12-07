@@ -7,7 +7,7 @@ import { uiDensity } from '@/theme';
 
 type Props = {
   pubkey: string;
-  picture?: string | null;
+  picture?: string | number | null;
   onCapture: (source: ImageURISource) => void;
 };
 

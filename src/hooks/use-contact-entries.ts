@@ -18,7 +18,7 @@ export type ContactEntry = {
   /** The published username, shown as a quiet second line *only* when a petname
    * overrides it (so the real name stays visible beneath the nickname). */
   secondaryName: string | null;
-  picture: string | null;
+  picture: string | number | null;
   /** True when displayName came from a real profile (not a npub fallback). */
   hasResolvedName: boolean;
   /** Cached section and collation metadata shared by every contact picker. */

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { useScreenshotAttachment } from '@/components/marketing/screenshot-attachment-context';
 import { isAbortError } from '@/lib/async/abort';
 import type { FileAttachmentMeta } from '@/lib/nostr/file-tags';
 import {
@@ -48,12 +49,13 @@ export function useAttachment(
 ): UseAttachment {
   const cipherSha = meta?.cipherSha256Hex ?? null;
   const url = meta?.url ?? null;
+  const previewUri = useScreenshotAttachment(url);
   const autoLoad = options?.autoLoad ?? true;
   const nearby = options?.nearby;
   const senderPubkey = options?.senderPubkey;
   const accountPubkey = useActiveAccount((s) => s.activePubkey);
   const [state, setState] = useState<AttachmentState>(() => {
-    if (!meta) return { status: 'idle' };
+    if (!meta || previewUri !== undefined) return { status: 'idle' };
     const sync = getSessionCachedUri(meta);
     if (sync) return { status: 'ready', localUri: sync };
     return { status: 'checking' };
@@ -66,6 +68,7 @@ export function useAttachment(
   const activeController = useRef<AbortController | null>(null);
 
   useEffect(() => {
+    if (previewUri !== undefined) return;
     if (!meta || !cipherSha) {
       setState({ status: 'idle' });
       return;
@@ -142,7 +145,7 @@ export function useAttachment(
       detachAbort?.();
       if (activeController.current === observed?.controller) activeController.current = null;
     };
-  }, [cipherSha, url, accountPubkey, senderPubkey, autoLoad, attempt, nearby?.rumorId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cipherSha, url, accountPubkey, senderPubkey, autoLoad, attempt, nearby?.rumorId, previewUri]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const integrityFailure = state.status === 'error' && state.kind === 'integrity';
   const load = useCallback(() => {
@@ -155,5 +158,9 @@ export function useAttachment(
   }, []);
   const resume = load;
 
+  if (previewUri !== undefined) {
+    return { state: previewUri ? { status: 'ready', localUri: previewUri } : { status: 'checking' },
+      load, pause, resume, retry };
+  }
   return { state, load, pause, resume, retry };
 }

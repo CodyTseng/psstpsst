@@ -106,6 +106,23 @@ it('opens direct conversation details from the centered title or trailing avatar
   ]);
 });
 
+it('shows preview identity without exposing actions for real conversation details', () => {
+  act(() => {
+    renderer = create(
+      <ChatHeader counterpartyPubkey={peer} fallbackName="Maya" liveDataEnabled={false} detailsEnabled={false} />,
+    );
+  });
+  const [title, avatar] = renderer.root.findAllByType(InteractivePressable);
+  expect(title.findByType(AppText).props.children).toBe('Maya');
+  expect(avatar.findByType(Avatar).props.pubkey).toBe(peer);
+  for (const control of [title, avatar]) {
+    expect(control.props.disabled).toBe(true);
+    expect(control.props.onPress).toBeUndefined();
+    expect(control.props.accessibilityRole).toBeUndefined();
+  }
+  expect(renderer.root.findByType(HeaderBackButton).props.onBack).toEqual(expect.any(Function));
+});
+
 it('shows the note title, trailing verification glyph, and fixed avatar for the active account', () => {
   act(() => { renderer = create(<ChatHeader counterpartyPubkey={accountPubkey} fallbackName="Alice" />); });
   const [title, avatar] = renderer.root.findAllByType(InteractivePressable);

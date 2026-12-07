@@ -10,6 +10,8 @@ import { platform } from '@/platform';
 import { IconButton } from '@/components/common/IconButton';
 import { InteractivePressable } from '@/components/common/InteractivePressable';
 
+import { ScreenshotAttachmentContext } from '@/components/marketing/screenshot-attachment-context';
+
 import { AttachmentImage } from '../AttachmentImage';
 
 jest.mock('@/platform', () => ({
@@ -193,6 +195,31 @@ describe('AttachmentImage transfer states', () => {
     expect(image.props.placeholder).toBeUndefined();
     expect(image.props.transition).toBe(0);
     expect(renderer.root.findAllByProps({ testID: 'attachment-placeholder' })).toHaveLength(0);
+  });
+
+  it('displays a screenshot fixture without exposing conversation media controls', () => {
+    const localUri = 'file:///lakeside.jpg';
+    jest.mocked(useAttachment).mockReturnValue({ state: { status: 'ready', localUri }, ...controls });
+    const image = <AttachmentImage meta={META} conversationKey="preview" messageId="rumor" orderAt={1} />;
+    act(() => {
+      renderer = create(
+        <ScreenshotAttachmentContext.Provider value={new Map([[META.url, localUri]])}>
+          {image}
+        </ScreenshotAttachmentContext.Provider>,
+      );
+    });
+
+    expect(renderer!.root.findByProps({ testID: 'attachment-image' }).props.source).toEqual({ uri: localUri });
+    const pressable = renderer!.root.findByType(InteractivePressable);
+    expect(pressable.props.disabled).toBe(true);
+    expect(pressable.props.onPress).toBeUndefined();
+    expect(pressable.props.accessibilityRole).toBeUndefined();
+
+    act(() => { renderer!.update(image); });
+    const realPressable = renderer!.root.findByType(InteractivePressable);
+    expect(realPressable.props.disabled).toBe(false);
+    expect(realPressable.props.onPress).toEqual(expect.any(Function));
+    expect(realPressable.props.accessibilityRole).toBe('button');
   });
 
   it('retries a download failure from the side action', async () => {

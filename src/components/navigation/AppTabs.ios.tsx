@@ -5,6 +5,7 @@ import type { ImageURISource } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useProfile } from '@/hooks/use-profile';
+import { useScreenshotPreviewAvatar } from '@/hooks/use-screenshot-preview-avatar';
 import { TabSearchChrome } from '@/components/search/tab-search-chrome';
 import { useLanguageDirection } from '@/i18n/direction';
 import { formatBadgeCount } from '@/lib/badge-count';
@@ -65,7 +66,9 @@ export function AppTabs() {
   const notifyQuietRequests = quietRequests && unreadRequests > 0;
   const contactsTitle = t('tabs.contacts');
   const pubkey = useActiveAccount(state => state.activePubkey);
-  const picture = useProfile(pubkey)?.picture;
+  const profile = useProfile(pubkey);
+  const previewAvatar = useScreenshotPreviewAvatar();
+  const picture = previewAvatar ?? profile?.picture;
   const avatarKey = JSON.stringify([pubkey, picture, colorScheme]);
   const [avatar, setAvatar] = useState<{ key: string; source: ImageURISource }>();
   const [searchOwner, setSearchOwner] = useState<symbol | null>(null);

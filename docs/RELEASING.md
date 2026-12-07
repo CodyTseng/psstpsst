@@ -541,11 +541,12 @@ Changelog conventions:
 - Keep the entire Android Fastlane summary within 500 characters, including
   the version title.
 
-Shared screenshots live in
-`images/phoneScreenshots/1.png` through `4.png`. For the first release, the
-maintainer has chosen to reuse the supplied iPhone promotional artwork for
-Android listings; see `docs/images/store/README.md`. Refresh the store icon from
-`assets/images/icon.png` when branding changes.
+Android phone screenshots live in `images/phoneScreenshots/1.png` through
+`6.png` in listing order. Use the same files when uploading phone screenshots
+in Google Play Console with the Play-specific 512 × 512 icon and 1024 × 500 feature
+graphic linked in the [store artwork index](../resources/store/README.md). Refresh
+the Fastlane icon and Google Play icon from `assets/images/icon.png` when branding
+changes.
 
 The root `zapstore.yaml` selects the official stable GitHub ARM64 APK and reads this
 Fastlane directory. After committing and pushing the metadata and publishing
