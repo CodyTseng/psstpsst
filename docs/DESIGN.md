@@ -112,6 +112,8 @@ selection, hover, and press fills smooth. Reserve backdrop sampling for the
 shared screen-edge chrome. In the mobile attachment tray, apply the material to
 each action tile over the continuous composer canvas. Keep fallback surfaces
 and Android and Electron accent fills opaque.
+On iOS, use the translucent system separator gray for internal dividers on
+floating material, following the material's light or dark appearance.
 Let native glass draw the iOS search field's contour. Use the custom search
 focus ring on Android and Electron.
 Encapsulate material and platform-specific controls in app components so

@@ -17,7 +17,10 @@ import { HeaderMenuGlyph } from '../HeaderMenuGlyph';
 let mockLanguage = 'en';
 let mockInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => mockInsets }));
-jest.mock('expo-router', () => ({ useFocusEffect: jest.fn() }));
+jest.mock('expo-router', () => ({
+  Color: { ios: { separator: 'native-separator' } },
+  useFocusEffect: jest.fn(),
+}));
 jest.mock('../FloatingIconButton', () => ({ FloatingIconButton: 'FloatingIconButton' }));
 jest.mock('expo-modules-core', () => ({
   ...jest.requireActual('expo-modules-core'),
@@ -189,6 +192,28 @@ describe('ActionMenuPanel interaction feedback', () => {
     expect(actionMenuHeight(items, density)).toBe(
       actionMenuChromeHeight() + 3 * ACTION_MENU_METRICS[density].rowHeight + StyleSheet.hairlineWidth + 8,
     );
+  });
+
+  it('uses the iOS separator gray in both system and overridden appearances', () => {
+    const ios = jest.replaceProperty(platformFlags, 'IS_IOS', true);
+    const items = [
+      { key: 'copy', title: 'Copy', icon: null, onPress: jest.fn() },
+      { key: 'delete', title: 'Delete', icon: null, onPress: jest.fn(), separatorBefore: true },
+    ];
+    const separatorColor = () => renderer!.root.findAllByType(View)
+      .map(view => StyleSheet.flatten(view.props.style))
+      .find(style => style?.height === StyleSheet.hairlineWidth && style.marginHorizontal === spacing.sm)
+      ?.backgroundColor;
+    try {
+      act(() => { renderer = create(<ActionMenuPanel items={items} />); });
+      expect(separatorColor()).toBe('native-separator');
+      mockThemeState.preference = 'dark';
+      act(() => { renderer!.update(<ActionMenuPanel items={items} />); });
+      expect(separatorColor()).toBe('rgba(84, 84, 88, 0.60)');
+    } finally {
+      mockThemeState.preference = 'light';
+      ios.restore();
+    }
   });
 
 });

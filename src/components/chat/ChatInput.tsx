@@ -85,6 +85,7 @@ import { useChatPrefsStore } from "@/stores/chat-prefs.store";
 import { useDraftsStore } from "@/stores/drafts.store";
 import { showToast } from '@/stores/toast.store';
 import { iconStrokeWidth } from '@/theme/icons';
+import { useFloatingSeparatorColor } from '@/theme/floating-separator';
 import {
   bottomBarHeight,
   emojiSize,
@@ -380,6 +381,7 @@ export function ChatInput({
     inputRef.current?.focus();
   }, (text) => { void sendText(text); });
   const commandMenuVisible = !checking && completion.matches.length > 0;
+  const commandSeparatorColor = useFloatingSeparatorColor();
   const commandMenuHeight = commandMenuVisible
     ? commandSuggestionsHeight(completion.matches.length) + StyleSheet.hairlineWidth
     : 0;
@@ -1192,7 +1194,7 @@ export function ChatInput({
                 style={{
                   height: StyleSheet.hairlineWidth,
                   marginHorizontal: INPUT_CONTENT_INSET,
-                  backgroundColor: c.border,
+                  backgroundColor: commandSeparatorColor,
                 }}
               />
             </>

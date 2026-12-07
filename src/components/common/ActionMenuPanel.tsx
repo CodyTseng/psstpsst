@@ -9,6 +9,7 @@ import {
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
 import { IS_ANDROID, IS_ELECTRON, IS_IOS } from '@/lib/platform';
+import { useFloatingSeparatorColor } from '@/theme/floating-separator';
 import { iconSize } from '@/theme/icons';
 import { radius, spacing, useSurfaceShadow, useThemeColors } from '@/theme';
 
@@ -100,6 +101,7 @@ export function ActionMenuPanel({
   scrollableHeight,
 }: Props) {
   const c = useThemeColors();
+  const separatorColor = useFloatingSeparatorColor();
   const surfaceShadow = useSurfaceShadow();
   const metrics = ACTION_MENU_METRICS[density];
   const uniformPadding = IS_ANDROID || IS_ELECTRON;
@@ -124,7 +126,7 @@ export function ActionMenuPanel({
             height: StyleSheet.hairlineWidth,
             marginHorizontal: spacing.sm,
             marginVertical: SEPARATOR_MARGIN,
-            backgroundColor: c.border,
+            backgroundColor: separatorColor,
           }}
         />
       ) : null}

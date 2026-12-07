@@ -32,9 +32,13 @@ export function SystemColorSchemeProvider({ children }: { children: ReactNode })
   );
 }
 
+export function useAppSystemColorScheme(): EffectiveColorScheme {
+  return useContext(SystemColorSchemeContext);
+}
+
 export function useEffectiveColorScheme(): EffectiveColorScheme {
   const localScheme = useContext(EffectiveColorSchemeContext);
-  const systemScheme = useContext(SystemColorSchemeContext);
+  const systemScheme = useAppSystemColorScheme();
   const preference = useThemeStore((state) => state.preference);
   return localScheme ?? resolveEffectiveColorScheme(preference, systemScheme);
 }
