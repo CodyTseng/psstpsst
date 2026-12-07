@@ -11,6 +11,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { useKeyboardState } from 'react-native-keyboard-controller';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -34,7 +35,7 @@ import {
 import { CustomEmojiImage } from '@/components/emoji/CustomEmojiImage';
 import { useIsRTL } from '@/i18n/direction';
 import type { FileAttachmentMeta } from '@/lib/nostr/file-tags';
-import { IS_ELECTRON, IS_IOS } from '@/lib/platform';
+import { IS_ANDROID, IS_ELECTRON, IS_IOS } from '@/lib/platform';
 import type { ReactionAggregate } from '@/lib/nostr/reactions';
 import {
   quickReactionKey,
@@ -232,6 +233,7 @@ export function MessageActionMenu({
   const isRTL = useIsRTL();
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
+  const keyboardHeight = useKeyboardState(({ isVisible, height }) => IS_ANDROID && isVisible ? height : 0);
   useFocusedOverlayDismiss(visible, onClose);
 
   // Retain the last valid render data so the *exit* animation can keep painting
@@ -355,7 +357,8 @@ export function MessageActionMenu({
   const menuMetrics = ACTION_MENU_METRICS[MENU_DENSITY];
   const menuH = actionMenuHeight(menuItems, MENU_DENSITY);
   const safeTop = insets.top + MARGIN;
-  const safeBottom = H - insets.bottom - MARGIN;
+  // Android's overlay window preserves keyboard focus but is laid out at full height.
+  const safeBottom = H - Math.max(insets.bottom, keyboardHeight) - MARGIN;
   const safeLeft = insets.left + MARGIN;
   const safeRight = W - insets.right - MARGIN;
 

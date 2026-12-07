@@ -428,7 +428,8 @@ loading so actions and metadata stay accessible.
   On touch, place the message action panel and quick reactions in separate
   bounds. Keep the message preview aligned to the original bubble. Try both
   sides and use the optional top gutter before clipping the preview. Scroll
-  the action panel when the full menu exceeds the safe viewport.
+  the action panel when the full menu exceeds the safe viewport. On Android,
+  keep both controls above the open keyboard without dismissing it.
 - Inline filters preserve their task and selection context.
   Exclude fading, non-interactive surfaces from keyboard navigation and
   assistive technology.
