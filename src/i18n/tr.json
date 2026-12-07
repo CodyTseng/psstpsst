@@ -560,6 +560,7 @@
     "quick_reactions_reset": "Varsayılana sıfırla"
   },
   "composer": {
+    "insert_command": "{{command}} komutunu mesaj alanına ekle",
     "checking": "Kontrol ediliyor…",
     "unavailable": "Bu kişiye mesaj gönderilemiyor",
     "unavailable_title": "Bu kişiye mesaj gönderilemiyor",

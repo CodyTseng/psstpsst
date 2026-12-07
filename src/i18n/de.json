@@ -560,6 +560,7 @@
     "quick_reactions_reset": "Auf Standard zurücksetzen"
   },
   "composer": {
+    "insert_command": "{{command}} in das Eingabefeld einfügen",
     "checking": "Wird geprüft…",
     "unavailable": "Nachrichten an diesen Kontakt nicht möglich",
     "unavailable_title": "Nachrichten an diesen Kontakt nicht möglich",

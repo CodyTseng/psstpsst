@@ -22,9 +22,13 @@ type Props = {
   onCancel?: () => void;
   cancelSize?: number;
   cancelIconSize?: number;
+  cancelInset?: number;
+  cancelAccessibilityLabel?: string;
   /** Bare look (composer): no fill, radius, or padding — just the accent
    * strip next to the text. The default is the filled rounded card. */
   bare?: boolean;
+  /** Inset interaction feedback when the quote sits inside a shared surface. */
+  feedbackSurfaceRadius?: number;
   /** Extra layout (e.g. `flex: 1` next to a sibling). */
   style?: ViewStyle;
 };
@@ -48,7 +52,10 @@ export function QuotedReply({
   onCancel,
   cancelSize = spacing['2xl'],
   cancelIconSize = iconSize.control,
+  cancelInset = 0,
+  cancelAccessibilityLabel,
   bare,
+  feedbackSurfaceRadius,
   style,
 }: Props) {
   const c = useThemeColors();
@@ -62,7 +69,7 @@ export function QuotedReply({
     ? {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 8,
+        gap: spacing.sm,
       }
     : {
         flexDirection: 'row',
@@ -76,16 +83,9 @@ export function QuotedReply({
         borderRadius: radius.sm,
         overflow: 'hidden',
       };
-  // The text column. In the composer (a cancel X to pin at the right edge, in an
-  // input box of definite width) it must FILL — `flex: 1` pushes the button to
-  // the far edge. In a bubble / over media there's no button and the parent is
-  // content-sized: filling would peg the card to the body text's width and
-  // squeeze a long one-line preview to nothing when the reply itself is short.
-  // Sizing to content instead lets the card grow the bubble out to its max width
-  // when the quote needs it (`minWidth: 0` so it can still shrink-truncate once
-  // the bubble is capped).
+  // Keep bubble quotes content-sized and reserve the accessory's height in the composer.
   const textCol: ViewStyle = onCancel
-    ? { flex: 1, minWidth: 0, gap: 1 }
+    ? { flex: 1, minWidth: 0, minHeight: cancelSize, justifyContent: 'center', gap: 1 }
     : { flexShrink: 1, minWidth: 0, gap: 1 };
   const body = (
     <>
@@ -109,15 +109,40 @@ export function QuotedReply({
           {contentPreview}
         </AppText>
       </View>
-      {onCancel ? (
+    </>
+  );
+  const contentStyle = [card, bounds, style, onCancel && { paddingEnd: cancelInset + cancelSize + spacing.sm }];
+  const quote = onPress ? (
+    <Pressable onPress={onPress} fallbackHoverOpacity={false} style={contentStyle}>
+      {({ pressed }) => (
+        <>
+          {pressed ? (
+            <InteractionOverlay
+              inset={feedbackSurfaceRadius === undefined ? 0 : spacing.xs}
+              borderRadius={feedbackSurfaceRadius}
+            />
+          ) : null}
+          {body}
+        </>
+      )}
+    </Pressable>
+  ) : <View style={contentStyle}>{body}</View>;
+
+  if (!onCancel) return quote;
+
+  return (
+    <View>
+      {quote}
+      <View style={{
+        position: 'absolute', top: 0, bottom: 0, end: cancelInset,
+        justifyContent: 'center', pointerEvents: 'box-none',
+      }}>
         <IconButton
           variant="plain"
           size={cancelSize}
           hitSlop={10}
-          onPress={(event) => {
-            event.stopPropagation();
-            onCancel();
-          }}
+          onPress={onCancel}
+          accessibilityLabel={cancelAccessibilityLabel}
           icon={
             <X
               strokeWidth={iconStrokeWidth.default}
@@ -126,20 +151,7 @@ export function QuotedReply({
             />
           }
         />
-      ) : null}
-    </>
-  );
-  if (!onPress) {
-    return <View style={[card, bounds, style]}>{body}</View>;
-  }
-  return (
-    <Pressable onPress={onPress} fallbackHoverOpacity={false} style={[card, bounds, style]}>
-      {({ pressed }) => (
-        <>
-          {pressed ? <InteractionOverlay /> : null}
-          {body}
-        </>
-      )}
-    </Pressable>
+      </View>
+    </View>
   );
 }

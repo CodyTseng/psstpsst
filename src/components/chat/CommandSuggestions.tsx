@@ -1,21 +1,35 @@
+import ArrowDownLeft from 'lucide-react-native/icons/arrow-down-left';
 import { useEffect, useRef } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { ScrollView, View } from 'react-native';
 
+import { IconButton } from '@/components/common/IconButton';
 import { ListRow } from '@/components/common/ListRow';
 import type { Command } from '@/lib/nostr/commands';
-import { radius, uiDensity, useSurfaceShadow, useThemeColors } from '@/theme';
+import { spacing, uiDensity, useThemeColors } from '@/theme';
+import { iconSize, iconStrokeWidth } from '@/theme/icons';
 
 const VISIBLE_ROWS = 3;
 
+export function commandSuggestionsHeight(count: number) {
+  return Math.min(count, VISIBLE_ROWS) * uiDensity.listRowCompactHeight;
+}
+
 /** Single-line completions distinguish the command from its supporting copy. */
-export function CommandSuggestions({ commands, selectedIndex, onSelect, extensionHeight }: {
+export function CommandSuggestions({
+  commands, selectedIndex, onSelect, onInsert, contentInset, surfaceRadius, actionSize, actionInset,
+}: {
   commands: Command[];
   selectedIndex: number;
   onSelect: (command: Command) => void;
-  extensionHeight: number;
+  onInsert: (command: Command) => void;
+  contentInset: number;
+  surfaceRadius: number;
+  actionSize: number;
+  actionInset: number;
 }) {
+  const { t } = useTranslation();
   const c = useThemeColors();
-  const surfaceShadow = useSurfaceShadow();
   const scroll = useRef<ScrollView>(null);
   useEffect(() => {
     scroll.current?.scrollTo({
@@ -25,32 +39,44 @@ export function CommandSuggestions({ commands, selectedIndex, onSelect, extensio
   }, [selectedIndex, commands]);
 
   return (
-    <View testID="command-suggestions-surface" style={{ backgroundColor: c.surfaceElevated,
-      borderWidth: StyleSheet.hairlineWidth, borderColor: c.border,
-      borderTopStartRadius: radius.lg, borderTopEndRadius: radius.lg,
-      overflow: 'hidden', ...surfaceShadow }}>
-      <ScrollView
-        ref={scroll}
-        testID="command-suggestions"
-        style={{ maxHeight: uiDensity.listRowCompactHeight * VISIBLE_ROWS }}
-        keyboardShouldPersistTaps="always"
-      >
-        {commands.map((command, index) => (
-          <ListRow
-            key={command.event.id}
-            variant="list"
-            compact
-            title={`/${command.command}`}
-            subtitle={command.description}
-            subtitlePlacement="inline"
-            accessibilityRole="button"
-            accessibilityLabel={`/${command.command}. ${command.title}. ${command.description}`}
-            active={index === selectedIndex}
-            onPress={() => onSelect(command)}
-          />
-        ))}
-      </ScrollView>
-      <View testID="command-suggestions-extension" style={{ height: extensionHeight, pointerEvents: 'none' }} />
-    </View>
+    <ScrollView
+      ref={scroll}
+      testID="command-suggestions"
+      style={{ height: commandSuggestionsHeight(commands.length), flexGrow: 0 }}
+      keyboardShouldPersistTaps="always"
+    >
+      {commands.map((command, index) => {
+        const title = `/${command.command}`;
+        return (
+          <View key={command.event.id}>
+            <ListRow
+              variant="list"
+              compact
+              contentInsets={{ start: contentInset, end: actionInset + actionSize + spacing.sm }}
+              feedbackSurfaceRadius={surfaceRadius}
+              title={title}
+              subtitle={command.description}
+              subtitlePlacement="inline"
+              accessibilityRole="button"
+              accessibilityLabel={`${title}. ${command.title}. ${command.description}`}
+              active={index === selectedIndex}
+              onPress={() => onSelect(command)}
+            />
+            <View style={{
+              position: 'absolute', top: 0, bottom: 0, end: actionInset,
+              justifyContent: 'center', pointerEvents: 'box-none',
+            }}>
+              <IconButton
+                size={actionSize}
+                hitSlop={{ top: spacing.xs, bottom: spacing.xs }}
+                accessibilityLabel={t('composer.insert_command', { command: title })}
+                onPress={() => onInsert(command)}
+                icon={<ArrowDownLeft size={iconSize.compact} strokeWidth={iconStrokeWidth.default} color={c.text} />}
+              />
+            </View>
+          </View>
+        );
+      })}
+    </ScrollView>
   );
 }

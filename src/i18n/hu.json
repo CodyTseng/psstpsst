@@ -560,6 +560,7 @@
     "quick_reactions_reset": "Alapértelmezés visszaállítása"
   },
   "composer": {
+    "insert_command": "{{command}} beszúrása az üzenetmezőbe",
     "checking": "Ellenőrzés…",
     "unavailable": "Ennek a névjegynek nem küldhető üzenet",
     "unavailable_title": "Ennek a névjegynek nem küldhető üzenet",

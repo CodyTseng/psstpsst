@@ -560,6 +560,7 @@
     "quick_reactions_reset": "기본값으로 재설정"
   },
   "composer": {
+    "insert_command": "메시지 입력란에 {{command}} 삽입",
     "checking": "확인 중…",
     "unavailable": "이 연락처에 메시지를 보낼 수 없음",
     "unavailable_title": "이 연락처에 메시지를 보낼 수 없음",

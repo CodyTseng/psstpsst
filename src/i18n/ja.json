@@ -560,6 +560,7 @@
     "quick_reactions_reset": "初期設定に戻す"
   },
   "composer": {
+    "insert_command": "{{command}} をメッセージ欄に挿入",
     "checking": "確認中…",
     "unavailable": "この連絡先にはメッセージを送れません",
     "unavailable_title": "この連絡先にはメッセージを送れません",

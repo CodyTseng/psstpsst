@@ -566,6 +566,7 @@
     "quick_reactions_reset": "Восстановить по умолчанию"
   },
   "composer": {
+    "insert_command": "Вставить {{command}} в поле сообщения",
     "checking": "Проверка…",
     "unavailable": "Нельзя отправить сообщение этому контакту",
     "unavailable_title": "Нельзя отправить сообщение этому контакту",

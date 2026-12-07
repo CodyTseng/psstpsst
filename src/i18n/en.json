@@ -560,6 +560,7 @@
     "quick_reactions_reset": "Reset to default"
   },
   "composer": {
+    "insert_command": "Insert {{command}} into the message field",
     "checking": "Checking…",
     "unavailable": "Can't message this contact",
     "unavailable_title": "Can't message this contact",

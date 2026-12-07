@@ -54,6 +54,8 @@ type Props = Pick<PressableProps, 'onLongPress' | 'accessibilityActions' | 'onAc
   iconAlign?: 'center' | 'start';
   /** Optional vertical inset from the shared spacing scale. */
   verticalPadding?: keyof typeof spacing;
+  /** Align text with adjacent content and reserve room for external accessories. */
+  contentInsets?: { start: number; end: number };
   title: string;
   /** Non-shrinking status after the title; long titles truncate before it. */
   titleTrailing?: React.ReactNode;
@@ -108,6 +110,8 @@ type Props = Pick<PressableProps, 'onLongPress' | 'accessibilityActions' | 'onAc
   variant?: Variant;
   /** Compact single-line list rows, or content-height inline metadata with expanded hit slop. */
   compact?: boolean;
+  /** Inset the highlight to follow the shared surface's radius. */
+  feedbackSurfaceRadius?: number;
 };
 
 /**
@@ -124,6 +128,7 @@ export function ListRow({
   iconWidth,
   iconAlign = 'center',
   verticalPadding,
+  contentInsets,
   title,
   titleTrailing,
   subtitle,
@@ -155,6 +160,7 @@ export function ListRow({
   selectionMode,
   variant = 'card',
   compact = false,
+  feedbackSurfaceRadius,
 }: Props) {
   const c = useThemeColors();
   const grouped = useContext(ListGroupContext);
@@ -201,6 +207,7 @@ export function ListRow({
   const rowHeight = compactInline ? spacing.xl : isInline || (variant === 'list' && compact)
     ? uiDensity.listRowCompactHeight : ROW_HEIGHT;
   const rowRadius = isCard || isPlain || isInline ? radius.lg : 0;
+  const rowPadding = isInline ? spacing.sm : isPlain ? PLAIN_PADDING_H : ROW_PADDING_H;
   const titleText = <AppText
     selectable={onLongPress ? false : undefined}
     variant={hasBelowValue || isInline ? 'caption' : 'subtitle'} weight="regular" numberOfLines={1}
@@ -244,7 +251,8 @@ export function ListRow({
             ? ROW_HEIGHT_WITH_SUBTITLE
             : compactInline ? undefined : rowHeight,
         paddingVertical: verticalPadding ? spacing[verticalPadding] : multilineContent ? spacing.sm : 0,
-        paddingHorizontal: isInline ? spacing.sm : isPlain ? PLAIN_PADDING_H : ROW_PADDING_H,
+        paddingStart: contentInsets?.start ?? rowPadding,
+        paddingEnd: contentInsets?.end ?? rowPadding,
         marginHorizontal: isInline ? -spacing.sm : isPlain ? -PLAIN_BLEED : 0,
         borderRadius: rowRadius,
         overflow: 'hidden',
@@ -272,7 +280,10 @@ export function ListRow({
         return (
           <>
             {!isInline && (hovered || state.pressed || active) ? (
-              <InteractionOverlay />
+              <InteractionOverlay
+                inset={feedbackSurfaceRadius === undefined ? 0 : spacing.xs}
+                borderRadius={feedbackSurfaceRadius}
+              />
             ) : null}
             {icon ? (
               <View
@@ -294,7 +305,7 @@ export function ListRow({
                 minWidth: shrinkContent ? 0 : undefined,
                 flexDirection: inlineSubtitle ? 'row' : 'column',
                 alignItems: inlineSubtitle ? 'center' : undefined,
-                gap: inlineSubtitle ? spacing.lg : 2,
+                gap: inlineSubtitle ? spacing.sm : 2,
               }}
             >
               {titleTrailing ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>

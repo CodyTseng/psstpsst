@@ -615,6 +615,7 @@
     "quick_reactions_reset": "إعادة التعيين إلى الافتراضي"
   },
   "composer": {
+    "insert_command": "إدراج {{command}} في حقل الرسالة",
     "checking": "جارٍ التحقق…",
     "unavailable": "لا يمكن مراسلة جهة الاتصال هذه",
     "unavailable_title": "لا يمكن مراسلة جهة الاتصال هذه",

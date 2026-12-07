@@ -33,7 +33,7 @@ Object.defineProperty(globalThis, 'fetch', { configurable: true, writable: true,
 type DomRoot = { render(node: ReactNode): void; unmount(): void };
 const { createRoot } = jest.requireActual<{ createRoot(container: Element): DomRoot }>('react-dom/client');
 
-it('lets a composer quote span both field insets while keeping bubble quotes capped', () => {
+it('keeps the composer cancel button outside the quote action and caps bubble quotes', () => {
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -42,10 +42,11 @@ it('lets a composer quote span both field insets while keeping bubble quotes cap
   try {
     act(() => root.render(
       <QuotedReply {...quote} bare onCancel={jest.fn()} cancelSize={28} cancelIconSize={18}
-        style={{ marginStart: -14, marginEnd: -14, paddingStart: 14, paddingEnd: 4 }} />,
+        cancelInset={4} style={{ paddingStart: 14 }} />,
     ));
     expect(getComputedStyle(container.firstElementChild!).maxWidth).toBe('');
     expect(container.querySelector('button')?.style.width).toBe('28px');
+    expect(container.querySelector('[tabindex]')?.contains(container.querySelector('button'))).toBe(false);
     const glyph = container.querySelector('svg');
     expect(glyph?.getAttribute('width')).toBe('18');
     expect(glyph?.getAttribute('height')).toBe('18');

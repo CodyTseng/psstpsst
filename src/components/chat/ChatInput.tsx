@@ -1,4 +1,4 @@
-import { CommandSuggestions } from './CommandSuggestions';
+import { CommandSuggestions, commandSuggestionsHeight } from './CommandSuggestions';
 import { ComposerSendButton } from './ComposerSendButton';
 import { useCommands } from '@/hooks/use-commands';
 import { useCommandCompletion } from '@/hooks/use-command-completion';
@@ -165,9 +165,6 @@ type ComposerPanelMode = 'attachments' | 'emoji';
 // The text field auto-grows from one line up to this many lines, then scrolls.
 const INPUT_LINE_HEIGHT = typography.body.lineHeight;
 const INPUT_MAX_HEIGHT = INPUT_LINE_HEIGHT * 5;
-// Extra room the box needs when the reply quote sits above the text field
-// (two caption lines + the quote↔field gap).
-const REPLY_BLOCK_HEIGHT = 48;
 const COMPOSER_PANEL_MIN_HEIGHT = 330;
 const COMPOSER_PANEL_MAX_HEIGHT = 350;
 const COMPOSER_PANEL_SCREEN_RATIO = 0.385;
@@ -183,9 +180,7 @@ const INPUT_ACTION_SIZE = IS_ELECTRON
 const INPUT_ACTION_BOTTOM = (COMPOSER_ACTION_SIZE - INPUT_ACTION_SIZE) / 2;
 const INPUT_ACTION_INSET = IS_ANDROID ? INPUT_ACTION_BOTTOM : spacing.xs;
 const INPUT_CONTENT_INSET = 14;
-const INPUT_ACTION_GAP = spacing.sm;
-const INPUT_ACTION_RESERVE =
-  INPUT_ACTION_INSET + INPUT_ACTION_SIZE + INPUT_ACTION_GAP - INPUT_CONTENT_INSET;
+const INPUT_ACTION_RESERVE = INPUT_ACTION_INSET + INPUT_ACTION_SIZE + spacing.sm;
 
 // Shortcode suggestions above the field: the whole draft must stay a short,
 // single token (no whitespace) to keep matching, and only the first few
@@ -229,7 +224,6 @@ export function ChatInput({
   const surfaceShadow = useSurfaceShadow();
   const insets = useSafeAreaInsets();
   const { height: screenHeight, width: screenWidth } = useWindowDimensions();
-  const [inputBoxHeight, setInputBoxHeight] = useState<number>(COMPOSER_ACTION_SIZE);
   const [aboveInputHeight, setAboveInputHeight] = useState(0);
   const [panelWidth, setPanelWidth] = useState(screenWidth);
   // Track every native keyboard-move event ourselves. The provider-level shared
@@ -382,11 +376,9 @@ export function ChatInput({
     inputRef.current?.focus();
   }, (text) => { void sendText(text); });
   const commandMenuVisible = !checking && completion.matches.length > 0;
-  const commandMenuExtension = inputBoxHeight / 2;
-  // The menu remains inside the feedback hit region; controls overlap its
-  // opaque lower extension, ending the command rows at the input's top edge.
-  const commandMenuOverlap = commandMenuVisible
-    ? spacing.sm + commandMenuExtension + StyleSheet.hairlineWidth : 0;
+  const commandMenuHeight = commandMenuVisible
+    ? commandSuggestionsHeight(completion.matches.length) + StyleSheet.hairlineWidth
+    : 0;
   // Shortcode autocomplete: while the whole draft is a short, single token,
   // offer the first few matching custom emojis above the field. The draft
   // itself updates per keystroke; only the *matching* runs off this debounced
@@ -521,7 +513,7 @@ export function ChatInput({
   // unmount the cell before its click lands.
   const [inputFocused, setInputFocused] = useState(false);
   const suggestionsVisible =
-    !checking && emojiSuggestions.length > 0 && (IS_ELECTRON || inputFocused);
+    !checking && !commandMenuVisible && emojiSuggestions.length > 0 && (IS_ELECTRON || inputFocused);
 
   // Auto-grow height — applied ONLY for multiple lines. A single line keeps the
   // input height-less (it hugs its content and the wrapper centres it), so the
@@ -657,7 +649,8 @@ export function ChatInput({
       ? interpolateComposerPanelToKeyboard(customHeight, kb, keyboardProgress.value, SAFE)
       : Math.max(kb, customHeight, SAFE);
   });
-  const feedbackAdjustment = (suggestionsVisible ? SUGGESTION_STRIP_HEIGHT : 0) - commandMenuOverlap;
+  // Suggestions extend above the text row and count toward transient occlusion.
+  const feedbackAdjustment = (suggestionsVisible ? SUGGESTION_STRIP_HEIGHT : 0) + commandMenuHeight;
   const composerFeedbackClearance = aboveInputHeight + feedbackAdjustment;
   const surfaceMotion = useAnimatedStyle(() => overlayComposer
     ? { transform: [{ translateY: SAFE - occupiedHeight.value }] }
@@ -870,7 +863,7 @@ export function ChatInput({
     // move within it, ArrowDown returns to the field with the caret at the
     // text end, and a plain Enter sends the selected match. All stay out of
     // the IME's way while a composition is in progress.
-    if (!isComposing && emojiSuggestions.length > 0) {
+    if (!isComposing && suggestionsVisible) {
       const inCard = selectedSuggestionIndex !== null;
 
       if (key === "ArrowUp") {
@@ -1064,15 +1057,6 @@ export function ChatInput({
         onHeightChange={(height) => setAboveInputHeight((current) => Math.max(current, height))}
       >
         {aboveInput}
-        {commandMenuVisible ? (
-          <View style={{
-            paddingStart: spacing.lg + (showAttach ? COMPOSER_ACTION_SIZE + spacing.sm : 0),
-            paddingEnd: spacing.lg + (showVoice || showSend ? COMPOSER_ACTION_SIZE + spacing.sm : 0),
-          }}>
-            <CommandSuggestions commands={completion.matches} selectedIndex={completion.index}
-              onSelect={completion.select} extensionHeight={commandMenuExtension} />
-          </View>
-        ) : null}
       </ChatComposerFeedbackSlot>
       {suggestionsVisible ? (
         // Shortcode suggestions: a floating `surfaceElevated` card above the
@@ -1134,13 +1118,11 @@ export function ChatInput({
         </View>
       ) : null}
       <View
+        pointerEvents="box-none"
         onLayout={({ nativeEvent: { layout } }) => {
           setPanelWidth((width) => width === layout.width ? width : layout.width);
-          composerRowExtra?.set(Math.max(0, layout.height - bottomBarHeight));
         }}
         style={{
-          marginTop: -commandMenuOverlap,
-          zIndex: commandMenuVisible ? 2 : undefined,
           // Keep the resting composer compact. The row expands as text wraps.
           minHeight: bottomBarHeight,
           paddingHorizontal: spacing.lg,
@@ -1167,191 +1149,205 @@ export function ChatInput({
             />
           </View>
         ) : null}
-        <Animated.View
-          testID="composer-text-field"
+        <View
+          testID="composer-input-surface"
           {...hiddenControlAccessibility}
-          onLayout={event => {
-            const height = event.nativeEvent.layout.height;
-            setInputBoxHeight(current => current === height ? current : height);
-          }}
-          style={[{
-            flex: 1,
-            position: "relative",
-            minHeight: COMPOSER_ACTION_SIZE,
-            // Cap text growth; widen the cap while a reply quote is shown so the
-            // quote + up-to-five text lines both fit.
-            maxHeight:
-              INPUT_MAX_HEIGHT + 16 + (replyTo ? REPLY_BLOCK_HEIGHT : 0),
-            paddingHorizontal: INPUT_CONTENT_INSET,
-            paddingVertical: 8,
-            borderRadius: COMPOSER_RADIUS,
-            justifyContent: "center",
-            // Breathing room between the reply quote and the text field (only
-            // applies while a quote is shown — the field is otherwise alone).
-            gap: spacing.md,
-          }, checking && styles.hiddenControl]}
+          style={[{ flex: 1, borderRadius: COMPOSER_RADIUS },
+            commandMenuVisible && { overflow: 'hidden' },
+            checking && styles.hiddenControl]}
         >
           {IS_ANDROID || IS_ELECTRON ? (
             <FloatingMaterial cornerRadius={COMPOSER_RADIUS} />
           ) : (
             <GlassSurface color={c.surfaceElevated} borderColor={c.border} cornerRadius={COMPOSER_RADIUS} />
           )}
-          {replyTo ? (
-            <QuotedReply
-              bare
-              senderName={replyTo.senderName}
-              contentPreview={replyTo.contentPreview}
-              onPress={onPressReply}
-              onCancel={onCancelReply}
-              cancelSize={INPUT_ACTION_SIZE}
-              cancelIconSize={COMPOSER_ICON_SIZE}
+          {commandMenuVisible ? (
+            <>
+              <CommandSuggestions
+                commands={completion.matches}
+                selectedIndex={completion.index}
+                onSelect={completion.select}
+                onInsert={(command) => completion.select(command, true)}
+                contentInset={INPUT_CONTENT_INSET}
+                surfaceRadius={COMPOSER_RADIUS}
+                actionSize={INPUT_ACTION_SIZE}
+                actionInset={INPUT_ACTION_INSET}
+              />
+              <View
+                testID="command-suggestions-divider"
+                style={{
+                  height: StyleSheet.hairlineWidth,
+                  marginHorizontal: INPUT_CONTENT_INSET,
+                  backgroundColor: c.border,
+                }}
+              />
+            </>
+          ) : null}
+          <Animated.View
+            testID="composer-text-field"
+            onLayout={event => {
+              const height = event.nativeEvent.layout.height;
+              composerRowExtra?.set(Math.max(0, height - COMPOSER_ACTION_SIZE));
+            }}
+            style={{
+              position: "relative",
+              minHeight: COMPOSER_ACTION_SIZE,
+              paddingTop: replyTo ? 0 : spacing.sm,
+              paddingBottom: spacing.sm,
+              justifyContent: "center",
+              gap: spacing.xs,
+            }}
+          >
+            {replyTo ? (
+              <QuotedReply
+                bare
+                senderName={replyTo.senderName}
+                contentPreview={replyTo.contentPreview}
+                onPress={onPressReply}
+                onCancel={onCancelReply}
+                cancelSize={INPUT_ACTION_SIZE}
+                cancelIconSize={COMPOSER_ICON_SIZE}
+                cancelInset={INPUT_ACTION_INSET}
+                cancelAccessibilityLabel={t('comments.cancel_reply')}
+                feedbackSurfaceRadius={COMPOSER_RADIUS}
+                style={{
+                  paddingVertical: spacing.sm + spacing.xs,
+                  paddingStart: INPUT_CONTENT_INSET,
+                }}
+              />
+            ) : null}
+            <TextInput
+              // Remount when the mode flips so iOS rebuilds the keyboard with the
+              // new returnKeyType/submitBehavior. iOS won't refresh an already-
+              // presented keyboard's return key in place; a fresh first-responder
+              // cycle does. The flip only happens from the Settings screen (the
+              // field isn't focused then), so remounting costs nothing — `value`
+              // lives in the parent and survives.
+              key={enterToSend ? "enter-send" : "enter-newline"}
+              ref={inputRef}
+              value={value}
+              editable={!checking}
+              tabIndex={checking ? -1 : undefined}
+              // While the suggestion card owns the arrow keys on Electron, the
+              // field keeps focus but hides its caret.
+              caretHidden={IS_ELECTRON && suggestionsVisible && selectedSuggestionIndex !== null}
+              onChangeText={(text) => {
+                valueRef.current = text;
+                setValue(text);
+                completion.changed();
+                // Typed input leaves the suggestion card immediately; the
+                // debounce timeout clears programmatic value changes as a
+                // backstop.
+                setSelectedSuggestionIndex(null);
+                if (draftKey) setDraft(draftKey, text);
+              }}
+              onFocus={() => {
+                if (draftKey) markChatInputFocus(draftKey);
+                if (trayOpen) transitionPanelToKeyboard();
+                setInputFocused(true);
+                setTrayOpen(false);
+                setDesktopAttachmentAnchor(null);
+                setDesktopEmojiVisible(false);
+              }}
+              onBlur={() => setInputFocused(false)}
+              onPressIn={() => {
+                if (draftKey) markChatInputPress(draftKey);
+              }}
+              onContentSizeChange={(e) => {
+                const h = e.nativeEvent.contentSize.height;
+                setContentHeight(h);
+                // Calibrate the real one-line height: the smallest non-empty
+                // content height we ever see is exactly one line. Only lower it
+                // (multi-line measurements are larger and must not raise it).
+                if (value.length > 0 && h > 0 && h < lineUnit) setLineUnit(h);
+              }}
+              selection={forcedSelection}
+              onSelectionChange={(e) => {
+                selectionRef.current = e.nativeEvent.selection;
+                // Release control the instant the forced caret lands, so the IME
+                // owns the selection again for subsequent typing.
+                if (forcedSelection) setForcedSelection(undefined);
+              }}
+              // Native: `submit` makes return fire onSubmitEditing and changes the
+              // keyboard label to "Send". Electron handles plain/modified Enter in
+              // onKeyPress because React Native Web does not consume submitBehavior;
+              // Shift+Enter remains the browser-native newline.
+              submitBehavior={enterToSend ? "submit" : "newline"}
+              onSubmitEditing={handleSubmitEditing}
+              onKeyPress={IS_ELECTRON ? handleComposerKeyPress : undefined}
+              returnKeyType={enterToSend ? "send" : "default"}
+              placeholder={t("chat.input_placeholder")}
+              placeholderTextColor={c.textMuted}
+              multiline
               style={{
-                // Make the whole upper composer region interactive while
-                // preserving the quote text and trailing control alignment.
-                marginTop: -spacing.sm,
-                marginBottom: -spacing.xs,
-                marginStart: -INPUT_CONTENT_INSET,
-                marginEnd: -INPUT_CONTENT_INSET,
-                paddingTop: spacing.sm,
-                paddingBottom: spacing.xs,
-                paddingStart: INPUT_CONTENT_INSET,
-                paddingEnd: INPUT_ACTION_INSET,
-                borderTopStartRadius: radius.xl,
-                borderTopEndRadius: radius.xl,
-                overflow: 'hidden',
+                color: c.text,
+                fontSize: typography.body.fontSize,
+                fontFamily: typography.body.fontFamily,
+                // Keep the web textarea in the same paint layer as its floating background.
+                position: 'relative',
+                // Chromium resolves `normal` to 21px for the 14px desktop font,
+                // one pixel above our 20px empty-state cap. Use the registered
+                // desktop body metric so content and viewport heights agree.
+                lineHeight: IS_ELECTRON ? INPUT_LINE_HEIGHT : undefined,
+                // Single line: no explicit height — the input hugs its content and
+                // the wrapper's minHeight and justifyContent centre it, so
+                // the line sits dead-centre (on native, don't add lineHeight or
+                // minHeight: any forced size leaves slack that iOS top-anchors).
+                // Multi-line:
+                // `multiLineHeight` forces growth (intrinsic sizing is unreliable
+                // for programmatic newline inserts — see above). The empty-state
+                // maxHeight pins back to one line so a just-sent / fully-deleted
+                // field snaps down (iOS keeps a grown height after a programmatic
+                // clear otherwise).
+                height: multiLineHeight,
+                maxHeight:
+                  value.length === 0 ? INPUT_LINE_HEIGHT : INPUT_MAX_HEIGHT,
+                paddingTop: 0,
+                paddingBottom: 0,
+                // Android TextInput supplies a native leading inset. Clear it so
+                // the empty caret shares the quoted reply strip's logical edge.
+                paddingStart: 0,
+                // Shorten the input itself instead of padding its content, so its
+                // scroll indicator ends before the emoji action on every platform.
+                paddingEnd: 0,
+                marginStart: INPUT_CONTENT_INSET,
+                marginEnd: INPUT_ACTION_RESERVE,
+                textAlignVertical: "center",
               }}
             />
-          ) : null}
-          <TextInput
-            // Remount when the mode flips so iOS rebuilds the keyboard with the
-            // new returnKeyType/submitBehavior. iOS won't refresh an already-
-            // presented keyboard's return key in place; a fresh first-responder
-            // cycle does. The flip only happens from the Settings screen (the
-            // field isn't focused then), so remounting costs nothing — `value`
-            // lives in the parent and survives.
-            key={enterToSend ? "enter-send" : "enter-newline"}
-            ref={inputRef}
-            value={value}
-            editable={!checking}
-            tabIndex={checking ? -1 : undefined}
-            // While the suggestion card owns the arrow keys on Electron, the
-            // field keeps focus but hides its caret.
-            caretHidden={IS_ELECTRON && selectedSuggestionIndex !== null}
-            onChangeText={(text) => {
-              valueRef.current = text;
-              setValue(text);
-              completion.changed();
-              // Typed input leaves the suggestion card immediately; the
-              // debounce timeout clears programmatic value changes as a
-              // backstop.
-              setSelectedSuggestionIndex(null);
-              if (draftKey) setDraft(draftKey, text);
-            }}
-            onFocus={() => {
-              if (draftKey) markChatInputFocus(draftKey);
-              if (trayOpen) transitionPanelToKeyboard();
-              setInputFocused(true);
-              setTrayOpen(false);
-              setDesktopAttachmentAnchor(null);
-              setDesktopEmojiVisible(false);
-            }}
-            onBlur={() => setInputFocused(false)}
-            onPressIn={() => {
-              if (draftKey) markChatInputPress(draftKey);
-            }}
-            onContentSizeChange={(e) => {
-              const h = e.nativeEvent.contentSize.height;
-              setContentHeight(h);
-              // Calibrate the real one-line height: the smallest non-empty
-              // content height we ever see is exactly one line. Only lower it
-              // (multi-line measurements are larger and must not raise it).
-              if (value.length > 0 && h > 0 && h < lineUnit) setLineUnit(h);
-            }}
-            selection={forcedSelection}
-            onSelectionChange={(e) => {
-              selectionRef.current = e.nativeEvent.selection;
-              // Release control the instant the forced caret lands, so the IME
-              // owns the selection again for subsequent typing.
-              if (forcedSelection) setForcedSelection(undefined);
-            }}
-            // Native: `submit` makes return fire onSubmitEditing and changes the
-            // keyboard label to "Send". Electron handles plain/modified Enter in
-            // onKeyPress because React Native Web does not consume submitBehavior;
-            // Shift+Enter remains the browser-native newline.
-            submitBehavior={enterToSend ? "submit" : "newline"}
-            onSubmitEditing={handleSubmitEditing}
-            onKeyPress={IS_ELECTRON ? handleComposerKeyPress : undefined}
-            returnKeyType={enterToSend ? "send" : "default"}
-            placeholder={t("chat.input_placeholder")}
-            placeholderTextColor={c.textMuted}
-            multiline
-            style={{
-              color: c.text,
-              fontSize: typography.body.fontSize,
-              fontFamily: typography.body.fontFamily,
-              // Keep the web textarea in the same paint layer as its floating background.
-              position: 'relative',
-              // Chromium resolves `normal` to 21px for the 14px desktop font,
-              // one pixel above our 20px empty-state cap. Use the registered
-              // desktop body metric so content and viewport heights agree.
-              lineHeight: IS_ELECTRON ? INPUT_LINE_HEIGHT : undefined,
-              // Single line: no explicit height — the input hugs its content and
-              // the wrapper's minHeight and justifyContent centre it, so
-              // the line sits dead-centre (on native, don't add lineHeight or
-              // minHeight: any forced size leaves slack that iOS top-anchors).
-              // Multi-line:
-              // `multiLineHeight` forces growth (intrinsic sizing is unreliable
-              // for programmatic newline inserts — see above). The empty-state
-              // maxHeight pins back to one line so a just-sent / fully-deleted
-              // field snaps down (iOS keeps a grown height after a programmatic
-              // clear otherwise).
-              height: multiLineHeight,
-              maxHeight:
-                value.length === 0 ? INPUT_LINE_HEIGHT : INPUT_MAX_HEIGHT,
-              paddingTop: 0,
-              paddingBottom: 0,
-              // Android TextInput supplies a native leading inset. Clear it so
-              // the empty caret shares the quoted reply strip's logical edge.
-              paddingStart: 0,
-              // Shorten the input itself instead of padding its content, so its
-              // scroll indicator ends before the emoji action on every platform.
-              paddingEnd: 0,
-              marginEnd: INPUT_ACTION_RESERVE,
-              textAlignVertical: "center",
-            }}
-          />
-          <View
-              ref={emojiButtonRef}
-              collapsable={false}
-              style={{
-                position: "absolute",
-                end: INPUT_ACTION_INSET,
-                bottom: INPUT_ACTION_BOTTOM,
-              }}
-            >
-              <IconButton
-                variant="plain"
-                size={INPUT_ACTION_SIZE}
-                onPress={toggleEmojiPicker}
-                disabled={disabled}
-                icon={
-                  <Animated.View
-                    key={emojiOpen ? 'keyboard' : 'emoji'}
-                    entering={composerHasMounted.current ? FadeIn.duration(120) : undefined}
-                  >
-                    {emojiOpen ? (
-                      <KeyboardIcon size={COMPOSER_ICON_SIZE} color={emojiActionColor} />
-                    ) : (
-                      <Smile size={COMPOSER_ICON_SIZE} color={emojiActionColor} />
-                    )}
-                  </Animated.View>
-                }
-                accessibilityLabel={
-                  emojiOpen ? t("chat.emoji.show_keyboard") : t("chat.emoji.open_stickers")
-                }
-              />
-          </View>
-        </Animated.View>
+            <View
+                ref={emojiButtonRef}
+                collapsable={false}
+                style={{
+                  position: "absolute",
+                  end: INPUT_ACTION_INSET,
+                  bottom: INPUT_ACTION_BOTTOM,
+                }}
+              >
+                <IconButton
+                  variant="plain"
+                  size={INPUT_ACTION_SIZE}
+                  onPress={toggleEmojiPicker}
+                  disabled={disabled}
+                  icon={
+                    <Animated.View
+                      key={emojiOpen ? 'keyboard' : 'emoji'}
+                      entering={composerHasMounted.current ? FadeIn.duration(120) : undefined}
+                    >
+                      {emojiOpen ? (
+                        <KeyboardIcon size={COMPOSER_ICON_SIZE} color={emojiActionColor} />
+                      ) : (
+                        <Smile size={COMPOSER_ICON_SIZE} color={emojiActionColor} />
+                      )}
+                    </Animated.View>
+                  }
+                  accessibilityLabel={
+                    emojiOpen ? t("chat.emoji.show_keyboard") : t("chat.emoji.open_stickers")
+                  }
+                />
+            </View>
+          </Animated.View>
+        </View>
         {showVoice || showSend ? (
           <View
             {...hiddenControlAccessibility}

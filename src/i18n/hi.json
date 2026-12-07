@@ -560,6 +560,7 @@
     "quick_reactions_reset": "डिफ़ॉल्ट पर रीसेट करें"
   },
   "composer": {
+    "insert_command": "संदेश फ़ील्ड में {{command}} डालें",
     "checking": "जाँच हो रही है…",
     "unavailable": "इस संपर्क को संदेश नहीं भेज सकते",
     "unavailable_title": "इस संपर्क को संदेश नहीं भेज सकते",

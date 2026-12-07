@@ -560,6 +560,7 @@
     "quick_reactions_reset": "恢复默认"
   },
   "composer": {
+    "insert_command": "将 {{command}} 填入消息输入框",
     "checking": "检查中…",
     "unavailable": "无法与对方通信",
     "unavailable_title": "无法与对方通信",

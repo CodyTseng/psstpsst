@@ -560,6 +560,7 @@
     "quick_reactions_reset": "รีเซ็ตเป็นค่าเริ่มต้น"
   },
   "composer": {
+    "insert_command": "แทรก {{command}} ในช่องข้อความ",
     "checking": "กำลังตรวจสอบ…",
     "unavailable": "ส่งข้อความถึงผู้ติดต่อนี้ไม่ได้",
     "unavailable_title": "ส่งข้อความถึงผู้ติดต่อนี้ไม่ได้",

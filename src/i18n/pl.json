@@ -566,6 +566,7 @@
     "quick_reactions_reset": "Przywróć domyślne"
   },
   "composer": {
+    "insert_command": "Wstaw {{command}} w polu wiadomości",
     "checking": "Sprawdzanie…",
     "unavailable": "Nie można wysłać wiadomości do tego kontaktu",
     "unavailable_title": "Nie można wysłać wiadomości do tego kontaktu",

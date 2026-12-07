@@ -39,9 +39,10 @@ and unresolved context are excluded conservatively. Nearby and group
 conversations are not discovery sources. List editing, argument pickers, local
 command execution and invocation chips are outside this implementation.
 
-Tapping or pressing Enter sends `/<command>` through the ordinary composer send
-path when no arguments are declared. Commands with arguments and Tab completion
-insert `/<command> ` for editing instead. Declaration content and argument
+Selecting a command row or pressing Enter sends `/<command>` through the
+ordinary composer send path when no arguments are declared. Commands with
+arguments, Tab completion, and each row's insert button fill the draft with
+`/<command> ` for editing. Declaration content and argument
 metadata are never evaluated or published. Existing encryption and delivery
 remain unchanged; unrecognized commands and malformed invocations can still be
 sent as ordinary text.

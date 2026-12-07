@@ -563,6 +563,7 @@
     "quick_reactions_reset": "Rétablir les valeurs par défaut"
   },
   "composer": {
+    "insert_command": "Insérer {{command}} dans le champ de message",
     "checking": "Vérification…",
     "unavailable": "Impossible d'écrire à ce contact",
     "unavailable_title": "Impossible d'écrire à ce contact",

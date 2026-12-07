@@ -560,6 +560,7 @@
     "quick_reactions_reset": "重設為預設值"
   },
   "composer": {
+    "insert_command": "將 {{command}} 填入訊息輸入框",
     "checking": "正在檢查…",
     "unavailable": "無法傳訊息給此聯絡人",
     "unavailable_title": "無法傳訊息給此聯絡人",

@@ -563,6 +563,7 @@
     "quick_reactions_reset": "Repor predefinições"
   },
   "composer": {
+    "insert_command": "Inserir {{command}} no campo de mensagem",
     "checking": "A verificar…",
     "unavailable": "Não é possível enviar mensagens a este contacto",
     "unavailable_title": "Não é possível enviar mensagens a este contacto",

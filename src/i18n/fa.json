@@ -560,6 +560,7 @@
     "quick_reactions_reset": "بازنشانی به پیش‌فرض"
   },
   "composer": {
+    "insert_command": "درج {{command}} در کادر پیام",
     "checking": "در حال بررسی…",
     "unavailable": "نمی‌توان به این مخاطب پیام داد",
     "unavailable_title": "نمی‌توان به این مخاطب پیام داد",

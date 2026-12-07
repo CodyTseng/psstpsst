@@ -563,6 +563,7 @@
     "quick_reactions_reset": "Restablecer valores predeterminados"
   },
   "composer": {
+    "insert_command": "Insertar {{command}} en el campo de mensaje",
     "checking": "Comprobando…",
     "unavailable": "No puedes escribir a este contacto",
     "unavailable_title": "No puedes escribir a este contacto",
