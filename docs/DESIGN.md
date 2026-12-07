@@ -236,16 +236,19 @@ Use the page tint where blur is unavailable or transparency is reduced.
   preview.
   Use floating material for
   recorder actions. Use the accent material for text and voice send buttons
-  and the recording stop button. Place preview playback in a separate leading
-  control that separates from the waveform capsule as recording ends. On iOS,
-  group those two native glass surfaces for the transition. Centre the waveform
+  and the recording stop button. On iOS and Android, swap the microphone and
+  text send button in place and fade in the new glyph as the draft changes.
+  Place preview playback in a
+  separate leading control that separates from the waveform capsule as recording
+  ends. On iOS, group those two native glass surfaces for the transition. Centre the waveform
   in the capsule alongside the timer. On Android and Electron, align the
   vertical centres of the tab surface and resting composer controls. During
   an availability check, keep the draft measured in place and show a single-line
   status over the inactive controls so the timeline does not shift when editing
-  becomes available. Inline
-  field accessories, dense reaction slots, and dedicated keypad and capture
-  controls keep their own sizing. In the single-line Android and Electron
+  becomes available. Use the same glyph size for inline actions within the
+  composer on each platform. Inline field accessories, dense reaction slots,
+  and dedicated keypad and capture controls keep their own sizing.
+  In the single-line Android and Electron
   composers, give the emoji button equal clearance at the top, bottom, and
   trailing edge.
 - Put peer destinations in one tab bar with short labels. Use the system tab

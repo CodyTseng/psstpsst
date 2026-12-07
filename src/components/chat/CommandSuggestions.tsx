@@ -7,7 +7,7 @@ import { IconButton } from '@/components/common/IconButton';
 import { ListRow } from '@/components/common/ListRow';
 import type { Command } from '@/lib/nostr/commands';
 import { spacing, uiDensity, useThemeColors } from '@/theme';
-import { iconSize, iconStrokeWidth } from '@/theme/icons';
+import { iconStrokeWidth } from '@/theme/icons';
 
 const VISIBLE_ROWS = 3;
 
@@ -17,7 +17,7 @@ export function commandSuggestionsHeight(count: number) {
 
 /** Single-line completions distinguish the command from its supporting copy. */
 export function CommandSuggestions({
-  commands, selectedIndex, onSelect, onInsert, contentInset, surfaceRadius, actionSize, actionInset,
+  commands, selectedIndex, onSelect, onInsert, contentInset, surfaceRadius, actionSize, actionIconSize, actionInset,
 }: {
   commands: Command[];
   selectedIndex: number;
@@ -26,6 +26,7 @@ export function CommandSuggestions({
   contentInset: number;
   surfaceRadius: number;
   actionSize: number;
+  actionIconSize: number;
   actionInset: number;
 }) {
   const { t } = useTranslation();
@@ -71,7 +72,7 @@ export function CommandSuggestions({
                 hitSlop={{ top: spacing.xs, bottom: spacing.xs }}
                 accessibilityLabel={t('composer.insert_command', { command: title })}
                 onPress={() => onInsert(command)}
-                icon={<ArrowDownLeft size={iconSize.compact} strokeWidth={iconStrokeWidth.default} color={c.text} />}
+                icon={<ArrowDownLeft size={actionIconSize} strokeWidth={iconStrokeWidth.default} color={c.text} />}
               />
             </View>
           </View>

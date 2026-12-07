@@ -34,7 +34,7 @@ const mocks = {
   './chat-composer-panel-context': `import {useState} from 'react';export const useChatComposerPanel=()=>{const [open,setOpen]=useState(false);return {open,setOpen};};`,
   'react-native-safe-area-context': `export const useSafeAreaInsets=()=>({top:0,bottom:0,left:0,right:0});`,
   'react-native-keyboard-controller': `export const KeyboardController={isVisible:()=>false,setFocusTo:()=>{}},useKeyboardHandler=()=>{};`,
-  'react-native-reanimated': `import {View} from 'react-native';import {useRef} from 'react';export default {View};const animation={duration:()=>animation,delay:()=>animation};export const FadeIn=animation,FadeOut=animation,ZoomIn=animation,ZoomOut=animation,Easing={out:fn=>fn,cubic:x=>x};export const useSharedValue=value=>useRef({value}).current,useAnimatedStyle=fn=>fn(),useAnimatedReaction=()=>{},useDerivedValue=fn=>({value:fn()}),cancelAnimation=()=>{},withTiming=value=>value,runOnJS=fn=>fn;`,
+  'react-native-reanimated': `import {View} from 'react-native';import {useRef} from 'react';export default {View};const animation={duration:()=>animation,delay:()=>animation,withInitialValues:()=>animation,reduceMotion:()=>animation};export const FadeIn=animation,FadeOut=animation,ZoomIn=animation,ZoomOut=animation,ReduceMotion={System:'system'},Easing={out:fn=>fn,cubic:x=>x};export const useSharedValue=value=>useRef({value}).current,useAnimatedStyle=fn=>fn(),useAnimatedReaction=()=>{},useDerivedValue=fn=>({value:fn()}),cancelAnimation=()=>{},withTiming=value=>value,runOnJS=fn=>fn;`,
   'react-native-worklets': `export const scheduleOnUI=fn=>fn(),scheduleOnRN=(fn,...args)=>fn(...args);`,
   '@/theme': `
     import {createThemePalettes} from ${JSON.stringify(path.join(root,'src/theme/palette.ts'))};
@@ -87,10 +87,24 @@ test('shipping composer supports keyboard, IME, late results, chat switches and 
     const restingField = await page.getByTestId('composer-text-field').boundingBox();
     // A static textarea paints below its positioned material even when it still accepts clicks.
     await expect(input).toHaveCSS('position','relative');
-    await input.fill('/');
+    await input.focus();
+    await input.press('/');
     const echo=page.getByRole('button',{name:'/echo. echo title. Editable echo command',exact:true});
     const help=page.getByRole('button',{name:'/help. help title. Editable help command',exact:true});
     await expect(echo).toBeVisible();
+    await expect(input).toBeFocused();
+    const send = page.getByRole('button', { name: 'attach.send', exact: true });
+    const sendWithSuggestions = await send.boundingBox();
+    assert.ok(sendWithSuggestions);
+    await input.press('x');
+    await expect(echo).toHaveCount(0);
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue('/x');
+    assert.deepEqual(await send.boundingBox(), sendWithSuggestions);
+    await input.press('Backspace');
+    await expect(echo).toBeVisible();
+    await expect(input).toBeFocused();
+    assert.deepEqual(await send.boundingBox(), sendWithSuggestions);
     await input.press('ArrowDown');await expect(input).toBeFocused();
     await input.press('Enter');await expect(input).toHaveValue('');
     assert.deepEqual(await page.evaluate(()=>window.sent),['/help']);
@@ -160,6 +174,13 @@ test('shipping composer supports keyboard, IME, late results, chat switches and 
     await page.screenshot({path:'/tmp/psst-command-dark.png',clip:screenshotClip});
 
     await page.evaluate(() => { window.replying = true; window.draw('alice', 'dark'); });
+    const cancelReply = page.getByRole('button', { name: 'comments.cancel_reply' });
+    const emojiButton = page.getByRole('button', { name: 'chat.emoji.open_stickers' });
+    for (const button of [insertHelp, cancelReply, emojiButton]) {
+      const glyph = button.locator('svg');
+      await expect(glyph).toHaveCSS('width', '18px');
+      await expect(glyph).toHaveCSS('height', '18px');
+    }
     const quoteName = page.getByText('Cody Bot', { exact: true });
     const quoteRow = quoteName.locator('xpath=../..');
     const quoteHighlight = quoteRow.locator(':scope > div').first();
@@ -201,8 +222,6 @@ test('shipping composer supports keyboard, IME, late results, chat switches and 
     await page.evaluate(() => window.draw('alice', 'dark'));
     await expect(quoteHighlight).toHaveCSS('border-radius', '14px');
     await page.screenshot({path:'/tmp/psst-command-reply-only-dark.png',clip:screenshotClip});
-    const cancelReply = page.getByRole('button', { name: 'comments.cancel_reply' });
-    const emojiButton = page.getByRole('button', { name: 'chat.emoji.open_stickers' });
     const cancelBounds = await cancelReply.boundingBox();
     const emojiBounds = await emojiButton.boundingBox();
     assert.equal(cancelBounds.x + cancelBounds.width / 2, emojiBounds.x + emojiBounds.width / 2);

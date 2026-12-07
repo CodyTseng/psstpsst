@@ -37,6 +37,7 @@ import Animated, {
   Easing,
   FadeIn,
   FadeOut,
+  ReduceMotion,
   useAnimatedReaction,
   useAnimatedStyle,
   useDerivedValue,
@@ -172,6 +173,9 @@ const COMPOSER_PANEL_SCREEN_RATIO = 0.385;
 const COMPOSER_KEYBOARD_OFFSET = IS_IOS || IS_ANDROID ? spacing.sm - uiDensity.composerPaddingBottom : 0;
 const COMPOSER_ACTION_SIZE = uiDensity.composerActionSize;
 const COMPOSER_ICON_SIZE = IS_ELECTRON ? uiDensity.headerActionIconSize : 20;
+const COMPOSER_ACTION_GLYPH_ENTER = FadeIn.duration(110)
+  .withInitialValues({ opacity: 0.55 })
+  .reduceMotion(ReduceMotion.System);
 const COMPOSER_PLUS_ICON_SIZE = IS_ELECTRON ? COMPOSER_ICON_SIZE : 22;
 const COMPOSER_RADIUS = COMPOSER_ACTION_SIZE / 2;
 const INPUT_ACTION_SIZE = IS_ELECTRON
@@ -506,6 +510,13 @@ export function ChatInput({
   const canVoice = !disabled && showVoice;
   const showMic = showVoice && !hasText;
   const showSend = hasText;
+  // On touch, swap the actions in place while suggestions resize the composer.
+  const animateActionSwap = IS_ELECTRON && composerHasMounted.current;
+  // Fade only the foreground glyph so the native glass surface stays fully visible.
+  const animateActionGlyph = (IS_IOS || IS_ANDROID) && showVoice;
+  const actionGlyphEntering = animateActionGlyph && composerHasMounted.current
+    ? COMPOSER_ACTION_GLYPH_ENTER
+    : undefined;
 
   // Touch hides the suggestion strip the moment the field blurs (tapping the
   // message list, opening a panel, dismissing the keyboard). Electron ignores
@@ -1151,6 +1162,8 @@ export function ChatInput({
         ) : null}
         <View
           testID="composer-input-surface"
+          // Keep the native text field attached when command suggestions toggle clipping.
+          collapsable={false}
           {...hiddenControlAccessibility}
           style={[{ flex: 1, borderRadius: COMPOSER_RADIUS },
             commandMenuVisible && { overflow: 'hidden' },
@@ -1171,6 +1184,7 @@ export function ChatInput({
                 contentInset={INPUT_CONTENT_INSET}
                 surfaceRadius={COMPOSER_RADIUS}
                 actionSize={INPUT_ACTION_SIZE}
+                actionIconSize={COMPOSER_ICON_SIZE}
                 actionInset={INPUT_ACTION_INSET}
               />
               <View
@@ -1359,8 +1373,8 @@ export function ChatInput({
             {showMic ? (
               <Animated.View
                 key="mic"
-                entering={composerHasMounted.current ? FadeIn.duration(120) : undefined}
-                exiting={FadeOut.duration(120)}
+                entering={animateActionSwap ? FadeIn.duration(120) : undefined}
+                exiting={IS_ELECTRON ? FadeOut.duration(120) : undefined}
                 style={StyleSheet.absoluteFill}
               >
                 <FloatingIconButton
@@ -1368,23 +1382,26 @@ export function ChatInput({
                   onPress={startRecording}
                   disabled={!canVoice}
                   accessibilityLabel={t('voice.start_recording')}
-                  icon={<Mic size={COMPOSER_ICON_SIZE} color={c.text} />}
+                  icon={
+                    <Animated.View entering={actionGlyphEntering}>
+                      <Mic size={COMPOSER_ICON_SIZE} color={c.text} />
+                    </Animated.View>
+                  }
                 />
               </Animated.View>
             ) : showSend ? (
               // The shared outer action changes from mic to Send in place.
               <Animated.View
                 key="send"
-                entering={
-                  composerHasMounted.current
-                    ? ZoomIn.delay(70).duration(130)
-                    : undefined
-                }
-                exiting={ZoomOut.duration(110)}
+                entering={animateActionSwap ? ZoomIn.delay(70).duration(130) : undefined}
+                exiting={IS_ELECTRON ? ZoomOut.duration(110) : undefined}
                 style={StyleSheet.absoluteFill}
               >
                 <ComposerSendButton
                   onPress={handleSend}
+                  wrapIcon={animateActionGlyph ? (icon) => (
+                    <Animated.View entering={actionGlyphEntering}>{icon}</Animated.View>
+                  ) : undefined}
                   // Touch users can long-press to insert a line break. Electron
                   // uses Shift+Enter and keeps this pointer-only action disabled.
                   onLongPress={
