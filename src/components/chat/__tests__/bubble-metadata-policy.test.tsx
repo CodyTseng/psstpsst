@@ -19,6 +19,7 @@ import { AttachmentVideo } from '../AttachmentVideo';
 import { CustomEmojiImage } from '@/components/emoji/CustomEmojiImage';
 import { MessageMetaOverlay } from '../MessageMetaOverlay';
 import { QuotedReply } from '../QuotedReply';
+import { BUBBLE_PADDING_HORIZONTAL } from '../bubble-layout';
 
 jest.mock('lucide-react-native/icons/check', () => ({ __esModule: true, default: () => null }));
 jest.mock('lucide-react-native/icons/timer', () => ({ __esModule: true, default: () => null }));
@@ -54,6 +55,12 @@ jest.mock('@/theme', () => ({
   useThemeColors: () => mockColors ?? {},
 }));
 jest.mock('@/stores/theme.store', () => ({ useThemeStore: () => 'light' }));
+
+function textBubbleSurface(renderer: ReactTestRenderer) {
+  return renderer.root.findAllByType(View).find(node =>
+    StyleSheet.flatten(node.props.style)?.paddingHorizontal === BUBBLE_PADDING_HORIZONTAL,
+  )!;
+}
 
 it.each(['profile', 'event', 'mixed-event'])('never replaces %s metadata with a download gate', (type) => {
   const eventBlock = { type: 'event', reference: { bech32: 'note-test', relays: [] } };
@@ -105,6 +112,90 @@ it.each([
   expect(renderer.root.findByType(MessageDeliveryStatus).props.color).toBe(c.accentForegroundMuted);
   act(() => renderer.unmount());
   mockColors = undefined;
+});
+
+it.each([
+  ['on its own line', [{ text: 'A message near the width limit', width: 236.2 }, { text: '\u2007', width: 42 }], true],
+  ['beside the last line of text', [{ text: 'A message near the width', width: 220 }, { text: 'limit\u2007', width: 236.2 }], false],
+] as const)('reveals a wrapped plain bubble at its settled width with the timestamp %s', (_placement, lines, fits) => {
+  const presentation = {
+    segments: [{ type: 'text', value: 'A message near the width limit' }],
+    customEmojiMap: new Map(), embeddedMedia: new Map(),
+  };
+  let renderer!: ReactTestRenderer;
+  const text = () => renderer.root.findAllByType(AppText).find(node => node.props.variant === 'message')!;
+  const width = () => StyleSheet.flatten(text().parent?.props.style)?.width;
+  const opacity = () => StyleSheet.flatten(textBubbleSurface(renderer).props.style)?.opacity;
+  act(() => { renderer = create(<BubbleBody content="A message near the width limit" isSelf
+    createdAt={0} presentation={presentation as never}
+    layout={{ quoteMaxWidth: 300, attachmentMaxWidth: 300 }} />); });
+  const report = (...lines: { width: number; text: string }[]) => {
+    act(() => { text().props.onTextLayout({ nativeEvent: { lines } }); });
+  };
+  const reportNaturalLayout = text().props.onTextLayout;
+  expect(opacity()).toBe(0);
+  expect(width()).toBeUndefined();
+  report(...lines);
+  expect(opacity()).toBe(0);
+  expect(width()).toBe(238);
+  act(() => { reportNaturalLayout({ nativeEvent: { lines } }); });
+  expect(opacity()).toBe(0);
+  if (fits) report(...lines);
+  else report(...lines, { text: '\u2007', width: 42 });
+  expect(opacity()).toBeUndefined();
+  expect(width()).toBe(fits ? 238 : undefined);
+  expect(text().props.onTextLayout).toBeUndefined();
+  act(() => renderer.unmount());
+});
+
+it.each(['single-line layout', 'missing text layout', 'missing viewport layout'])('reveals the natural width after %s', (scenario) => {
+  jest.useFakeTimers();
+  const presentation = {
+    segments: [{ type: 'text', value: 'Hello' }],
+    customEmojiMap: new Map(), embeddedMedia: new Map(),
+  };
+  const render = (layout?: { quoteMaxWidth: number; attachmentMaxWidth: number }) => (
+    <BubbleBody content="Hello" createdAt={0} isSelf layout={layout} presentation={presentation as never} />
+  );
+  let renderer!: ReactTestRenderer;
+  try {
+    act(() => { renderer = create(render()); });
+    const text = () => renderer.root.findAllByType(AppText).find(node => node.props.variant === 'message')!;
+    const pending = () => textBubbleSurface(renderer).props['aria-hidden'];
+    const resize = (width: number) => {
+      act(() => { renderer.update(render({ quoteMaxWidth: width, attachmentMaxWidth: width })); });
+    };
+    expect(pending()).toBe(true);
+    act(() => { jest.advanceTimersByTime(100); });
+    if (scenario !== 'missing viewport layout') resize(300);
+    const reportLayout = text().props.onTextLayout;
+    if (scenario === 'single-line layout') {
+      act(() => { reportLayout({ nativeEvent: { lines: [{ width: 70, text: 'Hello\u2007' }] } }); });
+    } else {
+      act(() => { jest.advanceTimersByTime(50); });
+    }
+    expect(pending()).toBeUndefined();
+    act(() => { reportLayout?.({ nativeEvent: { lines: [{ width: 50 }, { width: 42 }] } }); });
+    expect(StyleSheet.flatten(text().parent?.props.style)?.width).toBeUndefined();
+    resize(299);
+    expect(pending()).toBeUndefined();
+    expect(StyleSheet.flatten(textBubbleSurface(renderer).props.style)?.opacity).toBeUndefined();
+    if (scenario === 'single-line layout') {
+      const resizedLayout = text().props.onTextLayout;
+      act(() => { resizedLayout({ nativeEvent: { lines: [{ width: 50 }, { width: 42 }] } }); });
+      expect(pending()).toBeUndefined();
+      expect(StyleSheet.flatten(text().parent?.props.style)?.width).toBe(51);
+      act(() => { jest.advanceTimersByTime(150); });
+      expect(pending()).toBeUndefined();
+      expect(StyleSheet.flatten(text().parent?.props.style)?.width).toBeUndefined();
+    } else {
+      expect(text().props.onTextLayout).toBeUndefined();
+      expect(StyleSheet.flatten(text().parent?.props.style)?.width).toBeUndefined();
+    }
+  } finally {
+    if (renderer) act(() => renderer.unmount());
+    jest.useRealTimers();
+  }
 });
 
 it.each([

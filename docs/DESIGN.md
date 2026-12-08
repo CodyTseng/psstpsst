@@ -80,7 +80,10 @@ decoration. Reserve expressive media and emoji for user content.
   The quick and full emoji pickers add reactions. Picking the same emoji again
   in either picker leaves the existing reaction in place.
   Keep sender, reply, and delivery metadata legible without shifting bubble
-  geometry. Centre system events at their chronological position and keep
+  geometry. Fit wrapped plain text bubbles to their widest laid-out line,
+  including any timestamp space, without adding a line break. Settle the width
+  before first display and keep shown bubbles visible when the viewport resizes.
+  Centre system events at their chronological position and keep
   them visually distinct from message content.
 - Avoid nested scroll containers unless a shared primitive owns them. For
   horizontal rails, preserve resting gutters and let partial items signal

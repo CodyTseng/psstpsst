@@ -44,6 +44,7 @@ import { MentionCard } from './MentionCard';
 import { MentionText } from './MentionText';
 import type { MessageBodyLayout } from './message-row-layout';
 import { QuotedReply } from './QuotedReply';
+import { useCompactMessageText } from './use-compact-message-text';
 import { openMessageUrl as openUrl } from './open-message-url';
 import {
   attachmentExceedsAutoDownloadLimit,
@@ -202,6 +203,18 @@ function BubbleBodyBase({
   const invoiceDescription = presentation.invoiceDescription;
   const time = formatTime(createdAt, undefined, dateTimeFormatPreferences);
   const timeWidthSpacer = timeSpacer(time);
+  const iconSpacer = isSelf || showTimer ? FIG.repeat(2) : '';
+  const metaWidthSpacer = `${FIG}${iconSpacer}${timeWidthSpacer}`;
+  const blockMetaSpacer = `${ZWSP}${isRTL ? `${RLI}${metaWidthSpacer}${PDI}` : metaWidthSpacer}`;
+  const plainText = segments?.length === 1 && segments[0].type === 'text'
+    ? segments[0].value
+    : undefined;
+  const compactText = useCompactMessageText(
+    plainText && !hideMeta && !liftedCopy && !replyTo && !attachment && !contentBlocks &&
+      !shortCustomEmojis && !shortEmoji && customEmojiMap.size === 0 ? plainText : undefined,
+    blockMetaSpacer,
+    layout && layout.quoteMaxWidth - BUBBLE_PADDING_HORIZONTAL * 2,
+  );
   const androidHanBaselineStyle =
     Platform.OS === 'android' && HAN_SCRIPT.test(content)
       ? ANDROID_HAN_BASELINE_STYLE
@@ -287,7 +300,10 @@ function BubbleBodyBase({
   ) {
     return (
       <View
+        pointerEvents={compactText.pending ? 'none' : undefined}
+        aria-hidden={compactText.pending || undefined}
         style={{
+          opacity: compactText.pending ? 0 : undefined,
           backgroundColor: bubbleBg,
           paddingVertical: BUBBLE_PADDING_VERTICAL,
           paddingHorizontal: BUBBLE_PADDING_HORIZONTAL,
@@ -320,11 +336,6 @@ function BubbleBodyBase({
   }
 
   function renderInlineText(bodySegments: InlineMessageSegment[], showMeta: boolean) {
-    const iconSpacer = isSelf || showTimer ? FIG.repeat(2) : '';
-    const metaWidthSpacer = `${FIG}${iconSpacer}${timeWidthSpacer}`;
-    const blockMetaSpacer = showMeta
-      ? `${ZWSP}${isRTL ? `${RLI}${metaWidthSpacer}${PDI}` : metaWidthSpacer}`
-      : '';
     const containsCustomEmoji = customEmojiMap.size > 0 && bodySegments.some(
       (segment) =>
         segment.type === 'text' &&
@@ -410,14 +421,13 @@ function BubbleBodyBase({
     }
 
     return (
-      // One fixed layout, no measurement: a transparent spacer (ZWSP-prefixed
-      // so it can break) reserves the meta's room at the end of the text; the
-      // meta is pinned bottom-end. A short message keeps it inline on its
-      // single line; when the last line is full only the spacer (carrying the
-      // meta) wraps to its own line — the text never reflows.
-      <View style={{ position: 'relative' }}>
+      // The breakable transparent spacer reserves room at the end of the text.
+      // The timestamp and status are pinned over it at the logical bottom end.
+      <View ref={compactText.ref} style={{ position: 'relative', width: compactText.width }}>
         <AppText
+          key={compactText.textKey}
           variant="message"
+          onTextLayout={compactText.onTextLayout}
           selectable={IS_ELECTRON}
           style={[
             {
@@ -455,7 +465,7 @@ function BubbleBodyBase({
               textAlignVertical: 'center',
             }}
           >
-            {blockMetaSpacer}
+            {showMeta ? blockMetaSpacer : ''}
           </Text>
         </AppText>
         {showMeta ? (
