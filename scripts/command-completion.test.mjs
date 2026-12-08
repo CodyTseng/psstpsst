@@ -13,7 +13,7 @@ const mocks = {
   'react-i18next': `export const useTranslation=()=>({t:(key, options)=>options?.command?key+' '+options.command:key,i18n:{language:'en'}});`,
   '@/i18n/direction': `export const getLanguageDirection=()=> 'ltr',useIsRTL=()=>false,useDirectionalIconStyle=()=>({});`,
   '@/hooks/use-commands': `export const useCommands=peer=>window.commands[peer]??[];`,
-  '@/hooks/use-custom-emojis': `const empty={standalone:[],packs:[]};export const useCustomEmojis=()=>empty;`,
+  '@/hooks/use-custom-emojis': `const collection={standalone:[{shortcode:'party',url:'https://example.test/party.png'}],packs:[]};export const useCustomEmojis=()=>collection;`,
   '@/hooks/use-electron-composer-file-paste': `export const useElectronComposerFilePaste=()=>{};`,
   '@/stores/active-account.store': `export const useActiveAccount=fn=>fn({activePubkey:'account'});`,
   '@/stores/chat-prefs.store': `export const useChatPrefsStore=fn=>fn({enterToSend:window.enterToSend});`,
@@ -59,11 +59,14 @@ const entry = `
   window.draw=(peer='alice',scheme='light',enterToSend=true)=>{
     window.scheme=scheme;window.enterToSend=enterToSend;
     document.body.style.backgroundColor=palettes[scheme].background;
-    app.render(<View style={{position:'absolute',bottom:0,start:0,end:0}}><ChatInput key={peer} draftKey={peer} commandPeer={peer} commandContext={{pubkey:'account',kind:14,tags:[['p',peer]]}} onPickAttachment={window.attach?()=>{}:undefined} attachmentSources={['file']} replyTo={window.replying?reply:null} onPressReply={()=>{window.replyOpened=true;}} onCancelReply={()=>{window.replying=false;window.draw(peer,scheme,enterToSend);}} onSend={text=>{if(window.failSend)throw new Error("test send failed");window.sent.push(text);}}/></View>);
+    app.render(<>
+      <div style={{position:'absolute',inset:0}} onContextMenu={event=>{event.preventDefault();window.openedMessageMenu=true;}}/>
+      <View pointerEvents="box-none" style={{position:'absolute',bottom:0,start:0,end:0}}><ChatInput key={peer} draftKey={peer} commandPeer={peer} commandContext={{pubkey:'account',kind:14,tags:[['p',peer]]}} onPickAttachment={window.attach?()=>{}:undefined} attachmentSources={['file']} replyTo={window.replying?reply:null} onPressReply={()=>{window.replyOpened=true;}} onCancelReply={()=>{window.replying=false;window.draw(peer,scheme,enterToSend);}} onSend={text=>{if(window.failSend)throw new Error("test send failed");window.sent.push(text);}}/></View>
+    </>);
   };window.draw();
 `;
 
-test('shipping composer supports keyboard, IME, late results, chat switches and touch selection', {timeout:60000}, async () => {
+test('shipping composer supports keyboard, IME, late results, chat switches, touch selection, and sticker hit testing', {timeout:60000}, async () => {
   const bundle = await build({stdin:{contents:entry,resolveDir:root,loader:'tsx'},bundle:true,format:'iife',write:false,jsx:'automatic',loader:{'.png':'dataurl'},define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'composer-fixture',setup(builder){
     builder.onResolve({filter:/.*/},args=>{
       if (mocks[args.path]) return {path:args.path,namespace:'fixture'};
@@ -276,6 +279,18 @@ test('shipping composer supports keyboard, IME, late results, chat switches and 
     await input.fill('/command6');await input.press('Enter');
     await expect(input).toHaveValue('/command6');
     assert.deepEqual(await page.evaluate(()=>window.sent),['/help','/help','/command6']);
+    await page.evaluate(() => { window.failSend = false; });
+    await input.fill(':par');
+    const sticker = page.getByRole('button', { name: 'party', exact: true });
+    await expect(sticker).toBeVisible();
+    const stickerBounds = await sticker.boundingBox();
+    const rightOfCard = stickerBounds.x + stickerBounds.width + 24;
+    const stickerCenterY = stickerBounds.y + stickerBounds.height / 2;
+    await page.mouse.click(rightOfCard, stickerCenterY, { button: 'right' });
+    assert.equal(await page.evaluate(() => window.openedMessageMenu), true);
+    await sticker.click();
+    await expect(input).toHaveValue('');
+    assert.equal(await page.evaluate(() => window.sent.at(-1)), ':party:');
     assert.deepEqual(errors,[]);
   } finally {await browser.close();}
 });

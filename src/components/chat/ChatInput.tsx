@@ -1040,12 +1040,13 @@ export function ChatInput({
 
   return (
     <Animated.View
+      pointerEvents="box-none"
       style={[overlayComposer ? [
         styles.overlayComposer,
         // Keep the complete panel inside its touchable parent. The part below
         // the screen is clipped by the window as the whole composer slides.
         { bottom: SAFE - panelCapacity },
-      ] : undefined, surfaceMotion, { zIndex: 1, pointerEvents: 'box-none' }]}
+      ] : undefined, surfaceMotion, { zIndex: 1 }]}
     >
       <View
         style={{
@@ -1078,6 +1079,7 @@ export function ChatInput({
         // compensated in this container's negative top margin, so the
         // message list never reflows.
         <View
+          pointerEvents="box-none"
           style={{
             height: SUGGESTION_STRIP_HEIGHT,
             justifyContent: "flex-end",
