@@ -1,3 +1,4 @@
+import { GlassView } from 'expo-glass-effect';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { StyleSheet, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
@@ -5,14 +6,16 @@ import { withSpring } from 'react-native-reanimated';
 
 import { InteractivePressable } from '@/components/common/InteractivePressable';
 import { InteractionOverlay } from '@/components/common/InteractionOverlay';
+import { FloatingMaterial } from '@/components/common/FloatingMaterial';
 import type { ConversationWithLast } from '@/hooks/use-conversations';
-import { darkPalette, lightPalette } from '@/theme';
+import { radius } from '@/theme';
 import { IncomingMessageBanner } from '../IncomingMessageBanner';
 import { messageArrivalFeedback } from '@/lib/haptics';
 import { noticeDismissal } from '@/theme/motion';
 
 let mockArrival: ConversationWithLast | null = null;
 let mockPreference: 'light' | 'dark' = 'light';
+let mockNativeGlass = false;
 const mockSpringCompletions: ((finished: boolean) => void)[] = [];
 let mockUserPresent = true;
 jest.mock('@/platform', () => ({
@@ -66,6 +69,7 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('@/components/common/Avatar', () => ({ Avatar: () => null }));
+jest.mock('@/components/common/useNativeGlass', () => ({ useNativeGlass: () => mockNativeGlass }));
 jest.mock('@/components/chat/MessagePreviewText', () => ({ MessagePreviewText: () => null }));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string, options?: { emoji: string }) =>
@@ -109,6 +113,7 @@ beforeEach(() => {
   fixtureOrders.clear();
   jest.useFakeTimers();
   mockArrival = null;
+  mockNativeGlass = false;
   onOpen.mockClear();
   jest.mocked(messageArrivalFeedback).mockClear();
   jest.mocked(withSpring).mockClear();
@@ -223,21 +228,22 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-it.each([['light', lightPalette], ['dark', darkPalette]] as const)(
-  'shows a new message outside chat using %s theme and opens its conversation', (preference, palette) => {
+it.each([['light', false], ['dark', true]] as const)(
+  'shows a %s floating banner with native glass set to %s and opens its conversation', (preference, nativeGlass) => {
     mockPreference = preference;
+    mockNativeGlass = nativeGlass;
     render();
     expect(renderer.toJSON()).toBeNull();
     mockArrival = message('new', 2);
     render();
     const card = renderer.root.findByType(InteractivePressable);
-    expect(StyleSheet.flatten(card.props.style)).toMatchObject({
-      backgroundColor: palette.surfaceFloating, borderColor: palette.border,
-      overflow: 'hidden',
-    });
-    const feedback = card.props.children({ pressed: true }).props.children[0];
+    const material = card.findByType(FloatingMaterial);
+    expect(material.props.cornerRadius).toBe(radius.lg);
+    expect(material.findAllByType(GlassView)).toHaveLength(nativeGlass ? 1 : 0);
+    expect(StyleSheet.flatten(card.props.style).backgroundColor).toBeUndefined();
+    const feedback = card.props.children({ pressed: true }).props.children[1];
     expect(feedback.type).toBe(InteractionOverlay);
-    expect(feedback.props.borderRadius).toBeUndefined();
+    expect(feedback.props.borderRadius).toBe(radius.lg);
     act(() => { card.props.onPress(); });
     expect(onOpen).toHaveBeenCalledWith('/chat/alice');
     expect(renderer.toJSON()).toBeNull();

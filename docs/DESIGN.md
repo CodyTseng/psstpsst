@@ -104,8 +104,9 @@ Floating material is the shared treatment for floating controls. Use native
 Liquid Glass on supported iOS versions. On Android and Electron, use a smooth,
 opaque neutral fill and a softly shaded hairline. Apply the material once to
 the shared contour of form fields, searches, toolbar actions, the bottom tab
-bar, segmented tracks, the chat composer, menus, and quick reactions. Use the
-native switch on iOS and a floating track on Android and Electron. Give
+bar, segmented tracks, the chat composer, menus, quick reactions, and tappable
+incoming-message banners. Use the native switch on iOS and a floating track on
+Android and Electron. Give
 independently interactive switches a localized accessible name. When the row
 owns the interaction, expose the row as the switch. Keep
 selection, hover, and press fills smooth. Reserve backdrop sampling for the

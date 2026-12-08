@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation, Easing, FadeIn, FadeInUp, ReduceMotion,
@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/common/Avatar';
 import { AppText } from '@/components/common/AppText';
+import { FloatingMaterial } from '@/components/common/FloatingMaterial';
 import { InteractionOverlay } from '@/components/common/InteractionOverlay';
 import { InteractivePressable } from '@/components/common/InteractivePressable';
 import { MessagePreviewText } from '@/components/chat/MessagePreviewText';
@@ -29,7 +30,6 @@ import {
   spacing,
   uiDensity,
   useSurfaceShadow,
-  useThemeColors,
 } from '@/theme';
 import { useTranslation } from 'react-i18next';
 
@@ -60,7 +60,6 @@ export function IncomingMessageBanner({
   quietRequests = false, chatsVisible = false, ready = true,
 }: Props) {
   const incoming = useIncomingMessageArrival(accountPubkey, { ready, enabled, quietRequests, chatsVisible, activeConversationKey });
-  const c = useThemeColors();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const [visibleItem, setVisibleItem] = useState<ConversationWithLast | null>(null);
@@ -119,7 +118,6 @@ export function IncomingMessageBanner({
             : `/chat/${encodeURIComponent(conversation.conversationKey)}`;
         onOpen(href);
       }}
-      colors={c}
       attachmentLabels={{
         file: t('conversations.attachment_file_preview'),
         image: t('conversations.attachment_image_preview'),
@@ -136,7 +134,6 @@ function IncomingMessageBannerContent({
   onPress,
   onDismiss,
   onInteractionChange,
-  colors,
   attachmentLabels,
 }: {
   item: ConversationWithLast;
@@ -144,7 +141,6 @@ function IncomingMessageBannerContent({
   onPress: () => void;
   onDismiss: (messageId: string) => void;
   onInteractionChange: (interacting: boolean) => void;
-  colors: ReturnType<typeof useThemeColors>;
   attachmentLabels: Parameters<typeof attachmentLabel>[1];
 }) {
   const conversation = item.conversation;
@@ -260,10 +256,6 @@ function IncomingMessageBannerContent({
               width: '100%',
               maxWidth: contentWidth.toast,
               borderRadius: radius.lg,
-              overflow: 'hidden',
-              borderWidth: StyleSheet.hairlineWidth,
-              borderColor: colors.border,
-              backgroundColor: colors.surfaceFloating,
               ...surfaceShadow,
             }}
           >
@@ -278,7 +270,8 @@ function IncomingMessageBannerContent({
                   paddingVertical: spacing.sm,
                 }}
               >
-                {pressed ? <InteractionOverlay /> : null}
+                <FloatingMaterial cornerRadius={radius.lg} />
+                {pressed ? <InteractionOverlay borderRadius={radius.lg} /> : null}
                 <Avatar
                   pubkey={conversation.conversationKey}
                   picture={conversation.deliveryKind === 'relay' ? profile?.picture : null}
