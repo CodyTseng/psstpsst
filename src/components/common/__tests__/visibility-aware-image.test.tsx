@@ -60,18 +60,21 @@ describe('visibility-aware image playback', () => {
     expect(mockStartAnimating).toHaveBeenCalledTimes(2);
   });
 
-  it('waits for both native events and drops a subscription when the source reloads', () => {
+  it('plays a cached drawable when display arrives before load start and stops tracking a static replacement', () => {
     const store = new ImageVisibilityStore();
+    const onLoadStart = jest.fn();
     store.setVisible(['m:1']);
     act(() => {
       renderer = create(
         <ImageVisibilityContext value={{ store, key: 'm:1' }}>
-          <VisibilityAwareImage source="file:///image.gif" />
+          <VisibilityAwareImage source="file:///image.gif" onLoadStart={onLoadStart} />
         </ImageVisibilityContext>,
       );
     });
     const image = renderer.root.findByType(Image);
     act(() => { image.props.onDisplay(); });
+    act(() => { image.props.onLoadStart(); });
+    expect(onLoadStart).toHaveBeenCalledTimes(1);
     expect(mockStartAnimating).not.toHaveBeenCalled();
     act(() => { image.props.onLoad(loaded(true)); });
     expect(mockStartAnimating).toHaveBeenCalledTimes(1);
@@ -80,13 +83,19 @@ describe('visibility-aware image playback', () => {
     expect(mockStopAnimating).toHaveBeenCalledTimes(1);
     expect(mockStartAnimating).toHaveBeenCalledTimes(2);
     act(() => {
+      image.props.onLoad(loaded(true));
+      expect(mockStartAnimating).toHaveBeenCalledTimes(2);
+      image.props.onDisplay();
+    });
+    expect(mockStartAnimating).toHaveBeenCalledTimes(3);
+    act(() => {
       image.props.onLoadStart();
       image.props.onLoad(loaded(false));
       image.props.onDisplay();
       store.setVisible([]);
       store.setVisible(['m:1']);
     });
-    expect(mockStartAnimating).toHaveBeenCalledTimes(2);
+    expect(mockStartAnimating).toHaveBeenCalledTimes(3);
     expect(mockStopAnimating).toHaveBeenCalledTimes(2);
   });
 

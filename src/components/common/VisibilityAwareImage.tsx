@@ -72,7 +72,8 @@ function ManagedImage({ visibility, onLoadStart, onLoad, onDisplay, onError, ...
   ImageProps & { visibility: ImageVisibility }) {
   const image = useRef<Image>(null);
   const animated = useRef(false);
-  const displayed = useRef(false);
+  const pendingAnimation = useRef<boolean | null>(null);
+  const pendingDisplay = useRef(false);
   const unsubscribe = useRef<(() => void) | null>(null);
   const { store, key } = visibility;
 
@@ -85,9 +86,7 @@ function ManagedImage({ visibility, onLoadStart, onLoad, onDisplay, onError, ...
   }, []);
 
   const subscribeWhenReady = useCallback(() => {
-    // Expo Image reports decoding and display separately. Wait for the
-    // drawable to be installed before attempting to play it.
-    if (!animated.current || !displayed.current || unsubscribe.current) return;
+    if (!animated.current || unsubscribe.current) return;
     unsubscribe.current = store.subscribe(key, setPlaying);
     if (store.isVisible(key)) setPlaying(true);
   }, [key, setPlaying, store]);
@@ -104,10 +103,19 @@ function ManagedImage({ visibility, onLoadStart, onLoad, onDisplay, onError, ...
     return unsubscribeFromVisibility;
   }, [subscribeWhenReady, unsubscribeFromVisibility]);
 
-  function reset() {
-    unsubscribeFromVisibility();
-    animated.current = false;
-    displayed.current = false;
+  function syncDisplayedImage() {
+    if (pendingAnimation.current === null || !pendingDisplay.current) return;
+    animated.current = pendingAnimation.current;
+    pendingAnimation.current = null;
+    pendingDisplay.current = false;
+    if (!animated.current) {
+      unsubscribeFromVisibility();
+    } else if (unsubscribe.current) {
+      // A new drawable starts paused even if the row never left the viewport.
+      if (store.isVisible(key)) setPlaying(true);
+    } else {
+      subscribeWhenReady();
+    }
   }
 
   return (
@@ -115,22 +123,24 @@ function ManagedImage({ visibility, onLoadStart, onLoad, onDisplay, onError, ...
       {...props}
       ref={image}
       autoplay={false}
-      onLoadStart={() => {
-        reset();
-        onLoadStart?.();
-      }}
+      // Android can deliver onDisplay before a cached request's onLoadStart.
+      // Pair the two completion events without clearing either on load start.
+      onLoadStart={onLoadStart}
       onLoad={(event) => {
-        animated.current = event.source.isAnimated === true;
-        subscribeWhenReady();
+        pendingAnimation.current = event.source.isAnimated === true;
+        syncDisplayedImage();
         onLoad?.(event);
       }}
       onDisplay={() => {
-        displayed.current = true;
-        subscribeWhenReady();
+        pendingDisplay.current = true;
+        syncDisplayedImage();
         onDisplay?.();
       }}
       onError={(event) => {
-        reset();
+        unsubscribeFromVisibility();
+        animated.current = false;
+        pendingAnimation.current = null;
+        pendingDisplay.current = false;
         onError?.(event);
       }}
     />
