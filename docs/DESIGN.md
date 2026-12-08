@@ -186,9 +186,9 @@ Use the page tint where blur is unavailable or transparency is reduced.
   On Android, keep animated images playing while their rows are visible in
   the active conversation, including during a drag or fling.
 - Reveal conversation swipe actions as separate inset capsules with full touch
-  slots. Use saturated action colours on the capsule fills: blue for read
-  status, red-violet for pinning, orange for muting, and red for deletion.
-  Use white icons and labels with sufficient contrast on every fill.
+  slots. Use blue for read status, deep orange for pinning, slate gray for
+  muting, and red for deletion. Use white icons and labels with sufficient
+  contrast on every fill.
 
 ## 7. Icons and identity
 
