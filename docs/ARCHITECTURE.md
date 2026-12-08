@@ -162,6 +162,9 @@ frequency, and downstream invalidation before changing a hot path.
   additional reply lookups. Search opens a bounded window around the result.
 - Keep volatile input state local. Subscribe rows to the state they display.
   Use bounded caches and in-flight deduplication for expensive shared work.
+- Start native conversation navigation with the chat shell and mount the
+  message list during the transition. On desktop, render a prepared in-memory
+  tail with the shell. For a cold open, read the initial window asynchronously.
 - Keep synchronous database, crypto, and bulk transformation work off the
   UI path. Commit immediate feedback first. If short synchronous work is
   unavoidable, yield to a later macrotask so a frame can paint. Use chunks,

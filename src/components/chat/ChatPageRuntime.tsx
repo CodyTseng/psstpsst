@@ -386,14 +386,22 @@ export default function ChatPageRuntime() {
     focusRequestVersion: 0,
     gateStatus: null,
   }));
-  const [messageRuntimeReady, setMessageRuntimeReady] = useState(false);
+  const [messageRuntimeReady, setMessageRuntimeReady] = useState(() =>
+    IS_ELECTRON && routeHexIdParam(params.focus) === null &&
+    (getWarmedMessageTailPresentation(accountPubkey, conversationKey)?.messagesAscending.length ?? 0) > 0,
+  );
   const composerChecking = composerModel.gateStatus === 'checking';
   useEffect(() => {
-    // Let the real header and composer commit with the native route. The cached
-    // message viewport joins on the next task without moving them.
+    if (messageRuntimeReady) return;
+    if (!IS_ELECTRON) {
+      // Give the native stack the chat shell before mounting the message list.
+      // The list can render during the push without competing with its start.
+      const frame = requestAnimationFrame(() => setMessageRuntimeReady(true));
+      return () => cancelAnimationFrame(frame);
+    }
     const timer = setTimeout(() => setMessageRuntimeReady(true), 0);
     return () => clearTimeout(timer);
-  }, []);
+  }, [messageRuntimeReady]);
   const handleComposerModelChange = useCallback((next: ChatComposerModel) => {
     setComposerModel((current) => {
       const sameReply =
@@ -419,7 +427,7 @@ export default function ChatPageRuntime() {
     });
   }, []);
   const sendFromComposer = useCallback((text: string, customEmojis: CustomEmoji[]) => {
-    // Sending is stronger intent than the one-task transition deferral. Mount
+    // Sending is stronger intent than the opening deferral. Mount
     // the message viewport in this event's render so the queued controller can
     // create its optimistic row before the cleared composer frame is painted.
     setMessageRuntimeReady(true);

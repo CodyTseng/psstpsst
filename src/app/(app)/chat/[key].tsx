@@ -1,8 +1,8 @@
 import { useLocalSearchParams } from 'expo-router';
-import { lazy, Suspense, useLayoutEffect } from 'react';
+import { lazy, Suspense, useLayoutEffect, useState } from 'react';
 
 import { AppScreen } from '@/components/common/AppScreen';
-import { loadChatPageRuntime } from '@/components/chat/chat-page-runtime-loader';
+import { getLoadedChatPageRuntime, loadChatPageRuntime } from '@/components/chat/chat-page-runtime-loader';
 import { ScreenshotChat } from '@/components/marketing/ScreenshotChat';
 import { InvalidRouteRedirect } from '@/components/navigation/InvalidRouteRedirect';
 import { parseConversationRouteParams } from '@/lib/navigation/route-params';
@@ -11,8 +11,6 @@ import { useScreenshotPreviewStore } from '@/stores/screenshot-preview.store';
 
 const LazyChatPageRuntime = lazy(loadChatPageRuntime);
 
-/** Mount the real lightweight chat shell in the native route's first commit.
- * Its cached message viewport joins one macrotask later inside that same shell. */
 export default function ChatPage() {
   const params = useLocalSearchParams<{
     key: string | string[];
@@ -23,6 +21,9 @@ export default function ChatPage() {
   const route = parseConversationRouteParams(params);
   const conversationKey = route?.key ?? '';
   const screenshotPreviewEnabled = useScreenshotPreviewStore((state) => state.enabled);
+  // Reuse a completed inbox preload without suspending the destination route.
+  // Keep the chosen component type stable while this route is mounted.
+  const [Runtime] = useState(() => getLoadedChatPageRuntime() ?? LazyChatPageRuntime);
 
   useLayoutEffect(() => {
     if (conversationKey) markChatRouteCommit(conversationKey);
@@ -36,7 +37,7 @@ export default function ChatPage() {
 
   return (
     <Suspense fallback={<AppScreen edges={[]}>{null}</AppScreen>}>
-      <LazyChatPageRuntime />
+      <Runtime />
     </Suspense>
   );
 }
