@@ -558,7 +558,7 @@ describe('MessageList boundaries and reply navigation', () => {
     expect(scroll).not.toHaveBeenCalled();
   });
 
-  it('keeps animated frames paused between an Android drag and its momentum scroll', () => {
+  it('keeps visible Android images playing even when momentum never reports an end', () => {
     const android = jest.replaceProperty(Platform, 'OS', 'android');
     jest.useFakeTimers();
     try {
@@ -576,16 +576,11 @@ describe('MessageList boundaries and reply navigation', () => {
         contentSize: { height: 1800 },
       } };
       act(() => { listProps().onScrollBeginDrag(); });
-      expect(visibility.isVisible('m:first-message')).toBe(false);
+      expect(visibility.isVisible('m:first-message')).toBe(true);
       act(() => {
         listProps().onScrollEndDrag(event);
         listProps().onMomentumScrollBegin();
         jest.advanceTimersByTime(150);
-      });
-      expect(visibility.isVisible('m:first-message')).toBe(false);
-      act(() => {
-        listProps().onMomentumScrollEnd(event);
-        jest.advanceTimersByTime(100);
       });
       expect(visibility.isVisible('m:first-message')).toBe(true);
     } finally {
@@ -594,7 +589,7 @@ describe('MessageList boundaries and reply navigation', () => {
     }
   });
 
-  it('stops playback for rows beyond the settled clip and resumes after a canceled drag', () => {
+  it('stops and resumes playback as Android rows cross the visible viewport during a drag', () => {
     const android = jest.replaceProperty(Platform, 'OS', 'android');
     jest.useFakeTimers();
     try {
@@ -619,25 +614,18 @@ describe('MessageList boundaries and reply navigation', () => {
       expect(visibility.isVisible(clippedKey)).toBe(true);
       act(() => { viewport.props.onCellFrame(clippedKey, { y: 440, height: 120 }); });
 
-      act(() => { flatList.props.onScrollBeginDrag(); });
-      expect(visibility.isVisible(visibleKey)).toBe(false);
-      act(() => {
-        flatList.props.onTouchCancel();
-        jest.advanceTimersByTime(100);
-      });
-      expect(visibility.isVisible(visibleKey)).toBe(true);
+      const scroll = (y: number) => flatList.props.onScroll({ nativeEvent: {
+        contentOffset: { y },
+        layoutMeasurement: { height: 600 },
+        contentSize: { height: 1200 },
+      } });
       act(() => {
         flatList.props.onScrollBeginDrag();
-        jest.advanceTimersByTime(150);
-        flatList.props.onScroll({ nativeEvent: {
-          contentOffset: { y: 20 },
-          layoutMeasurement: { height: 600 },
-          contentSize: { height: 1200 },
-        } });
-        jest.advanceTimersByTime(100);
+        scroll(250);
       });
       expect(visibility.isVisible(visibleKey)).toBe(false);
-      act(() => { jest.advanceTimersByTime(150); });
+      expect(visibility.isVisible(clippedKey)).toBe(true);
+      act(() => { scroll(0); });
       expect(visibility.isVisible(visibleKey)).toBe(true);
       expect(visibility.isVisible(clippedKey)).toBe(false);
     } finally {
@@ -926,7 +914,7 @@ describe('MessageList boundaries and reply navigation', () => {
     }
   });
 
-  it('preserves a held Android drag through media idle and resumes tail follow on native cancellation', () => {
+  it('preserves a held Android drag during scrolling and resumes tail follow on native cancellation', () => {
     const android = jest.replaceProperty(Platform, 'OS', 'android');
     jest.useFakeTimers();
     mockHasTimelineTouchView = true;
@@ -947,7 +935,7 @@ describe('MessageList boundaries and reply navigation', () => {
       });
       expect(visibility.isActive()).toBe(true);
       act(() => { flatList().onScroll(scrollEvent(40)); });
-      expect(visibility.isActive()).toBe(false);
+      expect(visibility.isActive()).toBe(true);
 
       const incoming = { ...message, id: 'incoming-held', senderPubkey: 'peer', orderAt: message.orderAt + 1000 };
       act(() => { list.update(<MessageList {...initial} messages={[message, incoming]} />); });
@@ -978,23 +966,30 @@ describe('MessageList boundaries and reply navigation', () => {
       const initial = props({ composerInsets: { live: inset, settled: inset } });
       act(() => { list = create(<MessageList {...initial} />); });
       const originalList = list.root.findByType(FlatList);
-      const visibility = list.root.findByType(MessageLayoutViewport).props.imageVisibility;
+      const viewport = list.root.findByType(MessageLayoutViewport);
+      const visibility = viewport.props.imageVisibility;
+      const messageKey = `m:${message.id}`;
+      act(() => {
+        viewport.props.onCellFrame(messageKey, { y: 100, height: 90 });
+        originalList.props.onLayout({ nativeEvent: { layout: { height: 600 } } });
+      });
+      reportVisible([0]);
       act(() => { originalList.props.onScrollBeginDrag(); });
-      expect(visibility.isActive()).toBe(false);
+      expect(visibility.isVisible(messageKey)).toBe(true);
 
       act(() => { list.update(<MessageList {...initial} />); });
       expect(list.root.findByType(FlatList).instance).toBe(originalList.instance);
-      expect(visibility.isActive()).toBe(false);
+      expect(visibility.isVisible(messageKey)).toBe(true);
 
       const target = { ...message, id: 'new-window-target', orderAt: message.orderAt - 1000 };
       const focus = { focusMessageId: target.id };
       act(() => { list.update(<MessageList {...initial} {...focus} />); });
       expect(list.root.findAllByType(FlatList)).toHaveLength(0);
+      expect(visibility.isVisible(messageKey)).toBe(false);
       act(() => { list.update(<MessageList {...initial} {...focus} messages={[target, message]} />); });
       const replacement = list.root.findByType(FlatList);
+      expect(replacement.instance).not.toBe(originalList.instance);
       expect(visibility.isActive()).toBe(true);
-      act(() => { replacement.props.onScrollBeginDrag(); });
-      expect(visibility.isActive()).toBe(false);
     } finally {
       android.restore();
       jest.useRealTimers();
@@ -1018,7 +1013,7 @@ describe('MessageList boundaries and reply navigation', () => {
       reportVisible([0]);
       expect(visibility.isVisible(key)).toBe(true);
       act(() => { flatList().onScrollBeginDrag(); });
-      expect(visibility.isVisible(key)).toBe(false);
+      expect(visibility.isVisible(key)).toBe(true);
       act(() => { list.update(<MessageList {...initial} liveDataEnabled={false} />); });
       act(() => {
         jest.advanceTimersByTime(350);

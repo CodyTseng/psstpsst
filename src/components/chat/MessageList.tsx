@@ -313,8 +313,6 @@ const MESSAGE_CELL_RENDER_BATCH_PERIOD_MS = 32;
 const UNREAD_DIVIDER_MIN_COUNT = 15;
 
 const ANCHORED_VISIBLE_POSITION = { minIndexForVisible: 1 } as const;
-// Drag-end precedes momentum-start. Keep the captured frame across that gap.
-const SCROLL_MEDIA_RESUME_DELAY_MS = 100;
 const DRAG_IDLE_DELAY_MS = 250;
 
 export function MessageList({
@@ -520,12 +518,11 @@ export function MessageList({
   // drag or momentum scroll is still in progress.
   const userScrollInProgressRef = useRef(false);
   const dragInProgressRef = useRef(false);
-  const mediaIdleDeadline = useRef(0);
-  const mediaResumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const cancelMediaResume = useCallback(() => {
-    if (mediaResumeTimer.current == null) return;
-    clearTimeout(mediaResumeTimer.current);
-    mediaResumeTimer.current = null;
+  const dragIdleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelDragIdle = useCallback(() => {
+    if (dragIdleTimer.current == null) return;
+    clearTimeout(dragIdleTimer.current);
+    dragIdleTimer.current = null;
   }, []);
   // Whether the list is currently pinned at the bottom. A ref so
   // pending-row layout corrections can read it without re-subscribing on every
@@ -828,12 +825,11 @@ export function MessageList({
     }
 
     if (liveDataEnabled) {
-      const atRest = !userScrollInProgressRef.current;
-      if (atRest) refreshImageVisibility();
-      imageVisibility.setActive(atRest);
+      refreshImageVisibility();
+      imageVisibility.setActive(true);
     }
-    return cancelMediaResume;
-  }, [cancelMediaResume, imageVisibility, liveDataEnabled, refreshImageVisibility, updateTailPosition]);
+    return cancelDragIdle;
+  }, [cancelDragIdle, imageVisibility, liveDataEnabled, refreshImageVisibility, updateTailPosition]);
 
   const interruptedListScroll = useRef(false);
   const attachTimelineList = useCallback((instance: FlatList<ListItem> | null) => {
@@ -844,7 +840,7 @@ export function MessageList({
       interruptedListScroll.current = true;
       dragInProgressRef.current = false;
       userScrollInProgressRef.current = false;
-      cancelMediaResume();
+      cancelDragIdle();
       imageCandidates.current.clear();
       imageVisibility?.setVisible([]);
     }
@@ -855,9 +851,8 @@ export function MessageList({
       scrollMetricsRef.current.offsetY = 0;
       atBottomRef.current = true;
       nearTailRef.current = true;
-      imageVisibility?.setActive(mediaFocus.current === 'active');
     }
-  }, [cancelMediaResume, imageVisibility]);
+  }, [cancelDragIdle, imageVisibility]);
 
   const updateScrollPosition = useCallback((event: NativeScrollEvent) => {
     const metrics = scrollMetricsRef.current;
@@ -869,38 +864,25 @@ export function MessageList({
     return movingOlder;
   }, [updateTailPosition]);
 
-  // Pausing implies that media can play again. Only the native touch
-  // boundary can tell a held drag from a cancellation.
-  function resumeMediaAfterIdle(delay: number) {
-    if (!imageVisibility || !liveDataEnabled) return;
-    mediaIdleDeadline.current = scrollClock() + delay;
-    if (mediaResumeTimer.current != null) return;
-    const checkIdle = () => {
-      const remaining = mediaIdleDeadline.current - scrollClock();
-      if (remaining > 0) {
-        mediaResumeTimer.current = setTimeout(checkIdle, remaining);
-        return;
-      }
-      mediaResumeTimer.current = null;
-      if (!TimelineTouchView && dragInProgressRef.current) {
-        dragInProgressRef.current = false;
-        finishScrollActivity();
-      }
-      refreshImageVisibility();
-      imageVisibility.setActive(true);
-    };
-    mediaResumeTimer.current = setTimeout(checkIdle, delay);
+  // Some Android lists have no native cancellation signal. Recover tail
+  // following after a drag goes quiet without delivering an end event.
+  function scheduleDragIdle() {
+    if (!imageVisibility || TimelineTouchView || !liveDataEnabled) return;
+    cancelDragIdle();
+    dragIdleTimer.current = setTimeout(() => {
+      dragIdleTimer.current = null;
+      if (dragInProgressRef.current) finishScrollActivity();
+    }, DRAG_IDLE_DELAY_MS);
   }
 
   function handleTouchCancel() {
     if (!dragInProgressRef.current) return;
-    dragInProgressRef.current = false;
+    cancelDragIdle();
     finishScrollActivity();
-    cancelMediaResume();
-    resumeMediaAfterIdle(SCROLL_MEDIA_RESUME_DELAY_MS);
   }
 
   function finishScrollActivity() {
+    dragInProgressRef.current = false;
     userScrollInProgressRef.current = false;
     updateTailPosition(scrollMetricsRef.current.offsetY);
     if (atBottomRef.current) clearFloatingActive();
@@ -908,8 +890,7 @@ export function MessageList({
   }
 
   function beginUserScroll() {
-    cancelMediaResume();
-    imageVisibility?.setActive(false);
+    cancelDragIdle();
     userScrollInProgressRef.current = true;
     continuousHistoryPagingRef.current = true;
   }
@@ -917,7 +898,7 @@ export function MessageList({
   function handleScrollBeginDrag() {
     dragInProgressRef.current = true;
     beginUserScroll();
-    resumeMediaAfterIdle(DRAG_IDLE_DELAY_MS);
+    scheduleDragIdle();
     scrollControlRef.current?.beginUserScroll();
     cancelMessagePositioning();
     focusHandledRef.current = activeFocusRequest;
@@ -965,14 +946,14 @@ export function MessageList({
   ) {
     dragInProgressRef.current = false;
     userScrollInProgressRef.current = false;
-    cancelMediaResume();
-    resumeMediaAfterIdle(SCROLL_MEDIA_RESUME_DELAY_MS);
+    cancelDragIdle();
     const {
       contentOffset,
       contentSize,
       layoutMeasurement,
     } = event.nativeEvent;
     updateScrollPosition(event.nativeEvent);
+    if (imageVisibility?.isActive()) refreshImageVisibility();
     if (disappearingFrames.current.size) visibleObserver.current();
     // A drag can end at the Android edge without changing the scroll offset.
     if (endedDrag && ready && deferredNewerEdge.current && contentOffset.y <= 0) {
@@ -2342,14 +2323,8 @@ export function MessageList({
             }
           }
         }
-        if (imageVisibility) {
-          if (dragInProgressRef.current && moved) {
-            imageVisibility.setActive(false);
-            resumeMediaAfterIdle(DRAG_IDLE_DELAY_MS);
-          } else if (imageVisibility.isActive()) {
-            refreshImageVisibility();
-          }
-        }
+        if (dragInProgressRef.current && moved) scheduleDragIdle();
+        if (imageVisibility?.isActive() && (moved || viewportResized)) refreshImageVisibility();
         if (movingOlder && userScrollInProgressRef.current &&
             isNearMessageHistoryEdge({
               offsetY: y,
