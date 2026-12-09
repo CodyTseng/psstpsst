@@ -221,6 +221,7 @@ describe('ManagedRelayPool', () => {
     expect(pool.hasHealthySubscription('dm.live')).toBe(false);
     relays[0].emitEose();
     expect(pool.hasHealthySubscription('dm.live')).toBe(false);
+    expect(pool.hasHealthySubscription('dm.live', Date.now(), true)).toBe(true);
     relays[1].emitEose();
     expect(pool.hasHealthySubscription('dm.live')).toBe(true);
     jest.setSystemTime(Date.now() + 90_001);
@@ -245,18 +246,28 @@ describe('ManagedRelayPool', () => {
     expect(relays[0].subscriptions[0].subscription.closed).toBe(false);
     relays[0]._onmessage({ data: 'heartbeat response' } as MessageEvent);
     expect(pool.hasHealthySubscription('dm.live')).toBe(true);
+    expect(pool.hasHealthySubscription('dm.live', Date.now(), true)).toBe(false);
     pool.destroy();
   });
 
   test('does not report a late wire EOSE again after timeout completion', async () => {
     const { pool, relays } = createHarness();
     const onRelayEose = jest.fn();
-    pool.subscribe({ relays: [RELAY_A], filter: { kinds: [1059], limit: 0 }, onEvent: () => {}, onRelayEose });
+    pool.subscribe({ label: 'self.keys', relays: [RELAY_A], filter: { kinds: [10044] }, onEvent: () => {}, onRelayEose });
     await flushPromises();
     await jest.advanceTimersByTimeAsync(25_000);
     expect(onRelayEose).toHaveBeenCalledTimes(1);
+    relays[0]._onmessage({ data: '["EOSE","different-subscription"]' } as MessageEvent);
+    expect(pool.hasHealthySubscription('self.keys', Date.now(), true)).toBe(false);
     relays[0].emitEose();
     expect(onRelayEose).toHaveBeenCalledTimes(1);
+    expect(pool.hasHealthySubscription('self.keys', Date.now(), true)).toBe(true);
+    pool.recoverConnections();
+    await flushPromises();
+    relays[0]._onmessage({ data: JSON.stringify(['EOSE', relays[0].subscriptions[0].subscription.id]) } as MessageEvent);
+    expect(pool.hasHealthySubscription('self.keys', Date.now(), true)).toBe(false);
+    relays[1].emitEose();
+    expect(pool.hasHealthySubscription('self.keys', Date.now(), true)).toBe(true);
     pool.destroy();
   });
 
@@ -1311,6 +1322,7 @@ class FakeRelay {
   subscribe(filters: Filter[], params: Partial<SubscriptionParams>): Subscription {
     let closed = false;
     const subscription = {
+      id: `subscription-${this.subscriptions.length}`,
       eosed: false,
       receivedEose: () => {
         if (subscription.eosed) return;
@@ -1372,9 +1384,8 @@ class FakeRelay {
   emitEose(subscriptionIndex = this.subscriptions.length - 1): void {
     const record = this.subscriptions[subscriptionIndex];
     if (!record || record.subscription.closed) return;
-    this._onmessage({ data: 'EOSE' } as MessageEvent);
-    record.subscription.eosed = true;
-    record.params.oneose?.();
+    this._onmessage({ data: JSON.stringify(['EOSE', record.subscription.id]) } as MessageEvent);
+    record.subscription.receivedEose();
   }
 }
 

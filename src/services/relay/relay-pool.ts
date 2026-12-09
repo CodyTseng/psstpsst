@@ -89,6 +89,10 @@ class RelayPool {
     return this.managed.hasHealthySubscription(label);
   }
 
+  hasCaughtUpSubscriptionRelay(label: string): boolean {
+    return this.managed.hasHealthySubscription(label, Date.now(), true);
+  }
+
   /** Wait for every relay to settle; reject if none reaches effective EOSE. */
   async query(opts: QueryOpts): Promise<Event[]> {
     const timeout = opts.timeoutMs ?? DEFAULT_EOSE_TIMEOUT_MS;

@@ -138,6 +138,10 @@ class RelayMessageOutbox {
   private currentPublishAbort: AbortController | null = null;
   private readonly messageWrites = new Map<string, Promise<void>>();
 
+  isSending(accountPubkey: string): boolean {
+    return this.session?.accountPubkey === accountPubkey && this.drainTask !== null;
+  }
+
   private startObserving(): void {
     if (this.observing) return;
     this.observing = true;

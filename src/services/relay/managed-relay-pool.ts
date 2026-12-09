@@ -155,6 +155,7 @@ type RetrySchedule = {
 };
 
 type PhysicalSubscription = {
+  caughtUp: boolean;
   subscription: Subscription;
   generation: number;
   cancelEoseTimeout?: () => void;
@@ -432,6 +433,7 @@ export class ManagedRelayPool {
     relay._onmessage = (event) => {
       if (connection.generation === generation && connection.relay === relay) {
         connection.lastReceivedAt = Date.now();
+        this.observeWireEose(url, generation, event.data);
       }
       onMessage(event);
     };
@@ -527,23 +529,41 @@ export class ManagedRelayPool {
   /** A socket flag alone cannot prove liveness. Require an effective EOSE for
    * every current physical subscription and recent inbound traffic (including
    * nostr-tools heartbeats), so a suspended or half-open socket cannot hide a poll. */
-  hasHealthySubscription(label: string, now = Date.now()): boolean {
+  hasHealthySubscription(label: string, now = Date.now(), allowPartial = false): boolean {
     for (const logical of this.subscriptions.values()) {
       if (logical.options.label !== label || logical.closed || logical.urls.length === 0) continue;
-      return logical.urls.every((url) => {
+      const isHealthy = (url: string) => {
         const connection = this.connections.get(url);
         const physical = logical.physical.get(url);
         return !!(
           connection?.relay?.connected && !connection.connectPromise &&
           physical && physical.generation === connection.generation &&
           !physical.subscription.closed && physical.subscription.eosed &&
+          (!allowPartial || physical.caughtUp) &&
           !logical.retryTimers.has(url) && connection.lastReceivedAt !== null &&
           now - connection.lastReceivedAt >= 0 &&
           now - connection.lastReceivedAt <= HEALTH_RESPONSE_MAX_AGE_MS
         );
-      });
+      };
+      return allowPartial ? logical.urls.some(isHealthy) : logical.urls.every(isHealthy);
     }
     return false;
+  }
+
+  private observeWireEose(url: string, generation: number, frame: unknown): void {
+    if (typeof frame !== 'string' || !/^\s*\[\s*"EOSE"\s*,/.test(frame)) return;
+    // nostr-tools calls oneose only once, even when a wire EOSE follows its
+    // fallback timer. Observe the wire separately for announcement catch-up.
+    let message: unknown;
+    try { message = JSON.parse(frame); } catch { return; }
+    if (!Array.isArray(message) || message.length !== 2 || typeof message[1] !== 'string') return;
+    for (const id of this.subscriptionIdsByRelay.get(url) ?? []) {
+      const physical = this.subscriptions.get(id)?.physical.get(url);
+      if (physical?.generation === generation && physical.subscription.id === message[1] && !physical.subscription.closed) {
+        physical.caughtUp = true;
+        return;
+      }
+    }
   }
 
   private retryDelay(attempt: number): number {
@@ -722,6 +742,7 @@ export class ManagedRelayPool {
     read.timer = null;
     existing?.cancelEoseTimeout?.();
     const physical = {} as PhysicalSubscription;
+    physical.caughtUp = false;
     let eoseNotified = false;
     let timedOut = false;
     const eoseTimeout = logical.options.timeoutMs ?? DEFAULT_EOSE_TIMEOUT_MS;

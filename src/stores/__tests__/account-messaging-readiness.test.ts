@@ -7,6 +7,7 @@ import { initializeGeneratedAccount } from '@/services/account/generated-account
 import { getAccount } from '@/services/account/account.service';
 import { loadEncryptionKeypair, hasEncryptionKey } from '@/services/dm/encryption-key.service';
 import { waitForMessagingSendReadiness } from '@/services/dm/messaging-send-readiness';
+import { startEncryptionKeyRotationChecks } from '@/services/dm/encryption-key-rotation.service';
 jest.mock('@/services/signer/signer-sessions', () => ({ endAccountSignerSession: jest.fn(async () => {}) }));
 
 jest.mock('@/services/account/generated-account-setup', () => ({ initializeGeneratedAccount: jest.fn() }));
@@ -19,7 +20,7 @@ jest.mock('@/services/account/account.service', () => ({
   clearActiveAccountPubkey: jest.fn(), setActiveAccountPubkey: jest.fn(),
 }));
 jest.mock('@/services/dm/dm.service', () => ({ dmService: { init: jest.fn(), destroy: jest.fn(), expireDisappearingMessages: jest.fn(async () => null) } }));
-jest.mock('@/services/dm/encryption-key-rotation.service', () => ({ rotateEncryptionKeyIfDue: jest.fn() }));
+jest.mock('@/services/dm/encryption-key-rotation.service', () => ({ startEncryptionKeyRotationChecks: jest.fn() }));
 jest.mock('@/services/relay/relay-pool', () => ({ relayPool: { destroy: jest.fn() } }));
 jest.mock('@/services/relay/relay-list.service', () => ({
   loadAccountDmRelays: async () => ['wss://fresh.example'],
@@ -142,9 +143,11 @@ it('shows a newly generated account after local persistence while messaging star
   expect(dmService.init).toHaveBeenCalledWith(expect.objectContaining({ metadata: metadata(), skipInitialHistory: true }));
   expect(resolveMetadata).not.toHaveBeenCalled();
   expect(sendReady).toBe(false);
+  expect(startEncryptionKeyRotationChecks).not.toHaveBeenCalled();
   messaging.resolve();
   await readiness;
   expect(sendReady).toBe(true);
+  expect(startEncryptionKeyRotationChecks).toHaveBeenCalledWith('account', expect.any(AbortSignal));
 });
 
 it('resumes marked local setup before taking the existing-key fast path', async () => {

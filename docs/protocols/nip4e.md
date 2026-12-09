@@ -40,6 +40,14 @@ with the lexicographically smaller event ID considered newer. Republishing kind
 `10044` with another `n` value rotates the publicly advertised encryption key
 without changing the account identity.
 
+PsstPsst uses the latest valid own announcement's `created_at` for the date
+shown in encryption key settings and as the automatic rotation interval's
+starting point. Automatic rotation requires that the announcement name the
+current local encryption key.
+After messaging initialization, PsstPsst checks on foreground entry and once
+per day while the app stays active. A due rotation waits for the outbox to be
+idle and for at least one live announcement subscription to catch up.
+
 Clients MAY materialize the winning seal-or-announcement evidence per peer
 identity. Once materialized, every local account reads that row directly; public
 announcement lookup is needed only to populate a missing row, explicitly

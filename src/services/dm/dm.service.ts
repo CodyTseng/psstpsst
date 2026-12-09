@@ -696,6 +696,10 @@ export class DmService {
     return this.accountPubkey;
   }
 
+  getLatestKeyAnnouncement(): Event | null {
+    return this.latestKeyAnnouncement;
+  }
+
   setActiveConversation(accountPubkey: string, conversationKey: string): void {
     this.activeConversation = { accountPubkey, conversationKey };
     void platform.pushNotifications?.setActiveConversation?.(this.activeConversation).catch(() => {});

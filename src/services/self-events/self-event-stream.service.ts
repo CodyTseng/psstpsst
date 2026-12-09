@@ -24,6 +24,7 @@ import {
   KIND_RELAY_LIST_METADATA,
 } from '../crypto/nip17-gift-wrap';
 import { applyBlockedEvent, BLOCKED_D } from '../dm/block.service';
+import { getEncryptionKeyAnnouncementCreatedAt } from '../dm/encryption-key.service';
 import { applyUserEmojiListEvent } from '../emoji/custom-emoji.service';
 import {
   applyMediaServersEvent,
@@ -256,6 +257,14 @@ class SelfEventStream {
       this.subscriptionLabels.every((label) => relayPool.hasHealthySubscription(label));
   }
 
+  hasCaughtUpKeyAnnouncement(accountPubkey: string): boolean {
+    // All self lanes except message expiry include kind 10044. One caught-up
+    // relay is enough, as with startup reconciliation.
+    return this.config?.accountPubkey === accountPubkey && this.subscriptionLabels.some(
+      (label) => label !== 'self.message-expiry' && relayPool.hasCaughtUpSubscriptionRelay(label),
+    );
+  }
+
   /** Close every subscription and clear all registration and dispatch state. */
   destroy(): void {
     this.closeSubscriptions();
@@ -296,10 +305,11 @@ class SelfEventStream {
         this.enqueue('key-transfer', () => config.handlers.onKeyTransfer(event));
         return;
       case KIND_ENCRYPTION_KEY_ANNOUNCEMENT:
-        if (!this.isNewerReplaceable(event)) return;
+        if (getEncryptionKeyAnnouncementCreatedAt(event) === null || !this.isNewerReplaceable(event)) return;
         // A new key must stop message intake before another event can decrypt
         // with the old key. This control signal cannot wait behind a UI yield.
         config.handlers.onKeyAnnouncement(event);
+        this.storeReplaceable(event);
         return;
       case KIND_APP_FAVORITES:
         if (dTagOf(event) !== MY_APPS_D || !this.isNewerReplaceable(event)) return;

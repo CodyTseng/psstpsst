@@ -63,6 +63,14 @@ export function getEncryptionPubkeyFromEvent(event: Event): string | null {
   return findTagValue(event, 'n') ?? null;
 }
 
+export function getEncryptionKeyAnnouncementCreatedAt(event: Event | null): number | null {
+  return event?.kind === KIND_ENCRYPTION_KEY_ANNOUNCEMENT &&
+    Number.isSafeInteger(event.created_at) && event.created_at > 0 &&
+    /^[0-9a-f]{64}$/i.test(getEncryptionPubkeyFromEvent(event) ?? '')
+    ? event.created_at
+    : null;
+}
+
 /** NIP draft uses the `P` tag; coop uses `pubkey`. Accept either. */
 export function getClientPubkeyFromEvent(event: Event): string | null {
   return findTagValue(event, 'P') ?? findTagValue(event, 'pubkey') ?? null;

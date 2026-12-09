@@ -386,7 +386,7 @@ describe('selfEventStream', () => {
     await startStream();
     jest.useFakeTimers();
     try {
-      const announcement = makeEvent(10044, 100);
+      const announcement = makeEvent(10044, 100, [['n', 'a'.repeat(64)]]);
       deliver('self.dm', announcement);
       expect(handlers.onKeyAnnouncement).toHaveBeenCalledWith(announcement);
       expect(jest.getTimerCount()).toBe(0);
@@ -400,7 +400,7 @@ describe('selfEventStream', () => {
 
     const request = makeEvent(4454, 100);
     const transfer = makeEvent(4455, 100);
-    const announcement = makeEvent(10044, 100);
+    const announcement = makeEvent(10044, 100, [['n', 'a'.repeat(64)]]);
     deliver('self.dm', request);
     deliver('self.write', transfer);
     deliver('self.discovery', announcement);
@@ -409,6 +409,7 @@ describe('selfEventStream', () => {
     expect(handlers.onKeyRequest).toHaveBeenCalledWith(request);
     expect(handlers.onKeyTransfer).toHaveBeenCalledWith(transfer);
     expect(handlers.onKeyAnnouncement).toHaveBeenCalledWith(announcement);
+    expect(mockReplStore.get(JSON.stringify([SELF, 10044, '']))?.event).toEqual(announcement);
   });
 
   it('does not strand event lanes behind a suspended background timer', async () => {

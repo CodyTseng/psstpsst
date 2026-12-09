@@ -21,7 +21,7 @@ import {
 } from '@/services/dm/messaging-send-readiness';
 import {
   rotateEncryptionKey,
-  rotateEncryptionKeyIfDue,
+  startEncryptionKeyRotationChecks,
 } from '@/services/dm/encryption-key-rotation.service';
 import { pushRegistrationService } from '@/services/notifications/push-registration.service';
 import { configurationPublisher } from '@/services/relay/configuration-publish.service';
@@ -320,6 +320,7 @@ async function comeOnline(pubkey: string, minHoldMs = 0): Promise<void> {
         syncTargetPubkey: null,
         error: null,
       });
+      startEncryptionKeyRotationChecks(pubkey, signal);
       outcome = 'ready';
     }
   } catch (error) {
@@ -347,7 +348,10 @@ async function backgroundSync(pubkey: string, signal: AbortSignal, localMetadata
         accountPubkey: pubkey, dmRelays: localMetadata.dmRelays, metadata: localMetadata,
         abort: signal, skipInitialHistory: true,
       });
-      if (isCurrent()) completeMessagingSendPreparation(pubkey);
+      if (isCurrent()) {
+        completeMessagingSendPreparation(pubkey);
+        startEncryptionKeyRotationChecks(pubkey, signal);
+      }
       return;
     }
     const result = await bootstrapAccount(pubkey, () => {}, signal);
@@ -366,24 +370,7 @@ async function backgroundSync(pubkey: string, signal: AbortSignal, localMetadata
       return;
     }
     completeMessagingSendPreparation(pubkey);
-    const account = await getAccount(pubkey);
-    if (!isCurrent()) return;
-    if (!account) throw new Error('Account not found');
-    const signer = await createSigner({
-      accountPubkey: pubkey,
-      signerType: account.signerType,
-      signerPayload: account.signerPayload,
-    });
-    const [currentKey, dmRelays, announcementRelays] = await Promise.all([
-      loadEncryptionKeypair(pubkey),
-      loadAccountDmRelays(pubkey),
-      ownKeyAnnouncementRelays(pubkey),
-    ]);
-    if (!isCurrent()) return;
-    if (!currentKey) throw new Error('No messaging encryption key is available.');
-    await rotateEncryptionKeyIfDue({
-      accountPubkey: pubkey, signer, dmRelays, announcementRelays, currentKey,
-    });
+    startEncryptionKeyRotationChecks(pubkey, signal);
   } catch (error) {
     // Metadata unavailability retries inside preparation. Other failures keep
     // local conversations usable without starting intake from stale keys.
@@ -553,6 +540,7 @@ export const useActiveAccount = create<State>((set, get) => ({
       checkBootstrap(signal);
       completeMessagingSendPreparation(pk);
       set({ activePubkey: pk, status: 'ready', bootPhase: null, syncTargetPubkey: null });
+      startEncryptionKeyRotationChecks(pk, signal);
     } catch (e) {
       if (!signal.aborted) {
         failMessagingSendPreparation(pk, e);
@@ -581,6 +569,7 @@ export const useActiveAccount = create<State>((set, get) => ({
   async resetEncryptionKey() {
     const pk = get().activePubkey;
     if (!pk) return;
+    const signal = bootstrapAbort?.signal;
     const account = await getAccount(pk);
     if (!account) throw new Error('Account not found');
     const signer = await createSigner({
@@ -594,6 +583,7 @@ export const useActiveAccount = create<State>((set, get) => ({
       signer,
       dmRelays,
       announcementRelays: await ownKeyAnnouncementRelays(pk),
+      signal,
     });
   },
 

@@ -18,6 +18,7 @@ import { ListRow } from '@/components/common/ListRow';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Toggle } from '@/components/common/Toggle';
+import { useEncryptionKeyAnnouncementDate } from '@/hooks/use-encryption-key-announcement-date';
 import { IS_ELECTRON } from '@/lib/platform';
 import { platform } from '@/platform';
 import {
@@ -27,7 +28,6 @@ import {
   MIN_KEY_ROTATION_INTERVAL_DAYS,
   setKeyRotationSettings,
 } from '@/services/dm/encryption-key-rotation-prefs';
-import { loadEncryptionKeypair } from '@/services/dm/encryption-key.service';
 import { useActiveAccount } from '@/stores/active-account.store';
 import { iconStrokeWidth } from '@/theme/icons';
 import { spacing, useThemeColors } from '@/theme';
@@ -41,6 +41,7 @@ export default function EncryptionKeySettings() {
   const titleClearance = useScreenHeaderClearance();
   const activePubkey = useActiveAccount((state) => state.activePubkey);
   const resetEncryptionKey = useActiveAccount((state) => state.resetEncryptionKey);
+  const createdAt = useEncryptionKeyAnnouncementDate(activePubkey);
   const [automaticUpdatesEnabled, setAutomaticUpdatesEnabled] = useState<boolean | undefined>(
     undefined,
   );
@@ -50,21 +51,19 @@ export default function EncryptionKeySettings() {
   // sheet on touch); holds the raw digits while typing. Seeded from the stored
   // interval each time the editor opens.
   const [intervalText, setIntervalText] = useState('');
-  const [createdAt, setCreatedAt] = useState<number | null | undefined>(undefined);
   const [updating, setUpdating] = useState(false);
   const intervalSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const intervalInputRef = useRef<TextInput>(null);
 
   useEffect(() => {
     if (!activePubkey) return;
-    void Promise.all([
-      getKeyRotationSettings(activePubkey),
-      loadEncryptionKeypair(activePubkey),
-    ]).then(([settings, keypair]) => {
+    let active = true;
+    void getKeyRotationSettings(activePubkey).then((settings) => {
+      if (!active) return;
       setAutomaticUpdatesEnabled(settings.enabled);
       setIntervalDays(settings.intervalDays);
-      setCreatedAt(keypair?.createdAt ?? null);
     });
+    return () => { active = false; };
   }, [activePubkey]);
 
   function chooseInterval(interval: number) {
@@ -130,8 +129,6 @@ export default function EncryptionKeySettings() {
     setUpdating(true);
     try {
       await resetEncryptionKey();
-      const current = await loadEncryptionKeypair(activePubkey);
-      setCreatedAt(current?.createdAt ?? null);
       await platform.confirmationDialog.notify({
         title: t('key_rotation.update_done'),
         okLabel: t('common.ok'),
