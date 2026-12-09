@@ -107,9 +107,11 @@ import { useChatComposerPanel } from './chat-composer-panel-context';
 import {
   composerKeyboardOccupiedHeight,
   type ComposerInsets,
+  type ComposerKeyboardTransition,
   interpolateComposerPanelToKeyboard,
   resolveComposerEmojiHeight,
   scheduleComposerPanelWorkAfterPaint,
+  syncComposerKeyboardFallback,
 } from './composer-panel-scheduling';
 import { ComposerEmojiPickerPanel } from './ComposerEmojiPickerPanel';
 import type { EmojiPickerPopoverAnchor } from './EmojiPickerSheet';
@@ -237,6 +239,13 @@ export function ChatInput({
   const keyboardHeight = useSharedValue(0);
   const keyboardProgress = useSharedValue(0);
   const keyboardMoving = useSharedValue(false);
+  const keyboardTransition = useSharedValue<ComposerKeyboardTransition>({
+    completed: 0,
+    completedAt: 0,
+    targetOpen: null,
+  });
+  const keyboardSystemInset = useRef(insets.bottom);
+  keyboardSystemInset.current = insets.bottom;
   const keyboardOccupiedHeight = useDerivedValue(() =>
     composerKeyboardOccupiedHeight(keyboardHeight.value, keyboardProgress.value, COMPOSER_KEYBOARD_OFFSET),
   );
@@ -246,8 +255,11 @@ export function ChatInput({
   const overlayComposer = composerInsets != null && !composerInsets.inline;
   useKeyboardHandler(
     {
-      onStart: () => {
+      onStart: (event) => {
         'worklet';
+        if (IS_ANDROID) {
+          keyboardTransition.value = { ...keyboardTransition.value, targetOpen: event.height > 0 };
+        }
         keyboardMoving.value = true;
       },
       onMove: (event) => {
@@ -264,6 +276,13 @@ export function ChatInput({
       },
       onEnd: (event) => {
         'worklet';
+        if (IS_ANDROID) {
+          keyboardTransition.value = {
+            completed: keyboardTransition.value.completed + 1,
+            completedAt: Date.now(),
+            targetOpen: null,
+          };
+        }
         keyboardHeight.value = event.height;
         keyboardProgress.value = event.progress;
         keyboardMoving.value = false;
@@ -271,6 +290,38 @@ export function ChatInput({
     },
     [],
   );
+  useEffect(() => {
+    if (!IS_ANDROID) return;
+    // Multi-window can deliver final IME insets without a complete animation.
+    let settleTimer: ReturnType<typeof setTimeout> | undefined;
+    const sync = (height: number) => {
+      clearTimeout(settleTimer);
+      const eventTime = Date.now();
+      const completed = keyboardTransition.get().completed;
+      scheduleOnUI(
+        syncComposerKeyboardFallback, height, completed, eventTime, false,
+        keyboardHeight, keyboardProgress, keyboardMoving, keyboardTransition,
+      );
+      // Give a normal native transition time to finish before taking over.
+      settleTimer = setTimeout(() => {
+        scheduleOnUI(
+          syncComposerKeyboardFallback, height, completed, eventTime, true,
+          keyboardHeight, keyboardProgress, keyboardMoving, keyboardTransition,
+        );
+      }, 450);
+    };
+    const show = Keyboard.addListener('keyboardDidShow', ({ endCoordinates }) => {
+      // React Native reports the IME height above system bars. The composer
+      // moves from the edge-to-edge window bottom, so restore that inset.
+      if (endCoordinates.height > 0) sync(endCoordinates.height + keyboardSystemInset.current);
+    });
+    const hide = Keyboard.addListener('keyboardDidHide', () => sync(0));
+    return () => {
+      clearTimeout(settleTimer);
+      show.remove();
+      hide.remove();
+    };
+  }, [keyboardHeight, keyboardProgress, keyboardMoving, keyboardTransition]);
   useLayoutEffect(() => () => {
     composerInset?.set(0);
     settledComposerInset?.set(0);
