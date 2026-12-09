@@ -776,7 +776,9 @@
   },
   "key_sync": {
     "title": "Sincronizar clave de cifrado",
-    "subtitle": "Esta cuenta ya tiene una clave de cifrado. Aprueba esta solicitud desde otro dispositivo tuyo que ya tenga la clave.",
+    "subtitle": "Este dispositivo necesita la clave de cifrado actual. Envía una solicitud y apruébala en un dispositivo que tenga la clave.",
+    "updated_subtitle": "Tu clave de cifrado se actualizó en otro dispositivo. Solicita aquí la clave más reciente y aprueba la solicitud en un dispositivo que tenga la clave más reciente.",
+    "request_action": "Enviar solicitud de sincronización",
     "pairing_code": "Código de vinculación",
     "pairing_hint": "Asegúrate de que este código coincida con el que aparece en tu otro dispositivo.",
     "waiting": "Esperando a tu otro dispositivo…",

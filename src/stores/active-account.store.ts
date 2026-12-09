@@ -66,6 +66,7 @@ type State = {
   error: string | null;
   /** Account awaiting Key Transfer from another device (status === 'need_sync'). */
   syncTargetPubkey: string | null;
+  syncKeyUpdated: boolean;
   /** When switching between accounts (not a first sign-in), the account we're
    * switching *to* — so the loading screen can show that account's avatar + name
    * instead of the branded boot screen. `null` outside a switch. */
@@ -88,7 +89,7 @@ type State = {
   resetEncryptionKey: () => Promise<void>;
 };
 
-type BootstrapResult = { kind: 'ready' } | { kind: 'need_sync' };
+type BootstrapResult = { kind: 'ready' } | { kind: 'need_sync'; keyUpdated: boolean };
 
 let bootstrapAbort: AbortController | null = null;
 
@@ -145,7 +146,7 @@ async function bootstrapAccount(
           setAccountEncryptionPubkey(pubkey, remote),
         );
         outcome = 'need-sync';
-        return { kind: 'need_sync' };
+        return { kind: 'need_sync', keyUpdated: false };
       }
       const keypair = await profileAsync(profile, 'crypto.generateEncryptionKeypair', () =>
         generateEncryptionKeypair(pubkey),
@@ -175,7 +176,7 @@ async function bootstrapAccount(
           setAccountEncryptionPubkey(pubkey, remote),
         );
         outcome = 'need-sync';
-        return { kind: 'need_sync' };
+        return { kind: 'need_sync', keyUpdated: true };
       }
       if (remote !== currentKey.pubkey) {
         await profileAsync(profile, 'db.setEncryptionPubkey', () =>
@@ -202,7 +203,7 @@ async function bootstrapAccount(
   } catch (error) {
     if (error instanceof MessagingKeySyncRequiredError && !signal.aborted) {
       await setAccountEncryptionPubkey(pubkey, error.encryptionPubkey);
-      return { kind: 'need_sync' };
+      return { kind: 'need_sync', keyUpdated: true };
     }
     throw error;
   } finally {
@@ -305,6 +306,7 @@ async function comeOnline(pubkey: string, minHoldMs = 0): Promise<void> {
         bootPhase: null,
         switchingTo: null,
         syncTargetPubkey: pubkey,
+        syncKeyUpdated: result.keyUpdated,
         error: null,
       });
       outcome = 'need-sync';
@@ -365,6 +367,7 @@ async function backgroundSync(pubkey: string, signal: AbortSignal, localMetadata
         activePubkey: null,
         status: 'need_sync',
         syncTargetPubkey: pubkey,
+        syncKeyUpdated: result.keyUpdated,
         bootPhase: null,
       });
       return;
@@ -391,6 +394,7 @@ export const useActiveAccount = create<State>((set, get) => ({
   bootPhase: null,
   error: null,
   syncTargetPubkey: null,
+  syncKeyUpdated: false,
   switchingTo: null,
 
   async loadFromStorage() {
@@ -533,7 +537,7 @@ export const useActiveAccount = create<State>((set, get) => ({
           pk,
           new Error('The current messaging encryption key must be synchronized before sending messages.'),
         );
-        set({ status: 'need_sync', bootPhase: null });
+        set({ status: 'need_sync', bootPhase: null, syncKeyUpdated: result.keyUpdated });
         return;
       }
       await dmService.expireDisappearingMessages(pk);
@@ -563,7 +567,7 @@ export const useActiveAccount = create<State>((set, get) => ({
     // and gate on Key Transfer: bootstrap sees currentKey ≠ announcement and stays
     // in need_sync until the new key is imported (prepended).
     await setAccountEncryptionPubkey(pk, newEncryptionPubkey);
-    set({ activePubkey: null, status: 'need_sync', syncTargetPubkey: pk });
+    set({ activePubkey: null, status: 'need_sync', syncTargetPubkey: pk, syncKeyUpdated: true });
   },
 
   async resetEncryptionKey() {

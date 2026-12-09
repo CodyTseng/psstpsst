@@ -94,6 +94,7 @@ it('waits for key transfer, rechecks metadata, and initializes only with the new
   await useActiveAccount.getState().loadFromStorage();
   await flush();
   expect(useActiveAccount.getState().status).toBe('need_sync');
+  expect(useActiveAccount.getState().syncKeyUpdated).toBe(true);
   expect(dmService.init).not.toHaveBeenCalled();
   loadKeys.mockResolvedValue({ pubkey: 'new-key', key: { account: 'test-account', role: 'messaging' }, createdAt: 2 });
   await useActiveAccount.getState().completeSync();
@@ -187,6 +188,7 @@ it('keeps an imported account without a local key waiting for remote key discove
   remote.resolve(metadata('remote-key'));
   await signingIn;
   expect(useActiveAccount.getState().status).toBe('need_sync');
+  expect(useActiveAccount.getState().syncKeyUpdated).toBe(false);
   expect(dmService.init).not.toHaveBeenCalled();
 });
 

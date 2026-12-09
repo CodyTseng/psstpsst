@@ -66,6 +66,10 @@ devices using the same identity.
 
 ### Request
 
+When PsstPsst needs the current key, it opens the synchronization screen and
+waits for the user to request it. Receiving a new announcement alone does not
+publish a request.
+
 The requesting device selects a client key pair and publishes:
 
 ```json

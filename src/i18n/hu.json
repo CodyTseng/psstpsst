@@ -772,7 +772,9 @@
   },
   "key_sync": {
     "title": "Titkosítási kulcs szinkronizálása",
-    "subtitle": "Ehhez a fiókhoz már tartozik titkosítási kulcs. Hagyd jóvá ezt a kérést egy másik eszközödön, amelyen már megtalálható a kulcs.",
+    "subtitle": "Ennek az eszköznek szüksége van az aktuális titkosítási kulcsra. Küldj kérést, majd hagyd jóvá egy olyan eszközön, amelyen már megvan a kulcs.",
+    "updated_subtitle": "A titkosítási kulcsod egy másik eszközön frissült. Kérd itt a legújabb kulcsot, majd hagyd jóvá a kérést egy olyan eszközön, amelyen már megvan a legújabb kulcs.",
+    "request_action": "Szinkronizálási kérés küldése",
     "pairing_code": "Párosítási kód",
     "pairing_hint": "Ellenőrizd, hogy ez a kód megegyezik-e a másik eszközödön megjelenővel.",
     "waiting": "Várakozás a másik eszközödre…",

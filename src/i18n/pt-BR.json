@@ -776,7 +776,9 @@
   },
   "key_sync": {
     "title": "Sincronizar chave de criptografia",
-    "subtitle": "Esta conta já tem uma chave de criptografia. Aprove esta solicitação em outro dispositivo seu que já tenha a chave.",
+    "subtitle": "Este dispositivo precisa da chave de criptografia atual. Envie uma solicitação e aprove-a em um dispositivo que tenha a chave.",
+    "updated_subtitle": "Sua chave de criptografia foi atualizada em outro dispositivo. Solicite a chave mais recente aqui e aprove a solicitação em um dispositivo que tenha a chave mais recente.",
+    "request_action": "Enviar solicitação de sincronização",
     "pairing_code": "Código de pareamento",
     "pairing_hint": "Confira se este código é igual ao exibido no outro dispositivo.",
     "waiting": "Aguardando seu outro dispositivo…",

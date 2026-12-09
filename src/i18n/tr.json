@@ -772,7 +772,9 @@
   },
   "key_sync": {
     "title": "Şifreleme anahtarını eşitle",
-    "subtitle": "Bu hesabın zaten bir şifreleme anahtarı var. Bu isteği anahtarın bulunduğu diğer cihazlarından birinde onayla.",
+    "subtitle": "Bu cihazın güncel şifreleme anahtarına ihtiyacı var. Bir istek gönder, ardından anahtarın bulunduğu bir cihazda onayla.",
+    "updated_subtitle": "Şifreleme anahtarın başka bir cihazda güncellendi. En yeni anahtarı buradan iste, ardından isteği en yeni anahtarın bulunduğu bir cihazda onayla.",
+    "request_action": "Eşitleme isteği gönder",
     "pairing_code": "Eşleştirme kodu",
     "pairing_hint": "Bu kodun diğer cihazında gösterilen kodla eşleştiğinden emin ol.",
     "waiting": "Diğer cihazın bekleniyor…",

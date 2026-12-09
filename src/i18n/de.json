@@ -772,7 +772,9 @@
   },
   "key_sync": {
     "title": "Verschlüsselungsschlüssel synchronisieren",
-    "subtitle": "Dieses Konto besitzt bereits einen Verschlüsselungsschlüssel. Genehmige diese Anfrage auf einem deiner anderen Geräte, das den Schlüssel bereits besitzt.",
+    "subtitle": "Dieses Gerät benötigt den aktuellen Verschlüsselungsschlüssel. Sende eine Anfrage und bestätige sie auf einem Gerät, das den Schlüssel bereits hat.",
+    "updated_subtitle": "Dein Verschlüsselungsschlüssel wurde auf einem anderen Gerät aktualisiert. Fordere hier den neuesten Schlüssel an und bestätige die Anfrage auf einem Gerät, das den neuesten Schlüssel hat.",
+    "request_action": "Synchronisierungsanfrage senden",
     "pairing_code": "Kopplungscode",
     "pairing_hint": "Prüfe, ob dieser Code mit dem auf deinem anderen Gerät übereinstimmt.",
     "waiting": "Warten auf dein anderes Gerät…",

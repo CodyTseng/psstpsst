@@ -772,7 +772,9 @@
   },
   "key_sync": {
     "title": "Sync encryption key",
-    "subtitle": "This account already has an encryption key. Approve this request from another of your devices that already has it.",
+    "subtitle": "This device needs the current encryption key. Send a request, then approve it on a device that has the key.",
+    "updated_subtitle": "Your encryption key was updated on another device. Request the latest key here, then approve the request on a device that has the latest key.",
+    "request_action": "Send sync request",
     "pairing_code": "Pairing code",
     "pairing_hint": "Make sure this code matches the one shown on your other device.",
     "waiting": "Waiting for your other device…",

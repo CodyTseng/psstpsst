@@ -98,10 +98,8 @@ export function KeySyncRequestSheet() {
   }, []);
 
   useEffect(() => {
-    // A rotation makes our local key stale: messages would be signed/encrypted
-    // with the wrong key. Force re-sync immediately — no cancel — which drops
-    // into the full-screen need_sync gate that blocks chatting until a valid
-    // key arrives.
+    // A rotation makes our local key stale. Route to the sync screen so the
+    // user can request the current key before chatting again.
     const unsub = dmService.onEncryptionKeyChanged((newPubkey) => {
       void requireResync(newPubkey);
     });

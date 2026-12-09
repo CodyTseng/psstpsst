@@ -776,7 +776,9 @@
   },
   "key_sync": {
     "title": "Sincronizar chave de encriptação",
-    "subtitle": "Esta conta já tem uma chave de encriptação. Aprove este pedido noutro dispositivo seu que já tenha a chave.",
+    "subtitle": "Este dispositivo precisa da chave de encriptação atual. Envie um pedido e aprove-o num dispositivo que tenha a chave.",
+    "updated_subtitle": "A sua chave de encriptação foi atualizada noutro dispositivo. Peça aqui a chave mais recente e aprove o pedido num dispositivo que tenha a chave mais recente.",
+    "request_action": "Enviar pedido de sincronização",
     "pairing_code": "Código de emparelhamento",
     "pairing_hint": "Confirme se este código corresponde ao apresentado no outro dispositivo.",
     "waiting": "A aguardar o seu outro dispositivo…",

@@ -776,7 +776,9 @@
   },
   "key_sync": {
     "title": "Synchroniser la clé de chiffrement",
-    "subtitle": "Ce compte possède déjà une clé de chiffrement. Approuvez cette demande depuis un autre de vos appareils qui la possède déjà.",
+    "subtitle": "Cet appareil a besoin de la clé de chiffrement actuelle. Envoyez une demande, puis approuvez-la sur un appareil qui possède la clé.",
+    "updated_subtitle": "Votre clé de chiffrement a été mise à jour sur un autre appareil. Demandez ici la clé la plus récente, puis approuvez la demande sur un appareil qui possède la clé la plus récente.",
+    "request_action": "Envoyer la demande de synchronisation",
     "pairing_code": "Code d'association",
     "pairing_hint": "Vérifiez que ce code correspond à celui affiché sur votre autre appareil.",
     "waiting": "En attente de votre autre appareil…",

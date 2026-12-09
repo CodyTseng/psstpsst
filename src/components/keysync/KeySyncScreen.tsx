@@ -22,29 +22,26 @@ import { KeySyncSession } from '@/services/dm/key-sync-session';
 import { ownKeyAnnouncementRelays } from '@/services/relay/relay-list.service';
 import { useActiveAccount } from '@/stores/active-account.store';
 import { iconStrokeWidth } from '@/theme/icons';
-import { useThemeColors } from '@/theme';
+import { spacing, useThemeColors } from '@/theme';
 
-type SyncState = 'publishing' | 'waiting' | 'success' | 'error';
+type SyncState = 'idle' | 'publishing' | 'waiting' | 'success' | 'error';
 
-/**
- * Shown (via the root layout) when an account has an encryption-key
- * announcement on the network but no local privkey — i.e. a new device that
- * must receive the key from an existing one. Publishes a client-key request
- * (kind 4454), shows a pairing code, and waits for the key transfer (4455).
- */
+/** Shown when this device needs the account's current encryption key. */
 export function KeySyncScreen() {
   const { t } = useTranslation();
   const c = useThemeColors();
   const pubkey = useActiveAccount((s) => s.syncTargetPubkey);
+  const keyUpdated = useActiveAccount((s) => s.syncKeyUpdated);
   const completeSync = useActiveAccount((s) => s.completeSync);
   const signOut = useActiveAccount((s) => s.signOut);
 
-  const [state, setState] = useState<SyncState>('publishing');
+  const [state, setState] = useState<SyncState>('idle');
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [resetting, setResetting] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const sessionRef = useRef<KeySyncSession | null>(null);
+  const completionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const start = useCallback(async () => {
     if (!pubkey) return;
@@ -59,7 +56,7 @@ export function KeySyncScreen() {
           if (sessionRef.current !== session) return;
           sessionRef.current = null;
           setState('success');
-          setTimeout(() => {
+          completionTimer.current = setTimeout(() => {
             void completeSync();
           }, 800);
         },
@@ -82,14 +79,11 @@ export function KeySyncScreen() {
     }
   }, [pubkey, completeSync, t]);
 
-  useEffect(() => {
-    const timer = setTimeout(() => void start(), 0);
-    return () => {
-      clearTimeout(timer);
-      sessionRef.current?.close();
-      sessionRef.current = null;
-    };
-  }, [start]);
+  useEffect(() => () => {
+    if (completionTimer.current !== null) clearTimeout(completionTimer.current);
+    sessionRef.current?.close();
+    sessionRef.current = null;
+  }, []);
 
   async function doReset() {
     if (!pubkey) return;
@@ -176,51 +170,48 @@ export function KeySyncScreen() {
                 {t('key_sync.title')}
               </AppText>
               <AppText variant="body" tone="muted" align="center">
-                {t('key_sync.subtitle')}
+                {t(keyUpdated ? 'key_sync.updated_subtitle' : 'key_sync.subtitle')}
               </AppText>
             </View>
           </View>
 
-          <PairingCodeBlock
-            label={t('key_sync.pairing_code')}
-            code={code}
-            emphasis="hero"
-            style={{ width: '100%', marginTop: 28 }}
-          >
-            <AppText variant="caption" tone="muted" align="center">
-              {t('key_sync.pairing_hint')}
-            </AppText>
-          </PairingCodeBlock>
-
-          <View
-            style={{
-              minHeight: 24,
-              marginTop: 20,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            {state === 'waiting' ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <ActivityIndicator color={c.textMuted} />
-                <AppText variant="caption" tone="muted">
-                  {t('key_sync.waiting')}
-                </AppText>
-              </View>
-            ) : state === 'error' && error ? (
+          {code ? (
+            <PairingCodeBlock
+              label={t('key_sync.pairing_code')}
+              code={code}
+              emphasis="hero"
+              style={{ width: '100%', marginTop: spacing['2xl'] }}
+            >
               <AppText variant="caption" tone="muted" align="center">
-                {error}
+                {t('key_sync.pairing_hint')}
               </AppText>
-            ) : null}
-          </View>
+            </PairingCodeBlock>
+          ) : null}
 
-          <View style={{ marginTop: 20 }}>
+          {state === 'waiting' || error ? (
+            <View style={{ marginTop: spacing.lg, alignItems: 'center' }}>
+              {state === 'waiting' ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                  <ActivityIndicator color={c.textMuted} />
+                  <AppText variant="caption" tone="muted">
+                    {t('key_sync.waiting')}
+                  </AppText>
+                </View>
+              ) : (
+                <AppText variant="caption" tone="muted" align="center">
+                  {error}
+                </AppText>
+              )}
+            </View>
+          ) : null}
+
+          <View style={{ marginTop: spacing.xl }}>
             <AppButton
-              label={t('key_sync.retry')}
+              label={t(state === 'idle' || state === 'publishing' ? 'key_sync.request_action' : 'key_sync.retry')}
               variant="primary"
-              iconLeft={<RefreshCw size={16} color={c.accentForeground} />}
+              iconLeft={state === 'waiting' || state === 'error' ? <RefreshCw size={16} color={c.accentForeground} /> : undefined}
               loading={state === 'publishing'}
-              disabled={signingOut}
+              disabled={signingOut || resetting}
               onPress={() => void start()}
             />
           </View>

@@ -780,7 +780,9 @@
   },
   "key_sync": {
     "title": "Synchronizuj klucz szyfrowania",
-    "subtitle": "To konto ma już klucz szyfrowania. Zatwierdź tę prośbę na innym urządzeniu, które już ma ten klucz.",
+    "subtitle": "To urządzenie potrzebuje aktualnego klucza szyfrowania. Wyślij prośbę i zatwierdź ją na urządzeniu, które ma ten klucz.",
+    "updated_subtitle": "Klucz szyfrowania został zaktualizowany na innym urządzeniu. Poproś tutaj o najnowszy klucz, a następnie zatwierdź prośbę na urządzeniu, które ma najnowszy klucz.",
+    "request_action": "Wyślij prośbę o synchronizację",
     "pairing_code": "Kod parowania",
     "pairing_hint": "Upewnij się, że ten kod jest zgodny z kodem na drugim urządzeniu.",
     "waiting": "Oczekiwanie na drugie urządzenie…",
