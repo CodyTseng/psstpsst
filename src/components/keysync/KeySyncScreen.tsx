@@ -88,6 +88,16 @@ export function KeySyncScreen() {
   async function doReset() {
     if (!pubkey) return;
     setResetting(true);
+    const session = sessionRef.current;
+    sessionRef.current = null;
+    session?.close();
+    if (completionTimer.current !== null) {
+      clearTimeout(completionTimer.current);
+      completionTimer.current = null;
+    }
+    setCode('');
+    setError(null);
+    setState('idle');
     try {
       const signer = await buildSigner(pubkey);
       const keyRelays = await ownKeyAnnouncementRelays(pubkey);

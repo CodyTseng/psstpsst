@@ -134,17 +134,19 @@ export class KeySyncSession {
   private async requestInternal(): Promise<void> {
     const transport = await this.ensureTransport();
     this.assertOpen();
-    const request = await this.dependencies.publishClientKeyAnnouncement({
+    await this.dependencies.publishClientKeyAnnouncement({
       signer: transport.signer,
       clientPubkey: transport.clientKeypair.pubkey,
       relays: transport.keyTransferRelays,
       expectedEncryptionPubkey: transport.expectedEncryptionPubkey,
+      beforePublish: async (eventId) => {
+        this.assertOpen();
+        // A relay can distribute the request before acknowledging it. Persist
+        // ownership before it can be replayed to this device after a reset.
+        await this.dependencies.markSyncRequestProcessed(this.options.accountPubkey, eventId);
+        this.assertOpen();
+      },
     });
-    this.assertOpen();
-    await this.dependencies.markSyncRequestProcessed(
-      this.options.accountPubkey,
-      request.id,
-    );
     this.assertOpen();
   }
 

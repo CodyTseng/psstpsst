@@ -75,20 +75,49 @@ describe('encryption key transfer routing', () => {
   });
 
   it('advertises the exact target key and requester return relays', async () => {
-    const event = await publishClientKeyAnnouncement({
+    await publishClientKeyAnnouncement({
       signer: signer(),
       clientPubkey: CLIENT_PUBKEY,
       relays: ['wss://relay.example/'],
       expectedEncryptionPubkey: 'e'.repeat(64),
+      beforePublish: jest.fn(async () => {}),
     });
 
-    expect(event.tags).toEqual(
-      expect.arrayContaining([
-        ['P', CLIENT_PUBKEY],
-        ['relay', 'wss://relay.example/'],
-        ['n', 'e'.repeat(64)],
-      ]),
-    );
+    expect(relayPool.publishEvent).toHaveBeenCalledWith(expect.objectContaining({
+      event: expect.objectContaining({ tags: expect.arrayContaining([
+        ['P', CLIENT_PUBKEY], ['relay', 'wss://relay.example/'], ['n', 'e'.repeat(64)],
+      ]) }),
+    }));
+  });
+
+  it('waits for the local request record before exposing the event to a relay', async () => {
+    let finishRecording!: () => void;
+    const recording = new Promise<void>((resolve) => { finishRecording = resolve; });
+    const beforePublish = jest.fn(() => recording);
+    const publish = publishClientKeyAnnouncement({
+      signer: signer(),
+      clientPubkey: CLIENT_PUBKEY,
+      relays: ['wss://relay.example/'],
+      beforePublish,
+    });
+
+    await Promise.resolve();
+    expect(beforePublish).toHaveBeenCalledWith('c'.repeat(64));
+    expect(relayPool.publishEvent).not.toHaveBeenCalled();
+
+    finishRecording();
+    await publish;
+    expect(relayPool.publishEvent).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not publish a request that cannot be recorded locally', async () => {
+    await expect(publishClientKeyAnnouncement({
+      signer: signer(),
+      clientPubkey: CLIENT_PUBKEY,
+      relays: ['wss://relay.example/'],
+      beforePublish: async () => { throw new Error('local record failed'); },
+    })).rejects.toThrow('local record failed');
+    expect(relayPool.publishEvent).not.toHaveBeenCalled();
   });
 
   it('sends the exact requested retained key and routes to account plus client', async () => {

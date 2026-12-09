@@ -154,10 +154,10 @@ describe('KeySyncSession', () => {
 
   it('shares concurrent work and reuses one client key and subscription on retry', async () => {
     const h = harness();
-    const firstPublish = deferred<Event>();
+    const firstPublish = deferred<void>();
     h.publishClientKeyAnnouncement
       .mockImplementationOnce(() => firstPublish.promise)
-      .mockResolvedValueOnce(event('second'));
+      .mockResolvedValueOnce(undefined);
     const onCode = jest.fn();
     const session = new KeySyncSession(
       { accountPubkey: ACCOUNT_PUBKEY, onCode, onTransfer: jest.fn() },
@@ -171,7 +171,7 @@ describe('KeySyncSession', () => {
     await flushUntil(() => h.publishClientKeyAnnouncement.mock.calls.length === 1);
     expect(h.publishClientKeyAnnouncement).toHaveBeenCalledTimes(1);
 
-    firstPublish.resolve(event('first'));
+    firstPublish.resolve(undefined);
     await Promise.all([first, concurrent]);
     await session.request();
 
@@ -191,12 +191,11 @@ describe('KeySyncSession', () => {
     expect(h.subscribeToKeyTransfer.mock.calls[0][0]).toMatchObject({
       relays: KEY_TRANSFER_RELAYS,
     });
-    expect(h.markSyncRequestProcessed).toHaveBeenCalledTimes(2);
   });
 
   it('closes the durable subscription after a matching transfer', async () => {
     const h = harness();
-    h.publishClientKeyAnnouncement.mockResolvedValue(event('request'));
+    h.publishClientKeyAnnouncement.mockResolvedValue(undefined);
     const onTransfer = jest.fn();
     const session = new KeySyncSession(
       { accountPubkey: ACCOUNT_PUBKEY, onCode: jest.fn(), onTransfer },
@@ -215,7 +214,7 @@ describe('KeySyncSession', () => {
     const h = harness();
     h.publishClientKeyAnnouncement
       .mockRejectedValueOnce(new Error('no relay accepted'))
-      .mockResolvedValueOnce(event('retry'));
+      .mockResolvedValueOnce(undefined);
     const session = new KeySyncSession(
       { accountPubkey: ACCOUNT_PUBKEY, onCode: jest.fn(), onTransfer: jest.fn() },
       h.dependencies,
@@ -232,12 +231,31 @@ describe('KeySyncSession', () => {
     expect(h.publishClientKeyAnnouncement.mock.calls[1][0].clientPubkey).toBe(
       CLIENT_PUBKEY,
     );
-    expect(h.markSyncRequestProcessed).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves the local request record when closed while waiting for relay acknowledgement', async () => {
+    const h = harness();
+    const acknowledgement = deferred<void>();
+    h.publishClientKeyAnnouncement.mockImplementation(async ({ beforePublish }) => {
+      await beforePublish('own-request');
+      await acknowledgement.promise;
+    });
+    const session = new KeySyncSession(
+      { accountPubkey: ACCOUNT_PUBKEY, onCode: jest.fn(), onTransfer: jest.fn() },
+      h.dependencies,
+    );
+
+    const request = session.request();
+    await flushUntil(() => h.markSyncRequestProcessed.mock.calls.length === 1);
+    expect(h.markSyncRequestProcessed).toHaveBeenCalledWith(ACCOUNT_PUBKEY, 'own-request');
+    session.close();
+    acknowledgement.resolve(undefined);
+    await expect(request).rejects.toThrow('closed');
   });
 
   it('surfaces a rejected transfer without closing the session', async () => {
     const h = harness();
-    h.publishClientKeyAnnouncement.mockResolvedValue(event('request'));
+    h.publishClientKeyAnnouncement.mockResolvedValue(undefined);
     const onRejected = jest.fn();
     const session = new KeySyncSession(
       {

@@ -119,7 +119,8 @@ export async function publishClientKeyAnnouncement(opts: {
   clientPubkey: string;
   relays: string[];
   expectedEncryptionPubkey?: string | null;
-}): Promise<Event> {
+  beforePublish: (eventId: string) => Promise<void>;
+}): Promise<void> {
   const relays = Array.from(new Set(opts.relays.map(normalizeRelayUrl)));
   const tags = [
     ['pubkey', opts.clientPubkey],
@@ -133,6 +134,7 @@ export async function publishClientKeyAnnouncement(opts: {
     tags,
     created_at: Math.floor(Date.now() / 1000),
   });
+  await opts.beforePublish(event.id);
   const outcomes = await relayPool.publishEvent({
     relays,
     event,
@@ -141,7 +143,6 @@ export async function publishClientKeyAnnouncement(opts: {
   if (!outcomes.some((result) => result.outcome.ok)) {
     throw new Error('Key sync request failed: no relay accepted the event.');
   }
-  return event;
 }
 
 /** Old device: encrypt this account's encryption privkey to the requesting
