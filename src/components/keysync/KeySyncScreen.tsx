@@ -126,6 +126,7 @@ export function KeySyncScreen() {
         cancelLabel: t('common.cancel'),
         confirmLabel: t('key_sync.reset_confirm'),
         destructive: true,
+        actionLayout: 'vertical',
       })
       .then((confirmed) => {
         if (confirmed) void doReset();

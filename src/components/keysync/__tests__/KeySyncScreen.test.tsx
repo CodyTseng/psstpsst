@@ -25,7 +25,9 @@ jest.mock('@/components/common/AppContentColumn', () => ({ AppContentColumn: 'Ap
 jest.mock('@/components/common/AppScreen', () => ({ AppScreen: 'AppScreen' }));
 jest.mock('@/components/common/AppText', () => ({ AppText: 'AppText' }));
 jest.mock('@/components/keysync/PairingCodeBlock', () => ({ PairingCodeBlock: () => null }));
-jest.mock('@/platform', () => ({ platform: { confirmationDialog: { confirm: () => mockConfirm() } } }));
+jest.mock('@/platform', () => ({
+  platform: { confirmationDialog: { confirm: (options: unknown) => mockConfirm(options) } },
+}));
 jest.mock('@/services/account/account.service', () => ({
   buildSigner: jest.fn(async () => ({})),
   setAccountEncryptionPubkey: jest.fn(async () => {}),
@@ -108,6 +110,10 @@ it('closes the previous sync request before publishing the replacement key', asy
     expect(renderer.root.findByType(PairingCodeBlock).props.code).toBe('1234 5678');
 
     await act(async () => { renderer.root.findByType(ActionRow).props.confirm.onPress(); });
+    expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({
+      actionLayout: 'vertical',
+      destructive: true,
+    }));
     expect(mockPublishEncryptionKey).toHaveBeenCalledTimes(1);
     expect(mockCompleteSync).toHaveBeenCalledTimes(1);
 
