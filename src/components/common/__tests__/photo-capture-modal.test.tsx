@@ -16,9 +16,14 @@ jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) =>
 jest.mock('@/lib/platform', () => ({ IS_ELECTRON: true }));
 jest.mock('@/platform', () => ({}));
 jest.mock('@/theme', () => ({
+  desktopChrome: { titlebarHeight: 28 },
   spacing: {},
   uiDensity: {},
   useThemeColors: () => ({}),
+}));
+jest.mock('../DesktopWindowFrame', () => ({
+  useDesktopWindowDragRegion: () => null,
+  useVisibleDesktopTitlebarWhileMounted: () => {},
 }));
 jest.mock('../IconButton', () => ({ IconButton: () => null }));
 

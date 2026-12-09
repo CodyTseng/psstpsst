@@ -5,13 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconButton } from '@/components/common/IconButton';
 import { IS_ELECTRON } from '@/lib/platform';
 import { insetIconViewBox } from '@/theme/icons';
-import { desktopChrome, spacing, uiDensity, useThemeColors } from '@/theme';
+import { spacing, uiDensity, useThemeColors } from '@/theme';
 
 export function ScannerCloseButton({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
-  const top = (IS_ELECTRON ? desktopChrome.titlebarHeight : insets.top) + spacing.sm;
+  const top = (IS_ELECTRON ? 0 : insets.top) + spacing.sm;
 
   return (
     <IconButton

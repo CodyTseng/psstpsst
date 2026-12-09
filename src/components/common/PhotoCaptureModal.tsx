@@ -1,18 +1,18 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Camera } from '@solar-icons/react-native/category/video/Linear/Camera';
-import X from 'lucide-react-native/icons/x';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Modal, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useOverlayPresentation } from '@/hooks/use-overlay-presentation';
 import { IS_ELECTRON } from '@/lib/platform';
 import { platform } from '@/platform';
-import { insetIconViewBox } from '@/theme/icons';
-import { spacing, uiDensity, useThemeColors } from '@/theme';
+import { spacing, useThemeColors } from '@/theme';
 
+import { CameraModal } from './CameraModal';
 import { IconButton } from './IconButton';
+import { ScannerCloseButton } from './scanner-close-button';
 
 export type CapturedPhoto = {
   uri: string;
@@ -100,46 +100,36 @@ export function PhotoCaptureModal({
   }
 
   return (
-    <Modal
+    <CameraModal
       visible={visible}
       animationType="slide"
       onRequestClose={onClose}
       onDismiss={() => { if (!visible) setDismissed(true); }}
     >
-      <View style={{ flex: 1, backgroundColor: c.background }}>
-        {visible && permission?.granted ? (
-          <CameraView ref={cameraRef} style={{ flex: 1 }} facing="front" />
-        ) : (
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-            <ActivityIndicator color={c.textMuted} />
-          </View>
-        )}
+      {visible && permission?.granted ? (
+        <CameraView ref={cameraRef} style={{ flex: 1 }} facing="front" />
+      ) : (
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <ActivityIndicator color={c.textMuted} />
+        </View>
+      )}
+      <ScannerCloseButton onClose={onClose} />
+      <View
+        style={{
+          position: 'absolute',
+          alignSelf: 'center',
+          bottom: insets.bottom + spacing.xl,
+        }}
+      >
         <IconButton
           variant="overlay"
-          size={uiDensity.headerActionSize}
-          onPress={onClose}
-          hitSlop={spacing.sm}
-          style={{ position: 'absolute', top: insets.top + spacing.sm, start: spacing.lg }}
-          icon={<X {...insetIconViewBox(18)} size={uiDensity.headerActionIconSize} color={c.onOverlay} />}
-          accessibilityLabel={t('common.close')}
+          size={64}
+          disabled={busy || !permission?.granted}
+          onPress={() => void capture()}
+          icon={<Camera size={28} color={c.onOverlay} />}
+          accessibilityLabel={accessibilityLabel}
         />
-        <View
-          style={{
-            position: 'absolute',
-            alignSelf: 'center',
-            bottom: insets.bottom + spacing.xl,
-          }}
-        >
-          <IconButton
-            variant="overlay"
-            size={64}
-            disabled={busy || !permission?.granted}
-            onPress={() => void capture()}
-            icon={<Camera size={28} color={c.onOverlay} />}
-            accessibilityLabel={accessibilityLabel}
-          />
-        </View>
       </View>
-    </Modal>
+    </CameraModal>
   );
 }

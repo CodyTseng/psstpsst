@@ -1,12 +1,14 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { View } from 'react-native';
+import { useIsFocused } from 'expo-router';
+import { Modal, View } from 'react-native';
 import * as platformFlags from '@/lib/platform';
 import { platform } from '@/platform';
 import * as theme from '@/theme';
 import { desktopChromeForPlatform } from '@/theme/desktop-chrome';
 import { lightPalette } from '@/theme/palette';
 import { AppText } from '../AppText';
-import { DesktopWindowFrame, useDesktopWindowTitlebar } from '../DesktopWindowFrame';
+import { CameraModal } from '../CameraModal';
+import { DesktopWindowFrame, useDesktopWindowTitlebar, useImmersiveDesktopTitlebar } from '../DesktopWindowFrame';
 import { DesktopTitlebarButton } from '../DesktopTitlebarButton';
 import { InteractivePressable } from '../InteractivePressable';
 
@@ -15,7 +17,7 @@ jest.mock('react-native', () => {
   descriptors.View = { value: 'View', enumerable: true, configurable: true };
   return Object.defineProperties({}, descriptors);
 });
-jest.mock('expo-router', () => ({ useFocusEffect: jest.fn() }));
+jest.mock('expo-router', () => ({ useIsFocused: jest.fn(() => true) }));
 jest.mock('@/lib/platform', () => ({ __esModule: true, IS_ELECTRON: true, DESKTOP_OS: 'darwin' }));
 jest.mock('@/platform', () => ({ platform: { windowChrome: { setTitle: jest.fn(async () => {}), setTheme: jest.fn(async () => {}) } } }));
 jest.mock('@/stores/theme.store', () => ({ useThemeStore: (selector: (state: object) => unknown) => selector({ preference: 'system', accent: 'blue', loaded: true }) }));
@@ -38,7 +40,7 @@ function Application({ enabled }: { enabled: boolean }) {
 }
 const fixture = (enabled: boolean) => <DesktopWindowFrame><Application enabled={enabled} /></DesktopWindowFrame>;
 
-beforeEach(() => { jest.clearAllMocks(); });
+beforeEach(() => { jest.clearAllMocks(); jest.mocked(useIsFocused).mockReturnValue(true); });
 afterEach(() => { jest.restoreAllMocks(); });
 
 it('keeps navigation outside the drag region when an application registers after the titlebar mounts', () => {
@@ -86,6 +88,45 @@ it.each([['darwin', 28], ['win32', 40], ['linux', 40]] as const)('keeps applicat
   act(() => renderer.update(fixture(false)));
   expect(titlebar().props.style.height).toBe(height);
   expect(jest.mocked(platform.windowChrome.setTheme).mock.calls.every(([theme]) => theme.titlebarHeight === height)).toBe(true);
+  act(() => renderer.unmount());
+});
+
+it('keeps onboarding artwork behind the window controls across layout changes and restores the title for the camera', () => {
+  function Artwork({ visible }: { visible: boolean }) {
+    useImmersiveDesktopTitlebar(visible);
+    return null;
+  }
+  const render = (wide: boolean, welcome: boolean, camera = false) => (
+    <DesktopWindowFrame>
+      <Artwork visible={wide} />
+      <Artwork visible={welcome} />
+      {camera ? <CameraModal visible><View testID="camera-preview" /></CameraModal> : null}
+    </DesktopWindowFrame>
+  );
+  const options = { createNodeMock: () => ({ style: { setProperty: jest.fn(), removeProperty: jest.fn() } }) };
+  let renderer!: ReactTestRenderer;
+  act(() => { renderer = create(render(true, false), options); });
+  const titlebar = () => renderer.root.findByProps({ testID: 'desktop-window-titlebar' });
+  expect(titlebar().findAllByType(AppText)).toHaveLength(0);
+  expect(titlebar().props.style).toMatchObject({ position: 'absolute', top: 0 });
+  act(() => renderer.update(render(true, true)));
+  act(() => renderer.update(render(false, true)));
+  expect(titlebar().findAllByType(AppText)).toHaveLength(0);
+
+  act(() => renderer.update(render(false, true, true)));
+  expect(titlebar().findByType(AppText).props.children).toBe('PsstPsst');
+  expect(titlebar().props.style).toMatchObject({ position: 'absolute', top: 0 });
+  expect(platform.windowChrome.setTheme).toHaveBeenLastCalledWith(expect.objectContaining({ transparentTitlebar: false }));
+  expect(renderer.root.findByType(Modal).props.transparent).toBe(true);
+  expect(renderer.root.findByType(Modal).findAllByType(View).some(view => view.props.style?.marginTop === 28)).toBe(true);
+
+  act(() => renderer.update(render(false, true)));
+  expect(titlebar().findAllByType(AppText)).toHaveLength(0);
+  expect(platform.windowChrome.setTheme).toHaveBeenLastCalledWith(expect.objectContaining({ transparentTitlebar: true }));
+  jest.mocked(useIsFocused).mockReturnValue(false);
+  act(() => renderer.update(render(false, true)));
+  expect(titlebar().findByType(AppText).props.children).toBe('PsstPsst');
+  expect(titlebar().props.style.position).toBeUndefined();
   act(() => renderer.unmount());
 });
 

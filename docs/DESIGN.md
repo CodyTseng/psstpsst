@@ -391,6 +391,12 @@ loading so actions and metadata stay accessible.
   app-owned controls over camera previews, images, and video. Use circles for
   icons and capsules for text controls such as playback speed. Keep platform
   camera and player controls when those interfaces own the interaction.
+- On Electron, keep the window title and controls visible while a camera is
+  open. Place the camera surface below the draggable title bar and keep the
+  camera surface itself outside the window drag region.
+- Let onboarding artwork extend behind the system window controls on Electron,
+  with no window title text on artwork screens. Keep Back directly below the
+  window controls.
 - A drag that starts in scrolled sheet content remains a scroll until release.
   A new downward drag at the top or on fixed chrome can dismiss the sheet.
 - Menus and transient selection consume Back or Escape before page navigation.

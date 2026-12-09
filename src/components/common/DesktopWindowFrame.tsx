@@ -1,13 +1,14 @@
-import { useFocusEffect } from 'expo-router';
+import { useIsFocused } from 'expo-router';
 import {
   createContext,
-  useCallback,
   useContext,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
+  type Dispatch,
   type ReactNode,
+  type SetStateAction,
 } from 'react';
 import { View } from 'react-native';
 
@@ -30,7 +31,18 @@ export function useDesktopWindowTitlebar(value: WindowTitlebar | null) {
   useLayoutEffect(() => () => { if (IS_ELECTRON && enabled) setTitlebar(null); }, [setTitlebar, enabled]);
 }
 
-const ImmersiveTitlebarContext = createContext<(enabled: boolean) => void>(() => {});
+const ImmersiveTitlebarContext = createContext<Dispatch<SetStateAction<number>>>(() => {});
+const VisibleTitlebarContext = createContext<Dispatch<SetStateAction<number>>>(() => {});
+
+/** Shows the existing title bar while an overlay reserves room for it. */
+export function useVisibleDesktopTitlebarWhileMounted() {
+  const setRequests = useContext(VisibleTitlebarContext);
+  useLayoutEffect(() => {
+    if (!IS_ELECTRON) return;
+    setRequests(count => count + 1);
+    return () => { setRequests(count => count - 1); };
+  }, [setRequests]);
+}
 
 /** Marks a non-interactive Electron surface as a native window drag region. */
 export function useDesktopWindowDragRegion(draggable = true) {
@@ -53,14 +65,8 @@ export function useDesktopWindowDragRegion(draggable = true) {
 
 /** Lets a focused Electron route extend its content behind the native title bar. */
 export function useImmersiveDesktopTitlebar(enabled: boolean) {
-  const setImmersive = useContext(ImmersiveTitlebarContext);
-  useFocusEffect(
-    useCallback(() => {
-      if (!IS_ELECTRON || !enabled) return;
-      setImmersive(true);
-      return () => setImmersive(false);
-    }, [enabled, setImmersive]),
-  );
+  const focused = useIsFocused();
+  useImmersiveDesktopTitlebarWhileMounted(enabled && focused);
 }
 
 /**
@@ -69,12 +75,12 @@ export function useImmersiveDesktopTitlebar(enabled: boolean) {
  * navigation context: immersive for as long as the surface stays mounted.
  */
 export function useImmersiveDesktopTitlebarWhileMounted(enabled: boolean) {
-  const setImmersive = useContext(ImmersiveTitlebarContext);
-  useEffect(() => {
+  const setRequests = useContext(ImmersiveTitlebarContext);
+  useLayoutEffect(() => {
     if (!IS_ELECTRON || !enabled) return;
-    setImmersive(true);
-    return () => setImmersive(false);
-  }, [enabled, setImmersive]);
+    setRequests(count => count + 1);
+    return () => { setRequests(count => count - 1); };
+  }, [enabled, setRequests]);
 }
 
 /**
@@ -82,7 +88,7 @@ export function useImmersiveDesktopTitlebarWhileMounted(enabled: boolean) {
  * the centred product name. An immersive route turns it into a transparent
  * overlay so artwork continues beneath the OS caption buttons.
  */
-function DesktopTitlebar({ immersive, application, defaultTitle = 'PsstPsst' }: { immersive: boolean; application: WindowTitlebar | null; defaultTitle?: string }) {
+function DesktopTitlebar({ immersive, keepVisible, application, defaultTitle = 'PsstPsst' }: { immersive: boolean; keepVisible: boolean; application: WindowTitlebar | null; defaultTitle?: string }) {
   const hostColors = useThemeColors();
   const c = application?.colors ?? hostColors;
   const preference = useThemeStore(state => state.preference);
@@ -98,6 +104,7 @@ function DesktopTitlebar({ immersive, application, defaultTitle = 'PsstPsst' }: 
     : desktopChrome.nativeControlsWidth;
   const height = desktopChrome.titlebarHeight;
   const title = application?.title ?? defaultTitle;
+  const transparent = immersive && !keepVisible;
   useLayoutEffect(() => {
     if (DESKTOP_OS === 'darwin') return;
     const node = actionRef.current as unknown as HTMLElement | null;
@@ -114,10 +121,10 @@ function DesktopTitlebar({ immersive, application, defaultTitle = 'PsstPsst' }: 
       backgroundColor: c.background,
       titlebarColor: c.surfaceMuted,
       symbolColor: c.text,
-      transparentTitlebar: immersive,
+      transparentTitlebar: transparent,
       titlebarHeight: height,
     });
-  }, [c.background, c.surfaceMuted, c.text, immersive, height, appearanceLoaded, preference, accent]);
+  }, [c.background, c.surfaceMuted, c.text, transparent, height, appearanceLoaded, preference, accent]);
 
   return (
     <ThemeColorsContext.Provider value={c}><View
@@ -125,7 +132,7 @@ function DesktopTitlebar({ immersive, application, defaultTitle = 'PsstPsst' }: 
       testID="desktop-window-titlebar"
       style={{
         height,
-        backgroundColor: immersive ? undefined : c.surfaceMuted,
+        backgroundColor: transparent ? undefined : c.surfaceMuted,
         alignItems: 'center',
         justifyContent: 'center',
         ...(immersive
@@ -139,7 +146,7 @@ function DesktopTitlebar({ immersive, application, defaultTitle = 'PsstPsst' }: 
           : undefined),
       }}
     >
-      {immersive ? null : (
+      {transparent ? null : (
         <CenteredHeaderTitle sideInset={titleSideInset}>
           <AppText variant="caption" numberOfLines={1} ellipsizeMode="tail" align="center" style={{ userSelect: 'none', maxWidth: '100%' }}>
             {title}
@@ -167,17 +174,20 @@ function DesktopTitlebar({ immersive, application, defaultTitle = 'PsstPsst' }: 
  */
 export function DesktopWindowFrame({ children, title }: { children: ReactNode; title?: string }) {
   const c = useThemeColors();
-  const [immersive, setImmersive] = useState(false);
+  const [immersiveTitlebarRequests, setImmersiveTitlebarRequests] = useState(0);
+  const [visibleTitlebarRequests, setVisibleTitlebarRequests] = useState(0);
   const [titlebar, setTitlebar] = useState<WindowTitlebar | null>(null);
   if (!IS_ELECTRON) return <>{children}</>;
   return (
-    <ImmersiveTitlebarContext.Provider value={setImmersive}>
+    <ImmersiveTitlebarContext.Provider value={setImmersiveTitlebarRequests}>
+    <VisibleTitlebarContext.Provider value={setVisibleTitlebarRequests}>
     <WindowTitlebarContext.Provider value={setTitlebar}>
       <View style={{ flex: 1, backgroundColor: c.background }}>
-        <DesktopTitlebar immersive={immersive} application={titlebar} defaultTitle={title} />
+        <DesktopTitlebar immersive={immersiveTitlebarRequests > 0} keepVisible={visibleTitlebarRequests > 0} application={titlebar} defaultTitle={title} />
         <View style={{ flex: 1 }}>{children}</View>
       </View>
     </WindowTitlebarContext.Provider>
+    </VisibleTitlebarContext.Provider>
     </ImmersiveTitlebarContext.Provider>
   );
 }

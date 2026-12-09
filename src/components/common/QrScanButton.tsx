@@ -4,10 +4,11 @@ import { Gallery as Image } from '@solar-icons/react-native/category/video/Linea
 import { Scanner } from '@solar-icons/react-native/category/security/Linear/Scanner';
 import { forwardRef, useCallback, useImperativeHandle, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, View } from 'react-native';
+import { View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CameraModal } from './CameraModal';
 import { IconButton } from './IconButton';
 import { FloatingIconButton } from './FloatingIconButton';
 import { RoundOverlayAction } from './RoundOverlayAction';
@@ -127,37 +128,34 @@ export const QrScanButton = forwardRef<QrScanButtonHandle, Props>(function QrSca
         />
       )}
 
-      <Modal visible={open} animationType={reducedMotion ? 'fade' : 'slide'} onRequestClose={() => setOpen(false)}>
-        <View style={{ flex: 1, backgroundColor: c.background }}>
-          {open ? (
-            <CameraView
-              style={{ flex: 1 }}
-              facing="back"
-              barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-              onBarcodeScanned={(r) => handleBarcode(r.data)}
-            />
-          ) : null}
+      <CameraModal visible={open} animationType={reducedMotion ? 'fade' : 'slide'} onRequestClose={() => setOpen(false)}>
+        {open ? (
+          <CameraView
+            style={{ flex: 1 }}
+            facing="back"
+            barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+            onBarcodeScanned={(r) => handleBarcode(r.data)}
+          />
+        ) : null}
 
-          <ScannerCloseButton onClose={() => setOpen(false)} />
+        <ScannerCloseButton onClose={() => setOpen(false)} />
 
-          <View
-            style={{
-              position: 'absolute',
-              end: spacing.lg,
-              bottom: overlayActionBottom,
-            }}
-          >
-            <RoundOverlayAction
-              label={t('scan.from_photos')}
-              size={overlayActionSize}
-              width={112}
-              onPress={() => void scanImageFromLibrary()}
-              icon={<Image size={24} color={c.onOverlay} />}
-            />
-          </View>
-
+        <View
+          style={{
+            position: 'absolute',
+            end: spacing.lg,
+            bottom: overlayActionBottom,
+          }}
+        >
+          <RoundOverlayAction
+            label={t('scan.from_photos')}
+            size={overlayActionSize}
+            width={112}
+            onPress={() => void scanImageFromLibrary()}
+            icon={<Image size={24} color={c.onOverlay} />}
+          />
         </View>
-      </Modal>
+      </CameraModal>
     </>
   );
 });

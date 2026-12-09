@@ -45,7 +45,6 @@ const WELCOME_ARTWORK_BRAND_MARK_SIZE = 64;
 function WelcomeBackButton() {
   return (
     <View
-      style={{ marginStart: spacing.lg - spacing.sm }}
       ref={(node) => {
         // Exclude only this button from the artwork's native window drag region.
         if (IS_ELECTRON) {
