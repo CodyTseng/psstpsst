@@ -181,6 +181,7 @@
             "enableShrinkResourcesInReleaseBuilds": true
           },
           "ios": {
+            "enableSceneSupport": true,
             "usePrecompiledModules": false
           }
         }
