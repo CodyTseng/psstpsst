@@ -141,6 +141,22 @@ current local encryption key and inbox settings. Kind 10002 is never restored
 automatically: a missing remote NIP-65 declaration may be an intentional
 withdrawal rather than a failed publication.
 
+If startup finds a different advertised messaging key, a local key created
+strictly after the effective announcement can be announced without generating
+another key. This requires the vault's local generation marker and creation
+time in Unix seconds. Older vault formats may contain a timestamp assigned
+during migration, so unmarked keys cannot supersede an unknown advertised key.
+If the advertised key is missing locally and its announcement is as recent or
+newer, startup asks for key transfer. If another announcement enters the cache
+while signing, startup refreshes metadata once before deciding again. Messaging
+starts with the newly queued announcement when startup repairs it.
+
+When a user generates a new key from the key-sync screen, the signed and queued
+announcement is enough to reopen local conversations. The relay metadata lookup
+runs in the background. Messaging and its outbox start after reconciliation with
+at least one relay that sends an actual end-of-stored-events (EOSE) signal, so a
+newer announcement can require key transfer before any messages are sent.
+
 Contacts retain a durable dirty revision until a signed snapshot enters the
 queue. The queue then owns network delivery; remote reconciliation checks both
 the dirty revision and pending snapshot, including after decryption. Other

@@ -45,21 +45,25 @@ before(async () => {
 });
 after(async () => { await vault?.destroy(); if (directory) await rm(directory, { recursive: true, force: true }); });
 
-for (const format of ['bare', 'missing-timestamp']) {
-  test(`legacy ${format} messaging keys normalize once and retain their rotation timestamp`, async () => {
+for (const format of ['bare', 'missing-timestamp', 'previously-normalized']) {
+  test(`legacy ${format} messaging keys normalize once without claiming local generation`, async () => {
     const account = getPublicKey(generateSecretKey());
     const secret = bytesToHex(generateSecretKey());
     const name = `encryption_keys_${account}`;
-    stored.set(name, JSON.stringify([format === 'bare' ? secret : { privkey: secret }]));
+    const legacyTimestamp = 123;
+    const entry = format === 'bare' ? secret : { privkey: secret, createdAt: format === 'previously-normalized' ? legacyTimestamp : undefined };
+    stored.set(name, JSON.stringify([entry]));
     const first = await vault.execute({ method: 'getCurrentMessagingKey', account });
+    assert.equal(first.createdAt, format === 'previously-normalized' ? legacyTimestamp : 0);
+    assert.equal(first.generatedLocally, undefined);
+    const expectedWrites = format === 'previously-normalized' ? undefined : 1;
     const normalized = stored.get(name);
-    await new Promise(resolve => setTimeout(resolve, 1100));
     assert.deepEqual(await vault.execute({ method: 'getCurrentMessagingKey', account }), first);
-    assert.equal(writes.get(name), 1);
+    assert.equal(writes.get(name), expectedWrites);
     assert.equal(stored.get(name), normalized);
     await vault.execute({ method: 'endSession', account });
     assert.deepEqual(await vault.execute({ method: 'getCurrentMessagingKey', account }), first);
-    assert.equal(writes.get(name), 1);
+    assert.equal(writes.get(name), expectedWrites);
   });
 }
 
@@ -74,7 +78,7 @@ test('failed messaging-key normalization remains retryable', async () => {
     assert.equal(stored.get(name), legacy);
   } finally { failingWrites.delete(name); }
   const result = await vault.execute({ method: 'getCurrentMessagingKey', account });
-  assert.ok(result.createdAt > 0);
+  assert.equal(result.createdAt, 0);
   await vault.execute({ method: 'getCurrentMessagingKey', account });
   assert.equal(writes.get(name), 1);
 });
@@ -106,7 +110,9 @@ test('worker handles legacy messaging keys and encrypted transfer without a priv
   const target = getPublicKey(generateSecretKey());
   assert.equal(await vault.execute({ method: 'importTransfer', account: target, client: temporary.key,
     sender: encrypted.senderPubkey, ciphertext: encrypted.content, expectedPubkey: metadata.pubkey, createdAt: 100 }), true);
-  assert.equal((await vault.execute({ method: 'getCurrentMessagingKey', account: target })).pubkey, metadata.pubkey);
+  const imported = await vault.execute({ method: 'getCurrentMessagingKey', account: target });
+  assert.equal(imported.pubkey, metadata.pubkey);
+  assert.equal(imported.generatedLocally, undefined);
   await vault.execute({ method: 'releaseEphemeral', account: temporary.pubkey });
   await assert.rejects(vault.execute({ method: 'publicKey', key: temporary.key }));
 });
@@ -114,6 +120,9 @@ test('worker handles legacy messaging keys and encrypted transfer without a priv
 test('generic messaging crypto permits encryption but requires the dedicated decryption operation', async () => {
   const account = getPublicKey(generateSecretKey());
   const current = await vault.execute({ method: 'generateMessaging', account });
+  assert.equal(current.generatedLocally, true);
+  await vault.execute({ method: 'endSession', account });
+  assert.deepEqual(await vault.execute({ method: 'getCurrentMessagingKey', account }), current);
   const peerSecret = generateSecretKey();
   const peer = getPublicKey(peerSecret);
   const text = await vault.execute({ method: 'crypto', key: current.key, algorithm: 'nip44', operation: 'encrypt', peer, text: 'message' });
@@ -174,7 +183,7 @@ test('startup migration normalizes inactive keys, preserves wallet bindings and 
   const credential = stored.get(credentialName);
   const normalized = stored.get(keysName);
   assert.equal(JSON.parse(normalized)[0].privkey, secret);
-  assert.ok(JSON.parse(normalized)[0].createdAt > 0);
+  assert.equal(JSON.parse(normalized)[0].createdAt, null);
   stored.set(legacyName, secret);
   command.wallets[0].peer = getPublicKey(generateSecretKey());
   await vault.execute(command);

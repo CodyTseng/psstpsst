@@ -33,6 +33,7 @@ export function KeySyncScreen() {
   const pubkey = useActiveAccount((s) => s.syncTargetPubkey);
   const keyUpdated = useActiveAccount((s) => s.syncKeyUpdated);
   const completeSync = useActiveAccount((s) => s.completeSync);
+  const completeKeyReset = useActiveAccount((s) => s.completeKeyReset);
   const signOut = useActiveAccount((s) => s.signOut);
 
   const [state, setState] = useState<SyncState>('idle');
@@ -110,7 +111,7 @@ export function KeySyncScreen() {
         encryptionPubkey: kp.pubkey,
         relays: keyRelays,
       });
-      await completeSync();
+      await completeKeyReset(pubkey);
     } catch (e) {
       setError((e as Error).message);
       setState('error');

@@ -12,6 +12,7 @@ const mockClose = jest.fn();
 const mockConfirm = jest.fn();
 const mockPublishEncryptionKey = jest.fn();
 const mockCompleteSync = jest.fn();
+const mockCompleteKeyReset = jest.fn();
 
 jest.mock('@solar-icons/react-native/category/arrows/Linear/Refresh',
   () => ({ Refresh: () => null }), { virtual: true });
@@ -40,8 +41,8 @@ jest.mock('@/services/relay/relay-list.service', () => ({
   ownKeyAnnouncementRelays: jest.fn(async () => []),
 }));
 jest.mock('@/stores/active-account.store', () => ({
-  useActiveAccount: (selector: (state: { syncTargetPubkey: string; completeSync: () => void }) => unknown) =>
-    selector({ syncTargetPubkey: 'a'.repeat(64), completeSync: mockCompleteSync }),
+  useActiveAccount: (selector: (state: Record<string, unknown>) => unknown) =>
+    selector({ syncTargetPubkey: 'a'.repeat(64), completeSync: mockCompleteSync, completeKeyReset: mockCompleteKeyReset }),
 }));
 jest.mock('@/theme', () => ({
   spacing: { sm: 8, lg: 16, xl: 24, '2xl': 32 },
@@ -115,7 +116,8 @@ it('closes the previous sync request before publishing the replacement key', asy
       destructive: true,
     }));
     expect(mockPublishEncryptionKey).toHaveBeenCalledTimes(1);
-    expect(mockCompleteSync).toHaveBeenCalledTimes(1);
+    expect(mockCompleteKeyReset).toHaveBeenCalledWith('a'.repeat(64));
+    expect(mockCompleteSync).not.toHaveBeenCalled();
 
     await act(async () => { finishRequest(); });
     expect(renderer.root.findAllByType(PairingCodeBlock)).toHaveLength(0);

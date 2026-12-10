@@ -75,6 +75,7 @@ it('does not restore the old DM session after switching accounts during publicat
   jest.mocked(publishEncryptionKeyAnnouncement).mockImplementationOnce(async () => {
     session.abort();
     jest.mocked(dmService.getAccountPubkey).mockReturnValue('d'.repeat(64));
+    return announcement(now);
   });
 
   await expect(rotateEncryptionKeyIfDue({ ...context, signal: session.signal })).resolves.toBe(true);

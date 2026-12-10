@@ -4,15 +4,19 @@ import { useActiveAccount } from '../active-account.store';
 import { dmService } from '@/services/dm/dm.service';
 import { resolveMessagingMetadata, type MessagingMetadata } from '@/services/dm/messaging-metadata';
 import { initializeGeneratedAccount } from '@/services/account/generated-account-setup';
-import { getAccount } from '@/services/account/account.service';
-import { loadEncryptionKeypair, hasEncryptionKey } from '@/services/dm/encryption-key.service';
+import { getAccount, setAccountEncryptionPubkey } from '@/services/account/account.service';
+import { loadEncryptionKeypair, hasEncryptionKey, publishEncryptionKeyAnnouncement } from '@/services/dm/encryption-key.service';
 import { waitForMessagingSendReadiness } from '@/services/dm/messaging-send-readiness';
 import { startEncryptionKeyRotationChecks } from '@/services/dm/encryption-key-rotation.service';
+import { ConfigurationChangedError } from '@/services/relay/configuration-publish.service';
 jest.mock('@/services/signer/signer-sessions', () => ({ endAccountSignerSession: jest.fn(async () => {}) }));
 
 jest.mock('@/services/account/generated-account-setup', () => ({ initializeGeneratedAccount: jest.fn() }));
 jest.mock('@/services/notifications/push-registration.service', () => ({ pushRegistrationService: { reconcile: jest.fn() } }));
-jest.mock('@/services/relay/configuration-publish.service', () => ({ configurationPublisher: { start: jest.fn(), stop: jest.fn() } }));
+jest.mock('@/services/relay/configuration-publish.service', () => ({
+  ConfigurationChangedError: class extends Error {},
+  configurationPublisher: { start: jest.fn(), stop: jest.fn() },
+}));
 jest.mock('@/services/account/account.service', () => ({
   getAccount: jest.fn(async () => ({ signerType: 'nsec', signerPayload: '', localSetupPending: false })),
   getActiveAccountPubkey: async () => 'account',
@@ -34,12 +38,13 @@ jest.mock('@/services/dm/messaging-metadata', () => ({
 jest.mock('@/services/dm/encryption-key.service', () => ({
   loadEncryptionKeypair: jest.fn(), hasEncryptionKey: jest.fn(async () => false), publishEncryptionKeyAnnouncement: jest.fn(),
   getEncryptionPubkeyFromEvent: (event: Event) => event.tags[0][1],
+  getEncryptionKeyAnnouncementCreatedAt: (event: Event | null) => event?.created_at ?? null,
 }));
 
-function metadata(key = 'old-key'): MessagingMetadata {
+function metadata(key = 'old-key', createdAt = 10): MessagingMetadata {
   return {
     accountPubkey: 'account', dmRelays: ['wss://fresh.example'], announcementRelays: [],
-    announcement: { tags: [['n', key]] } as Event,
+    announcement: { id: `announcement-${key}`, pubkey: 'account', kind: 10044, created_at: createdAt, tags: [['n', key]] } as Event,
   };
 }
 const resolveMetadata = jest.mocked(resolveMessagingMetadata);
@@ -54,11 +59,14 @@ async function flush() { for (let i = 0; i < 50; i++) await Promise.resolve(); }
 beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(hasEncryptionKey).mockResolvedValue(false);
+  jest.mocked(publishEncryptionKeyAnnouncement).mockImplementation(async ({ encryptionPubkey }) =>
+    metadata(encryptionPubkey, 20).announcement!,
+  );
   jest.mocked(getAccount).mockResolvedValue({ signerType: 'nsec', signerPayload: '', localSetupPending: false } as never);
   jest.mocked(initializeGeneratedAccount).mockReset();
   jest.mocked(dmService.init).mockReset();
   useActiveAccount.setState({ activePubkey: null, status: 'idle', syncTargetPubkey: null, error: null });
-  loadKeys.mockResolvedValue({ pubkey: 'old-key', key: { account: 'test-account', role: 'messaging' }, createdAt: 1 });
+  loadKeys.mockResolvedValue({ pubkey: 'old-key', key: { account: 'test-account', role: 'messaging' }, createdAt: 1, generatedLocally: true });
   resolveMetadata.mockResolvedValue(metadata());
 });
 afterEach(async () => { await useActiveAccount.getState().signOut(); });
@@ -89,18 +97,117 @@ it('shows local history while awaiting metadata but does not initialize receivin
   }));
 });
 
-it('waits for key transfer, rechecks metadata, and initializes only with the new key', async () => {
-  resolveMetadata.mockResolvedValue(metadata('new-key'));
+it.each([1, 2])('transfers a different key with announcement time %i at or after local creation', async (createdAt) => {
+  resolveMetadata.mockResolvedValue(metadata('new-key', createdAt));
   await useActiveAccount.getState().loadFromStorage();
   await flush();
   expect(useActiveAccount.getState().status).toBe('need_sync');
   expect(useActiveAccount.getState().syncKeyUpdated).toBe(true);
   expect(dmService.init).not.toHaveBeenCalled();
+  expect(publishEncryptionKeyAnnouncement).not.toHaveBeenCalled();
   loadKeys.mockResolvedValue({ pubkey: 'new-key', key: { account: 'test-account', role: 'messaging' }, createdAt: 2 });
   await useActiveAccount.getState().completeSync();
   expect(resolveMetadata).toHaveBeenCalledTimes(2);
   expect(dmService.init).toHaveBeenCalledTimes(1);
   expect(useActiveAccount.getState().status).toBe('ready');
+});
+
+it('opens immediately after a signed key reset but holds messaging until relay reconciliation', async () => {
+  const saved = metadata('reset-key', 20);
+  const lookup = hold<MessagingMetadata>();
+  const messaging = hold<void>();
+  loadKeys.mockResolvedValue({ pubkey: 'reset-key', key: { account: 'account', role: 'messaging' }, createdAt: 20, generatedLocally: true });
+  resolveMetadata.mockReturnValueOnce(lookup.promise);
+  jest.mocked(dmService.init).mockReturnValueOnce(messaging.promise);
+  useActiveAccount.setState({ status: 'need_sync', syncTargetPubkey: 'account' });
+
+  await useActiveAccount.getState().completeKeyReset('account');
+  expect(useActiveAccount.getState()).toMatchObject({ status: 'ready', activePubkey: 'account', syncTargetPubkey: null });
+  expect(dmService.expireDisappearingMessages).toHaveBeenCalledWith('account');
+  expect(dmService.init).not.toHaveBeenCalled();
+
+  let sendReady = false;
+  const readiness = waitForMessagingSendReadiness('account').then(() => { sendReady = true; });
+  await flush();
+  expect(resolveMetadata).toHaveBeenCalledWith('account', expect.objectContaining({ requireWireEose: true }));
+  expect(dmService.init).not.toHaveBeenCalled();
+  expect(sendReady).toBe(false);
+  lookup.resolve(saved);
+  await flush();
+  expect(dmService.init).toHaveBeenCalledWith({
+    accountPubkey: 'account', dmRelays: saved.dmRelays, metadata: saved,
+    abort: expect.any(AbortSignal),
+  });
+  expect(sendReady).toBe(false);
+  messaging.resolve();
+  await readiness;
+  expect(startEncryptionKeyRotationChecks).toHaveBeenCalledWith('account', expect.any(AbortSignal));
+});
+
+it('returns to sync before opening messaging if relay reconciliation finds a newer key', async () => {
+  loadKeys.mockResolvedValue({ pubkey: 'reset-key', key: { account: 'account', role: 'messaging' }, createdAt: 20, generatedLocally: true });
+  resolveMetadata.mockResolvedValueOnce(metadata('newer-key', 21));
+  useActiveAccount.setState({ status: 'need_sync', syncTargetPubkey: 'account' });
+
+  await useActiveAccount.getState().completeKeyReset('account');
+  await flush();
+  expect(useActiveAccount.getState()).toMatchObject({ status: 'need_sync', activePubkey: null, syncTargetPubkey: 'account', syncKeyUpdated: true });
+  expect(dmService.init).not.toHaveBeenCalled();
+  await expect(waitForMessagingSendReadiness('account')).rejects.toThrow('must be synchronized');
+});
+
+it('does not route a different active account to sync when an older resync write finishes', async () => {
+  const pending = hold<void>();
+  jest.mocked(setAccountEncryptionPubkey).mockReturnValueOnce(pending.promise);
+  useActiveAccount.setState({ status: 'ready', activePubkey: 'account' });
+
+  const resync = useActiveAccount.getState().requireResync('newer-key');
+  expect(setAccountEncryptionPubkey).toHaveBeenCalledWith('account', 'newer-key');
+  await useActiveAccount.getState().setActive('other-account');
+  pending.resolve();
+  await resync;
+  expect(useActiveAccount.getState()).toMatchObject({ status: 'ready', activePubkey: 'other-account', syncTargetPubkey: null });
+});
+
+it('reuses a locally saved reset key and queues its announcement before initializing messages', async () => {
+  const stale = metadata('old-key', 10);
+  const repaired = metadata('reset-key', 20);
+  const publication = hold<Event>();
+  loadKeys.mockResolvedValue({ pubkey: 'reset-key', key: { account: 'test-account', role: 'messaging' }, createdAt: 11, generatedLocally: true });
+  resolveMetadata.mockResolvedValue(stale);
+  jest.mocked(publishEncryptionKeyAnnouncement).mockReturnValueOnce(publication.promise);
+
+  await useActiveAccount.getState().loadFromStorage();
+  await flush();
+  expect(publishEncryptionKeyAnnouncement).toHaveBeenCalledTimes(1);
+  expect(publishEncryptionKeyAnnouncement).toHaveBeenCalledWith(expect.objectContaining({
+    encryptionPubkey: 'reset-key', expectedPreviousEventId: stale.announcement!.id,
+  }));
+  expect(dmService.init).not.toHaveBeenCalled();
+  publication.resolve(repaired.announcement!);
+  await flush();
+  expect(useActiveAccount.getState().status).toBe('ready');
+  expect(dmService.init).toHaveBeenCalledWith(expect.objectContaining({ metadata: repaired }));
+});
+
+it('does not replace an announcement based on a timestamp from a legacy key record', async () => {
+  loadKeys.mockResolvedValue({ pubkey: 'legacy-key', key: { account: 'test-account', role: 'messaging' }, createdAt: 11 });
+  await useActiveAccount.getState().loadFromStorage();
+  await flush();
+  expect(useActiveAccount.getState().status).toBe('need_sync');
+  expect(publishEncryptionKeyAnnouncement).not.toHaveBeenCalled();
+});
+
+it('rechecks the announcement if a remote rotation wins while recovery is signing', async () => {
+  loadKeys.mockResolvedValue({ pubkey: 'reset-key', key: { account: 'test-account', role: 'messaging' }, createdAt: 11, generatedLocally: true });
+  resolveMetadata.mockResolvedValueOnce(metadata('old-key', 10)).mockResolvedValueOnce(metadata('remote-key', 12));
+  jest.mocked(publishEncryptionKeyAnnouncement).mockRejectedValueOnce(new ConfigurationChangedError());
+  await useActiveAccount.getState().loadFromStorage();
+  await flush();
+  expect(resolveMetadata).toHaveBeenCalledTimes(2);
+  expect(publishEncryptionKeyAnnouncement).toHaveBeenCalledTimes(1);
+  expect(useActiveAccount.getState().status).toBe('need_sync');
+  expect(dmService.init).not.toHaveBeenCalled();
 });
 
 it('does not request key sync when the announcement is a retained historical key', async () => {

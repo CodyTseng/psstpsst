@@ -25,6 +25,10 @@ type SettingsEdit = typeof routingSettingsEdits.$inferSelect;
 type Coordinate = { accountPubkey: string; kind: number; dTag: string };
 type ConfigurationCommit = (event: Event, tx: Database) => Promise<void>;
 
+export class ConfigurationChangedError extends Error {
+  constructor() { super('Configuration changed while saving. Please try again.'); }
+}
+
 function coordinate(accountPubkey: string, event: Pick<Event, 'kind' | 'tags'>): Coordinate {
   const { kind } = event;
   if (kind !== 0 && kind !== 3 && !(kind >= 10000 && kind < 20000) && !(kind >= 30000 && kind < 40000)) {
@@ -71,7 +75,7 @@ export async function enqueueConfigurationEvent(
     const cached = await readCached(key, tx);
     // Partial configuration edits must not erase a concurrent remote update.
     if (expectedPreviousEventId !== undefined && (cached?.id ?? null) !== expectedPreviousEventId) {
-      throw new Error('Configuration changed while saving. Please try again.');
+      throw new ConfigurationChangedError();
     }
     if (pending?.eventId === event.id) return !pending.stopped;
     if ((pending && !newer(event, pending.event)) || (cached && newer(cached, event))) return false;

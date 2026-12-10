@@ -4,7 +4,7 @@ export type ImportedIdentity = { pubkey: string };
 export type ImportedWallet = { id: string; walletPubkey: string; relays: string[] };
 
 export type VaultKey = { account: string; role: 'identity' | 'messaging' | 'nip46-client' | 'ephemeral' | 'proximity'; pubkey?: string };
-export type MessagingKey = { pubkey: string; createdAt: number; key: VaultKey };
+export type MessagingKey = { pubkey: string; createdAt: number; generatedLocally?: true; key: VaultKey };
 export type MessagingDecryption =
   | { status: 'decrypted'; seal: Event; rumorJson: string; senderEncryptionPubkey: string }
   | { status: 'unsupported'; reason: 'missing-encryption-key-tag' }

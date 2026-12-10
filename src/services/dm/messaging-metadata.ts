@@ -80,7 +80,7 @@ async function signMissingConfiguration(
  * the account's message history. */
 export async function resolveMessagingMetadata(
   accountPubkey: string,
-  options: { signAuth: SignAuth; abort?: AbortSignal },
+  options: { signAuth: SignAuth; abort?: AbortSignal; requireWireEose?: boolean },
 ): Promise<MessagingMetadata> {
   const checkAborted = () => {
     if (options.abort?.aborted) throw new Error('Messaging preparation was cancelled.');
@@ -139,7 +139,7 @@ export async function resolveMessagingMetadata(
   if ([...targets].some((url) => !queried.has(url))) {
     throw new Error('Messaging relay discovery did not settle.');
   }
-  if (!relayResults.some((relay) => relay.status === 'eose')) {
+  if (!relayResults.some((relay) => relay.status === 'eose' && (!options.requireWireEose || relay.reason === undefined))) {
     throw new MessagingMetadataUnavailableError(relayResults);
   }
   const announcement = latest.get(KIND_ENCRYPTION_KEY_ANNOUNCEMENT) ?? null;

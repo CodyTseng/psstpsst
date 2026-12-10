@@ -153,17 +153,18 @@ internal class NativeKeyVault(
   private suspend fun keys(account: String): List<JSONObject> {
     val raw = cachedRead("encryption_keys_$account") ?: return emptyList()
     val values = JSONArray(raw)
-    val now = System.currentTimeMillis() / 1000
     val result = (0 until values.length()).map { index ->
       val value = values.get(index)
       if (value is String) {
         pub(value)
-        JSONObject().put("privkey", value.lowercase()).put("createdAt", if (index == 0) now else JSONObject.NULL)
+        JSONObject().put("privkey", value.lowercase()).put("createdAt", JSONObject.NULL)
       } else {
         val record = value as JSONObject
         val secret = record.getString("privkey").lowercase(); pub(secret)
         val created = record.optLong("createdAt", 0)
-        JSONObject().put("privkey", secret).put("createdAt", if (created > 0) created else if (index == 0) now else JSONObject.NULL)
+        JSONObject().put("privkey", secret).put("createdAt", if (created > 0) created else JSONObject.NULL).apply {
+          if (record.optBoolean("generatedLocally")) put("generatedLocally", true)
+        }
       }
     }
     val normalized = encode(JSONArray(result))
@@ -177,6 +178,7 @@ internal class NativeKeyVault(
     val pub = pub(stored.getString("privkey"))
     return JSONObject().put("pubkey", pub).put("createdAt", stored.optLong("createdAt", 0))
       .put("key", JSONObject().put("account", account).put("role", "messaging").put("pubkey", pub))
+      .apply { if (stored.optBoolean("generatedLocally")) put("generatedLocally", true) }
   }
 
   private suspend fun decryptMessaging(account: String, event: JSONObject?): JSONObject {
@@ -199,11 +201,12 @@ internal class NativeKeyVault(
     }
     return failed
   }
-  private suspend fun add(account: String, secret: String, created: Long): JSONObject {
+  private suspend fun add(account: String, secret: String, created: Long, generatedLocally: Boolean = false): JSONObject {
     pub(secret)
     val records = keys(account)
     val old = records.firstOrNull { it.getString("privkey") == secret.lowercase() }
     val record = JSONObject().put("privkey", secret.lowercase()).put("createdAt", old?.optLong("createdAt", 0)?.takeIf { it > 0 } ?: created)
+    if (generatedLocally || old?.optBoolean("generatedLocally") == true) record.put("generatedLocally", true)
     write("encryption_keys_$account", encode(JSONArray((listOf(record) + records.filter { it.getString("privkey") != secret.lowercase() }).take(10))))
     clear(); return metadata(account, record)
   }
@@ -569,7 +572,7 @@ internal class NativeKeyVault(
         val requested = c.optString("pubkey", "")
         Regex("^[0-9a-fA-F]{64}$").matches(requested) && keys(account).any { pub(it.getString("privkey")) == requested.lowercase() }
       }
-      "generateMessaging" -> add(account, hex(randomBytes(32)), System.currentTimeMillis() / 1000)
+      "generateMessaging" -> add(account, hex(randomBytes(32)), System.currentTimeMillis() / 1000, generatedLocally = true)
       "exportTransfer" -> {
         val records = keys(account); val requested = if (c.isNull("pubkey")) null else c.getString("pubkey")
         val selected = records.firstOrNull { requested == null || pub(it.getString("privkey")) == requested } ?: error("Key not found")

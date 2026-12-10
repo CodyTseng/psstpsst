@@ -24,7 +24,7 @@ import {
   startEncryptionKeyRotationChecks,
 } from '@/services/dm/encryption-key-rotation.service';
 import { pushRegistrationService } from '@/services/notifications/push-registration.service';
-import { configurationPublisher } from '@/services/relay/configuration-publish.service';
+import { ConfigurationChangedError, configurationPublisher } from '@/services/relay/configuration-publish.service';
 import { relayPool } from '@/services/relay/relay-pool';
 import {
   MessagingKeySyncRequiredError,
@@ -33,6 +33,7 @@ import {
 import { resolveMessagingMetadataForStartup } from '@/services/dm/messaging-startup-retry';
 import {
   generateEncryptionKeypair,
+  getEncryptionKeyAnnouncementCreatedAt,
   getEncryptionPubkeyFromEvent,
   loadEncryptionKeypair,
   hasEncryptionKey,
@@ -80,6 +81,7 @@ type State = {
    * onboarding when none are left). */
   removeAccount: (pubkey: string) => Promise<void>;
   completeSync: () => Promise<void>;
+  completeKeyReset: (pubkey: string) => Promise<void>;
   /** Keep local key history and re-enter sync after another device rotated the
    * current encryption key. */
   requireResync: (newEncryptionPubkey: string) => Promise<void>;
@@ -107,6 +109,7 @@ async function bootstrapAccount(
   pubkey: string,
   onPhase: (phase: BootPhase) => void,
   signal: AbortSignal,
+  options: { requireWireEose?: boolean; retryOnAnnouncementChange?: boolean } = {},
 ): Promise<BootstrapResult> {
   const profile = createPerfSpan('boot.bootstrapAccount');
   let outcome = 'unknown';
@@ -130,11 +133,13 @@ async function bootstrapAccount(
       resolveMessagingMetadataForStartup(pubkey, {
         signAuth: (event) => signer.signEvent(event),
         abort: signal,
+        requireWireEose: options.requireWireEose,
       }),
     );
     checkBootstrap(signal);
     const { dmRelays, announcementRelays: keyAnnouncementRelays, announcement } = metadata;
     const remote = announcement ? getEncryptionPubkeyFromEvent(announcement) : null;
+    let reconciledMetadata = metadata;
 
     if (!currentKey) {
       // No local key. Either this identity already has one on another device
@@ -164,43 +169,47 @@ async function bootstrapAccount(
       await profileAsync(profile, 'relay.savePublishDmRelays', () =>
         queueInitialDmRelays({ accountPubkey: pubkey, signer, relays: dmRelays }),
       );
-    } else {
-      // We hold at least one key. Sync is needed only when a NEWER key is
-      // announced that we don't have at all. Otherwise we're current — or ahead
-      // (we still hold the announced key as an older one, e.g. just after a local
-      // rotation) — so (re)announce our current key to let the network catch up.
-      const haveRemote = remote != null && (remote === currentKey.pubkey || await hasEncryptionKey(pubkey, remote));
+    } else if (remote !== currentKey.pubkey) {
+      // A reset can save a key before its announcement is signed and queued.
+      // Repair that publication when local creation is strictly later.
+      const announcedAt = getEncryptionKeyAnnouncementCreatedAt(announcement);
+      const localIsNewer = currentKey.generatedLocally && announcedAt !== null && currentKey.createdAt > announcedAt;
+      const needsTransfer = remote && !localIsNewer && !(await hasEncryptionKey(pubkey, remote));
       checkBootstrap(signal);
-      if (remote && remote !== currentKey.pubkey && !haveRemote) {
+      if (needsTransfer) {
         await profileAsync(profile, 'db.setEncryptionPubkey', () =>
           setAccountEncryptionPubkey(pubkey, remote),
         );
         outcome = 'need-sync';
         return { kind: 'need_sync', keyUpdated: true };
       }
-      if (remote !== currentKey.pubkey) {
-        await profileAsync(profile, 'db.setEncryptionPubkey', () =>
-          setAccountEncryptionPubkey(pubkey, currentKey.pubkey),
-        );
-        await profileAsync(profile, 'relay.publishKeyAnnouncement', () =>
-          publishEncryptionKeyAnnouncement({
-            signer,
-            encryptionPubkey: currentKey.pubkey,
-            relays: keyAnnouncementRelays,
-          }),
-        );
-      }
+      await profileAsync(profile, 'db.setEncryptionPubkey', () =>
+        setAccountEncryptionPubkey(pubkey, currentKey.pubkey),
+      );
+      const queuedAnnouncement = await profileAsync(profile, 'relay.publishKeyAnnouncement', () =>
+        publishEncryptionKeyAnnouncement({
+          signer,
+          encryptionPubkey: currentKey.pubkey,
+          relays: keyAnnouncementRelays,
+          expectedPreviousEventId: announcement?.id ?? null,
+        }),
+      );
+      reconciledMetadata = { ...metadata, announcement: queuedAnnouncement };
     }
 
     checkBootstrap(signal);
     onPhase('loading_messages');
     await profileAsync(profile, 'dm.init', () =>
-      dmService.init({ accountPubkey: pubkey, dmRelays, metadata, abort: signal }),
+      dmService.init({ accountPubkey: pubkey, dmRelays, metadata: reconciledMetadata, abort: signal }),
     );
     checkBootstrap(signal);
     outcome = 'ready';
     return { kind: 'ready' };
   } catch (error) {
+    if (options.retryOnAnnouncementChange !== false && !signal.aborted && error instanceof ConfigurationChangedError) {
+      outcome = 'announcement-changed';
+      return bootstrapAccount(pubkey, onPhase, signal, { ...options, retryOnAnnouncementChange: false });
+    }
     if (error instanceof MessagingKeySyncRequiredError && !signal.aborted) {
       await setAccountEncryptionPubkey(pubkey, error.encryptionPubkey);
       return { kind: 'need_sync', keyUpdated: true };
@@ -266,7 +275,7 @@ async function comeOnline(pubkey: string, minHoldMs = 0): Promise<void> {
         activePubkey: pubkey, status: 'ready', bootPhase: null, switchingTo: null,
         syncTargetPubkey: null, error: null,
       });
-      void backgroundSync(pubkey, signal, metadata);
+      void backgroundSync(pubkey, signal, { localMetadata: metadata });
       outcome = 'local-created';
       return;
     }
@@ -338,7 +347,11 @@ async function comeOnline(pubkey: string, minHoldMs = 0): Promise<void> {
 
 /** Show persisted conversations immediately, but keep receiving disabled until
  * both routing metadata and the current encryption key have been reconciled. */
-async function backgroundSync(pubkey: string, signal: AbortSignal, localMetadata?: MessagingMetadata): Promise<void> {
+async function backgroundSync(
+  pubkey: string,
+  signal: AbortSignal,
+  { localMetadata, requireWireEose }: { localMetadata?: MessagingMetadata; requireWireEose?: boolean } = {},
+): Promise<void> {
   const isCurrent = () => !signal.aborted && useActiveAccount.getState().activePubkey === pubkey;
   try {
     if (localMetadata) {
@@ -356,7 +369,7 @@ async function backgroundSync(pubkey: string, signal: AbortSignal, localMetadata
       }
       return;
     }
-    const result = await bootstrapAccount(pubkey, () => {}, signal);
+    const result = await bootstrapAccount(pubkey, () => {}, signal, { requireWireEose });
     if (!isCurrent()) return;
     if (result.kind === 'need_sync') {
       failMessagingSendPreparation(
@@ -553,10 +566,27 @@ export const useActiveAccount = create<State>((set, get) => ({
     }
   },
 
+  async completeKeyReset(pubkey) {
+    if (get().syncTargetPubkey !== pubkey) return;
+    const signal = beginBootstrap();
+    beginMessagingSendPreparation(pubkey);
+    try {
+      await dmService.expireDisappearingMessages(pubkey);
+      checkBootstrap(signal);
+      set({ activePubkey: pubkey, status: 'ready', bootPhase: null, syncTargetPubkey: null, error: null });
+      void backgroundSync(pubkey, signal, { requireWireEose: true });
+    } catch (error) {
+      if (!signal.aborted) {
+        failMessagingSendPreparation(pubkey, error);
+        throw error;
+      }
+    }
+  },
+
   async requireResync(newEncryptionPubkey) {
     const pk = get().activePubkey;
     if (!pk) return;
-    bootstrapAbort?.abort();
+    const signal = beginBootstrap();
     failMessagingSendPreparation(
       pk,
       new Error('The current messaging encryption key must be synchronized before sending messages.'),
@@ -567,6 +597,7 @@ export const useActiveAccount = create<State>((set, get) => ({
     // and gate on Key Transfer: bootstrap sees currentKey ≠ announcement and stays
     // in need_sync until the new key is imported (prepended).
     await setAccountEncryptionPubkey(pk, newEncryptionPubkey);
+    if (signal.aborted || get().activePubkey !== pk) return;
     set({ activePubkey: null, status: 'need_sync', syncTargetPubkey: pk, syncKeyUpdated: true });
   },
 

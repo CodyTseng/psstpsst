@@ -390,14 +390,14 @@ final class NativeKeyVault {
   private func keys(_ account: String) throws -> [[String: Any]] {
     guard let raw = try read("encryption_keys_" + account) else { return [] }
     guard let array = try JSONSerialization.jsonObject(with: Data(raw.utf8)) as? [Any] else { throw fail() }
-    let now = Int(Date().timeIntervalSince1970)
-    let result: [[String: Any]] = try array.enumerated().map { index, item in
-      if let legacy = item as? String { _ = try publicKey(legacy); return ["privkey": legacy.lowercased(), "createdAt": index == 0 ? now : NSNull()] }
+    let result: [[String: Any]] = try array.map { item in
+      if let legacy = item as? String { _ = try publicKey(legacy); return ["privkey": legacy.lowercased(), "createdAt": NSNull()] }
       guard let item = item as? [String: Any] else { throw fail() }
       let secret = try string(item["privkey"]); _ = try publicKey(secret)
       let created = (item["createdAt"] as? Int).flatMap { $0 > 0 ? $0 : nil }
-      let timestamp: Any = created.map { $0 as Any } ?? (index == 0 ? now as Any : NSNull())
-      return ["privkey": secret.lowercased(), "createdAt": timestamp]
+      var record: [String: Any] = ["privkey": secret.lowercased(), "createdAt": created.map { $0 as Any } ?? NSNull()]
+      if item["generatedLocally"] as? Bool == true { record["generatedLocally"] = true }
+      return record
     }
     let normalized = try json(result)
     if normalized != raw { try write("encryption_keys_" + account, normalized) }
@@ -405,8 +405,10 @@ final class NativeKeyVault {
   }
   private func metadata(_ account: String, _ stored: [String: Any]) throws -> [String: Any] {
     let pub = try publicKey(string(stored["privkey"]))
-    return ["pubkey": pub, "createdAt": stored["createdAt"] as? Int ?? 0,
+    var result: [String: Any] = ["pubkey": pub, "createdAt": stored["createdAt"] as? Int ?? 0,
       "key": ["account": account, "role": "messaging", "pubkey": pub]]
+    if stored["generatedLocally"] as? Bool == true { result["generatedLocally"] = true }
+    return result
   }
 
   private func decryptMessaging(_ account: String, _ event: [String: Any]) throws -> [String: Any] {
@@ -429,11 +431,12 @@ final class NativeKeyVault {
     }
     return ["status": "failed"]
   }
-  private func add(_ account: String, _ secret: String, _ created: Int) throws -> [String: Any] {
+  private func add(_ account: String, _ secret: String, _ created: Int, generatedLocally: Bool = false) throws -> [String: Any] {
     _ = try publicKey(secret)
     let old = try keys(account)
     let existing = old.first { ($0["privkey"] as? String) == secret.lowercased() }
-    let record: [String: Any] = ["privkey": secret.lowercased(), "createdAt": existing?["createdAt"] as? Int ?? created]
+    var record: [String: Any] = ["privkey": secret.lowercased(), "createdAt": existing?["createdAt"] as? Int ?? created]
+    if generatedLocally || existing?["generatedLocally"] as? Bool == true { record["generatedLocally"] = true }
     let result = Array(([record] + old.filter { ($0["privkey"] as? String) != secret.lowercased() }).prefix(10))
     try write("encryption_keys_" + account, json(result))
     conversations.removeAll(); conversationOrder.removeAll()
@@ -704,7 +707,7 @@ final class NativeKeyVault {
       guard let requested = c["pubkey"] as? String,
         requested.range(of: "^[0-9a-fA-F]{64}$", options: .regularExpression) != nil else { return false }
       return try keys(account).contains { try publicKey(string($0["privkey"])) == requested.lowercased() }
-    case "generateMessaging": return try add(account, encoded(random(32)), Int(Date().timeIntervalSince1970))
+    case "generateMessaging": return try add(account, encoded(random(32)), Int(Date().timeIntervalSince1970), generatedLocally: true)
     case "exportTransfer":
       let records = try keys(account); let requested = c["pubkey"] as? String
       let selected = try records.first { record in

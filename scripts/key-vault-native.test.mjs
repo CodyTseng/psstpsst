@@ -61,7 +61,9 @@ nativeTest('native vault signatures, NIP-44 and NIP-04 interoperate with nostr-t
 
 nativeTest('messaging metadata, encrypted transfer, opaque temporary keys and revocation', async () => {
   const generated = (await request({ method: 'generateMessaging', account })).value;
-  assert.deepEqual(Object.keys(generated).sort(), ['createdAt', 'key', 'pubkey']);
+  assert.deepEqual(Object.keys(generated).sort(), ['createdAt', 'generatedLocally', 'key', 'pubkey']);
+  assert.equal(generated.generatedLocally, true);
+  assert.deepEqual((await request({ method: 'getCurrentMessagingKey', account })).value, generated);
   const recipient = (await request({ method: 'generateEphemeral', purpose: 'key-sync' })).value;
   const transfer = (await request({ method: 'exportTransfer', account, pubkey: generated.pubkey, recipient: recipient.pubkey })).value;
   assert.equal((await request({ method: 'persistIdentity', account: recipient.pubkey })).error, true);
@@ -69,7 +71,9 @@ nativeTest('messaging metadata, encrypted transfer, opaque temporary keys and re
   assert.equal((await request({ method: 'crypto', key: recipient.key, algorithm: 'nip44', operation: 'decrypt', peer: transfer.senderPubkey, text: transfer.content })).error, true);
   const other = getPublicKey(generateSecretKey());
   assert.equal((await request({ method: 'importTransfer', account: other, client: recipient.key, sender: transfer.senderPubkey, ciphertext: transfer.content, expectedPubkey: generated.pubkey, createdAt: 100 })).value, true);
-  assert.equal((await request({ method: 'getCurrentMessagingKey', account: other })).value.pubkey, generated.pubkey);
+  const imported = (await request({ method: 'getCurrentMessagingKey', account: other })).value;
+  assert.equal(imported.pubkey, generated.pubkey);
+  assert.equal(imported.generatedLocally, undefined);
   assert.equal((await request({ method: 'importTransfer', account: other, client: recipient.key, sender: transfer.senderPubkey, ciphertext: transfer.content, expectedPubkey: peer, createdAt: 100 })).value, false);
   await request({ method: 'releaseEphemeral', account: recipient.pubkey });
   assert.equal((await request({ method: 'publicKey', key: recipient.key })).error, true);
@@ -101,6 +105,8 @@ nativeTest('legacy keys migrate without exposing private bytes, and bunker peer 
   } });
   const keys = (await request({ method: 'getCurrentMessagingKey', account: legacyAccount })).value;
   assert.equal(keys.pubkey, getPublicKey(legacyKey));
+  assert.equal(keys.createdAt, 0);
+  assert.equal(keys.generatedLocally, undefined);
   assert.equal('privkey' in keys, false);
   const command = { method: 'bunkerRequest', account: legacyAccount, peer, id: 'legacy', operation: 'connect', params: [] };
   assert.equal((await request(command)).error, true);

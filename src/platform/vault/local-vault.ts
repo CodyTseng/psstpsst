@@ -13,7 +13,7 @@ type Storage = {
   setItem(key: string, value: string): Promise<void>;
   deleteItem(key: string): Promise<void>;
 };
-type StoredKey = { privkey: string; createdAt: number | null };
+type StoredKey = { privkey: string; createdAt: number | null; generatedLocally?: true };
 const identity = (account: string) => `identity_privkey_${account}`;
 const client = (account: string) => `nip46_client_privkey_${account}`;
 const secret = (account: string) => `nip46_bunker_secret_${account}`;
@@ -78,11 +78,15 @@ export class LocalKeyVault {
     if (!raw) return [];
     const values: unknown = JSON.parse(raw);
     if (!Array.isArray(values)) throw new Error('Invalid messaging key storage');
-    const now = Math.floor(Date.now() / 1000);
-    const keys = values.flatMap((value, index): StoredKey[] => {
-      if (validHex(value)) return [{ privkey: value.toLowerCase(), createdAt: index === 0 ? now : null }];
+    const keys = values.map((value): StoredKey => {
+      if (validHex(value)) return { privkey: value.toLowerCase(), createdAt: null };
       if (!value || !validHex(value.privkey)) throw new Error('Invalid messaging key storage');
-      return [{ privkey: value.privkey.toLowerCase(), createdAt: Number.isSafeInteger(value.createdAt) && value.createdAt > 0 ? value.createdAt : index === 0 ? now : null }];
+      const key: StoredKey = {
+        privkey: value.privkey.toLowerCase(),
+        createdAt: Number.isSafeInteger(value.createdAt) && value.createdAt > 0 ? value.createdAt : null,
+      };
+      if (value.generatedLocally === true) key.generatedLocally = true;
+      return key;
     });
     const normalized = JSON.stringify(keys);
     if (normalized !== raw) {
@@ -98,7 +102,7 @@ export class LocalKeyVault {
       const pubkey = this.publicCache.get(stored.privkey) ?? getPublicKey(bytes);
       if (this.publicCache.size >= 128) this.publicCache.clear();
       this.publicCache.set(stored.privkey, pubkey);
-      return { pubkey, createdAt: stored.createdAt ?? 0, key: { account, role: 'messaging', pubkey } };
+      return { pubkey, createdAt: stored.createdAt ?? 0, generatedLocally: stored.generatedLocally, key: { account, role: 'messaging', pubkey } };
     } finally { bytes.fill(0); }
   }
 
@@ -127,14 +131,14 @@ export class LocalKeyVault {
     return { status: 'failed' };
   }
 
-  private async add(account: string, hex: string, createdAt: number): Promise<MessagingKey> {
+  private async add(account: string, hex: string, createdAt: number, generatedLocally?: true): Promise<MessagingKey> {
     if (!validHex(hex)) throw new Error('Invalid private key');
     const bytes = hexToBytes(hex);
     try { getPublicKey(bytes); } finally { bytes.fill(0); }
     const keys = await this.readKeys(account);
     hex = hex.toLowerCase();
     const existing = keys.find(key => key.privkey === hex);
-    const added = { privkey: hex, createdAt: existing?.createdAt ?? createdAt };
+    const added = { privkey: hex, createdAt: existing?.createdAt ?? createdAt, generatedLocally: generatedLocally ?? existing?.generatedLocally };
     await this.storage.setItem(messaging(account), JSON.stringify([added, ...keys.filter(key => key.privkey !== hex)].slice(0, 10)));
     this.clearCache(account);
     return this.metadata(account, added);
@@ -420,7 +424,7 @@ export class LocalKeyVault {
           .some(key => this.metadata(command.account, key).pubkey === command.pubkey.toLowerCase());
       case 'generateMessaging': {
         const bytes = generateSecretKey();
-        try { return await this.add(command.account, bytesToHex(bytes), Math.floor(Date.now() / 1000)); } finally { bytes.fill(0); }
+        try { return await this.add(command.account, bytesToHex(bytes), Math.floor(Date.now() / 1000), true); } finally { bytes.fill(0); }
       }
       case 'exportTransfer': {
         const keys = await this.readKeys(command.account);

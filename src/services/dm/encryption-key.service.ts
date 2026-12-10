@@ -36,13 +36,14 @@ export async function publishEncryptionKeyAnnouncement(opts: {
   signer: Signer;
   encryptionPubkey: string;
   relays: string[];
-}): Promise<void> {
-  await publishConfiguration(await opts.signer.getPublicKey(), opts.signer, {
+  expectedPreviousEventId?: string | null;
+}): Promise<Event> {
+  return publishConfiguration(await opts.signer.getPublicKey(), opts.signer, {
     kind: KIND_ENCRYPTION_KEY_ANNOUNCEMENT,
     content: '',
     tags: [['n', opts.encryptionPubkey]],
     created_at: Math.floor(Date.now() / 1000),
-  });
+  }, undefined, opts.expectedPreviousEventId);
 }
 
 /** A throwaway keypair used solely to bootstrap one Key Transfer exchange.

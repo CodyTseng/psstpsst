@@ -5,7 +5,7 @@ import { RelayQueryError } from '../../relay/relay-query-error';
 import { resolveMessagingMetadata } from '../messaging-metadata';
 import { relayPool, type QueryOpts, type QueryCompletion } from '../../relay/relay-pool';
 import { applyOwnDmRelayListEvent, loadAccountDmRelays } from '../../relay/relay-list.service';
-import { getReplaceableEvents } from '../../relay/replaceable-events.service';
+import { getReplaceableEvents, storeReplaceableEvent } from '../../relay/replaceable-events.service';
 import { loadEncryptionKeypair } from '../encryption-key.service';
 
 jest.mock('../../relay/relay-pool', () => ({ relayPool: { query: jest.fn() } }));
@@ -88,6 +88,22 @@ it('does not replace a newer known announcement with an older replay', async () 
   jest.mocked(getReplaceableEvents).mockResolvedValue([null, null, current]);
   query.mockImplementation((opts) => reply(opts, [event(10044, 10, [['n', 'c'.repeat(64)]])]));
   expect((await resolveMessagingMetadata(self, { signAuth })).announcement).toEqual(current);
+});
+
+it('requires a real relay EOSE before using the cached announcement after a reset', async () => {
+  const current = event(10044, 20, [['n', key]]);
+  jest.mocked(getReplaceableEvents).mockResolvedValue([null, null, current]);
+  query.mockImplementationOnce(async (opts) => {
+    opts.onComplete?.({
+      eosed: true, status: 'complete',
+      relays: opts.relays.map((url) => ({ url, status: 'eose', reason: 'query timed out', received: 0 })),
+    });
+    return [];
+  });
+  const options = { signAuth, requireWireEose: true };
+  await expect(resolveMessagingMetadata(self, options)).rejects.toThrow('No relay completed');
+  expect(storeReplaceableEvent).not.toHaveBeenCalled();
+  await expect(resolveMessagingMetadata(self, options)).resolves.toMatchObject({ announcement: current });
 });
 
 it('requeues missing messaging declarations without restoring NIP-65 metadata', async () => {
