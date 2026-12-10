@@ -222,11 +222,8 @@ function RealConversations() {
     [accountPubkey],
   );
 
-  // Pull cross-device personal configs set on other devices so they land here:
-  // the private mute/contact/block NIP-51 sets (pinned is device-local, not
-  // synced), the public media-server list (kind 10063), and the preferred-emoji
-  // list (kind 10030). One cache-first, TTL-gated call — a fully fresh cache
-  // costs zero network, and a miss leaves local state untouched. Contacts
+  // Pull synced personal configs, including direct Relay pins. One cache-first,
+  // TTL-gated call — a fully fresh cache costs zero network. Contacts
   // syncing also graduates contacts' threads out of Requests — on a fresh login
   // history backfills before contacts sync, so without this their conversations
   // would sit in Requests until the user opened the Contacts tab.

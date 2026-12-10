@@ -1,4 +1,5 @@
 import type { Event } from 'nostr-tools';
+import type { QueryCompletion } from '../relay-pool';
 
 jest.mock('@/services/explore/favorites', () => ({ applyFavoritesEvent: jest.fn(async () => {}), queueFavoritesPublication: jest.fn() }));
 
@@ -7,6 +8,7 @@ type Row = {
   kind: number;
   dTag: string;
   event: Event | null;
+  relays?: string[];
   createdAt: number | null;
   fetchedAt: number;
 };
@@ -15,6 +17,7 @@ type QueryCall = {
   label?: string;
   relays: string[];
   filters: Record<string, unknown>[];
+  onComplete?: (result: QueryCompletion) => void;
 };
 
 const mockStore = new Map<string, Row>();
@@ -42,7 +45,7 @@ jest.mock('@/db/client', () => ({
         onConflictDoUpdate: jest.fn(async (config: { set: Partial<Row> }) => {
           const key = mockRowKey(values.pubkey, values.kind, values.dTag);
           const existing = mockStore.get(key);
-          if (existing) Object.assign(existing, config.set);
+          if (existing) Object.assign(existing, config.set, { relays: values.relays ?? existing.relays });
           else mockStore.set(key, { ...values });
         }),
       })),
@@ -58,6 +61,7 @@ jest.mock('../relay-pool', () => ({
 
 jest.mock('../relay-list.service', () => ({
   loadAccountWriteRelays: jest.fn((pubkey: string) => mockLoadAccountWriteRelays(pubkey)),
+  ownMetaRelays: jest.fn(async () => ['wss://relay.example', 'wss://discovery.example']),
 }));
 
 jest.mock('../../conversation/message-expiry-sync', () => ({ applyMessageExpirySettingsEvent: jest.fn(async () => {}) }));
@@ -71,6 +75,9 @@ jest.mock('../../account/account.service', () => ({
 jest.mock('../../conversation/conversation-prefs.service', () => ({
   MUTED_D: 'psstpsst-muted',
   applyMutedEvent: jest.fn((...args: unknown[]) => mockApplyMutedEvent(...args)),
+  applyPinnedEvent: jest.fn(async () => {}),
+  hasLegacyPinnedUsers: jest.fn(async () => false),
+  queuePinnedSet: jest.fn(),
 }));
 
 jest.mock('../../contact/contact.service', () => ({
@@ -97,6 +104,7 @@ const ALL_D_TAGS = [
   'psstpsst-muted',
   'psstpsst-contacts',
   'psstpsst-blocked',
+  'psstpsst-pinned',
 ];
 
 function mockRowKey(pubkey: string, kind: number, dTag: string): string {
@@ -196,9 +204,10 @@ describe('syncPersonalConfigs', () => {
     const service = loadService();
     const muted = makeEvent('self', 30000, 100, 'psstpsst-muted');
     const contacts = makeEvent('self', 30000, 100, 'psstpsst-contacts');
+    const pinned = makeEvent('self', 30000, 100, 'psstpsst-pinned');
     const media = makeEvent('self', 10063, 100);
     const expiry = makeEvent('self', 30078, 100, 'psstpsst-message-expiry');
-    mockQuery.mockResolvedValue([muted, contacts, media, expiry]);
+    mockQuery.mockResolvedValue([muted, contacts, pinned, media, expiry]);
 
     await service.syncPersonalConfigs('self');
     await jest.runAllTimersAsync();
@@ -225,6 +234,9 @@ describe('syncPersonalConfigs', () => {
     expect(jest.requireMock('@/services/explore/favorites').queueFavoritesPublication).toHaveBeenCalledWith('self', fakeSigner);
     expect(mockApplyContactsEvent).toHaveBeenCalledWith('self', contacts, fakeSigner);
     expect(mockApplyBlockedEvent).toHaveBeenCalledWith('self', null, fakeSigner);
+    const { applyPinnedEvent, queuePinnedSet } = jest.requireMock('../../conversation/conversation-prefs.service');
+    expect(applyPinnedEvent).toHaveBeenCalledWith('self', pinned, fakeSigner);
+    expect(queuePinnedSet).toHaveBeenCalledWith('self', fakeSigner, false);
     expect(mockMigrateLocalSavedGroups).toHaveBeenCalledWith('self', fakeSigner);
     expect(mockApplyMediaServersEvent).toHaveBeenCalledWith('self', media);
     expect(mockApplyUserEmojiListEvent).toHaveBeenCalledWith('self', null);
@@ -244,6 +256,7 @@ describe('syncPersonalConfigs', () => {
     seedFresh(muted, 'psstpsst-muted');
     seedFresh(contacts, 'psstpsst-contacts');
     seedFresh(blocked, 'psstpsst-blocked');
+    seedFresh(makeEvent('self', 30000, 100, 'psstpsst-pinned'), 'psstpsst-pinned');
     seedFresh(makeEvent('self', 30267, 100, 'psstpsst-my-apps'), 'psstpsst-my-apps');
     seedFresh(makeEvent('self', 30078, 100, 'psstpsst-message-expiry'), 'psstpsst-message-expiry');
 
@@ -257,6 +270,36 @@ describe('syncPersonalConfigs', () => {
     expect(mockMigrateLocalSavedGroups).toHaveBeenCalledWith('self', fakeSigner);
     expect(mockApplyMediaServersEvent).toHaveBeenCalledWith('self', media);
     expect(mockApplyUserEmojiListEvent).toHaveBeenCalledWith('self', emojiList);
+  });
+
+  it.each(['confirmed-empty', 'remote-pin'] as const)('waits for every pin relay before seeding legacy pins (%s)', async (outcome) => {
+    const service = loadService();
+    const prefs = jest.requireMock('../../conversation/conversation-prefs.service');
+    const remote = makeEvent('self', 30000, 100, 'psstpsst-pinned');
+    prefs.hasLegacyPinnedUsers.mockResolvedValue(true);
+    mockQuery.mockImplementation(async ({ label, relays, onComplete }) => {
+      if (label !== 'pinned-users-bootstrap') return [];
+      const firstAttempt = mockQuery.mock.calls.filter(([call]) => call.label === label).length === 1;
+      const hasRemote = !firstAttempt && outcome === 'remote-pin';
+      onComplete?.({
+        status: 'complete',
+        eosed: true,
+        relays: relays.map((url, index) => ({
+          url, status: 'eose', received: hasRemote && index === 1 ? 1 : 0,
+          ...(firstAttempt && index === 1 ? { reason: 'query timed out' } : {}),
+        })),
+      });
+      return hasRemote ? [remote] : [];
+    });
+
+    await service.syncPersonalConfigs('self');
+    expect(prefs.queuePinnedSet).toHaveBeenLastCalledWith('self', fakeSigner, false);
+    expect(getRow('self', 30000, 'psstpsst-pinned')?.event).toBeNull();
+    expect(mockQuery.mock.calls[1][0].relays).toEqual(['wss://relay.example', 'wss://discovery.example']);
+    await service.syncPersonalConfigs('self');
+    expect(mockQuery).toHaveBeenCalledTimes(3);
+    expect(prefs.queuePinnedSet).toHaveBeenLastCalledWith('self', fakeSigner, outcome === 'confirmed-empty');
+    expect(prefs.applyPinnedEvent).toHaveBeenLastCalledWith('self', outcome === 'remote-pin' ? remote : null, fakeSigner);
   });
 
   it('skips the private-set reconcilers when no signer is available but still applies the public lists', async () => {

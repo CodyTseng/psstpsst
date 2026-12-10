@@ -37,6 +37,8 @@ type Publication = {
   signer?: Signer;
   eventTags?: string[][];
   sourceEventId?: string;
+  /** Seed legacy local entries only while both sync state and the cached event are absent. */
+  seedWhenAbsent?: boolean;
 };
 type Job = { requested: boolean; publication: Publication };
 const jobs = new Map<string, Job>();
@@ -79,8 +81,10 @@ async function publish(publication: Publication): Promise<void> {
   if (!signer.nip44Encrypt) return;
   const readSnapshot = () => db.transaction(async (tx) => {
     const state = await readPrivateListState(accountPubkey, dTag, tx, kind);
-    if (!state?.dirty) return null;
-    const tags = state.draft ?? await publication.readTags?.(tx);
+    const seed = !state && publication.seedWhenAbsent;
+    if (!state?.dirty && !seed) return null;
+    const tags = state?.draft ?? await publication.readTags?.(tx);
+    if (seed && !tags?.length) return null;
     return tags ? { state, tags: publication.validateTags?.(tags) ?? tags } : null;
   });
   let snapshot = await readSnapshot();
@@ -89,8 +93,9 @@ async function publish(publication: Publication): Promise<void> {
     await write;
   }
   const previous = await getReplaceableEvent({ pubkey: accountPubkey, kind, dTag });
+  if (!snapshot.state && previous) return;
   if (previous && publication.sourceEventId && previous.id !== publication.sourceEventId) return;
-  if (previous && publication.reconcileCachedEvent && previous.id !== snapshot.state.eventId) {
+  if (previous && publication.reconcileCachedEvent && previous.id !== snapshot.state?.eventId) {
     // Startup can cache a remote event before applying its plaintext.
     await publication.reconcileCachedEvent(previous, signer);
     snapshot = await readSnapshot();
@@ -106,15 +111,16 @@ async function publish(publication: Publication): Promise<void> {
   });
   if (event.pubkey !== accountPubkey) throw new Error('Private-list signer does not match the account.');
   const committed = await enqueueConfigurationEvent(event, async (_event, tx) => {
-    if ((await readPrivateListState(accountPubkey, dTag, tx, kind))?.revision !== state.revision) {
+    if ((await readPrivateListState(accountPubkey, dTag, tx, kind))?.revision !== state?.revision) {
       throw new Error('Private-list revision changed while signing.');
     }
-    await tx.update(privateListSyncState).set({ dirty: false, eventId: event.id, draft: null,
-      ...(state.draft ? { snapshot: { eventId: event.id, tags } } : {}) }).where(and(
-      eq(privateListSyncState.accountPubkey, accountPubkey),
-      eq(privateListSyncState.kind, kind),
-      eq(privateListSyncState.dTag, dTag),
-    ));
+    const result = { dirty: false, eventId: event.id, draft: null,
+      ...(state?.draft ? { snapshot: { eventId: event.id, tags } } : {}) };
+    await tx.insert(privateListSyncState).values({ accountPubkey, kind, dTag, ...result })
+      .onConflictDoUpdate({
+        target: [privateListSyncState.accountPubkey, privateListSyncState.kind, privateListSyncState.dTag],
+        set: result,
+      });
     if (publication.pendingCacheWrite?.()) throw new Error('Private-list cache changed while signing.');
   }, previous?.id ?? null);
   if (committed) publication.onCommitted?.(event);

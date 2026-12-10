@@ -1,12 +1,15 @@
 import { applyFavoritesEvent, queueFavoritesPublication } from '../explore/favorites';
 import { MY_APPS_D, KIND_APP_FAVORITES } from '../explore/favorites-protocol';
+import type { Event } from 'nostr-tools';
+
 import { KIND_USER_EMOJI_LIST } from '@/lib/nostr/custom-emoji';
 import { MESSAGE_EXPIRY_SETTINGS_D, MESSAGE_EXPIRY_SETTINGS_KIND } from '@/lib/nostr/disappearing-message';
+import { PINNED_D } from '@/lib/nostr/pinned-users';
 
 
 import { buildSigner } from '../account/account.service';
 import { applyContactsEvent, CONTACTS_D, migrateLocalSavedGroups } from '../contact/contact.service';
-import { applyMutedEvent, MUTED_D } from '../conversation/conversation-prefs.service';
+import { applyMutedEvent, applyPinnedEvent, hasLegacyPinnedUsers, MUTED_D, queuePinnedSet } from '../conversation/conversation-prefs.service';
 import { applyMessageExpirySettingsEvent } from '../conversation/message-expiry-sync';
 import { applyBlockedEvent, BLOCKED_D } from '../dm/block.service';
 import { applyUserEmojiListEvent } from '../emoji/custom-emoji.service';
@@ -15,22 +18,54 @@ import {
   KIND_BLOSSOM_SERVER_LIST,
 } from '../files/media-server.service';
 import type { Signer } from '../signer/signer.interface';
-import { loadAccountWriteRelays } from './relay-list.service';
+import { loadAccountWriteRelays, ownMetaRelays } from './relay-list.service';
 import { relayPool } from './relay-pool';
 import {
   ensureReplaceableFresh,
+  getReplaceableEvent,
   getReplaceableEvents,
   REPLACEABLE_DEFAULT_TTL_SECONDS,
+  storeReplaceableEvent,
   type ReplaceableKey,
 } from './replaceable-events.service';
 
-/** NIP-51 follow set — the kind carrying the private muted/contacts/blocked sets. */
+/** NIP-51 follow set for private account lists. */
 const KIND_FOLLOW_SET = 30000;
+
+async function syncPinnedUsers(accountPubkey: string, event: Event | null, signer: Signer): Promise<void> {
+  let seedWhenAbsent = false;
+  if (!event && await hasLegacyPinnedUsers(accountPubkey)) {
+    const relays = await ownMetaRelays(accountPubkey);
+    // The shared refresh may cache a miss after only one relay settles.
+    // Legacy pins can seed the list only after every publication target
+    // confirms the end of stored results on the wire.
+    const key = { pubkey: accountPubkey, kind: KIND_FOLLOW_SET, dTag: PINNED_D };
+    const remote = await relayPool.query({
+      label: 'pinned-users-bootstrap',
+      relays,
+      filters: [{ authors: [accountPubkey], kinds: [KIND_FOLLOW_SET], '#d': [PINNED_D] }],
+      signAuth: (template) => signer.signEvent(template),
+      onComplete: ({ relays: results }) => {
+        seedWhenAbsent = results.length > 0 && results.length === relays.length &&
+          results.every(({ status, reason }) => status === 'eose' && reason === undefined);
+      },
+    }).catch(() => [] as Event[]);
+    for (const candidate of remote) {
+      if (candidate.pubkey === accountPubkey && candidate.kind === KIND_FOLLOW_SET &&
+        candidate.tags.find(([name]) => name === 'd')?.[1] === PINNED_D) {
+        await storeReplaceableEvent(candidate);
+      }
+    }
+    event = await getReplaceableEvent(key);
+  }
+  await applyPinnedEvent(accountPubkey, event, signer);
+  queuePinnedSet(accountPubkey, signer, seedWhenAbsent && !event);
+}
 
 /**
  * One-shot sync of the account's personal configuration lists: preferred emojis
  * (kind 10030), Blossom media servers (kind 10063), the private NIP-51
- * muted/contacts/blocked sets (kind 30000, including saved groups). Local legacy
+ * account lists (kind 30000, including saved groups and pinned users). Local legacy
  * saved-group rows are migrated without fetching their old coordinate. All keys
  * share one relay set, so a stale batch goes out as a single multi-filter REQ
  * and a fully fresh cache costs zero network. After the freshness pass the
@@ -45,6 +80,7 @@ export async function syncPersonalConfigs(accountPubkey: string): Promise<void> 
     { pubkey: accountPubkey, kind: KIND_FOLLOW_SET, dTag: MUTED_D },
     { pubkey: accountPubkey, kind: KIND_FOLLOW_SET, dTag: CONTACTS_D },
     { pubkey: accountPubkey, kind: KIND_FOLLOW_SET, dTag: BLOCKED_D },
+    { pubkey: accountPubkey, kind: KIND_FOLLOW_SET, dTag: PINNED_D },
     { pubkey: accountPubkey, kind: MESSAGE_EXPIRY_SETTINGS_KIND, dTag: MESSAGE_EXPIRY_SETTINGS_D },
   ];
   // The private sets need the account's decryption key; without it (unknown
@@ -67,7 +103,7 @@ export async function syncPersonalConfigs(accountPubkey: string): Promise<void> 
     }) } : {}),
   });
 
-  const [favorites, userEmojiList, mediaServers, muted, contacts, blocked, expiry] =
+  const [favorites, userEmojiList, mediaServers, muted, contacts, blocked, pinned, expiry] =
     await getReplaceableEvents(keys);
 
   await Promise.all([
@@ -79,6 +115,7 @@ export async function syncPersonalConfigs(accountPubkey: string): Promise<void> 
           applyMutedEvent(accountPubkey, muted, signer),
           applyContactsEvent(accountPubkey, contacts, signer),
           applyBlockedEvent(accountPubkey, blocked, signer),
+          syncPinnedUsers(accountPubkey, pinned, signer),
           applyMessageExpirySettingsEvent(accountPubkey, expiry, signer),
         ]
       : []),

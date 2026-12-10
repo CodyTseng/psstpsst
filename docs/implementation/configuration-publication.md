@@ -3,14 +3,14 @@
 Configuration publication hands signed events to `configuration-publish.service.ts`.
 The SQLite transaction stores both the replaceable cache and a pending outbox
 row before relay delivery starts. Private-list actions (contacts with saved
-groups, mute, and block) complete once plaintext and their durable revision are
+groups, mute, block, and pinned users) complete once plaintext and their durable revision are
 committed; their background handoff does not affect the local result. Other configuration APIs may await
 the signed handoff. Signing and storage errors still reject that handoff. Private sets remain encrypted to the identity before
 entering the queue; plaintext lists and signing secrets are not outbox payloads.
 
 The queue covers key announcements (10044), inbox relays (10050), read/write
 relays (10002), profiles (0), private contacts (including saved groups), mute,
-and block sets (30000), emoji collections (10030), emoji packs (30030), and Blossom
+block, and pinned-user sets (30000), emoji collections (10030), emoji packs (30030), and Blossom
 server lists (10063).
 Messages, key-transfer exchanges, and wallet requests retain their own delivery
 semantics and do not enter this queue.
@@ -220,3 +220,24 @@ the same transaction as caching/queuing the event. Failure retains the durable
 dirty flag, including across restarts, so remote reconciliation cannot erase
 unsynced local state. No failure requests an immediate retry; subsequent queued
 edits still run, and a later edit generates a new event from current plaintext.
+
+## Pinned users
+
+A private NIP-51 follow set uses kind `30000` and `d=psstpsst-pinned`. Its
+NIP-44 self-encrypted JSON tag array contains only `["p","<pubkey>"]` entries.
+It replaces the account's direct Relay pins, and an empty array clears them.
+Group and Nearby pins remain device-local. A pin for an unknown counterparty is
+stored on a hidden conversation row so it takes effect when that chat appears.
+Pin reconciliation leaves conversation visibility, acceptance, and chronology
+unchanged.
+
+The shared personal-config fetch and live self-event stream discover snapshots.
+When legacy local pins remain and the cache has no snapshot, a targeted check
+queries the account's write and discovery relays. A cached miss cannot authorize
+migration. Local pins seed the list only after every target sends a wire EOSE and
+the cache still has no event. An existing remote snapshot takes precedence over
+legacy local-only pins. Dirty revisions and pending signed snapshots guard local
+edits during reconciliation. The configuration outbox retries the same signed
+pin snapshot after transient failures. A newer remote snapshot supersedes older
+signed work in the same transaction that applies the remote pins. Unsigned pin
+revisions still take precedence and resume on personal-config refresh.

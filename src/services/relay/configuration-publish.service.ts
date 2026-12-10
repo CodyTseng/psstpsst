@@ -4,6 +4,7 @@ import { getEventHash, type Event, type EventTemplate } from 'nostr-tools';
 
 import { db, type Database } from '@/db/client';
 import { configurationOutbox, contactSyncState, privateListSyncState, replaceableEvents, routingSettingsEdits } from '@/db/schema';
+import { PINNED_D } from '@/lib/nostr/pinned-users';
 import { platform } from '@/platform';
 import { normalizeRelayUrl, normalizeRelayUrls } from '@/lib/nostr/relay-url';
 
@@ -195,9 +196,16 @@ export async function canApplyConfigurationEvent(
   const key = { accountPubkey, kind, dTag };
   if (isRoutingSettingsKind(kind) && await readRoutingSettingsEdit(accountPubkey, kind, tx)) return false;
   const pending = await readPending(key, tx);
-  if (pending && (!isRoutingSettingsKind(kind) || !newer(event, pending.event))) return false;
+  const canSupersedeSigned = isRoutingSettingsKind(kind) || (kind === 30000 && dTag === PINNED_D);
+  if (pending && (!canSupersedeSigned || !newer(event, pending.event))) return false;
   const cached = await readCached(key, tx);
   return !cached || !newer(cached, event);
+}
+
+/** Retire a superseded pin only in the transaction that applies the remote set. */
+export async function retireSupersededPinnedSet(accountPubkey: string, event: Event, tx: Database): Promise<void> {
+  const pending = await readPending({ accountPubkey, kind: 30000, dTag: PINNED_D }, tx, true);
+  if (pending && newer(event, pending.event)) await tx.delete(configurationOutbox).where(exact(pending));
 }
 
 /** Strict majority of the current, deduplicated routing targets. */

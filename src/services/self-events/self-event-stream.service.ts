@@ -7,10 +7,11 @@ import type { Event, Filter } from 'nostr-tools';
 import { KIND_USER_EMOJI_LIST } from '@/lib/nostr/custom-emoji';
 import { DISCOVERY_RELAYS, normalizeRelayUrl } from '@/lib/nostr/relay-url';
 import { MESSAGE_EXPIRY_SETTINGS_D, MESSAGE_EXPIRY_SETTINGS_KIND } from '@/lib/nostr/disappearing-message';
+import { PINNED_D } from '@/lib/nostr/pinned-users';
 import { platform } from '@/platform';
 
 import { applyContactsEvent, CONTACTS_D } from '../contact/contact.service';
-import { applyMutedEvent, MUTED_D } from '../conversation/conversation-prefs.service';
+import { applyMutedEvent, applyPinnedEvent, MUTED_D } from '../conversation/conversation-prefs.service';
 import {
   applyMessageExpirySettingsEvent,
   cacheMessageExpirySettingsEvent,
@@ -43,10 +44,10 @@ import {
 } from '../relay/replaceable-events.service';
 import type { Signer } from '../signer/signer.interface';
 
-/** NIP-51 follow set — the kind carrying the private muted/contacts/blocked sets. */
+/** NIP-51 follow set for private account lists. */
 const KIND_FOLLOW_SET = 30000;
 /** All private-set d-tags the stream subscribes to. */
-const PRIVATE_SET_D_TAGS = [MUTED_D, CONTACTS_D, BLOCKED_D];
+const PRIVATE_SET_D_TAGS = [MUTED_D, CONTACTS_D, BLOCKED_D, PINNED_D];
 
 /** 4454/4455 are only interesting while a sync exchange is live; matching the
  * previous key-sync subscription, the filters open at `now - this`. */
@@ -90,6 +91,7 @@ type Route =
   | 'contacts'
   | 'muted'
   | 'blocked'
+  | 'pinned'
   | 'emoji'
   | 'media'
   | 'relay-lists';
@@ -356,6 +358,16 @@ class SelfEventStream {
   /** 30000 private sets, split by d-tag into their domain lanes. */
   private dispatchFollowSet(config: SelfEventStreamConfig, event: Event): void {
     const dTag = dTagOf(event);
+    if (dTag === PINNED_D) {
+      if (event.pubkey !== config.accountPubkey || !this.isNewerReplaceable(event)) return;
+      const cached = storeReplaceableEvent(event).then(() => true, () => false);
+      this.enqueue('pinned', async () => {
+        if (!(await cached) || this.config !== config) return;
+        const signer = await this.loadSigner(config);
+        if (signer && this.config === config) await applyPinnedEvent(config.accountPubkey, event, signer);
+      });
+      return;
+    }
     const route: Route | null =
       dTag === CONTACTS_D
         ? 'contacts'

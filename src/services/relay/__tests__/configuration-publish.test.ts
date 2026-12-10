@@ -1068,7 +1068,20 @@ it('does not discard a newer contact snapshot when an old delivery fails', async
 });
 
 
-function privateList(kind: 'muted' | 'blocked') {
+function privateList(kind: 'muted' | 'blocked' | 'pinned') {
+  if (kind === 'pinned') {
+    const prefs = jest.requireActual('../../conversation/conversation-prefs.service') as typeof import('../../conversation/conversation-prefs.service');
+    const { PINNED_D } = jest.requireActual('@/lib/nostr/pinned-users') as typeof import('@/lib/nostr/pinned-users');
+    return {
+      dTag: PINNED_D,
+      async set(pubkey: string, enabled: boolean) {
+        sqlite.prepare('INSERT OR IGNORE INTO conversations (account_pubkey, conversation_key) VALUES (?, ?)').run(SELF, pubkey);
+        await prefs.setConversationPinned(SELF, pubkey, enabled);
+      },
+      apply: (remote: Event) => prefs.applyPinnedEvent(SELF, remote, mockSigner),
+      members: async () => sqlite.prepare('SELECT conversation_key AS pubkey FROM conversations WHERE account_pubkey = ? AND pinned = 1 ORDER BY conversation_key').all(SELF),
+    };
+  }
   if (kind === 'muted') {
     const prefs = jest.requireActual('../../conversation/conversation-prefs.service') as typeof import('../../conversation/conversation-prefs.service');
     return {
@@ -1087,7 +1100,7 @@ function privateList(kind: 'muted' | 'blocked') {
   };
 }
 
-it.each(['muted', 'blocked'] as const)('keeps failed %s plaintext authoritative after restart until the next edit', async (kind) => {
+it.each(['muted', 'blocked', 'pinned'] as const)('keeps failed %s plaintext authoritative after restart until the next edit', async (kind) => {
   const list = privateList(kind);
   const peer = 'b'.repeat(64);
   mockSigner.nip44Encrypt.mockRejectedValueOnce(new Error('signer unavailable'));
@@ -1111,7 +1124,7 @@ it.each(['muted', 'blocked'] as const)('keeps failed %s plaintext authoritative 
   expect((await pending(30000, restored.dTag))?.event.content).toBe('encrypted:[]');
 });
 
-it.each(['muted', 'blocked'] as const)('does not fail the local %s action when signing fails', async (kind) => {
+it.each(['muted', 'blocked', 'pinned'] as const)('does not fail the local %s action when signing fails', async (kind) => {
   const list = privateList(kind);
   const peer = 'b'.repeat(64);
   mockSigner.signEvent.mockRejectedValueOnce(new Error('remote signer unavailable'));
@@ -1143,7 +1156,49 @@ it.each(['muted', 'blocked'] as const)('retires failed %s delivery and generates
   expect(fresh.content).toBe(`encrypted:${JSON.stringify([['p', first], ['p', second]])}`);
 });
 
-it.each(['muted', 'blocked'] as const)('preserves a newer %s snapshot when an old delivery fails', async (kind) => {
+it('retries the same signed pin snapshot on network recovery without another edit', async () => {
+  const list = privateList('pinned');
+  await list.set('b'.repeat(64), true);
+  await jest.runAllTimersAsync();
+  const snapshot = (await pending(30000, list.dTag))!.event;
+  await start();
+  await worker.flush();
+  expect((await pending(30000, list.dTag))?.eventId).toBe(snapshot.id);
+  mockNetwork({ isConnected: false });
+  mockPublish.mockResolvedValueOnce(results(3));
+  mockNetwork({ isConnected: true, isInternetReachable: true });
+  await jest.advanceTimersByTimeAsync(10);
+  expect(mockPublish).toHaveBeenCalledTimes(2);
+  expect(mockPublish.mock.calls[1][0].event).toEqual(snapshot);
+  expect(mockSigner.signEvent).toHaveBeenCalledTimes(1);
+  expect(await pending(30000, list.dTag)).toBeNull();
+});
+
+it('applies a newer remote pin set while the previous signed set is still being delivered', async () => {
+  const list = privateList('pinned');
+  const { storeReplaceableEvent } = jest.requireActual('../replaceable-events.service') as typeof import('../replaceable-events.service');
+  await list.set('b'.repeat(64), true);
+  await jest.runAllTimersAsync();
+  const snapshot = (await pending(30000, list.dTag))!.event;
+  let completeDelivery!: (value: ReturnType<typeof results>) => void;
+  mockPublish.mockReturnValueOnce(new Promise((resolve) => { completeDelivery = resolve; }));
+  await start();
+  const delivery = worker.flush();
+  await settle();
+  expect(mockPublish).toHaveBeenCalledTimes(1);
+
+  const remote = { ...event(30000, list.dTag, snapshot.created_at + 1), content: 'encrypted:[]' };
+  await storeReplaceableEvent(remote);
+  await list.apply(remote);
+  expect(await pending(30000, list.dTag)).toBeNull();
+  expect(await list.members()).toEqual([]);
+  completeDelivery(results(0));
+  await delivery;
+  expect(await pending(30000, list.dTag)).toBeNull();
+  expect(await list.members()).toEqual([]);
+});
+
+it.each(['muted', 'blocked', 'pinned'] as const)('preserves a newer %s snapshot when an old delivery fails', async (kind) => {
   const list = privateList(kind);
   await list.set('b'.repeat(64), true);
   await jest.runAllTimersAsync();
@@ -1159,6 +1214,85 @@ it.each(['muted', 'blocked'] as const)('preserves a newer %s snapshot when an ol
   expect(sqlite.prepare('SELECT dirty FROM private_list_sync_state WHERE d_tag = ?').get(list.dTag)).toEqual({ dirty: 0 });
 });
 
+it('publishes legacy user pins after discovery and keeps group and Nearby pins local', async () => {
+  const prefs = jest.requireActual('../../conversation/conversation-prefs.service') as typeof import('../../conversation/conversation-prefs.service');
+  const { dTag } = privateList('pinned');
+  const peer = 'b'.repeat(64);
+  const nearby = 'c'.repeat(64);
+  const group = 'd'.repeat(64);
+  const insert = sqlite.prepare('INSERT INTO conversations (account_pubkey, conversation_key, delivery_kind, group_id, pinned) VALUES (?, ?, ?, ?, ?)');
+  insert.run(SELF, peer, 'relay', null, 1);
+  insert.run(SELF, nearby, 'proximity', null, 0);
+  insert.run(SELF, group, 'relay', 'room', 0);
+  await prefs.setConversationPinned(SELF, nearby, true);
+  await prefs.setConversationPinned(SELF, group, true);
+  await jest.runAllTimersAsync();
+  expect(await pending(30000, dTag)).toBeNull();
+
+  prefs.queuePinnedSet(SELF, mockSigner, true);
+  await jest.runAllTimersAsync();
+  const published = (await pending(30000, dTag))!.event;
+  expect(published.tags).toEqual([['d', dTag], ['title', 'PsstPsst Pinned']]);
+  expect(published.content).toBe(`encrypted:${JSON.stringify([['p', peer]])}`);
+});
+
+it('applies pin and unpin on a receiving device without changing visibility or unrelated conversations', async () => {
+  const prefs = jest.requireActual('../../conversation/conversation-prefs.service') as typeof import('../../conversation/conversation-prefs.service');
+  const { storeReplaceableEvent } = jest.requireActual('../replaceable-events.service') as typeof import('../replaceable-events.service');
+  const list = privateList('pinned');
+  const peer = 'b'.repeat(64);
+  const nearby = 'c'.repeat(64);
+  const group = 'd'.repeat(64);
+  const legacy = 'e'.repeat(64);
+  const insert = sqlite.prepare('INSERT INTO conversations (account_pubkey, conversation_key, delivery_kind, group_id, pinned, updated_order_at) VALUES (?, ?, ?, ?, 1, 123)');
+  insert.run(SELF, nearby, 'proximity', null);
+  insert.run(SELF, group, 'relay', 'room');
+  insert.run(SELF, legacy, 'relay', null);
+  insert.run('other', legacy, 'relay', null);
+  const pin = { ...event(30000, list.dTag), content: `encrypted:${JSON.stringify([['p', peer], ['p', peer]])}` };
+  await storeReplaceableEvent(pin);
+  await list.apply(pin);
+  prefs.queuePinnedSet(SELF, mockSigner);
+  await jest.runAllTimersAsync();
+  expect(await pending(30000, list.dTag)).toBeNull();
+  const row = sqlite.prepare('SELECT pinned, deleted, has_replied, updated_order_at FROM conversations WHERE account_pubkey = ? AND conversation_key = ?');
+  expect(row.get(SELF, peer)).toMatchObject({ pinned: 1, deleted: 1, has_replied: 0 });
+  expect(row.get(SELF, legacy)).toEqual({ pinned: 0, deleted: 0, has_replied: 0, updated_order_at: 123 });
+  expect(row.get('other', legacy)).toMatchObject({ pinned: 1 });
+
+  const malformed = { ...event(30000, list.dTag, 101), content: 'encrypted:[["p","invalid"]]' };
+  await list.apply(malformed);
+  expect(row.get(SELF, peer)).toMatchObject({ pinned: 1 });
+  const unpin = { ...event(30000, list.dTag, 102), content: 'encrypted:[]' };
+  await storeReplaceableEvent(unpin);
+  await list.apply(unpin);
+  await list.apply(pin);
+  expect(row.get(SELF, peer)).toMatchObject({ pinned: 0, deleted: 1 });
+  expect(row.get(SELF, nearby)).toMatchObject({ pinned: 1, updated_order_at: 123 });
+  expect(row.get(SELF, group)).toMatchObject({ pinned: 1, updated_order_at: 123 });
+});
+
+it('lets a first remote pin snapshot supersede legacy seeding while it is being signed', async () => {
+  const prefs = jest.requireActual('../../conversation/conversation-prefs.service') as typeof import('../../conversation/conversation-prefs.service');
+  const { storeReplaceableEvent } = jest.requireActual('../replaceable-events.service') as typeof import('../replaceable-events.service');
+  const list = privateList('pinned');
+  const peer = 'b'.repeat(64);
+  sqlite.prepare('INSERT INTO conversations (account_pubkey, conversation_key, pinned) VALUES (?, ?, 1)').run(SELF, peer);
+  let release!: () => void;
+  mockSigner.nip44Encrypt.mockImplementationOnce((_pubkey, content) =>
+    new Promise((resolve) => { release = () => resolve(`encrypted:${content}`); }));
+  prefs.queuePinnedSet(SELF, mockSigner, true);
+  await jest.advanceTimersByTimeAsync(1);
+  expect(mockSigner.nip44Encrypt).toHaveBeenCalled();
+
+  const remote = { ...event(30000, list.dTag), content: 'encrypted:[]' };
+  await storeReplaceableEvent(remote);
+  await list.apply(remote);
+  release();
+  await jest.runAllTimersAsync();
+  expect(await pending(30000, list.dTag)).toBeNull();
+  expect(await list.members()).toEqual([]);
+});
 
 it('does not publish a converted legacy mute snapshot superseded before its background job starts', async () => {
   const { applyMutedEvent, MUTED_D } = jest.requireActual('../../conversation/conversation-prefs.service') as typeof import('../../conversation/conversation-prefs.service');

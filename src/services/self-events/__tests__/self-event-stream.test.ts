@@ -14,6 +14,7 @@ const PRIVATE_SET_D_TAGS = [
   'psstpsst-muted',
   'psstpsst-contacts',
   'psstpsst-blocked',
+  'psstpsst-pinned',
 ];
 
 type ReplRow = {
@@ -162,6 +163,7 @@ jest.mock('../../relay/relay-router', () => {
 jest.mock('../../conversation/conversation-prefs.service', () => ({
   MUTED_D: 'psstpsst-muted',
   applyMutedEvent: jest.fn((...args: unknown[]) => mockApplyMutedEvent(...args)),
+  applyPinnedEvent: jest.fn(async () => {}),
 }));
 
 jest.mock('../../contact/contact.service', () => ({
@@ -435,13 +437,14 @@ describe('selfEventStream', () => {
     const muted = makeEvent(30000, 100, [['d', 'psstpsst-muted']]);
     const contacts = makeEvent(30000, 100, [['d', 'psstpsst-contacts']]);
     const blocked = makeEvent(30000, 100, [['d', 'psstpsst-blocked']]);
+    const pinned = makeEvent(30000, 100, [['d', 'psstpsst-pinned']]);
     const favorites = makeEvent(30267, 100, [['d', 'psstpsst-my-apps']]);
     const savedGroups = makeEvent(30078, 100, [['d', 'psstpsst-saved-groups']]);
     const expiry = makeEvent(30078, 100, [['d', 'psstpsst-message-expiry']]);
     deliver('self.message-expiry', expiry);
     const emoji = makeEvent(10030, 100);
     const media = makeEvent(10063, 100);
-    for (const event of [favorites, muted, contacts, blocked, savedGroups, emoji, media]) {
+    for (const event of [favorites, muted, contacts, blocked, pinned, savedGroups, emoji, media]) {
       deliver('self.write', event);
     }
     await flush();
@@ -450,6 +453,9 @@ describe('selfEventStream', () => {
     expect(mockApplyMutedEvent).toHaveBeenCalledWith(SELF, muted, fakeSigner);
     expect(mockApplyContactsEvent).toHaveBeenCalledWith(SELF, contacts, fakeSigner);
     expect(mockApplyBlockedEvent).toHaveBeenCalledWith(SELF, blocked, fakeSigner);
+    expect(jest.requireMock('../../conversation/conversation-prefs.service').applyPinnedEvent)
+      .toHaveBeenCalledWith(SELF, pinned, fakeSigner);
+    expect(mockReplStore.get(JSON.stringify([SELF, 30000, 'psstpsst-pinned']))?.event).toEqual(pinned);
     expect(mockApplyContactsEvent).toHaveBeenCalledTimes(1);
     expect(mockReplStore.has(JSON.stringify([SELF, 30078, 'psstpsst-saved-groups']))).toBe(false);
     expect(mockApplyUserEmojiListEvent).toHaveBeenCalledWith(SELF, emoji);
