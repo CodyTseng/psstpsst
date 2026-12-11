@@ -61,11 +61,12 @@ jest.mock('@/db/client', () => {
   return mockDatabase;
 });
 
-jest.mock('@/services/files/file-attachment.service', () => ({}));
+jest.mock('@/services/files/file-attachment.service', () => ({ deleteConversationAttachments: jest.fn(async () => {}) }));
 jest.mock('@/services/account/account.service', () => ({ buildSigner: jest.fn() }));
 jest.mock('@/services/conversation/message-tail-cache', () => ({
   mergeStoredMessageIntoTail: jest.fn(),
   emitMessageDeletion: jest.fn(),
+  emitConversationHistoryDeletion: jest.fn(),
 }));
 jest.mock('@/services/files/pending-attachment-file.service', () => ({
   deletePendingAttachmentFile: jest.fn(),
@@ -691,6 +692,33 @@ it.each(['live', 'recovery', 'history', 'archive'] as const)('preserves %s prove
   const deliveredEvents = await filterNotifiableMessages(delivered, ACCOUNT);
   expect(deliveredEvents.map(item => item.rumor.id)).toEqual(livePending
     ? expect.arrayContaining([actualPrerequisite.id, actualPending.id]) : [actualPrerequisite.id]);
+});
+
+it('clears group history while keeping its roster available for out-of-order membership replay', async () => {
+  const { dmService } = jest.requireActual('../../dm/dm.service') as typeof import('../../dm/dm.service');
+  const h = 'cleared-group-history';
+  const key = groupConversationKey(h);
+  const sqlite = mockDatabase!.sqlite;
+  const now = Math.floor(Date.now() / 1000);
+  const receive = (event: Rumor) => groupReceiveService.receive({
+    accountPubkey: ACCOUNT, rumor: event, intake: 'archive', active: false, senderBlocked: false,
+  });
+  const first = rumor('cleared-bootstrap', BOB, now - 10, [['p', ACCOUNT], ['h', h]], 'bootstrap text');
+  const invite = rumor('cleared-invite', BOB, now - 6,
+    [['p', ACCOUNT], ['p', CAROL], ['h', h], ['action', 'invite', CAROL]]);
+  expect((await receive(first)).stored).toBe(true);
+  expect((await receive(invite)).stored).toBe(true);
+  await dmService.deleteConversation(ACCOUNT, key);
+
+  const stored = sqlite.prepare('SELECT id FROM messages WHERE account_pubkey = ? AND conversation_key = ?');
+  expect(stored.all(ACCOUNT, key)).toEqual([]);
+  const historicalInvite = rumor('late-old-invite', BOB, now - 8,
+    [['p', ACCOUNT], ['p', DAVE], ['h', h], ['action', 'invite', DAVE]]);
+  expect((await receive(historicalInvite)).stored).toBe(false);
+  const fresh = rumor('cleared-new', DAVE, now + 1, [['p', ACCOUNT], ['h', h]], 'new chat');
+  expect((await receive(fresh)).stored).toBe(true);
+  expect((await receive(first)).stored).toBe(false);
+  expect(stored.all(ACCOUNT, key)).toEqual([{ id: fresh.id }]);
 });
 
 it('restores a deleted group request without another alert', async () => {

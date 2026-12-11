@@ -1,7 +1,7 @@
 import { base64 } from '@scure/base';
 
 import { platform } from '@/platform';
-import { isAbortError, throwIfAborted } from '@/lib/async/abort';
+import { createAbortError, isAbortError, throwIfAborted } from '@/lib/async/abort';
 import { resolveVoiceMime } from '@/lib/audio/voice';
 import {
   DEFAULT_IMAGE_SEND_QUALITY,
@@ -14,9 +14,8 @@ import type { Signer } from '../signer/signer.interface';
 import { readAttachmentMediaMetadata } from './attachment-media-metadata';
 import { copyVideoPoster } from './video-poster.service';
 import {
-  listConversationUrls,
+  commitMessageAttachment,
   listOrphanBlobsForAccount,
-  listOrphanBlobsForConversation,
   markDownloaded,
   removeStoredFilesByOx,
   resolveDownloaded,
@@ -99,6 +98,10 @@ export function attachmentErrorKind(err: unknown): AttachmentErrorKind {
  * while the async disk check resolves.
  */
 const sessionCache = new Map<string, string>();
+
+function attachmentSessionKey(meta: FileAttachmentMeta): string {
+  return meta.plainSha256Hex ? `hash:${meta.plainSha256Hex.toLowerCase()}` : meta.url;
+}
 
 // Raw byte I/O via the port's byte reader/writer — read/write the bytes natively
 // instead of round-tripping a multi-MB file through a base64 string on the JS
@@ -307,7 +310,7 @@ export async function uploadAttachment(
       await writeDedup(mirror, plain);
       if (mime.startsWith('video/')) await copyVideoPoster(sourceUri, mirror);
       throwIfAborted(opts.signal);
-      sessionCache.set(uploaded.url, mirror);
+      sessionCache.set(attachmentSessionKey(meta), mirror);
       storedLocally = true;
       localUri = mirror;
     } catch {
@@ -400,7 +403,7 @@ export async function stageNearbyAttachment(
       decryptionNonceHex: nonceHex,
     };
     await markDownloaded(staged.url, plainSha256Hex, mime, plain.length);
-    sessionCache.set(staged.url, mirror);
+    sessionCache.set(attachmentSessionKey(meta), mirror);
     return {
       meta,
       tags: buildFileTags(meta),
@@ -486,7 +489,7 @@ async function fetchAndDecryptAttachmentInternal(
   const cached = await resolvePath(meta);
   throwIfAborted(opts?.signal);
   if (cached) {
-    sessionCache.set(meta.url, cached);
+    sessionCache.set(attachmentSessionKey(meta), cached);
     return cached;
   }
 
@@ -522,7 +525,7 @@ async function fetchAndDecryptAttachmentInternal(
       },
     });
     if (result.ok) {
-      sessionCache.set(meta.url, result.value);
+      sessionCache.set(attachmentSessionKey(meta), result.value);
       return result.value;
     }
     if (
@@ -644,14 +647,15 @@ async function fetchAndDecryptAttachmentInternal(
   // already declares an audio voice note may override an ambiguous MP4/WebM
   // container sniff; legacy `video/*` declarations remain video.
   const mime = isDeclaredVoice ? resolveVoiceMime(meta.mime, undefined) : detectedMime;
-  const target = await attachmentPath(attachmentName(plainHash, mime));
-  throwIfAborted(opts?.signal);
-  await writeDedup(target, plain);
-  throwIfAborted(opts?.signal);
-  // Share only verified bytes with other messages that reference this blob.
-  await markDownloaded(meta.url, plainHash, mime, plain.byteLength);
-  sessionCache.set(meta.url, target);
+  const target = await commitMessageAttachment(meta.url, plainHash, mime, plain.byteLength, async storedMime => {
+    throwIfAborted(opts?.signal);
+    const path = await attachmentPath(attachmentName(plainHash, storedMime));
+    await writeDedup(path, plain);
+    return path;
+  });
   await downloadedCipher.discard().catch(() => {});
+  if (!target) throw createAbortError('Attachment message was removed');
+  sessionCache.set(attachmentSessionKey(meta), target);
   return target;
 }
 
@@ -660,13 +664,13 @@ export async function getCachedAttachmentUri(
   meta: FileAttachmentMeta,
 ): Promise<string | null> {
   const path = await resolvePath(meta);
-  if (path) sessionCache.set(meta.url, path);
+  if (path) sessionCache.set(attachmentSessionKey(meta), path);
   return path;
 }
 
 /** Synchronous, session-only cache hit — no filesystem call. */
 export function getSessionCachedUri(meta: FileAttachmentMeta): string | null {
-  return sessionCache.get(meta.url) ?? null;
+  return sessionCache.get(attachmentSessionKey(meta)) ?? null;
 }
 
 /**
@@ -690,30 +694,17 @@ export async function copyForShare(uri: string, name?: string): Promise<string> 
   }
 }
 
-/**
- * Free the physical files a conversation references — but only those **no other
- * live conversation** still points at (reference counting by `ox` via the
- * media and URL mappings are kept (the messages survive a soft delete), while
- * each freed file's local-state row is removed so a resurrected conversation
- * re-downloads it on demand. Best-effort; safe to fire-and-forget.
- */
+/** Release deleted attachments once their message references have been removed. */
 export async function deleteConversationAttachments(
-  accountPubkey: string,
-  conversationKey: string,
+  attachments: { urls: string[]; hashes: string[] },
 ): Promise<void> {
-  const [orphans, urls] = await Promise.all([
-    listOrphanBlobsForConversation(accountPubkey, conversationKey),
-    listConversationUrls(accountPubkey, conversationKey),
-  ]);
-  for (const url of urls) sessionCache.delete(url);
-  await Promise.all(
-    orphans.map(async (b) =>
-      platform.fileSystem
-        .delete(await attachmentPath(attachmentName(b.ox, b.mime)), { idempotent: true })
-        .catch(() => {}),
-    ),
-  );
-  await removeStoredFilesByOx(orphans.map((b) => b.ox));
+  for (const url of attachments.urls) sessionCache.delete(url);
+  for (const ox of attachments.hashes) sessionCache.delete(`hash:${ox}`);
+  if (attachments.hashes.length === 0) return;
+  const { clearUnreferencedConversationAttachment } = await import('./attachment-cleanup.service');
+  for (const ox of attachments.hashes) {
+    await clearUnreferencedConversationAttachment(ox).catch(() => {});
+  }
 }
 
 /**

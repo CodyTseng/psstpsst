@@ -12,3 +12,8 @@ export const storedFiles = sqliteTable('stored_files', {
   size: integer('size'),
   downloadedAt: integer('downloaded_at').notNull(),
 });
+
+/** Files whose message references were removed by conversation history deletion. */
+export const conversationAttachmentCleanup = sqliteTable('conversation_attachment_cleanup', {
+  ox: text('ox').primaryKey().notNull(),
+});

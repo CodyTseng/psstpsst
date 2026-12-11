@@ -13,6 +13,7 @@ import {
   messageMedia,
   outbox,
   peerDmInfo,
+  pendingGroupRumors,
   relayOutboxJobs,
 } from '@/db/schema';
 import type { Rumor } from '@/db/schema/types';
@@ -69,6 +70,7 @@ import {
 import {
   deleteConversationAttachments,
 } from '../files/file-attachment.service';
+import { queueConversationAttachmentCleanup } from '../files/attachment-index.service';
 import {
   loadAccountDmRelays,
   loadLocalWriteRelays,
@@ -80,8 +82,9 @@ import { syncStatusStore } from './sync-status';
 import type { Signer } from '../signer/signer.interface';
 import { isBlocked, loadBlockedIntoCache } from './block.service';
 
-import { emitMessageDeadlines, emitMessageDeletion, mergeStoredMessageIntoTail } from '../conversation/message-tail-cache';
+import { emitConversationHistoryDeletion, emitMessageDeadlines, emitMessageDeletion, mergeStoredMessageIntoTail } from '../conversation/message-tail-cache';
 import { clearReactionPreviewForDeletedTarget, recordReactionPreview } from '../conversation/reaction-preview.service';
+import { isClearedConversationMessage } from '../conversation/conversation-history';
 import { authoredExpirationTags } from '../conversation/message-expiry-preference';
 import { subscribeToStoredMessageExpiry } from '../conversation/message-expiry-signal';
 import { encryptionKeyWatcher } from './encryption-key-watcher';
@@ -249,6 +252,11 @@ async function countUnreadCapped(
     return (await exec.select({ n: count() }).from(sub).get())?.n ?? 0;
   });
 }
+
+type ConversationDeletionBoundary = {
+  orderAt: number;
+  futureMessages: { id: string; orderAt: number }[];
+};
 
 export type SendMessageOpts = {
   accountPubkey: string;
@@ -1252,64 +1260,118 @@ export class DmService {
     return target.conversationKey;
   }
 
-  /**
-   * Soft-delete a conversation: hides it from list views while preserving
-   * the underlying messages. A new incoming message resurrects the row,
-   * but `hasReplied` is reset so it lands in Requests, not the main inbox.
-   */
+  /** Capture known future-dated messages before giving the user time to undo. */
+  async captureConversationDeletion(
+    accountPubkey: string,
+    conversationKey: string,
+  ): Promise<ConversationDeletionBoundary> {
+    const orderAt = nextRumorTimestamp().orderAt;
+    const futureMessages = await db.select({ id: messages.id, orderAt: messages.orderAt }).from(messages)
+      .where(and(eq(messages.accountPubkey, accountPubkey), eq(messages.conversationKey, conversationKey),
+        gt(messages.orderAt, orderAt)));
+    return { orderAt, futureMessages };
+  }
+
+  /** Clears local history while retaining the conversation's receive boundary. */
   async deleteConversation(
     accountPubkey: string,
     conversationKey: string,
-  ): Promise<void> {
-    const [group] = await db
-      .select({
-        groupId: conversations.groupId,
-        bootstrapEventId: conversations.membersBootstrapEventId,
-      })
-      .from(conversations)
-      .where(
-        and(
-          eq(conversations.accountPubkey, accountPubkey),
-          eq(conversations.conversationKey, conversationKey),
-        ),
-      )
-      .limit(1);
-    if (group?.groupId && !group.bootstrapEventId) {
-      await groupService.abandonLocalGroup(accountPubkey, conversationKey);
-      return;
-    }
-    const deletedOrderAt = Date.now();
-    await db.transaction(async tx => {
-      await tx
-        .update(conversations)
-        .set({
-          deleted: true,
-          deletedAt: Math.floor(deletedOrderAt / 1000),
-          deletedOrderAt,
-          hasReplied: false,
-          unreadCount: 0,
-          reactionPreviewPending: false,
-        })
-        .where(
-          and(
-            eq(conversations.accountPubkey, accountPubkey),
-            eq(conversations.conversationKey, conversationKey),
-          ),
-        );
+    boundary?: ConversationDeletionBoundary,
+  ): Promise<number | null | undefined> {
+    const conversationScope = and(
+      eq(conversations.accountPubkey, accountPubkey),
+      eq(conversations.conversationKey, conversationKey),
+    );
+    const messageScope = and(
+      eq(messages.accountPubkey, accountPubkey),
+      eq(messages.conversationKey, conversationKey),
+    );
+    const result = await db.transaction(async tx => {
+      const conversation = await tx.select().from(conversations).where(conversationScope).get();
+      if (!conversation) return null;
+      if (conversation.groupId && !conversation.membersBootstrapEventId) return 'local-group';
 
-      await tx.delete(notificationEvents).where(and(
-        eq(notificationEvents.accountPubkey, accountPubkey),
-        eq(notificationEvents.conversationKey, conversationKey),
+      const deletedOrderAt = Math.max(boundary?.orderAt ?? nextRumorTimestamp().orderAt, (conversation.deletedOrderAt ?? -1) + 1);
+      const futureMessages = boundary?.futureMessages.filter(message => message.orderAt > deletedOrderAt)
+        ?? await tx.select({ id: messages.id, orderAt: messages.orderAt }).from(messages)
+          .where(and(messageScope, gt(messages.orderAt, deletedOrderAt)));
+      const futureIds = futureMessages.map(({ id }) => id);
+      const clearedScope = and(messageScope, or(
+        lte(messages.orderAt, deletedOrderAt),
+        sql`${messages.id} IN (SELECT value FROM json_each(${JSON.stringify(futureIds)}))`,
       ));
-    });
+      const clearedFutureMessages = Object.fromEntries([
+        ...Object.entries(conversation.clearedFutureMessages ?? {}).filter(([, orderAt]) => orderAt > deletedOrderAt),
+        ...futureMessages.map(({ id, orderAt }) => [id, orderAt]),
+      ]);
+      const deletedAt = Math.floor(deletedOrderAt / 1000);
+      const messageIds = tx.select({ id: messages.id }).from(messages).where(clearedScope);
+      const attachments = await queueConversationAttachmentCleanup(
+        accountPubkey, conversationKey, tx, inArray(messageMedia.messageId, messageIds),
+      );
 
-    // Free this conversation's decrypted attachments (reference-counted, so a
-    // blob shared with another live conversation is kept). Backgrounded and
-    // best-effort — the soft delete itself must not wait on filesystem I/O. If
-    // the chat resurrects, attachments re-download on demand.
-    setTimeout(() => {
-      void deleteConversationAttachments(accountPubkey, conversationKey).catch(() => {});
-    }, 0);
+      await tx.delete(relayOutboxJobs).where(and(
+        eq(relayOutboxJobs.accountPubkey, accountPubkey), inArray(relayOutboxJobs.messageId, messageIds),
+      ));
+      await tx.delete(messageDeliveryCopies).where(and(
+        eq(messageDeliveryCopies.accountPubkey, accountPubkey), inArray(messageDeliveryCopies.messageId, messageIds),
+      ));
+      await tx.delete(outbox).where(and(
+        eq(outbox.accountPubkey, accountPubkey), inArray(outbox.messageId, messageIds),
+      ));
+      await tx.delete(pendingGroupRumors).where(and(
+        eq(pendingGroupRumors.accountPubkey, accountPubkey),
+        eq(pendingGroupRumors.conversationKey, conversationKey),
+        inArray(pendingGroupRumors.pendingReason, ['pre_bootstrap', 'pre_bootstrap_archive']),
+        lte(pendingGroupRumors.orderAt, deletedOrderAt),
+      ));
+      await tx.delete(messages).where(clearedScope);
+      const newest = await tx.select({ id: messages.id, createdAt: messages.createdAt, orderAt: messages.orderAt })
+        .from(messages)
+        .where(and(messageScope, eq(messages.deleted, false), inArray(messages.kind, [KIND_CHAT, KIND_FILE])))
+        .orderBy(desc(messages.orderAt), asc(messages.id)).limit(1).get();
+      const keepReadCursor = newest && conversation.lastReadOrderAt !== null
+        && conversation.lastReadOrderAt > deletedOrderAt
+        && !futureIds.includes(conversation.lastReadMessageId ?? '');
+      const readOrderAt = keepReadCursor ? conversation.lastReadOrderAt! : deletedOrderAt;
+      const readId = keepReadCursor ? conversation.lastReadMessageId : null;
+      const unreadCount = newest ? await countUnreadCapped(tx, accountPubkey, conversationKey,
+        { orderAt: readOrderAt, id: readId ?? '' }) : 0;
+      const survivingMessages = tx.select({ id: messages.id }).from(messages)
+        .where(and(messageScope, eq(messages.deleted, false)));
+      const keepReaction = newest && conversation.reactionPreviewEventId
+        && await tx.select({ id: messages.id }).from(messages)
+          .where(and(messageScope, eq(messages.id, conversation.reactionPreviewEventId),
+            eq(messages.deleted, false), inArray(messages.replyToId, survivingMessages))).get();
+      await tx.update(conversations).set({
+        deleted: !newest,
+        deletedAt,
+        deletedOrderAt,
+        clearedFutureMessages: Object.keys(clearedFutureMessages).length ? clearedFutureMessages : null,
+        hasReplied: newest ? conversation.hasReplied : false,
+        unreadCount,
+        updatedAt: newest?.createdAt ?? conversation.createdAt,
+        updatedOrderAt: newest?.orderAt ?? conversation.createdOrderAt,
+        lastMessageAt: newest?.createdAt ?? null,
+        lastMessageOrderAt: newest?.orderAt ?? null,
+        lastMessageId: newest?.id ?? null,
+        lastReadAt: keepReadCursor ? conversation.lastReadAt : deletedAt,
+        lastReadOrderAt: readOrderAt,
+        lastReadMessageId: readId,
+        reactionPreviewEventId: keepReaction ? conversation.reactionPreviewEventId : null,
+        reactionPreviewOrderAt: keepReaction ? conversation.reactionPreviewOrderAt : null,
+        reactionPreviewPending: !!keepReaction && conversation.reactionPreviewPending,
+      }).where(conversationScope);
+      return { deletedOrderAt, attachments, futureIds };
+    });
+    if (result === 'local-group') {
+      await groupService.abandonLocalGroup(accountPubkey, conversationKey);
+      return null;
+    }
+    if (!result) return;
+    emitConversationHistoryDeletion(accountPubkey, conversationKey, result.deletedOrderAt, result.futureIds);
+    void deleteConversationAttachments(result.attachments).catch(() => {});
+    return result.deletedOrderAt;
   }
 
   private isConversationActive(accountPubkey: string, conversationKey: string): boolean {
@@ -2531,6 +2593,17 @@ export class DmService {
         if (this.independentReceiver && !await canReceiveForAccount(accountPubkey, tx)) return false;
         if (options.isCurrent?.() === false) return false;
         if (absolute.expiresAt !== null && absolute.expiresAt <= Date.now()) return false;
+        const conversation = await profileAsync(profile, 'db.selectConversation', () =>
+          tx.select().from(conversations).where(and(
+            eq(conversations.accountPubkey, accountPubkey),
+            eq(conversations.conversationKey, conversationKey),
+          )).get(),
+        );
+        if (options.isCurrent?.() === false) return false;
+        if (isClearedConversationMessage(conversation, rumor.id, orderAt)) {
+          if (options.enqueueRelay) throw new Error('Conversation was deleted before the send completed');
+          return false;
+        }
         const pendingDeletion = await resolvePendingMessageDeletions(tx, accountPubkey, rumor, false);
         const expired = expiresAt !== null && expiresAt <= Date.now();
         const deleted = pendingDeletion !== null || expired;
@@ -2618,20 +2691,7 @@ export class DmService {
       // order — see the out-of-order branch below.
       const bumpUnread = !isOutgoing && !isActive && isVisibleMessage;
 
-        const existing = await profileAsync(profile, 'db.selectConversation', () =>
-          tx
-            .select()
-            .from(conversations)
-            .where(
-              and(
-                eq(conversations.accountPubkey, accountPubkey),
-                eq(conversations.conversationKey, conversationKey),
-              ),
-            )
-            .limit(1)
-            .all(),
-        );
-      if (deleted && existing.length > 0) return 'hidden';
+      if (deleted && conversation) return 'hidden';
 
       // The inbox-vs-request gate is per-conversation (`hasReplied`): a stranger's
       // first message lands in Requests until we reply, and deleting a chat resets
@@ -2640,7 +2700,7 @@ export class DmService {
       // routes straight to the main inbox, even after a delete. (Contacts are
       // never auto-added; only an explicit "add" puts someone here.) Checked only
       // for incoming 1:1 messages, and only when we'd otherwise leave it unreplied.
-      const needsContactCheck = !isOutgoing && existing[0]?.hasReplied !== true;
+      const needsContactCheck = !isOutgoing && conversation?.hasReplied !== true;
         const senderIsContact =
           needsContactCheck &&
           (await profileAsync(profile, 'db.selectContact', () =>
@@ -2659,7 +2719,7 @@ export class DmService {
       const repliedNow = isOutgoing || senderIsContact;
       let afterForNotification: NotificationConversationState | null = null;
 
-      if (existing.length === 0) {
+      if (!conversation) {
         await profileAsync(profile, 'db.insertConversation', () =>
           tx
             .insert(conversations)
@@ -2689,90 +2749,83 @@ export class DmService {
           unreadCount: bumpUnread ? 1 : 0, lastMessageId: isVisibleMessage ? rumor.id! : null,
         };
       } else {
-        const conv = existing[0];
-        // A deleted conversation must not be resurrected by an old / re-delivered
-        // event: only messages created after the deletion timestamp count. Older
-        // ones leave the row deleted (the message itself is still stored above).
-        const blockedByDeletion =
-          conv.deleted && conv.deletedOrderAt != null && orderAt <= conv.deletedOrderAt;
-        if (!blockedByDeletion) {
-          // Only the newest message moves the "last message" pointer and
-          // resurrects a soft-deleted row; an out-of-order older one still counts
-          // toward unread (tying that to "is newest" was the under-count bug).
-          const isNewest =
-            !conv.lastMessageId ||
-            conv.lastMessageOrderAt == null ||
-            isMessageOrderNewer(
-              { orderAt, id: rumor.id! },
-              { orderAt: conv.lastMessageOrderAt, id: conv.lastMessageId },
-            );
-          // Advance the read cursor **forward only**. A self/active message that
-          // arrives out of order — older than the cursor, which is the norm during
-          // history backfill (it pages newest→oldest) — must not drag the cursor
-          // backwards and re-mark newer messages (including our own later replies)
-          // unread. `maxCursor` keeps it monotonic.
-          const prevCursor: ReadCursor | null =
-            conv.lastReadOrderAt != null
-              ? { orderAt: conv.lastReadOrderAt, id: conv.lastReadMessageId ?? '' }
-              : null;
-          const nextCursor = advanceRead
-            ? maxCursor({ orderAt, id: rumor.id! }, prevCursor)
-            : prevCursor;
-          const newCursorOrderAt = nextCursor?.orderAt ?? null;
-          const newCursorId = nextCursor?.id || null;
-          // Recompute the unread tally against the (possibly advanced) cursor —
-          // single source of truth for both the list badge and the in-chat count.
-          // Skip only when already maxed and this message can't lower it (doesn't
-          // advance the cursor): it stays 99+, no scan needed.
-          const unread =
-            !advanceRead && conv.unreadCount >= UNREAD_CAP
-              ? conv.unreadCount
-              : await countUnreadCapped(
-                  tx,
-                  accountPubkey,
-                  conversationKey,
-                  newCursorOrderAt != null
-                    ? { orderAt: newCursorOrderAt, id: newCursorId ?? '' }
-                    : null,
-                  profile,
-                );
-          await profileAsync(profile, 'db.updateConversation', () =>
-            tx
-              .update(conversations)
-              .set({
-                lastMessageAt: isNewest ? rumor.created_at : conv.lastMessageAt,
-                lastMessageOrderAt:
-                  isNewest ? orderAt : conv.lastMessageOrderAt,
-                lastMessageId: isNewest ? rumor.id! : conv.lastMessageId,
-                ...(isNewest ? { updatedAt: rumor.created_at, updatedOrderAt: orderAt } : {}),
-                unreadCount: unread,
-                lastReadAt: nextCursor?.orderAt === orderAt ? rumor.created_at : conv.lastReadAt,
-                lastReadOrderAt: newCursorOrderAt,
-                lastReadMessageId: newCursorId,
-                hasReplied: repliedNow ? true : conv.hasReplied,
-                name: subject && !conv.name ? subject : conv.name,
-                deleted: isNewest ? false : conv.deleted,
-              })
-              .where(
-                and(
-                  eq(conversations.accountPubkey, accountPubkey),
-                  eq(conversations.conversationKey, conversationKey),
-                ),
-              )
-              .run(),
+        const conv = conversation;
+        // Only the newest message moves the "last message" pointer and
+        // resurrects a soft-deleted row; an out-of-order older one still counts
+        // toward unread (tying that to "is newest" was the under-count bug).
+        const isNewest =
+          !conv.lastMessageId ||
+          conv.lastMessageOrderAt == null ||
+          isMessageOrderNewer(
+            { orderAt, id: rumor.id! },
+            { orderAt: conv.lastMessageOrderAt, id: conv.lastMessageId },
           );
-          afterForNotification = {
-            deleted: isNewest ? false : conv.deleted,
-            hasReplied: repliedNow || conv.hasReplied, muted: conv.muted,
-            unreadCount: unread,
-            lastMessageId: isNewest ? rumor.id! : conv.lastMessageId,
-          };
-        }
+        // Advance the read cursor **forward only**. A self/active message that
+        // arrives out of order — older than the cursor, which is the norm during
+        // history backfill (it pages newest→oldest) — must not drag the cursor
+        // backwards and re-mark newer messages (including our own later replies)
+        // unread. `maxCursor` keeps it monotonic.
+        const prevCursor: ReadCursor | null =
+          conv.lastReadOrderAt != null
+            ? { orderAt: conv.lastReadOrderAt, id: conv.lastReadMessageId ?? '' }
+            : null;
+        const nextCursor = advanceRead
+          ? maxCursor({ orderAt, id: rumor.id! }, prevCursor)
+          : prevCursor;
+        const newCursorOrderAt = nextCursor?.orderAt ?? null;
+        const newCursorId = nextCursor?.id || null;
+        // Recompute the unread tally against the (possibly advanced) cursor —
+        // single source of truth for both the list badge and the in-chat count.
+        // Skip only when already maxed and this message can't lower it (doesn't
+        // advance the cursor): it stays 99+, no scan needed.
+        const unread =
+          !advanceRead && conv.unreadCount >= UNREAD_CAP
+            ? conv.unreadCount
+            : await countUnreadCapped(
+                tx,
+                accountPubkey,
+                conversationKey,
+                newCursorOrderAt != null
+                  ? { orderAt: newCursorOrderAt, id: newCursorId ?? '' }
+                  : null,
+                profile,
+              );
+        await profileAsync(profile, 'db.updateConversation', () =>
+          tx
+            .update(conversations)
+            .set({
+              lastMessageAt: isNewest ? rumor.created_at : conv.lastMessageAt,
+              lastMessageOrderAt:
+                isNewest ? orderAt : conv.lastMessageOrderAt,
+              lastMessageId: isNewest ? rumor.id! : conv.lastMessageId,
+              ...(isNewest ? { updatedAt: rumor.created_at, updatedOrderAt: orderAt } : {}),
+              unreadCount: unread,
+              lastReadAt: nextCursor?.orderAt === orderAt ? rumor.created_at : conv.lastReadAt,
+              lastReadOrderAt: newCursorOrderAt,
+              lastReadMessageId: newCursorId,
+              hasReplied: repliedNow ? true : conv.hasReplied,
+              name: subject && !conv.name ? subject : conv.name,
+              deleted: isNewest ? false : conv.deleted,
+            })
+            .where(
+              and(
+                eq(conversations.accountPubkey, accountPubkey),
+                eq(conversations.conversationKey, conversationKey),
+              ),
+            )
+            .run(),
+        );
+        afterForNotification = {
+          deleted: isNewest ? false : conv.deleted,
+          hasReplied: repliedNow || conv.hasReplied, muted: conv.muted,
+          unreadCount: unread,
+          lastMessageId: isNewest ? rumor.id! : conv.lastMessageId,
+        };
       }
       if (afterForNotification && !deleted) {
         await recordNotificationEvent(tx, {
           accountPubkey, conversationKey, rumor,
-          before: existing[0] ?? null, after: afterForNotification,
+          before: conversation ?? null, after: afterForNotification,
           eligible: options.intake === 'live' || options.intake === 'recovery',
           incoming: !isOutgoing,
           userPresent: this.receivePresence ?? !platform.notifications.shouldNotifyNow(),

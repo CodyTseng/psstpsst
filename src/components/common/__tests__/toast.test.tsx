@@ -1,25 +1,45 @@
+import { createElement, type ReactNode } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet, Text, View } from 'react-native';
+import { Circle } from 'react-native-svg';
 
+import { scheduleConversationDeletion } from '@/stores/conversation-deletion.store';
 import { setRenderedPrimaryPaneWidth } from '@/stores/pane-layout.store';
 import { showToast, useToastStore } from '@/stores/toast.store';
 import { Toast } from '../Toast';
+import { AppButton } from '../AppButton';
 import { AppText } from '../AppText';
+import { FloatingMaterial } from '../FloatingMaterial';
 import { DangerCircle } from '@solar-icons/react-native/category/ui/Linear/DangerCircle';
 
 let mockWidth = 1000;
 let mockRTL = false;
 let mockDark = false;
+let mockReducedMotion = false;
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => ({ width: mockWidth, height: 800 }),
 }));
 jest.mock('@/i18n/direction', () => ({ useIsRTL: () => mockRTL }));
+jest.mock('@/lib/platform', () => ({ IS_ELECTRON: true }));
 jest.mock('@/theme', () => ({
-  contentWidth: { toast: 480 }, radius: { full: 999 }, spacing: { sm: 8, lg: 16, xl: 24 },
+  uiDensity: { headerActionSize: 44 }, contentWidth: { toast: 480 }, radius: { full: 999, lg: 16 },
+  spacing: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 }, iconSize: { inline: 18 }, iconStrokeWidth: { default: 1.5 },
+  useSurfaceShadow: () => ({}),
   useThemeColors: () => ({
-    surfaceElevated: mockDark ? 'dark-surface' : 'light-surface', border: 'border',
+    surfaceElevated: mockDark ? 'dark-surface' : 'light-surface',
+    accent: '#34C759', border: '#C8C8C8', text: '#141414',
     dangerSoft: mockDark ? 'dark-error' : 'light-error', danger: '#c00',
+  }),
+}));
+jest.mock('../AppButton', () => ({ AppButton: 'AppButton' }));
+jest.mock('../FloatingMaterial', () => ({ FloatingMaterial: 'FloatingMaterial' }));
+jest.mock('../FloatingMaterialFallback', () => ({ useFloatingMaterialBackdropColor: () => '#FAFAFB' }));
+jest.mock('lucide-react-native/icons/undo-2', () => ({ __esModule: true, default: 'Undo2' }));
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, args?: { seconds: string }) => args ? `Deleting in ${args.seconds} s` : key,
+    i18n: { language: 'en' },
   }),
 }));
 jest.mock('../AppText', () => ({ AppText: 'AppText' }));
@@ -33,10 +53,17 @@ jest.mock('react-native-reanimated', () => {
   const React = jest.requireActual('react');
   return {
     __esModule: true,
-    default: { View: 'AnimatedView' },
-    cancelAnimation: jest.fn(), Easing: { bezier: () => (value: number) => value, out: (value: unknown) => value, cubic: 'cubic' },
+    default: { View: 'AnimatedView', createAnimatedComponent: (component: unknown) => component },
+    cancelAnimation: jest.fn(),
+    Easing: { linear: 'linear', bezier: () => (value: number) => value, out: (value: unknown) => value, cubic: 'cubic' },
     ReduceMotion: { System: 'system' },
-    useSharedValue: (value: number) => React.useRef({ value }).current,
+    useSharedValue: (value: number) => React.useRef({
+      value,
+      get() { return this.value; },
+      set(next: number) { this.value = next; },
+    }).current,
+    useReducedMotion: () => mockReducedMotion,
+    useAnimatedProps: (callback: () => unknown) => callback(),
     useAnimatedStyle: (callback: () => unknown) => callback(),
     withTiming: jest.fn((value: number) => value),
   };
@@ -104,5 +131,104 @@ it.each([false, true])('shows readable error feedback above root and modal surfa
   expect(renderer.root.findAllByType(DangerCircle)).toHaveLength(0);
   act(() => renderer.unmount());
   useToastStore.getState().hide();
+  jest.useRealTimers();
+});
+
+it('counts down in the bottom toast and lets the trailing button undo despite an ordinary toast', () => {
+  jest.useFakeTimers();
+  const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+  mockRTL = false;
+  mockWidth = 320;
+  const timing = jest.requireMock('react-native-reanimated').withTiming;
+  timing.mockClear();
+  const commit = jest.fn(async () => 5000);
+  let renderer!: ReactTestRenderer;
+  act(() => {
+    renderer = create(<Toast />);
+    scheduleConversationDeletion('account', 'undo', { commit, onError: jest.fn() });
+  });
+  const texts = () => renderer.root.findAllByType(AppText).map(node => node.props.children);
+  const material = renderer.root.findByType(FloatingMaterial);
+  const bottom = () => StyleSheet.flatten(renderer.root.findByType('AnimatedView' as never).props.style).bottom;
+  expect(material.props.cornerRadius).toBe(16);
+  expect(material.parent?.props.style).toMatchObject({
+    width: '100%', maxWidth: 480, paddingStart: 10, paddingEnd: 16,
+  });
+  expect(material.parent?.props.style.paddingVertical).toBeUndefined();
+  expect(bottom()).toBe(62);
+  expect(texts()).toEqual(['5', 'conversations.conversation_deleted']);
+  expect(timing).toHaveBeenCalledWith(0, { duration: 5000, easing: 'linear' });
+  const undo = () => renderer.root.findByType(AppButton);
+  expect(undo().props.label).toBe('conversations.undo_delete');
+  expect(undo().props).toMatchObject({ compact: true, compactAxis: 'none', minimumSize: 44 });
+  expect(undo().props.labelColor).not.toBe('#34C759');
+  expect(undo().props.labelColor).toBe(undo().props.iconLeft.props.color);
+  expect(undo().props.iconLeft.props.style.transform).toEqual([{ scaleX: 1 }]);
+  expect(undo().parent?.props.style).toMatchObject({ alignSelf: 'center' });
+  expect(material.parent?.findAllByType(AppText)[1]?.props).toMatchObject({
+    accessibilityLabel: 'Deleting in 5 s',
+    style: { flex: 1, paddingVertical: 4 },
+  });
+  expect(announce).toHaveBeenCalledWith('Deleting in 5 s. conversations.undo_delete');
+
+  mockRTL = true;
+  act(() => {
+    showToast('Other feedback');
+    jest.advanceTimersByTime(2000);
+  });
+  expect(texts()).toEqual(['3', 'conversations.conversation_deleted']);
+  expect(timing.mock.calls.filter(([, options]: [number, { easing: string }]) => options.easing === 'linear')).toHaveLength(1);
+  expect(undo().props.iconLeft.props.style.transform).toEqual([{ scaleX: -1 }]);
+  expect(announce).toHaveBeenCalledTimes(1);
+  act(() => { undo().props.onPress(); });
+  expect(texts()).toEqual(['Other feedback']);
+  expect(bottom()).toBe(80);
+  expect(renderer.root.findAllByType(FloatingMaterial)).toHaveLength(0);
+  act(() => { jest.advanceTimersByTime(5000); });
+  expect(commit).not.toHaveBeenCalled();
+  act(() => renderer.unmount());
+  useToastStore.getState().hide();
+  announce.mockRestore();
+  jest.useRealTimers();
+});
+
+it('keeps one web announcement mounted with stable text as the countdown ticks', () => {
+  jest.useFakeTimers();
+  mockReducedMotion = true;
+  const timing = jest.requireMock('react-native-reanimated').withTiming;
+  timing.mockClear();
+  const platform = jest.replaceProperty(Platform, 'OS', 'web');
+  let renderer!: ReactTestRenderer;
+  act(() => { renderer = create(<><Toast /><Toast managesLifetime={false} /></>); });
+  const live = renderer.root.findAllByType(View).filter(view => view.props.role === 'status');
+  expect(live).toHaveLength(1);
+  expect(live[0].findAllByType(AppText)).toHaveLength(0);
+  act(() => { scheduleConversationDeletion('account', 'web-undo', { commit: jest.fn(), onError: jest.fn() }); });
+  const announcement = live[0].findByType(AppText);
+  expect(announcement.props.children).toBe('Deleting in 5 s. conversations.undo_delete');
+  const { Text: WebText, View: WebView } = jest.requireActual<{
+    Text: typeof Text;
+    View: typeof View;
+  }>('react-native-web');
+  const { renderToStaticMarkup } = jest.requireActual<{
+    renderToStaticMarkup: (element: ReactNode) => string;
+  }>('react-dom/server');
+  const markup = renderToStaticMarkup(
+    createElement(WebView, live[0].props, createElement(WebText, null, announcement.props.children)),
+  );
+  expect(markup).toContain('role="status"');
+  expect(markup).toContain('aria-live="polite"');
+  expect(markup).toContain('Deleting in 5 s. conversations.undo_delete');
+  act(() => { jest.advanceTimersByTime(2000); });
+  expect(timing).not.toHaveBeenCalledWith(0, { duration: 5000, easing: 'linear' });
+  const ring = renderer.root.findAllByType(Circle)[1]!;
+  expect(ring.props.animatedProps.strokeDashoffset).toBe(0);
+  expect(live[0].findByType(AppText)).toBe(announcement);
+  expect(announcement.props.children).toBe('Deleting in 5 s. conversations.undo_delete');
+  act(() => { renderer.root.findAllByType(AppButton)[0].props.onPress(); });
+  expect(live[0].findAllByType(AppText)).toHaveLength(0);
+  act(() => renderer.unmount());
+  platform.restore();
+  mockReducedMotion = false;
   jest.useRealTimers();
 });

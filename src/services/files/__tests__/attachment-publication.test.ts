@@ -2,7 +2,7 @@ import { platform } from '@/platform';
 import { fetchAndDecryptAttachment } from '../file-attachment.service';
 import { downloadAttachmentBytes } from '../attachment-download.service';
 import { decryptBytes, sha256Hex } from '../file-crypto';
-import { markDownloaded } from '../attachment-index.service';
+import { commitMessageAttachment } from '../attachment-index.service';
 import { attachmentDownloadKey, attachmentTransferStore } from '../attachment-transfer-state';
 import { loadSenderMediaServers } from '../media-server.service';
 import { buildBlossomUri } from '@/lib/nostr/blossom-uri';
@@ -18,7 +18,7 @@ jest.mock('../attachment-store', () => ({
   ensureAttachmentDir: async () => {}, attachmentName: (hash: string) => hash,
   attachmentPath: async (name: string) => `local/${name}`, sniffMime: () => 'image/png',
 }));
-jest.mock('../attachment-index.service', () => ({ resolveDownloaded: jest.fn(async () => null), markDownloaded: jest.fn() }));
+jest.mock('../attachment-index.service', () => ({ resolveDownloaded: jest.fn(async () => null), commitMessageAttachment: jest.fn() }));
 jest.mock('../attachment-media-metadata', () => ({}));
 jest.mock('../strip-metadata', () => ({}));
 jest.mock('../video-poster.service', () => ({}));
@@ -46,7 +46,7 @@ beforeEach(() => {
   jest.mocked(decryptBytes).mockResolvedValue(plain);
   jest.mocked(platform.fileSystem.stat).mockResolvedValue({ exists: false } as never);
   jest.mocked(platform.fileSystem.writeBytes).mockResolvedValue(undefined);
-  jest.mocked(markDownloaded).mockResolvedValue(undefined);
+  jest.mocked(commitMessageAttachment).mockImplementation(async (_url, _ox, mime, _size, publish) => publish(mime));
 });
 
 it.each(['verification', 'decryption'] as const)('retains completed ciphertext when paused during %s', async (stage) => {
@@ -69,7 +69,7 @@ it.each(['verification', 'decryption'] as const)('retains completed ciphertext w
   controller.abort(); finish();
   await expect(download).rejects.toMatchObject({ name: 'AbortError' });
   expect(discard).not.toHaveBeenCalled();
-  expect(markDownloaded).not.toHaveBeenCalled();
+  expect(commitMessageAttachment).not.toHaveBeenCalled();
   await expect(fetchAndDecryptAttachment(item, { accountPubkey: 'account' })).resolves.toMatch(/^local\//);
   expect(discard).toHaveBeenCalledTimes(1);
 });
@@ -78,9 +78,11 @@ it('discards ciphertext only after plaintext publication succeeds', async () => 
   let finish!: () => void;
   let entered!: () => void;
   const publishing = new Promise<void>((resolve) => { entered = resolve; });
-  jest.mocked(markDownloaded).mockImplementationOnce(() => new Promise((resolve) => {
-    finish = resolve; entered();
-  }));
+  jest.mocked(commitMessageAttachment).mockImplementationOnce(async (_url, _ox, mime, _size, publish) => {
+    const path = await publish(mime);
+    await new Promise<void>((resolve) => { finish = resolve; entered(); });
+    return path;
+  });
   const download = fetchAndDecryptAttachment(meta());
   await publishing;
   expect(platform.fileSystem.writeBytes).toHaveBeenCalled();
@@ -94,11 +96,18 @@ it.each(['ciphertext', 'plaintext'] as const)('discards ciphertext on a %s integ
     stage === 'ciphertext' || bytes === plain ? 'c'.repeat(64) : 'a'.repeat(64));
   await expect(fetchAndDecryptAttachment(meta())).rejects.toMatchObject({ kind: 'integrity' });
   expect(discard).toHaveBeenCalledTimes(1);
-  expect(markDownloaded).not.toHaveBeenCalled();
+  expect(commitMessageAttachment).not.toHaveBeenCalled();
+});
+
+it('discards staged ciphertext when the message was deleted before publication', async () => {
+  jest.mocked(commitMessageAttachment).mockResolvedValueOnce(undefined);
+  await expect(fetchAndDecryptAttachment(meta())).rejects.toMatchObject({ name: 'AbortError' });
+  expect(platform.fileSystem.writeBytes).not.toHaveBeenCalled();
+  expect(discard).toHaveBeenCalledTimes(1);
 });
 
 it('keeps ciphertext available if plaintext publication fails', async () => {
-  jest.mocked(markDownloaded).mockRejectedValueOnce(new Error('Database unavailable'));
+  jest.mocked(commitMessageAttachment).mockRejectedValueOnce(new Error('Database unavailable'));
   await expect(fetchAndDecryptAttachment(meta())).rejects.toThrow('Database unavailable');
   expect(discard).not.toHaveBeenCalled();
 });
@@ -159,7 +168,7 @@ it('tries the sender’s mirrors in order on download failures', async () => {
     `http://localhost:3000/cdn/${'a'.repeat(64)}.bin`,
   ]);
   expect(decryptBytes).toHaveBeenCalledTimes(1);
-  expect(markDownloaded).toHaveBeenCalledTimes(1);
+  expect(commitMessageAttachment).toHaveBeenCalledTimes(1);
 });
 
 const candidateServers = ['https://first.example', 'https://second.example'];
@@ -192,7 +201,7 @@ describe.each(['original HTTPS URL', 'discovered mirror', 'Blossom URI'] as cons
     expect(downloadAttachmentBytes).toHaveBeenCalledTimes(source === 'discovered mirror' ? 2 : 1);
     expect(loadSenderMediaServers).toHaveBeenCalledTimes(source === 'discovered mirror' ? 1 : 0);
     expect(discard).toHaveBeenCalledTimes(1);
-    expect(markDownloaded).not.toHaveBeenCalled();
+    expect(commitMessageAttachment).not.toHaveBeenCalled();
     expect(platform.fileSystem.writeBytes).not.toHaveBeenCalled();
   });
 });

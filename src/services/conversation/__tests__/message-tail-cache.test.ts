@@ -2,10 +2,12 @@ import type { messages } from '@/db/schema';
 import { platform } from '@/platform';
 
 import {
+  emitConversationHistoryDeletion,
   getWarmedMessageTail,
   getWarmedMessageTailPresentation,
   mergeStoredMessageIntoTail,
   replaceWarmedMessageTail,
+  subscribeToConversationHistoryDeletions,
   warmMessageTail,
 } from '../message-tail-cache';
 
@@ -110,6 +112,21 @@ describe('message tail cache', () => {
       'newer',
       'older',
     ]);
+  });
+
+  it('invalidates an in-flight history read on conversation deletion', async () => {
+    const conversationKey = 'cleared-during-warm';
+    const listener = jest.fn();
+    const unsubscribe = subscribeToConversationHistoryDeletions(listener);
+    let finishRead!: (rows: RawMessage[]) => void;
+    mockRawQuery.mockImplementationOnce(() => new Promise(resolve => { finishRead = resolve; }));
+    const pending = warmMessageTail('account', conversationKey);
+    emitConversationHistoryDeletion('account', conversationKey, 10, ['clock-ahead']);
+    finishRead([rawMessage('old', conversationKey)]);
+    await pending;
+    unsubscribe();
+    expect(listener).toHaveBeenCalledWith('account', conversationKey, 10, ['clock-ahead']);
+    expect(getWarmedMessageTail('account', conversationKey)).toBeNull();
   });
 
   it('inserts by (orderAt, id) order inside the window', async () => {

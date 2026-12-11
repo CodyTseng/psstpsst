@@ -338,6 +338,20 @@ test('a separately wrapped copy of the same rumor does not alert twice', async (
   } finally { sqlite.close(); }
 });
 
+test('an independent receiver suppresses and discards old messages for a reopened chat', async () => {
+  const input = fixture();
+  const sqlite = await database(input);
+  try {
+    const update = sqlite.prepare(`UPDATE conversations SET deleted = 0, deleted_order_at = ?
+      WHERE account_pubkey = ? AND conversation_key = ?`).run(Date.now(), input.account, input.rumor.pubkey);
+    assert.equal(update.changes, 1);
+    const result = await receive(sqlite, input, { type: 'event', data: input.event });
+    assert.equal(result.status, 'suppress');
+    assert.equal(sqlite.prepare('SELECT count(*) AS n FROM messages').get().n, 0);
+    assert.equal(sqlite.prepare('SELECT count(*) AS n FROM notification_events').get().n, 0);
+  } finally { sqlite.close(); }
+});
+
 test('an authenticated seal cannot substitute a noncanonical rumor ID', async () => {
   const input = fixture('private message', { invalidRumorId: true });
   const sqlite = await database(input);

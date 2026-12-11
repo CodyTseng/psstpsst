@@ -7,6 +7,7 @@ import { db } from '@/db/client';
 import { conversations, messages } from '@/db/schema';
 import { rememberConversationSnapshot } from '@/lib/conversation/conversation-snapshot-cache';
 import { MESSAGE_EXPIRATION_TAG } from '@/lib/nostr/disappearing-message';
+import { isConversationDeletionHidden, useConversationDeletionStore } from '@/stores/conversation-deletion.store';
 import { useUnreadCount, useUnreadIndicatorsEnabled } from '@/stores/unread-count.store';
 
 export type ConversationWithLast = {
@@ -196,6 +197,15 @@ function reconcileConversationList(
   return unchanged ? previous : merged;
 }
 
+function useVisibleConversationList(list: ConversationWithLast[]): ConversationWithLast[] {
+  const hidden = useConversationDeletionStore(state => state.hidden);
+  return useMemo(() => {
+    if (hidden.size === 0) return list;
+    const visible = list.filter(item => !isConversationDeletionHidden(hidden, item.conversation));
+    return visible.length === list.length ? list : visible;
+  }, [hidden, list]);
+}
+
 /** Conversations the user has actively engaged with (replied) — the main inbox. */
 export function useMainInboxConversations(accountPubkey: string): ConversationListResult {
   const { data, isResolved: liveReady } = useLiveQuery(
@@ -215,7 +225,7 @@ export function useMainInboxConversations(accountPubkey: string): ConversationLi
     rememberConversationList(reconciled);
     return reconciled;
   }, [liveReady, data, accountPubkey]);
-  return { conversations: conversationList, loaded: liveReady };
+  return { conversations: useVisibleConversationList(conversationList), loaded: liveReady };
 }
 
 /** Conversations the user has not yet replied to — message requests. */
@@ -229,7 +239,7 @@ export function useRequestConversations(accountPubkey: string): ConversationList
     rememberConversationList(resolved);
     return resolved;
   }, [data, isResolved]);
-  return { conversations: conversationList, loaded: isResolved };
+  return { conversations: useVisibleConversationList(conversationList), loaded: isResolved };
 }
 
 /**

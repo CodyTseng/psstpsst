@@ -8,7 +8,7 @@ import {
   storedFiles,
 } from '@/db/schema';
 import { platform } from '@/platform';
-import { markDownloaded, resolveDownloaded } from '@/services/files/attachment-index.service';
+import { commitMessageAttachment, resolveDownloaded } from '@/services/files/attachment-index.service';
 import {
   attachmentName,
   attachmentPath,
@@ -679,49 +679,40 @@ class ProximityFileTransferService {
     }
     const mime = sniffMime(plain) ?? transfer.offer.mime;
     await ensureAttachmentDir();
-    const target = await attachmentPath(attachmentName(transfer.offer.plainSha256Hex, mime));
-    const targetStat = await platform.fileSystem.stat(target);
-    let alreadyPresent = targetStat.exists;
-    if (alreadyPresent) {
-      await platform.fileSystem.delete(transfer.partialUri, { idempotent: true });
-    } else {
-      try {
-        await platform.fileSystem.move(transfer.partialUri, target);
-      } catch (error) {
-        if (!(await platform.fileSystem.stat(target)).exists) throw error;
-        alreadyPresent = true;
-        await platform.fileSystem.delete(transfer.partialUri, { idempotent: true });
-      }
-    }
-    await markDownloaded(
-      transfer.offer.url,
-      transfer.offer.plainSha256Hex,
-      mime,
-      transfer.offer.plainSize,
+    const ox = transfer.offer.plainSha256Hex;
+    const result = await commitMessageAttachment(
+      transfer.offer.url, ox, mime, transfer.offer.plainSize,
+      async storedMime => {
+        const path = await attachmentPath(attachmentName(ox, storedMime));
+        if (!(await platform.fileSystem.stat(path)).exists) {
+          try {
+            await platform.fileSystem.move(transfer.partialUri, path);
+            return { path, alreadyPresent: false };
+          } catch (error) {
+            if (!(await platform.fileSystem.stat(path)).exists) throw error;
+          }
+        }
+        return { path, alreadyPresent: true };
+      },
     );
-    await db
-      .delete(proximityFilePartials)
-      .where(
-        and(
-          eq(proximityFilePartials.accountPubkey, transfer.connection.accountPubkey),
-          eq(proximityFilePartials.rumorId, transfer.rumorId),
-          eq(proximityFilePartials.representation, 'plain'),
-        ),
-      );
-    await removeNearbyFilePartial(transfer.connection.accountPubkey, transfer.rumorId, 'cipher');
+    if (!result) {
+      await this.cancelIncoming(transfer, ProximityFileCancelReason.UserCancelled, false, true);
+      return;
+    }
+    await removeNearbyFilePartials(transfer.connection.accountPubkey, transfer.rumorId);
     await transfer.connection.send(
       ProximityPacketType.FileComplete,
       encodeFileComplete({
         transferId: transfer.transferId,
         ox: hexToBytes(transfer.offer.plainSha256Hex),
         plainSize: transfer.offer.plainSize,
-        status: alreadyPresent
+        status: result.alreadyPresent
           ? ProximityFileCompleteStatus.AlreadyPresent
           : ProximityFileCompleteStatus.Stored,
       }),
     );
     this.removeIncoming(transfer);
-    transfer.resolve(target);
+    transfer.resolve(result.path);
   }
 
   private async handleProgress(

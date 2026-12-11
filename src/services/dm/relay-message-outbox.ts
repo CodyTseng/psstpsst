@@ -494,6 +494,13 @@ class RelayMessageOutbox {
       byRecipient.set(target.recipientPubkey, entries);
     }
 
+    // Conversation deletion removes the durable job while this worker may be
+    // yielding for signing or I/O. Only live jobs may enter publication.
+    const queued = await db.select({ id: relayOutboxJobs.id }).from(relayOutboxJobs)
+      .where(eq(relayOutboxJobs.id, job.id)).get();
+    if (!queued) return true;
+    if (!this.isCurrent(session, generation) || !this.online) return false;
+
     const abort = new AbortController();
     this.currentPublishAbort = abort;
     let signerPromise: Promise<Signer> | null = null;

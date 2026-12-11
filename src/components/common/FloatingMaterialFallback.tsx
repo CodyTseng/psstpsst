@@ -32,6 +32,14 @@ const MATERIAL_TONES = {
   },
 } as const;
 
+export function useFloatingMaterialBackdropColor() {
+  const scheme = useEffectiveColorScheme();
+  const c = useThemeColors();
+  return IS_ELECTRON || IS_ANDROID
+    ? MATERIAL_TONES[c.materialColorScheme ?? scheme].fill
+    : c.surfaceElevated;
+}
+
 export function GlassSurface({ color, borderColor, cornerRadius, style }: GlassSurfaceProps) {
   return <View style={[StyleSheet.absoluteFill, {
     backgroundColor: color,

@@ -1,8 +1,23 @@
 import {
-  ACCENTS, ACCENT_KEYS, customAccentTones, defaultAccentForeground, isCustomAccent, normalizeCustomAccent,
+  ACCENTS, ACCENT_KEYS, accentTextOnSurface, customAccentTones, defaultAccentForeground, isCustomAccent, normalizeCustomAccent,
   parseAccent, presetAccentTones, resolveAccentPair, serializeAccent,
 } from '../accents';
 
+it('adjusts low-contrast undo accents on light and dark floating surfaces', () => {
+  const luminance = (color: string) => [1, 3, 5].reduce((sum, offset, index) => {
+    const channel = parseInt(color.slice(offset, offset + 2), 16) / 255;
+    const linear = channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    return sum + linear * [0.2126, 0.7152, 0.0722][index];
+  }, 0);
+  for (const [mode, surface] of [['light', '#FAFAFB'], ['dark', '#202022']] as const) {
+    for (const accent of [...ACCENT_KEYS.map(key => ACCENTS[key][mode].accent), surface]) {
+      const adjusted = luminance(accentTextOnSurface(accent, surface)) + 0.05;
+      const background = luminance(surface) + 0.05;
+      expect(Math.max(adjusted / background, background / adjusted)).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+  expect(accentTextOnSurface('#336699', '#FAFAFB')).toBe('#336699');
+});
 it('normalizes short, bare and mixed-case RGB colours', () => {
   expect(normalizeCustomAccent(' #aBc ')).toBe('#AABBCC');
   expect(normalizeCustomAccent('a1b2c3')).toBe('#A1B2C3');

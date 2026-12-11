@@ -120,6 +120,7 @@ import { normalizeProximityDisplayName } from './proximity-display-name';
 import { selectCanonicalProximityEndpoint } from './proximity-link-election';
 import { resolveNearbySignalTier } from './nearby-signal-tier';
 import { getProximityEnabled, setProximityEnabled } from './proximity-preferences';
+import { isClearedConversationMessage } from '@/services/conversation/conversation-history';
 import { proximityConversationMessageUpdate } from './proximity-conversation-state';
 import { proximitySessionStore, type NearbyConnectionFailure } from './proximity-session';
 
@@ -1198,7 +1199,7 @@ class ProximityService {
     context: EndpointContext,
     type: ProximityPacketType,
     payload: Uint8Array,
-    shouldSeal?: () => boolean,
+    shouldSeal?: () => boolean | Promise<boolean>,
   ): Promise<void> {
     const queueKey = `${context.endpointId}:${context.generation}`;
     const previous = this.endpointSecureSends.get(queueKey) ?? Promise.resolve();
@@ -1222,8 +1223,8 @@ class ProximityService {
         typeof secure.shouldRotateBeforeSend === 'function'
           ? await secure.shouldRotateBeforeSend(queuedPayload.length)
           : false;
-      // A withdrawn reaction has no record and consumes no Noise sequence.
-      if (shouldSeal?.() === false) return null;
+      // A cancelled message must not consume a Noise sequence.
+      if (shouldSeal && !await shouldSeal()) return null;
       if (type !== ProximityPacketType.Close && shouldRotate) {
         rotationRequired = true;
         return secure.seal(
@@ -3270,6 +3271,7 @@ class ProximityService {
     const result = await db.transaction(async tx => {
       const conversation = await tx.select().from(conversations).where(conversationScope).get();
       if (!conversation) return null;
+      if (isClearedConversationMessage(conversation, rumor.id, messageOrderAt(rumor))) return false;
       const targetScope = and(eq(messages.accountPubkey, accountPubkey), eq(messages.id, targetId));
       const target = await tx.select().from(messages).where(targetScope).get();
       if (target && (target.kind !== KIND_REACTION || target.senderPubkey !== rumor.pubkey ||
@@ -3419,7 +3421,7 @@ class ProximityService {
     const now = Math.floor(Date.now() / 1000);
     const queued = await db.transaction(async (tx) => {
       if (isExpiredMessage(rumor, 'proximity')) return false;
-      if (rumor.kind === KIND_REACTION && !await tx.select({ id: messages.id }).from(messages).where(and(
+      if (!await tx.select({ id: messages.id }).from(messages).where(and(
         eq(messages.accountPubkey, accountPubkey), eq(messages.id, rumor.id), eq(messages.deleted, false),
       )).get()) return false;
       await tx
@@ -3498,6 +3500,7 @@ class ProximityService {
         (existing.deliveryKind !== 'proximity' || existing.proximityAccountPubkey !== localPubkey)
       )
         return null;
+      if (isClearedConversationMessage(existing, rumor.id, orderAt)) return false;
       if (!existing && reaction) return null;
       if (reaction) {
         // An authenticated request can precede the target in a restored archive.
@@ -3748,8 +3751,15 @@ class ProximityService {
           this.pendingMessages.set(row.messageId, attempt);
           await this.sendSecure(
             context, ProximityPacketType.Message, encodeRumor(payload.rumor),
-            () => !isExpiredMessage(payload.rumor, 'proximity') &&
-              (payload.rumor.kind !== KIND_REACTION || this.pendingMessages.get(row.messageId) === attempt),
+            async () => {
+              const current = await db.select({ id: outbox.messageId }).from(outbox).where(and(
+                eq(outbox.accountPubkey, accountPubkey),
+                eq(outbox.messageId, row.messageId),
+                eq(outbox.status, 'sending'),
+              )).get();
+              return !!current && this.pendingMessages.get(row.messageId) === attempt &&
+                !isExpiredMessage(payload.rumor, 'proximity');
+            },
           );
           const waiting = await db
             .update(outbox)
@@ -3760,7 +3770,10 @@ class ProximityService {
             })
             .where(and(eq(outbox.messageId, row.messageId), eq(outbox.status, 'sending')))
             .returning({ id: outbox.messageId });
-          if (!waiting.length) continue;
+          if (!waiting.length) {
+            if (this.pendingMessages.get(row.messageId) === attempt) this.clearPendingMessage(row.messageId);
+            continue;
+          }
           deliveryStatusStore.getState().setProximityPhase(row.messageId, 'awaiting_ack');
           const previous = this.ackTimers.get(row.messageId);
           if (previous) clearTimeout(previous);

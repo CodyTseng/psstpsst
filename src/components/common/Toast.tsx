@@ -1,32 +1,49 @@
-import { useEffect } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import Undo2 from 'lucide-react-native/icons/undo-2';
+import { useTranslation } from 'react-i18next';
+import { AccessibilityInfo, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Reanimated, {
   cancelAnimation,
   Easing,
   ReduceMotion,
+  useAnimatedProps,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { AppButton } from '@/components/common/AppButton';
 import { AppText } from '@/components/common/AppText';
+import { FloatingMaterial } from '@/components/common/FloatingMaterial';
+import { useFloatingMaterialBackdropColor } from '@/components/common/FloatingMaterialFallback';
 import { DangerCircle } from '@solar-icons/react-native/category/ui/Linear/DangerCircle';
 import { useIsRTL } from '@/i18n/direction';
+import { getFloatingTabBarLayout } from '@/lib/layout/bottom-chrome';
 import { toastKeyboardTranslateY } from '@/lib/layout/toast-keyboard-position';
 import { toastPaneInsets } from '@/lib/layout/toast-pane-position';
 import { isWideLayoutSize } from '@/lib/layout/wide-layout';
+import { UNDO_WINDOW_MS, undoPendingConversationDeletion, useConversationDeletionStore } from '@/stores/conversation-deletion.store';
 import { usePaneLayoutStore } from '@/stores/pane-layout.store';
 import { useToastStore } from '@/stores/toast.store';
-import { contentWidth, radius, spacing, useThemeColors } from '@/theme';
+import { contentWidth, iconSize, iconStrokeWidth, radius, spacing, uiDensity, useSurfaceShadow, useThemeColors } from '@/theme';
+import { accentTextOnSurface } from '@/theme/accents';
 
 const VISIBLE_MS = 1800;
 const ERROR_VISIBLE_MS = 4500;
 const ENTER_MS = 180;
 const EXIT_MS = 220;
 const ENTER_OFFSET = spacing.sm;
+const COUNTDOWN_SIZE = 24;
+const COUNTDOWN_RADIUS = 10;
+const COUNTDOWN_CIRCUMFERENCE = 2 * Math.PI * COUNTDOWN_RADIUS;
+// Centering the ring in the taller action target already adds vertical space.
+const COUNTDOWN_INSET = (uiDensity.headerActionSize - COUNTDOWN_SIZE) / 2;
+const CountdownArc = Reanimated.createAnimatedComponent(Circle);
 
 type Props = {
   /** Keep false for a mirror rendered inside a native modal. The root Toast
@@ -39,23 +56,133 @@ function hideToastIfCurrent(id: number) {
   if (toast.id === id) toast.hide();
 }
 
+function DeletionAnnouncement({ deadline }: { deadline: number | null }) {
+  const { t, i18n } = useTranslation();
+  const announcedDeadline = useRef<number | null>(null);
+  const seconds = new Intl.NumberFormat(i18n?.language).format(UNDO_WINDOW_MS / 1000);
+  const message = `${t('conversations.delete_countdown', { seconds })}. ${t('conversations.undo_delete')}`;
+  const isWeb = Platform.OS === 'web';
+
+  useEffect(() => {
+    if (isWeb || deadline === null || deadline === announcedDeadline.current) return;
+    announcedDeadline.current = deadline;
+    AccessibilityInfo.announceForAccessibility(message);
+  }, [deadline, isWeb, message]);
+
+  // Keep the live region mounted so web screen readers catch its text changes.
+  return isWeb ? (
+    <View
+      role="status"
+      aria-live="polite"
+      style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0, pointerEvents: 'none' }}
+    >
+      {deadline !== null ? <AppText key={deadline}>{message}</AppText> : null}
+    </View>
+  ) : null;
+}
+
+function DeletionCountdown({ deadline, isRTL }: { deadline: number; isRTL: boolean }) {
+  const { t, i18n } = useTranslation();
+  const c = useThemeColors();
+  const backdrop = useFloatingMaterialBackdropColor();
+  const undoColor = accentTextOnSurface(c.accent, backdrop);
+  const [now, setNow] = useState(Date.now);
+  const remaining = Math.max(0, deadline - now);
+  const arcRemaining = useSharedValue(Math.min(remaining, UNDO_WINDOW_MS));
+  const reducedMotion = useReducedMotion();
+  useEffect(() => {
+    if (reducedMotion) return;
+    const duration = Math.max(0, deadline - Date.now());
+    arcRemaining.set(Math.min(duration, UNDO_WINDOW_MS));
+    arcRemaining.set(withTiming(0, { duration, easing: Easing.linear }));
+    return () => cancelAnimation(arcRemaining);
+  }, [arcRemaining, deadline, reducedMotion]);
+  const arcProps = useAnimatedProps(() => ({
+    strokeDashoffset: COUNTDOWN_CIRCUMFERENCE * (1 - arcRemaining.get() / UNDO_WINDOW_MS),
+  }));
+
+  useEffect(() => {
+    const interval = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, []);
+  const countdown = Math.ceil(remaining / 1000);
+  const seconds = new Intl.NumberFormat(i18n?.language).format(countdown);
+  const center = COUNTDOWN_SIZE / 2;
+  return (
+    <>
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{
+          width: COUNTDOWN_SIZE, height: COUNTDOWN_SIZE, flexShrink: 0,
+          alignItems: 'center', justifyContent: 'center',
+        }}
+      >
+        <Svg width={COUNTDOWN_SIZE} height={COUNTDOWN_SIZE} style={StyleSheet.absoluteFill}>
+          <Circle cx={center} cy={center} r={COUNTDOWN_RADIUS} fill="none" stroke={c.border} strokeWidth={1.5} />
+          <CountdownArc
+            cx={center} cy={center} r={COUNTDOWN_RADIUS} fill="none" stroke={c.text} strokeWidth={1.5}
+            strokeLinecap="round"
+            strokeDasharray={[COUNTDOWN_CIRCUMFERENCE, COUNTDOWN_CIRCUMFERENCE]}
+            animatedProps={arcProps}
+            transform={`rotate(-90 ${center} ${center})`}
+          />
+        </Svg>
+        <AppText variant="caption" weight="semibold" allowFontScaling={false} style={{ fontVariant: ['tabular-nums'] }}>
+          {seconds}
+        </AppText>
+      </View>
+      <AppText
+        variant="body"
+        accessibilityLabel={t('conversations.delete_countdown', { seconds })}
+        style={{ flex: 1, paddingVertical: spacing.xs }}
+      >
+        {t('conversations.conversation_deleted')}
+      </AppText>
+      <View style={{ alignSelf: 'center' }}>
+        <AppButton
+          label={t('conversations.undo_delete')}
+          variant="accentText"
+          labelWeight="semibold"
+          labelColor={undoColor}
+          fullWidth={false}
+          compact
+          compactAxis="none"
+          minimumSize={uiDensity.headerActionSize}
+          iconLeft={<Undo2 size={iconSize.inline} strokeWidth={iconStrokeWidth.default} color={undoColor}
+            style={{ transform: [{ scaleX: isRTL ? -1 : 1 }] }} />}
+          onPress={undoPendingConversationDeletion}
+        />
+      </View>
+    </>
+  );
+}
+
 /**
  * The shared toast host. Centers in the window or a requested logical pane,
  * fades + lifts in, holds briefly, then fades out.
- * Driven by `toast.store`; `style.pointerEvents = 'none'` so it never blocks taps.
+ * Timed undo feedback takes priority over ordinary notifications.
  */
 export function Toast({ managesLifetime = true }: Props = {}) {
   const c = useThemeColors();
+  const surfaceShadow = useSurfaceShadow('notice');
   const insets = useSafeAreaInsets();
   const message = useToastStore((s) => s.message);
   const id = useToastStore((s) => s.id);
-  const target = useToastStore((s) => s.target);
+  const toastTarget = useToastStore((s) => s.target);
   const variant = useToastStore((s) => s.variant);
-  const isError = variant === 'error';
+  const deadline = useConversationDeletionStore(state => state.deadline);
+  const canUndo = deadline !== null;
+  const tabs = getFloatingTabBarLayout(insets.bottom);
+  const bottom = canUndo ? tabs.bottom + tabs.surfaceHeight + spacing.sm : insets.bottom + 80;
+  const passiveMessage = canUndo ? null : message;
+  const passiveId = canUndo ? null : id;
+  const target = canUndo ? 'primary' : toastTarget;
+  const isError = !canUndo && variant === 'error';
   const { width, height } = useWindowDimensions();
   const isRTL = useIsRTL();
   // Divider updates only render a host that is displaying a scoped message.
-  const primaryWidth = usePaneLayoutStore((s) => message && target ? s.primaryWidth : null);
+  const primaryWidth = usePaneLayoutStore((s) => (passiveMessage || canUndo) && target ? s.primaryWidth : null);
   const paneInsets = toastPaneInsets(
     target, width, isWideLayoutSize(width, height) ? primaryWidth : null, isRTL,
   );
@@ -80,7 +207,7 @@ export function Toast({ managesLifetime = true }: Props = {}) {
   );
 
   useEffect(() => {
-    if (!message) return;
+    if (!passiveMessage && !canUndo) return;
     cancelAnimation(visibility);
     // eslint-disable-next-line react-hooks/immutability -- Reanimated shared values are mutable.
     visibility.value = 0;
@@ -89,6 +216,7 @@ export function Toast({ managesLifetime = true }: Props = {}) {
       easing: Easing.out(Easing.cubic),
       reduceMotion: ReduceMotion.System,
     });
+    if (canUndo) return () => cancelAnimation(visibility);
     const timer = setTimeout(() => {
       visibility.value = withTiming(
         0,
@@ -98,7 +226,7 @@ export function Toast({ managesLifetime = true }: Props = {}) {
           reduceMotion: ReduceMotion.System,
         },
         (finished) => {
-          if (finished && managesLifetime) scheduleOnRN(hideToastIfCurrent, id);
+          if (finished && managesLifetime && passiveId !== null) scheduleOnRN(hideToastIfCurrent, passiveId);
         },
       );
     }, isError ? ERROR_VISIBLE_MS : VISIBLE_MS);
@@ -106,44 +234,63 @@ export function Toast({ managesLifetime = true }: Props = {}) {
       clearTimeout(timer);
       cancelAnimation(visibility);
     };
-  }, [id, isError, managesLifetime, message, visibility]);
+  }, [canUndo, isError, managesLifetime, passiveId, passiveMessage, visibility]);
 
-  if (!message) return null;
-
-  return (
+  const toast = !passiveMessage && !canUndo ? null : (
     <Reanimated.View
       style={[
         {
           position: 'absolute',
           ...paneInsets,
-          bottom: insets.bottom + 80,
+          bottom,
           zIndex: 1,
           alignItems: 'center',
           paddingHorizontal: spacing.xl,
         },
-        animatedStyle, { pointerEvents: 'none' }]}
+        animatedStyle, { pointerEvents: canUndo ? 'box-none' : 'none' }]}
     >
       <View
         accessibilityRole={isError ? 'alert' : undefined}
-        accessibilityLiveRegion={isError ? 'assertive' : 'polite'}
+        accessibilityLiveRegion={canUndo ? 'none' : isError ? 'assertive' : 'polite'}
         style={{
           maxWidth: contentWidth.toast,
           flexDirection: 'row',
           alignItems: 'center',
           gap: spacing.sm,
-          paddingHorizontal: spacing.lg,
-          paddingVertical: spacing.sm,
-          borderRadius: radius.full,
-          backgroundColor: isError ? c.dangerSoft : c.surfaceElevated,
-          borderWidth: StyleSheet.hairlineWidth,
-          borderColor: isError ? c.danger : c.border,
+          ...(canUndo ? {
+            width: '100%',
+            paddingStart: COUNTDOWN_INSET,
+            paddingEnd: COUNTDOWN_INSET + spacing.md / 2,
+            borderRadius: radius.lg,
+            ...surfaceShadow,
+          } : {
+            paddingHorizontal: spacing.lg,
+            paddingVertical: spacing.sm,
+            borderRadius: radius.full,
+            backgroundColor: isError ? c.dangerSoft : c.surfaceElevated,
+            borderWidth: StyleSheet.hairlineWidth,
+            borderColor: isError ? c.danger : c.border,
+          }),
         }}
       >
         {isError ? <DangerCircle size={spacing.lg} color={c.danger} style={{ flexShrink: 0 }} /> : null}
-        <AppText variant="body" tone={isError ? 'danger' : 'default'} numberOfLines={isError ? undefined : 2} style={{ flexShrink: 1 }}>
-          {message}
-        </AppText>
+        {deadline !== null ? (
+          <>
+            <FloatingMaterial cornerRadius={radius.lg} />
+            <DeletionCountdown key={deadline} deadline={deadline} isRTL={isRTL} />
+          </>
+        ) : (
+          <AppText variant="body" tone={isError ? 'danger' : 'default'} numberOfLines={isError ? undefined : 2} style={{ flexShrink: 1 }}>
+            {passiveMessage}
+          </AppText>
+        )}
       </View>
     </Reanimated.View>
+  );
+  return (
+    <>
+      {managesLifetime ? <DeletionAnnouncement deadline={deadline} /> : null}
+      {toast}
+    </>
   );
 }

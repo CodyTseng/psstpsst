@@ -77,6 +77,17 @@ local state. Only production consumes production updates.
   Retracting a reaction clears the pending flag and any queued notification
   for that event while preserving a newer preview. Reactions leave ordinary
   unread counts and list ordering untouched.
+- Deleting a conversation clears its local history and keeps a receive cutoff
+  after the conversation reopens. Capture it when deletion is requested and
+  apply it at the end of the undo window. Intake applies the cutoff before storing
+  chat content from live delivery, history, or archives. Group membership
+  authorization can still replay older roster changes independently.
+  Release attachment files only after their last message reference is gone.
+  A signed plaintext hash belongs to the individual message, since a sender may
+  reuse a remote URL. URL mappings resolve legacy messages without a signed hash.
+  Archive import restores blobs only when retained messages reference their URL
+  or content hash. Relay and Nearby downloads check for a surviving reference
+  before publishing the decrypted file, using the same writer lock as deletion.
 - Relay direct chats key by counterparty. Relay groups key by a hash of the
   stable group ID. Nearby rows preserve their owning local proximity identity.
   A conversation key alone does not identify a recipient or establish write

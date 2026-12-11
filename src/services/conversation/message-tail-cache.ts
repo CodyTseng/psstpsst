@@ -331,6 +331,24 @@ export function emitMessageDeletion(accountPubkey: string, conversationKey: stri
   for (const listener of deletionListeners) listener(accountPubkey, conversationKey, messageId);
 }
 
+type ConversationHistoryDeletionListener = (
+  accountPubkey: string, conversationKey: string, cutoff: number, futureIds: string[],
+) => void;
+
+const historyDeletionListeners = new Set<ConversationHistoryDeletionListener>();
+
+export function subscribeToConversationHistoryDeletions(listener: ConversationHistoryDeletionListener): () => void {
+  historyDeletionListeners.add(listener);
+  return () => historyDeletionListeners.delete(listener);
+}
+
+export function emitConversationHistoryDeletion(
+  accountPubkey: string, conversationKey: string, cutoff: number, futureIds: string[],
+): void {
+  invalidateWarmedMessageTail(accountPubkey, conversationKey);
+  for (const listener of historyDeletionListeners) listener(accountPubkey, conversationKey, cutoff, futureIds);
+}
+
 /** Independent extension writes invalidate only the bounded warm windows. */
 export function invalidateAllWarmedMessageTails(): void {
   for (const key of new Set([...cache.keys(), ...inFlight.keys()])) advanceGeneration(key);

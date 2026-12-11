@@ -8,7 +8,6 @@ import type { TFunction } from 'i18next';
 
 import { HEADER_ACTION_MENU_ICON_SIZE as MENU_ICON_SIZE } from '@/components/common/HeaderActionMenu';
 import type { HeaderActionMenuButtonItem } from '@/components/common/HeaderActionMenuButton';
-import { platform } from '@/platform';
 import type { ThemeColors } from '@/theme';
 
 type ConversationMenuOptions = {
@@ -94,19 +93,6 @@ export function deleteConversationItem(
     tone: 'danger',
     separatorBefore: true,
     disabled: onDelete === undefined,
-    onPress: () => {
-      if (!onDelete) return;
-      void platform.confirmationDialog
-        .confirm({
-          title: t('conversations.delete_title'),
-          message: t('conversations.delete_message'),
-          cancelLabel: t('common.cancel'),
-          confirmLabel: t('conversations.delete'),
-          destructive: true,
-        })
-        .then((confirmed) => {
-          if (confirmed) onDelete();
-        });
-    },
+    onPress: () => onDelete?.(),
   };
 }

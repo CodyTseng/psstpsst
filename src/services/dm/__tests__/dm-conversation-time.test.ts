@@ -1,7 +1,11 @@
+import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Event } from 'nostr-tools';
 
 import type { Rumor } from '@/db/schema';
+import { platform } from '@/platform';
+import { buildFileTags } from '@/lib/nostr/file-tags';
+import { createChatArchiveManifest } from '../dm-backup-format';
 import { buildRumor, unwrapGiftWrapForAccount } from '@/services/crypto/nip17-gift-wrap';
 import { watchReactionPreviewWhileViewing } from '@/services/conversation/reaction-preview.service';
 import { takeNotificationEvents } from '@/services/notifications/notification-events.service';
@@ -83,6 +87,13 @@ jest.mock('@/platform', () => ({
     deviceCrypto: { randomUUID: async () => 'test' },
     fileSystem: {
       cacheDirectoryUri: async () => 'file:///cache/',
+      documentDirectoryUri: async () => 'file:///documents/',
+      availableDiskSpace: async () => Number.MAX_SAFE_INTEGER,
+      openReadHandle: jest.fn(),
+      listDirectory: jest.fn(),
+      delete: jest.fn(),
+      copy: jest.fn(),
+      readText: jest.fn(),
       makeDirectory: jest.fn(),
       openWriteHandle: async (uri: string) => ({
         writeBytes: async (bytes: Uint8Array) => mockArchiveMessages.set(uri, new TextDecoder().decode(bytes)),
@@ -93,6 +104,8 @@ jest.mock('@/platform', () => ({
     },
     zipArchive: {
       isAvailable: async () => true,
+      getUncompressedSize: async () => 1024,
+      unzip: jest.fn(),
       addProgressListener: () => ({ remove: jest.fn() }),
       zip: jest.fn(),
     },
@@ -112,7 +125,7 @@ jest.mock('@/platform', () => ({
     },
   },
 }));
-jest.mock('@/services/conversation/message-tail-cache', () => ({ mergeStoredMessageIntoTail: jest.fn(), emitMessageDeletion: jest.fn(), emitMessageDeadlines: jest.fn() }));
+jest.mock('@/services/conversation/message-tail-cache', () => ({ mergeStoredMessageIntoTail: jest.fn(), emitConversationHistoryDeletion: jest.fn(), emitMessageDeletion: jest.fn(), emitMessageDeadlines: jest.fn() }));
 jest.mock('@/services/crypto/nip17-gift-wrap', () => ({
   KIND_CHAT: 14, KIND_FILE: 15, KIND_REACTION: 7, KIND_MESSAGE_DELETION: 5,
   unwrapGiftWrapForAccount: jest.fn(),
@@ -141,7 +154,7 @@ jest.mock('@/services/proximity/proximity.service', () => ({}));
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- load after database mock
 const { dmService, DmService } = require('../dm.service') as typeof import('../dm.service');
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- load after database mock
-const { exportAccountArchive } = require('../dm-backup.service') as typeof import('../dm-backup.service');
+const { exportAccountArchive, importAccountArchive } = require('../dm-backup.service') as typeof import('../dm-backup.service');
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- Jest runs these modules as CommonJS
 const { parseBackupRumor } = require('../dm-backup-format') as typeof import('../dm-backup-format');
 type Intake = 'live' | 'recovery' | 'history' | 'archive' | 'local';
@@ -278,15 +291,157 @@ it('discards an unobserved request on deletion and keeps its archive restoration
       content: 'live', tags: [['p', ACCOUNT]] } as Rumor;
     await receiver.storeRumor(first, ACCOUNT, undefined, undefined, { intake: 'live' });
     expect(hasEvent(first)).toBe(true);
+    const ahead = { ...first, id: 'sender-clock-ahead', created_at: now + 30 };
+    await receiver.storeRumor(ahead, ACCOUNT, undefined, undefined, { intake: 'history' });
+    const sqlite = mockDatabase!.sqlite;
+    const stored = sqlite.prepare('SELECT id FROM messages WHERE account_pubkey = ? AND conversation_key = ? ORDER BY id');
+    sqlite.prepare(`INSERT INTO relay_outbox_jobs (account_pubkey, message_id, scope, created_at)
+      VALUES (?, ?, 'all_recipient_relays', ?)`).run(ACCOUNT, first.id, now);
     await dmService.deleteConversation(ACCOUNT, peer);
     expect(hasEvent(first)).toBe(false);
+    expect(stored.all(ACCOUNT, peer)).toEqual([]);
+    expect(sqlite.prepare('SELECT id FROM relay_outbox_jobs WHERE account_pubkey = ? AND message_id = ?')
+      .get(ACCOUNT, first.id)).toBeUndefined();
+    expect(sqlite.prepare('SELECT last_message_id, unread_count FROM conversations WHERE account_pubkey = ? AND conversation_key = ?')
+      .get(ACCOUNT, peer)).toEqual({ last_message_id: null, unread_count: 0 });
+    const atCutoff = { ...first, id: 'unseen-before-delete', created_at: now,
+      tags: [['p', ACCOUNT], ['ms', String(Date.now() % 1000)]] };
+    expect(await receiver.storeRumor(atCutoff, ACCOUNT, undefined, undefined, { intake: 'live' })).toBe(false);
     const historical = { ...first, id: 'archive-after-delete', created_at: now + 1 } as Rumor;
     await receiver.storeRumor(historical, ACCOUNT, undefined, undefined, { intake: 'archive' });
     expect(mockDatabase!.sqlite.prepare('SELECT deleted FROM conversations WHERE account_pubkey = ? AND conversation_key = ?').get(ACCOUNT, peer)).toEqual({ deleted: 0 });
     expect(hasEvent(historical, ACCOUNT)).toBe(false);
-    await jest.runOnlyPendingTimersAsync();
+    for (const intake of ['live', 'recovery', 'history', 'archive'] as const) {
+      expect(await receiver.storeRumor(first, ACCOUNT, undefined, undefined, { intake })).toBe(false);
+      expect(await receiver.storeRumor(ahead, ACCOUNT, undefined, undefined, { intake })).toBe(false);
+      expect(await receiver.storeRumor({ ...first, id: `delayed-${intake}` },
+        ACCOUNT, undefined, undefined, { intake })).toBe(false);
+    }
+    expect(stored.all(ACCOUNT, peer)).toEqual([{ id: historical.id }]);
   } finally {
     jest.useRealTimers();
+  }
+});
+
+it('clears the history selected when deletion was requested and reopens with new arrivals', async () => {
+  jest.useFakeTimers();
+  try {
+    const peer = 'a4'.repeat(32);
+    const now = Math.floor(Date.now() / 1000);
+    const chat = (id: string, second: number): Rumor => ({
+      id, pubkey: peer, kind: 14, created_at: now + second, content: id, tags: [['p', ACCOUNT]],
+    });
+    const old = chat('old-before-countdown', -1);
+    const clockAhead = chat('already-stored-future-message', 30);
+    for (const rumor of [old, clockAhead]) {
+      await receiver.storeRumor(rumor, ACCOUNT, undefined, undefined, { intake: 'history' });
+    }
+    const boundary = await dmService.captureConversationDeletion(ACCOUNT, peer);
+    const fresh = chat('arrived-during-countdown', 1);
+    await receiver.storeRumor(fresh, ACCOUNT, undefined, undefined, { intake: 'live' });
+    const delayedOld = chat('late-old-during-countdown', -2);
+    await receiver.storeRumor(delayedOld, ACCOUNT, undefined, undefined, { intake: 'live' });
+    jest.advanceTimersByTime(5000);
+
+    await expect(dmService.deleteConversation(ACCOUNT, peer, boundary)).resolves.toBe(boundary.orderAt);
+
+    const sqlite = mockDatabase!.sqlite;
+    expect(sqlite.prepare('SELECT id FROM messages WHERE account_pubkey = ? AND conversation_key = ?').all(ACCOUNT, peer))
+      .toEqual([{ id: fresh.id }]);
+    expect(sqlite.prepare('SELECT deleted, last_message_id, unread_count FROM conversations WHERE account_pubkey = ? AND conversation_key = ?')
+      .get(ACCOUNT, peer)).toEqual({ deleted: 0, last_message_id: fresh.id, unread_count: 1 });
+    expect(await receiver.storeRumor(clockAhead, ACCOUNT, undefined, undefined, { intake: 'live' })).toBe(false);
+    expect(await receiver.storeRumor(delayedOld, ACCOUNT, undefined, undefined, { intake: 'history' })).toBe(false);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+it('restores archive blobs only when a kept message references their URL or content hash', async () => {
+  const sqlite = mockDatabase!.sqlite;
+  const peer = 'a1'.repeat(32);
+  const archivePeer = 'a2'.repeat(32);
+  const now = Math.floor(Date.now() / 1000);
+  const existing = buildRumor({ kind: 14, content: 'to clear', created_at: now - 2, tags: [['p', ACCOUNT]] }, peer);
+  await receiver.storeRumor(existing, ACCOUNT, undefined, undefined, { intake: 'history' });
+  await dmService.deleteConversation(ACCOUNT, peer);
+  const fixtures = ['old', 'shared', 'legacy'].map(name => {
+    const data = Buffer.from(name);
+    return { url: `https://archive.example/${name}`, sha256: createHash('sha256').update(data).digest('hex'),
+      mime: 'text/plain', size: data.length, data, name };
+  });
+  const [old, shared, legacy] = fixtures;
+  const file = (fixture: typeof old, author: string, time: number) => buildRumor({
+    kind: 15, content: fixture.url, created_at: time,
+    tags: [['p', ACCOUNT], ...buildFileTags({
+      url: fixture.url, mime: fixture.mime, decryptionKeyHex: '11'.repeat(32),
+      decryptionNonceHex: '22'.repeat(12), cipherSha256Hex: '33'.repeat(32),
+    })],
+  }, author);
+  const archivedRumors = [file(old, peer, now - 1), file(shared, peer, now - 1), file(legacy, archivePeer, now + 1)];
+  const media = jest.requireMock('@/services/files/media-index.service');
+  media.recordAttachmentMedia.mockImplementationOnce(
+    jest.requireActual('@/services/files/media-index.service').recordAttachmentMedia,
+  );
+
+  sqlite.exec(`INSERT INTO messages (account_pubkey, conversation_key, id, sender_pubkey, kind,
+    content, created_at, order_at, tags, rumor) VALUES ('other-account', 'kept-chat', 'shared-id',
+    'peer', 15, '', 1, 1000, '[]', '{}');
+    INSERT INTO message_media (account_pubkey, message_id, conversation_key, url, source, media_kind, gallery, created_at, order_at)
+    VALUES ('other-account', 'shared-id', 'kept-chat', 'https://another.example/shared', 'attachment', 'file', 0, 1, 1000);`);
+  sqlite.prepare('INSERT INTO attachment_urls VALUES (?, ?)').run('https://another.example/shared', shared.sha256);
+
+  const root = 'file:///cache/archives/import-test/';
+  const zip = 'file:///input.zip';
+  const files = new Map<string, Buffer>([
+    [zip, Buffer.from([0x50, 0x4b, 3, 4])],
+    [`${root}manifest.json`, Buffer.from(JSON.stringify(createChatArchiveManifest({
+      accountPubkey: ACCOUNT, messages: archivedRumors.length, proximityMessages: 0, proximityPeers: 0,
+      proximityIdentities: 0, attachments: fixtures.length, attachmentBytes: fixtures.reduce((n, record) => n + record.size, 0),
+    })))],
+    [`${root}messages.ndjson`, Buffer.from(archivedRumors.map(value => JSON.stringify(value)).join('\n'))],
+    [`${root}attachments.ndjson`, Buffer.from([...fixtures].sort((a, b) => a.sha256.localeCompare(b.sha256))
+      .map(({ url, sha256, mime, size }) => JSON.stringify({ url, sha256, mime, size })).join('\n'))],
+    ...fixtures.map(({ sha256, data }): [string, Buffer] => [`${root}blobs/${sha256}`, data]),
+  ]);
+  const dirs = new Set([root, `${root}blobs/`]);
+  const stat = jest.spyOn(platform.fileSystem, 'stat').mockImplementation(async uri => ({
+    exists: files.has(uri) || dirs.has(uri), isDirectory: dirs.has(uri), size: files.get(uri)?.length ?? null,
+    creationTime: null, modificationTime: null,
+  }));
+  jest.mocked(platform.fileSystem.readText).mockImplementation(async uri => files.get(uri)!.toString());
+  jest.mocked(platform.fileSystem.openReadHandle).mockImplementation(async uri => {
+    const data = files.get(uri)!;
+    let offset = 0;
+    return {
+      get offset() { return offset; }, size: data.length, async close() {},
+      async readBytes(count) {
+        const bytes = data.subarray(offset, offset + count);
+        offset += bytes.length;
+        return bytes;
+      },
+    };
+  });
+  jest.mocked(platform.fileSystem.listDirectory).mockImplementation(async uri => [...files.keys(), ...dirs].flatMap(path => {
+    const name = path.startsWith(uri) ? path.slice(uri.length).replace(/\/$/, '') : '';
+    return name && !name.includes('/') ? [{ name, uri: path, isDirectory: dirs.has(path) }] : [];
+  }));
+  const copy = jest.mocked(platform.fileSystem.copy).mockImplementation(async (from, to) => {
+    files.set(to, files.get(from)!);
+  });
+  try {
+    const result = await importAccountArchive(ACCOUNT, { uri: zip });
+    expect(result?.messages).toEqual({ inserted: 1, existing: 2, invalid: 0 });
+    expect(result?.attachments).toEqual({ restored: 2, invalid: 0 });
+    expect(copy.mock.calls.map(([from]) => from).sort()).toEqual([
+      `${root}blobs/${legacy.sha256}`, `${root}blobs/${shared.sha256}`,
+    ].sort());
+    expect(sqlite.prepare('SELECT ox FROM attachment_urls WHERE url = ?').get(old.url)).toBeUndefined();
+    expect(sqlite.prepare('SELECT ox FROM attachment_urls WHERE url = ?').get(shared.url)).toBeUndefined();
+    expect(sqlite.prepare('SELECT ox FROM attachment_urls WHERE url = ?').get(legacy.url)).toEqual({ ox: legacy.sha256 });
+  } finally {
+    stat.mockRestore();
+    copy.mockReset();
   }
 });
 

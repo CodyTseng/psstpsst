@@ -1,3 +1,5 @@
+// Clear legacy conversation history and index signed attachment hashes.
+import m0097 from './0097_conversation-history-deletion.sql';
 import m0096 from './0096_disable-group-message-expiry.sql';
 import m0095 from './0095_repair-relay-settings.sql';
 import m0094 from './0094_reaction-retractions.sql';
@@ -199,6 +201,7 @@ m0092,
 m0093,
 m0094,
 m0095,
-m0096
+m0096,
+m0097,
     }
   }

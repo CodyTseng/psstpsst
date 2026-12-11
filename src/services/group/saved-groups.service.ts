@@ -29,8 +29,6 @@ export async function setGroupSaved(
         .update(conversations)
         .set({
           deleted: false,
-          deletedAt: null,
-          deletedOrderAt: null,
           hasReplied: true,
         })
         .where(

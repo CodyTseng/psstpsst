@@ -92,6 +92,24 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
+it('ignores earlier Nearby messages both before and after a deleted conversation reopens', async () => {
+  sqlite.prepare(`UPDATE conversations SET deleted = 1, deleted_order_at = 200000,
+    last_message_id = NULL, last_message_order_at = NULL, unread_count = 0
+    WHERE account_pubkey = ? AND conversation_key = ?`).run(account, peer);
+  sqlite.prepare('DELETE FROM messages WHERE account_pubkey = ? AND conversation_key = ?').run(account, peer);
+  const chat = (created_at: number, content: string) => buildRumor({
+    kind: 14, content, created_at, tags: [['p', localIdentity]],
+  }, peer);
+  const old = chat(200, 'Earlier');
+  const fresh = chat(201, 'New');
+  await runtime.handleMessage(endpoint, encodeRumor(old));
+  await runtime.handleMessage(endpoint, encodeRumor(fresh));
+  await runtime.handleMessage(endpoint, encodeRumor(chat(199, 'Late')));
+  expect(sqlite.prepare('SELECT id FROM messages WHERE conversation_key = ?').all(peer)).toEqual([{ id: fresh.id }]);
+  expect(sqlite.prepare('SELECT deleted, unread_count FROM conversations WHERE conversation_key = ?').get(peer))
+    .toEqual({ deleted: 0, unread_count: 1 });
+});
+
 it.each([false, true])('honors Nearby reaction deadlines with a group tag present: %s', async withGroupTag => {
   const timestamp = Math.floor(Date.now() / 1000);
   const expiring = (deadline: number) => buildRumor({

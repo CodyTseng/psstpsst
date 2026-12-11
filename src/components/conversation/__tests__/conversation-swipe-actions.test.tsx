@@ -43,8 +43,6 @@ jest.mock('@/stores/theme.store', () => ({
   useThemeStore: (select: (state: { accent: string; preference: string }) => unknown) =>
     select({ accent: 'blue', preference: 'light' }),
 }));
-const mockConfirm = jest.fn();
-jest.mock('@/platform', () => ({ platform: { confirmationDialog: { confirm: (...args: unknown[]) => mockConfirm(...args) } } }));
 jest.mock('@/lib/platform', () => ({ IS_ELECTRON: true }));
 let mockRTL = false;
 jest.mock('@/i18n/direction', () => ({
@@ -162,7 +160,7 @@ describe('conversation swipe actions', () => {
     }
   });
 
-  it('builds the list menu from current state and confirms removal', async () => {
+  it('builds the list menu from current state and requests deletion on one tap', () => {
     act(() => { renderer = create(row({ muted: true, pinned: true, unreadCount: 3, onToggleUnread: onToggle })); });
     const trigger = renderer!.root.findAllByType(InteractivePressable).find(node => node.props.onContextMenu);
     act(() => { trigger!.props.onContextMenu({ pageX: 20, pageY: 60 }); });
@@ -172,11 +170,7 @@ describe('conversation swipe actions', () => {
     ]);
     items[0].onPress();
     expect(onToggle).toHaveBeenCalledWith('peer', 3);
-    mockConfirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
-    await act(async () => { items[3].onPress(); });
-    expect(onDelete).not.toHaveBeenCalled();
-    await act(async () => { items[3].onPress(); });
-    expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({ destructive: true }));
+    act(() => { items[3].onPress(); });
     expect(onDelete).toHaveBeenCalledWith('peer');
   });
 
@@ -209,7 +203,23 @@ describe('conversation swipe actions', () => {
       finishPrevious('right', previousInstance);
     });
     expect(button('conversations.confirm_delete')).toBeDefined();
+    expect(onDelete).not.toHaveBeenCalled();
     act(() => { button('conversations.confirm_delete')!.props.onPress(); });
     expect(onDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancels inline deletion confirmation when the swipe closes', () => {
+    act(() => { renderer = create(row()); });
+    const current = swipeable();
+    act(() => {
+      current.props.onSwipeableWillOpen('right');
+      button('conversations.delete')!.props.onPress();
+    });
+    expect(button('conversations.confirm_delete')).toBeDefined();
+    expect(onDelete).not.toHaveBeenCalled();
+    act(() => { current.props.onSwipeableClose('right', current.instance); });
+    expect(button('conversations.confirm_delete')).toBeUndefined();
+    expect(button('conversations.delete')).toBeDefined();
+    expect(onDelete).not.toHaveBeenCalled();
   });
 });

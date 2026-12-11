@@ -147,7 +147,7 @@ export function findFileMeta(
     mime: pickTag(tags, 'file-type'),
     name: pickTag(tags, 'name'),
     cipherSha256Hex,
-    plainSha256Hex: pickTag(tags, 'ox'),
+    plainSha256Hex: pickTag(tags, 'ox')?.toLowerCase() || undefined,
     size: typeof size === 'number' && Number.isFinite(size) ? size : undefined,
     plainSize:
       typeof plainSize === 'number' && Number.isSafeInteger(plainSize) && plainSize >= 0

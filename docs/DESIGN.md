@@ -109,8 +109,9 @@ Floating material is the shared treatment for floating controls. Use native
 Liquid Glass on supported iOS versions. On Android and Electron, use a smooth,
 opaque neutral fill and a softly shaded hairline. Apply the material once to
 the shared contour of form fields, searches, toolbar actions, the bottom tab
-bar, segmented tracks, the chat composer, menus, quick reactions, and tappable
-incoming-message banners. Use the native switch on iOS and a floating track on
+bar, segmented tracks, the chat composer, menus, quick reactions, tappable
+incoming-message banners, and the conversation deletion undo toast. Use the
+native switch on iOS and a floating track on
 Android and Electron. Give
 independently interactive switches a localized accessible name. When the row
 owns the interaction, expose the row as the switch. Keep
@@ -194,6 +195,22 @@ Use the page tint where blur is unavailable or transparency is reduced.
   slots. Use blue for read status, deep orange for pinning, slate gray for
   muting, and red for deletion. Use white icons and labels with sufficient
   contrast on every fill.
+  On the first tap of the trailing Delete action, expand the red capsule to
+  show Confirm delete. Closing the swipe actions cancels confirmation.
+  Once the user confirms the deletion, hide its row immediately and show a
+  bottom toast across the conversation pane, inset and capped at the shared
+  toast width. Keep a small gap above the tab bar surface using the bottom chrome
+  layout. Use one neutral floating surface with even visual clearance around
+  the countdown ring, accounting for the Undo button's minimum touch height.
+  Give the trailing edge a little extra space to balance the Undo label's
+  visible clearance above and below.
+  Keep the ring and action vertically centered when the status wraps.
+  Use a leading countdown ring that recedes continuously around the whole-second
+  label, a short confirmation that the conversation was deleted, and a trailing accent
+  Undo action with a directional arrow and readable contrast. Announce the
+  undo window to screen readers when it opens. Clear local history up to the deletion
+  request when the countdown expires. Undo restores the pending rows. Messages
+  sent after the request can open the conversation again.
 
 ## 7. Icons and identity
 

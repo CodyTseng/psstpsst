@@ -39,6 +39,7 @@ import { canReceiveForAccount } from '@/services/account/account-receive-guard';
 import { getSyncCursor, type SyncCursor } from '@/services/dm/sync-store';
 import type { ConversationPresence } from '@/services/dm/active-conversation';
 import { resolvePendingMessageDeletions } from '@/services/dm/message-deletions';
+import { isClearedConversationMessage } from '@/services/conversation/conversation-history';
 import { mergeStoredMessageIntoTail } from '@/services/conversation/message-tail-cache';
 import { recordReactionPreview } from '@/services/conversation/reaction-preview.service';
 
@@ -144,7 +145,9 @@ async function insertGroupMessage(
   sourceRelays?: string[],
   enqueueRelay = false,
   hiddenIds?: Set<string>,
+  historyBoundary?: typeof conversations.$inferSelect,
 ): Promise<boolean> {
+  if (isClearedConversationMessage(historyBoundary, rumor.id, messageOrderAt(rumor))) return false;
   const subject = parseGroupSubject(rumor.tags);
   const deleted = (await resolvePendingMessageDeletions(tx, accountPubkey, rumor, true)) !== null;
   const inserted = await tx
@@ -491,6 +494,8 @@ async function replayKnownMembership(
         rumor,
         sourceRelays,
         options.intake === 'local',
+        undefined,
+        conversation,
       );
       if (stored) {
         await updateNameState(tx, accountPubkey, conversationKey, rumor, false);
@@ -530,17 +535,15 @@ async function replayKnownMembership(
       ? 'membership_candidate_archive'
       : 'membership_candidate',
   );
-  const [bootstrap] = await tx
-    .select({ rumor: messages.rumor })
-    .from(messages)
-    .where(
-      and(
-        eq(messages.accountPubkey, accountPubkey),
-        eq(messages.id, conversation.membersBootstrapEventId),
-      ),
-    )
-    .limit(1);
-  if (!bootstrap) return { stored: false, promoted: [] };
+  let initialMembers = conversation.membersBootstrapPubkeys;
+  if (!initialMembers) {
+    const bootstrap = await tx.select({ rumor: messages.rumor }).from(messages).where(and(
+      eq(messages.accountPubkey, accountPubkey),
+      eq(messages.id, conversation.membersBootstrapEventId),
+    )).get();
+    if (!bootstrap) return { stored: false, promoted: [] };
+    initialMembers = bootstrapMembers(bootstrap.rumor.pubkey, bootstrap.rumor.tags);
+  }
 
   const [formal, pending] = await Promise.all([
     tx
@@ -591,7 +594,7 @@ async function replayKnownMembership(
     }),
   ];
   const replay = replayMembershipActions(
-    bootstrapMembers(bootstrap.rumor.pubkey, bootstrap.rumor.tags),
+    initialMembers,
     {
       orderAt: conversation.membersBootstrapOrderAt,
       id: conversation.membersBootstrapEventId,
@@ -645,6 +648,8 @@ async function replayKnownMembership(
         pendingRow.rumor,
         pendingRow.sourceRelays ?? undefined,
         options.intake === 'local' && pendingRow.messageId === rumor.id,
+        undefined,
+        conversation,
       )
     ) {
       promoted.push(pendingRow.rumor);
@@ -939,6 +944,7 @@ class GroupReceiveService {
             memberPubkeys: members,
             membersBootstrapOrderAt: orderAt,
             membersBootstrapEventId: rumor.id!,
+            membersBootstrapPubkeys: members,
             name: subject.status === 'valid' ? subject.name : null,
             nameOrderAt: subject.status === 'valid' ? orderAt : null,
             nameEventId: subject.status === 'valid' ? rumor.id! : null,
@@ -980,6 +986,10 @@ class GroupReceiveService {
         if (!conversation.groupId) {
           return { handled: true, stored: false, conversationKey, promoted: [] };
         }
+        if (isClearedConversationMessage(conversation, rumor.id, messageOrderAt(rumor)) &&
+          !(action.status === 'valid' && actionIsMembership(action.action))) {
+          return { handled: true, stored: false, conversationKey, promoted: [] };
+        }
         const members = parseMembers(conversation.memberPubkeys);
 
         if (
@@ -999,6 +1009,7 @@ class GroupReceiveService {
             .set({
               membersBootstrapOrderAt: messageOrderAt(rumor),
               membersBootstrapEventId: rumor.id!,
+              membersBootstrapPubkeys: receivedMembers,
             })
             .where(
               and(

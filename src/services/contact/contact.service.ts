@@ -73,7 +73,7 @@ async function reconcileSavedGroups(accountPubkey: string, groupIds: string[], t
     await tx.insert(savedGroups).values(chunk.map((groupId) => ({ accountPubkey, groupId })))
       .onConflictDoNothing().run();
     await tx.update(conversations).set({
-      deleted: false, deletedAt: null, deletedOrderAt: null, hasReplied: true,
+      deleted: false, hasReplied: true,
     }).where(and(
       eq(conversations.accountPubkey, accountPubkey),
       inArray(conversations.groupId, chunk),

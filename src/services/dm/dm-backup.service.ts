@@ -12,7 +12,8 @@ import {
   ensureAttachmentDir,
   resolveAttachmentPath,
 } from '@/services/files/attachment-store';
-import { markImportedBatch } from '@/services/files/attachment-index.service';
+import { db } from '@/db/client';
+import { markImportedBatch, retainedArchiveAttachmentReferences } from '@/services/files/attachment-index.service';
 
 import {
   BACKUP_CACHE_DIRECTORY_NAME,
@@ -511,10 +512,10 @@ async function exportAttachments(
 ): Promise<{ count: number; bytes: number; omitted: number }> {
   const countRows = await platform.database.rawQuery<{ count: number }>(
     `SELECT count(*) AS count FROM (
-       SELECT DISTINCT au.ox
+       SELECT DISTINCT sf.ox
        FROM message_media mm
-       INNER JOIN attachment_urls au ON au.url = mm.url
-       INNER JOIN stored_files sf ON sf.ox = au.ox
+       LEFT JOIN attachment_urls au ON au.url = mm.url
+       INNER JOIN stored_files sf ON sf.ox = COALESCE(mm.plain_hash, au.ox)
        WHERE mm.account_pubkey = ? AND mm.source = 'attachment'
      )`,
     [accountPubkey],
@@ -550,12 +551,12 @@ async function exportAttachments(
 
   try {
     for await (const row of platform.database.rawQueryEach<AttachmentRow>(
-      `SELECT DISTINCT au.ox AS ox, sf.mime AS mime, au.url AS url
+      `SELECT DISTINCT sf.ox AS ox, sf.mime AS mime, mm.url AS url
        FROM message_media mm
-       INNER JOIN attachment_urls au ON au.url = mm.url
-       INNER JOIN stored_files sf ON sf.ox = au.ox
+       LEFT JOIN attachment_urls au ON au.url = mm.url
+       INNER JOIN stored_files sf ON sf.ox = COALESCE(mm.plain_hash, au.ox)
        WHERE mm.account_pubkey = ? AND mm.source = 'attachment'
-       ORDER BY au.ox ASC, au.url ASC`,
+       ORDER BY sf.ox ASC, mm.url ASC`,
       [accountPubkey],
     )) {
       if (!current || current.ox !== row.ox) {
@@ -985,34 +986,8 @@ async function importStandaloneMessages(
   return importNdjsonMessages(accountPubkey, fileUri, total, mapPhaseProgress(onProgress, 10, 100));
 }
 
-async function restoreArchiveBlob(
-  rootUri: string,
-  record: ChatArchiveAttachment,
-): Promise<boolean> {
-  await ensureAttachmentDir();
-  const destinationUri = await attachmentPath(attachmentName(record.sha256, record.mime));
-  const destinationStat = await platform.fileSystem.stat(destinationUri);
-  if (destinationStat.exists) return true;
-
-  const sourceUri = `${rootUri}${archiveBlobPath(record.sha256)}`;
-  const sourceStat = await platform.fileSystem.stat(sourceUri);
-  if (!sourceStat.exists || sourceStat.size !== record.size) return false;
-  if ((await hashFile(sourceUri)) !== record.sha256) return false;
-
-  try {
-    await platform.fileSystem.copy(sourceUri, destinationUri, {
-      overwrite: false,
-    });
-  } catch (error) {
-    // A normal download may have won the race while the archive blob was being
-    // verified. Preserve that file instead of replacing it.
-    const afterStat = await platform.fileSystem.stat(destinationUri);
-    if (!afterStat.exists) throw error;
-  }
-  return true;
-}
-
 async function importArchiveAttachments(
+  accountPubkey: string,
   rootUri: string,
   indexUri: string,
   expected: number,
@@ -1020,21 +995,55 @@ async function importArchiveAttachments(
   onProgress?: PhaseProgressCallback,
 ): Promise<BackupImportResult['attachments']> {
   let current: ChatArchiveAttachment | null = null;
-  let currentValid = false;
-  let lastSha = '';
+  let state: 'unchecked' | 'restored' | 'invalid' = 'unchecked';
   let restored = 0;
   let invalid = 0;
   let seen = 0;
-  let restoredBytes = 0;
+  let seenBytes = 0;
   let urls: string[] = [];
 
   const flushUrls = async () => {
-    if (!currentValid || !current || urls.length === 0) {
-      urls = [];
-      return;
-    }
-    await markImportedBatch(urls, current.sha256, current.mime, current.size);
+    const record = current;
+    const batch = urls;
     urls = [];
+    if (!record || batch.length === 0 || state === 'invalid') return;
+    const references = await retainedArchiveAttachmentReferences(db, accountPubkey, record.sha256, batch);
+    if (!references.shared && references.urls.length === 0) return;
+
+    const destination = await attachmentPath(attachmentName(record.sha256, record.mime));
+    let verifiedSource: string | undefined;
+    if (!(await platform.fileSystem.stat(destination)).exists) {
+      const source = `${rootUri}${archiveBlobPath(record.sha256)}`;
+      const stat = await platform.fileSystem.stat(source);
+      if (!stat.exists || stat.size !== record.size || (await hashFile(source)) !== record.sha256) {
+        state = 'invalid';
+        invalid += 1;
+        return;
+      }
+      await ensureAttachmentDir();
+      verifiedSource = source;
+    }
+
+    // Hash verification runs without holding the database writer. Recheck
+    // references under that writer before copying or registering the blob.
+    const kept = await db.transaction(async tx => {
+      const retained = await retainedArchiveAttachmentReferences(tx, accountPubkey, record.sha256, batch);
+      if (!retained.shared && retained.urls.length === 0) return false;
+      if (!(await platform.fileSystem.stat(destination)).exists) {
+        if (!verifiedSource) return false;
+        try {
+          await platform.fileSystem.copy(verifiedSource, destination, { overwrite: false });
+        } catch (error) {
+          if (!(await platform.fileSystem.stat(destination)).exists) throw error;
+        }
+      }
+      await markImportedBatch(tx, retained.urls, record.sha256, record.mime, record.size);
+      return true;
+    });
+    if (kept && state === 'unchecked') {
+      state = 'restored';
+      restored += 1;
+    }
   };
 
   for await (const line of readLines(indexUri)) {
@@ -1048,38 +1057,28 @@ async function importArchiveAttachments(
       invalid += 1;
       continue;
     }
-    if (record.sha256 < lastSha) {
+    if (current && record.sha256 < current.sha256) {
       throw new BackupError('invalid_archive', 'Attachment index is not sorted');
     }
 
     if (!current || current.sha256 !== record.sha256) {
       await flushUrls();
       current = record;
-      lastSha = record.sha256;
+      state = 'unchecked';
       seen += 1;
-      currentValid = await restoreArchiveBlob(rootUri, record);
-      if (currentValid) {
-        restored += 1;
-        restoredBytes += record.size;
-      } else invalid += 1;
-      onProgress?.({
-        phase: 'import_attachments',
-        completed: restored + invalid,
-        total: expected,
-      });
+      seenBytes += record.size;
+      onProgress?.({ phase: 'import_attachments', completed: seen - 1, total: expected });
     } else if (record.mime !== current.mime || record.size !== current.size) {
       invalid += 1;
       continue;
     }
-
-    if (currentValid) {
-      urls.push(record.url);
-      if (urls.length >= URL_BATCH) await flushUrls();
-    }
+    urls.push(record.url);
+    if (urls.length >= URL_BATCH) await flushUrls();
   }
   await flushUrls();
+  onProgress?.({ phase: 'import_attachments', completed: seen, total: expected });
   if (seen !== expected) invalid += Math.abs(expected - seen);
-  if (invalid === 0 && restoredBytes !== expectedBytes) invalid += 1;
+  if (invalid === 0 && seenBytes !== expectedBytes) invalid += 1;
   return { restored, invalid };
 }
 
@@ -1191,6 +1190,7 @@ async function importArchive(
     }
     const attachments = hasAttachments
       ? await importArchiveAttachments(
+          accountPubkey,
           rootUri,
           attachmentIndexUri,
           manifest.counts.attachments,

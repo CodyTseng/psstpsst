@@ -31,6 +31,8 @@ export const conversations = sqliteTable(
     deleted: integer('deleted', { mode: 'boolean' }).notNull().default(false),
     deletedAt: integer('deleted_at'),
     deletedOrderAt: integer('deleted_order_at'),
+    /** IDs already cleared even though the sender's clock put them after the cutoff. */
+    clearedFutureMessages: text('cleared_future_messages', { mode: 'json' }).$type<Record<string, number>>(),
     muted: integer('muted', { mode: 'boolean' }).notNull().default(false),
     /** Device-local default for newly authored direct Relay text. */
     disappearAfterSeconds: integer('disappear_after_seconds'),
@@ -48,6 +50,8 @@ export const conversations = sqliteTable(
     /** Sorted active roster for a group. Null for non-group conversations. */
     memberPubkeys: text('member_pubkeys', { mode: 'json' }).$type<string[]>(),
     membersBootstrapOrderAt: integer('members_bootstrap_order_at'),
+    /** Initial roster needed for membership replay after the original chat is deleted. */
+    membersBootstrapPubkeys: text('members_bootstrap_pubkeys', { mode: 'json' }).$type<string[]>(),
     membersBootstrapEventId: text('members_bootstrap_event_id'),
     membersActionOrderAt: integer('members_action_order_at'),
     membersActionEventId: text('members_action_event_id'),

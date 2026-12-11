@@ -18,6 +18,8 @@ export const messageMedia = sqliteTable(
     conversationKey: text('conversation_key').notNull(),
     url: text('url').notNull(),
     source: text('source', { enum: ['attachment', 'embedded'] }).notNull(),
+    /** Signed plaintext hash, when present. A URL can be reused for different files. */
+    plainHash: text('plain_hash'),
     mediaKind: text('media_kind', { enum: ['image', 'video', 'audio', 'file'] }).notNull(),
     /** Images and videos participate in the conversation gallery. */
     gallery: integer('gallery', { mode: 'boolean' }).notNull(),
@@ -39,5 +41,6 @@ export const messageMedia = sqliteTable(
       t.url,
     ),
     index('idx_msg_media_source_url').on(t.source, t.url),
+    index('idx_msg_media_plain_hash').on(t.plainHash),
   ],
 );

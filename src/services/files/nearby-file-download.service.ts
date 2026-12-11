@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm';
 
 import { db } from '@/db/client';
 import { proximityFilePartials } from '@/db/schema';
+import { createAbortError, throwIfAborted } from '@/lib/async/abort';
 import { blossomDownloadUrls, parseBlossomUri } from '@/lib/nostr/blossom-uri';
 import { platform } from '@/platform';
 import {
@@ -11,7 +12,7 @@ import {
 } from '@/services/proximity/proximity-file-transfer.service';
 import type { NearbyFileOffer } from '@/services/proximity/proximity-file-offer';
 
-import { markDownloaded } from './attachment-index.service';
+import { commitMessageAttachment } from './attachment-index.service';
 import { attachmentName, attachmentPath, ensureAttachmentDir, sniffMime } from './attachment-store';
 import { decryptBytes, sha256Hex } from './file-crypto';
 
@@ -65,13 +66,6 @@ export class NearbyRemoteIntegrityError extends Error {
     super(message);
     this.name = 'NearbyRemoteIntegrityError';
   }
-}
-
-function throwIfAborted(signal?: AbortSignal): void {
-  if (!signal?.aborted) return;
-  const error = new Error('Download cancelled');
-  error.name = 'AbortError';
-  throw error;
 }
 
 async function prepareCipherPartial(opts: {
@@ -284,24 +278,26 @@ export async function fetchNearbyAttachmentFromBlossom(opts: {
   }
   const mime = sniffMime(plain) ?? opts.offer.mime;
   await ensureAttachmentDir();
-  const target = await attachmentPath(attachmentName(opts.offer.plainSha256Hex, mime));
-  const commit = await attachmentPath(
-    `${opts.offer.plainSha256Hex}-${opts.rumorId}.incoming`,
-  );
-  await platform.fileSystem.delete(commit, { idempotent: true }).catch(() => {});
-  try {
-    await platform.fileSystem.writeBytes(commit, plain);
-    if (!(await platform.fileSystem.stat(target)).exists) {
+  const ox = opts.offer.plainSha256Hex;
+  const target = await commitMessageAttachment(opts.offer.url, ox, mime, plain.length, async storedMime => {
+    throwIfAborted(opts.signal);
+    const path = await attachmentPath(attachmentName(ox, storedMime));
+    if (!(await platform.fileSystem.stat(path)).exists) {
+      const staged = await attachmentPath(`${ox}-${opts.rumorId}.incoming`);
       try {
-        await platform.fileSystem.move(commit, target);
-      } catch (error) {
-        if (!(await platform.fileSystem.stat(target)).exists) throw error;
+        await platform.fileSystem.writeBytes(staged, plain);
+        try {
+          await platform.fileSystem.move(staged, path);
+        } catch (error) {
+          if (!(await platform.fileSystem.stat(path)).exists) throw error;
+        }
+      } finally {
+        await platform.fileSystem.delete(staged, { idempotent: true }).catch(() => {});
       }
     }
-  } finally {
-    await platform.fileSystem.delete(commit, { idempotent: true }).catch(() => {});
-  }
-  await markDownloaded(opts.offer.url, opts.offer.plainSha256Hex, mime, plain.length);
+    return path;
+  });
   await removeNearbyFilePartials(opts.accountPubkey, opts.rumorId);
+  if (!target) throw createAbortError('Attachment message was removed');
   return target;
 }

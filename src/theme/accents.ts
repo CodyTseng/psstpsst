@@ -126,14 +126,30 @@ function hex(color: RGB): string {
   return '#' + color.map((channel) => channel.toString(16).padStart(2, '0')).join('').toUpperCase();
 }
 
-/** Keep white on mid-tone accents; use black once relative luminance reaches 0.3. */
-export function defaultAccentForeground(color: string): AccentForeground {
-  const [r, g, b] = rgb(color).map((channel) => {
+function relativeLuminance(color: RGB): number {
+  const [r, g, b] = color.map((channel) => {
     const value = channel / 255;
     return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
   });
-  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return luminance >= 0.3 ? 'black' : 'white';
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** Keep white on mid-tone accents; use black once relative luminance reaches 0.3. */
+export function defaultAccentForeground(color: string): AccentForeground {
+  return relativeLuminance(rgb(color)) >= 0.3 ? 'black' : 'white';
+}
+
+/** Keep accent text readable on a neutral surface while retaining its hue. */
+export function accentTextOnSurface(accent: string, surface: string): string {
+  const foreground = rgb(accent);
+  const backdrop = relativeLuminance(rgb(surface)) + 0.05;
+  const target: RGB = backdrop / 0.05 >= 1.05 / backdrop ? [0, 0, 0] : [255, 255, 255];
+  for (let step = 0; step < 20; step += 1) {
+    const candidate = mix(foreground, target, step / 20);
+    const luminance = relativeLuminance(candidate) + 0.05;
+    if (Math.max(luminance / backdrop, backdrop / luminance) >= 4.5) return hex(candidate);
+  }
+  return hex(target);
 }
 
 /** Foreground tones share the same explicit or automatically chosen base. */

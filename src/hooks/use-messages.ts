@@ -24,6 +24,7 @@ import {
   getWarmedMessageTailPresentation,
   invalidateWarmedMessageTail,
   replaceWarmedMessageTail,
+  subscribeToConversationHistoryDeletions,
   subscribeToMessageDeadlines,
   subscribeToMessageDeletions,
   type PreparedBubbleRenderItem,
@@ -83,7 +84,10 @@ class ReplyTargetPageCache {
   readonly #messages: Record<string, MessageRow> = {};
   readonly #requestedIds = new Set<string>();
 
-  constructor(readonly sessionKey: string) {}
+  constructor(
+    readonly sessionKey: string,
+    private readonly isCleared: (row: MessageRow) => boolean,
+  ) {}
 
   get(messageId: string): MessageRow | undefined {
     return this.#messages[messageId];
@@ -102,7 +106,7 @@ class ReplyTargetPageCache {
   add(rows: readonly MessageRow[]): boolean {
     let changed = false;
     for (const row of rows) {
-      if (this.#messages[row.id] === row) continue;
+      if (this.isCleared(row) || this.#messages[row.id] === row) continue;
       this.#messages[row.id] = row;
       changed = true;
     }
@@ -227,9 +231,15 @@ export function useMessages(
   const [tailEpoch, setTailEpoch] = useState(0);
   const tailLiveEnabled = tailDataEnabled && anchor === null;
   const sessionKey = `${accountPubkey}\u0000${conversationKey}`;
+  const [historyDeletion, setHistoryDeletion] = useState<{
+    cutoff: number;
+    futureIds: ReadonlySet<string>;
+  } | null>(null);
+  const isHistoryDeleted = useCallback((row: MessageRow) => historyDeletion !== null &&
+    (row.orderAt <= historyDeletion.cutoff || historyDeletion.futureIds.has(row.id)), [historyDeletion]);
   const replyTargetCache = useMemo(
-    () => new ReplyTargetPageCache(sessionKey),
-    [sessionKey],
+    () => new ReplyTargetPageCache(sessionKey, row => row.conversationKey === conversationKey && isHistoryDeleted(row)),
+    [sessionKey, conversationKey, isHistoryDeleted],
   );
   const [, bumpReplyTargetVersion] = useState(0);
   const [seenDeadlines, setSeenDeadlines] = useState<ReadonlyMap<string, number>>(() => new Map());
@@ -245,6 +255,14 @@ export function useMessages(
   }), [accountPubkey, conversationKey]);
 
   const [observedDeletions, setObservedDeletions] = useState(EMPTY_DELETED_IDS);
+  useLayoutEffect(() => subscribeToConversationHistoryDeletions((account, conversation, cutoff, futureIds) => {
+    if (account === accountPubkey && conversation === conversationKey) {
+      setHistoryDeletion(current => ({
+        cutoff: Math.max(current?.cutoff ?? 0, cutoff),
+        futureIds: new Set([...(current?.futureIds ?? []), ...futureIds]),
+      }));
+    }
+  }), [accountPubkey, conversationKey]);
   useEffect(() => subscribeToMessageDeletions((account, conversation, id) => {
     if (account === accountPubkey && conversation === conversationKey) {
       setObservedDeletions((ids) => ids.has(id) ? ids : new Set([...ids, id]));
@@ -258,6 +276,7 @@ export function useMessages(
   const [previousSessionKey, setPreviousSessionKey] = useState(sessionKey);
   if (previousSessionKey !== sessionKey) {
     setPreviousSessionKey(sessionKey);
+    setHistoryDeletion(null);
     setObservedDeletions(EMPTY_DELETED_IDS);
     setSeenDeadlines(new Map());
     setAnchor(null);
@@ -347,7 +366,8 @@ export function useMessages(
   }>(() => {
     if (anchor) return { rows: tail.data ?? [], prepared: null };
     if (tailReady) {
-      replaceWarmedMessageTail(accountPubkey, conversationKey, tail.data);
+      const rows = historyDeletion ? tail.data.filter(row => !isHistoryDeleted(row)) : tail.data;
+      replaceWarmedMessageTail(accountPubkey, conversationKey, rows);
       const prepared = getWarmedMessageTailPresentation(
         accountPubkey,
         conversationKey,
@@ -355,7 +375,7 @@ export function useMessages(
         proximity,
       );
       return {
-        rows: prepared?.rowsNewestFirst ?? tail.data.slice(0, MESSAGES_PAGE_SIZE),
+        rows: prepared?.rowsNewestFirst ?? rows.slice(0, MESSAGES_PAGE_SIZE),
         prepared,
       };
     }
@@ -378,6 +398,8 @@ export function useMessages(
     anchor,
     tailReady,
     tail.data,
+    historyDeletion,
+    isHistoryDeleted,
     accountPubkey,
     conversationKey,
     selfPubkey,
@@ -418,7 +440,7 @@ export function useMessages(
     : retainedTailPreviews;
   const remainingTailPreviews = previewRows.filter((row) => {
     if (row.accountPubkey !== accountPubkey || row.conversationKey !== conversationKey ||
-      observedDeletions.has(row.id)) return false;
+      observedDeletions.has(row.id) || isHistoryDeleted(row)) return false;
     const deadline = seenDeadlines.get(row.id) ?? row.expiresAt;
     if (deadline != null && deadline <= expiryNow) return false;
     return anchor || !tailNewestFirst.some((tailRow) => tailRow.id === row.id);
@@ -880,10 +902,17 @@ export function useMessages(
         nextDeadline = Math.min(nextDeadline, deadline);
       }
     };
-    for (const row of retainedAscending) check(row.id, row.expiresAt);
+    for (const row of retainedAscending) {
+      if (isHistoryDeleted(row)) {
+        expired ??= new Set(observedDeletions);
+        expired.add(row.id);
+      } else {
+        check(row.id, row.expiresAt);
+      }
+    }
     for (const [id, deadline] of seenDeadlines) check(id, deadline);
     return { deletedMessageIds: expired ?? observedDeletions, nextDeadline };
-  }, [expiryNow, observedDeletions, retainedAscending, seenDeadlines]);
+  }, [expiryNow, isHistoryDeleted, observedDeletions, retainedAscending, seenDeadlines]);
   const hasRunningDeadline = Number.isFinite(nextDeadline);
   useLayoutEffect(() => {
     if (!hasRunningDeadline) return;

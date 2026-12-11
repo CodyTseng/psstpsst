@@ -52,8 +52,9 @@ Resolve Requests at the conversation level. Bootstrap by a saved contact,
 local activity, or explicit saving can accept the group. Later remote authors
 do not promote an established request.
 
-Established groups soft-delete at a strict message-time boundary. A newer
-visible rumor can restore the conversation. Replaying known history cannot.
+Deleting an established group clears its local timeline and keeps a message-time
+cutoff. New activity can restore the conversation. Earlier membership actions
+can still update authorization without returning to the timeline.
 Deleting a conversation or being removed preserves saved membership. An
 explicit local leave removes it. The saved set and contacts share atomic
 snapshot revisions. See [configuration publication](configuration-publication.md).

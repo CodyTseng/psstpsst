@@ -16,6 +16,7 @@ import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/Scre
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { ConversationListItem } from '@/components/conversation/ConversationListItem';
 import { useRequestConversations } from '@/hooks/use-conversations';
+import { useRequestConversationDeletion } from '@/hooks/use-request-conversation-deletion';
 import { useQuietMessageRequests } from '@/hooks/use-quiet-message-requests';
 import { useFocusAfterTransition } from '@/hooks/use-focus-after-transition';
 import { closeOpenSwipeable } from '@/lib/gestures';
@@ -24,7 +25,6 @@ import { attachmentLabel } from '@/lib/nostr/attachment-label';
 import { resolveNostrUserInput } from '@/lib/nostr/user-input';
 import { markAllRequestConversationsAsRead } from '@/services/conversation/conversation-read.service';
 import { setConversationMuted } from '@/services/conversation/conversation-prefs.service';
-import { dmService } from '@/services/dm/dm.service';
 import { useActiveAccount } from '@/stores/active-account.store';
 import { useUnreadIndicatorsEnabled } from '@/stores/unread-count.store';
 import { showToast } from '@/stores/toast.store';
@@ -35,6 +35,7 @@ export default function SearchUser() {
   const c = useThemeColors();
   const titleClearance = useScreenHeaderClearance();
   const accountPubkey = useActiveAccount((s) => s.activePubkey);
+  const deleteConversation = useRequestConversationDeletion(accountPubkey);
   const { conversations: requestItems } = useRequestConversations(accountPubkey ?? '');
   const { quiet: quietRequests } = useQuietMessageRequests();
   const unreadIndicatorsEnabled = useUnreadIndicatorsEnabled();
@@ -229,10 +230,7 @@ export default function SearchUser() {
                   if (accountPubkey)
                     void setConversationMuted(accountPubkey, conv.conversationKey, !conv.muted);
                 }}
-                onDelete={() => {
-                  if (accountPubkey)
-                    void dmService.deleteConversation(accountPubkey, conv.conversationKey);
-                }}
+                onDelete={deleteConversation}
               />
             );
           }}

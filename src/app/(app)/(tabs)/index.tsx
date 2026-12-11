@@ -21,6 +21,7 @@ import { usePrimaryPaneNavigation } from '@/components/navigation/primary-pane-n
 import { loadChatPageRuntime } from '@/components/chat/chat-page-runtime-loader';
 import { GlobalSearch } from '@/components/search/GlobalSearch';
 import { useMainInboxConversations, type ConversationWithLast } from '@/hooks/use-conversations';
+import { useRequestConversationDeletion } from '@/hooks/use-request-conversation-deletion';
 import { useMinuteClock } from '@/hooks/use-minute-clock';
 import { scheduleMessageTailWarm } from '@/services/conversation/message-tail-cache';
 import { useProfile } from '@/hooks/use-profile';
@@ -214,13 +215,7 @@ function RealConversations() {
     [accountPubkey],
   );
 
-  const deleteConversation = useCallback(
-    (conversationKey: string) => {
-      if (!accountPubkey) return;
-      void dmService.deleteConversation(accountPubkey, conversationKey);
-    },
-    [accountPubkey],
-  );
+  const deleteConversation = useRequestConversationDeletion(accountPubkey);
 
   // Pull synced personal configs, including direct Relay pins. One cache-first,
   // TTL-gated call — a fully fresh cache costs zero network. Contacts

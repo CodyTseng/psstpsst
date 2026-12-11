@@ -680,6 +680,13 @@
       "when": 1795305600000,
       "tag": "0096_disable-group-message-expiry",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "6",
+      "when": 1795392000000,
+      "tag": "0097_conversation-history-deletion",
+      "breakpoints": true
     }
   ]
 }

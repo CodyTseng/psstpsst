@@ -40,6 +40,8 @@ type Props = Omit<PressableProps, 'children' | 'style'> & {
   iconRight?: React.ReactNode;
   labelVariant?: 'body' | 'caption' | 'subtitle' | 'title' | 'display' | 'amount' | 'code';
   labelWeight?: FontWeight;
+  /** Foreground override for text over a specific surface. */
+  labelColor?: string;
   labelNumberOfLines?: TextProps['numberOfLines'];
   /** Keep label geometry while a contextual overlay temporarily hides its caption. */
   labelHidden?: boolean;
@@ -84,6 +86,7 @@ export function AppButton({
   iconRight,
   labelVariant = 'body',
   labelWeight,
+  labelColor,
   labelNumberOfLines,
   labelHidden = false,
   labelEllipsizeMode,
@@ -164,7 +167,7 @@ export function AppButton({
   const singleLineNumericLabel = labelVariant === 'amount';
   const technicalLabel = labelVariant === 'code';
   const quietChrome = variant === 'ghost' || variant === 'text' || variant === 'accentText';
-  const textColor = largeNumericLabel ? c.text : v.text;
+  const textColor = labelColor ?? (largeNumericLabel ? c.text : v.text);
   const isDisabled = disabled || loading;
   const emphasis = !selected && (variant === 'primary' || variant === 'danger');
   const coloredMaterial = emphasis && (IS_ANDROID || IS_ELECTRON);

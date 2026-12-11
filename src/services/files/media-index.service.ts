@@ -1,5 +1,5 @@
 import { db } from '@/db/client';
-import { attachmentUrls, messageMedia, type MessageMediaKind } from '@/db/schema';
+import { messageMedia, type MessageMediaKind } from '@/db/schema';
 import type { Rumor } from '@/db/schema/types';
 import type { EmbeddedMedia } from '@/lib/nostr/embedded-media';
 import { embeddedMediaByUrl } from '@/lib/nostr/embedded-media';
@@ -17,7 +17,7 @@ function kindFromMime(mime?: string): MessageMediaKind {
   return 'file';
 }
 
-/** Record one kind-15 message reference and any signed URL-to-ox mapping. */
+/** Record one kind-15 message reference with its signed plaintext hash when present. */
 export async function recordAttachmentMedia(
   tx: Tx,
   rumor: Rumor,
@@ -35,6 +35,7 @@ export async function recordAttachmentMedia(
       conversationKey,
       url: meta.url,
       source: 'attachment',
+      plainHash: meta.plainSha256Hex ?? null,
       mediaKind,
       gallery: mediaKind === 'image' || mediaKind === 'video',
       createdAt: rumor.created_at,
@@ -44,21 +45,12 @@ export async function recordAttachmentMedia(
       target: [messageMedia.accountPubkey, messageMedia.messageId, messageMedia.url],
       set: {
         source: 'attachment',
+        plainHash: meta.plainSha256Hex ?? null,
         mediaKind,
         gallery: mediaKind === 'image' || mediaKind === 'video',
       },
     })
     .run();
-  if (meta.plainSha256Hex) {
-    await tx
-      .insert(attachmentUrls)
-      .values({ url: meta.url, ox: meta.plainSha256Hex })
-      .onConflictDoUpdate({
-        target: attachmentUrls.url,
-        set: { ox: meta.plainSha256Hex },
-      })
-      .run();
-  }
 }
 
 /** Index direct URL media without adding it to the app-owned attachment store. */
