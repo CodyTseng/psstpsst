@@ -2,15 +2,13 @@ import { vaultAccess } from '@/platform/vault-access';
 import type { Event } from 'nostr-tools';
 import { BUNKER_REGEX, parseBunkerInput } from 'nostr-tools/nip46';
 
-import { normalizeRelayUrl } from '@/lib/nostr/relay-url';
+import { DISCOVERY_RELAYS, normalizeRelayUrl } from '@/lib/nostr/relay-url';
 import { platform } from '@/platform';
 import type { BunkerPairing, PairingResponse, SignerClientMetadata } from '@/platform/ports/key-vault';
 import { addRemoteAccount } from '../account/account.service';
 import { signerClientMetadata } from './client-metadata';
 import { nip46RelayPool } from './nip46-relay-pool';
 import { NIP46_PAIRING_TIMEOUT_MS, withNip46Timeout } from './nip46-timeout';
-
-export const NIP46_DEFAULT_RELAYS = ['wss://relay.damus.io/', 'wss://nos.lol/'];
 
 /** Relay transport sees only public metadata and encrypted, native-signed messages. */
 class PairingTransport {
@@ -112,7 +110,7 @@ export type NostrConnectSession = {
 /** Client key generation, nonce verification and credential persistence stay in the vault. */
 export async function startNostrConnect(opts?: { relays?: string[]; clientName?: string }): Promise<NostrConnectSession> {
   const metadata = signerClientMetadata(opts?.clientName);
-  const relays = Array.from(new Set((opts?.relays?.length ? opts.relays : NIP46_DEFAULT_RELAYS).map(normalizeRelayUrl)));
+  const relays = Array.from(new Set((opts?.relays?.length ? opts.relays : DISCOVERY_RELAYS).map(normalizeRelayUrl)));
   const pairing = await vaultAccess.execute({ method: 'beginBunkerPairing', peer: null, secret: null, relays, metadata }) as BunkerPairing;
   if (!pairing.uri) {
     await vaultAccess.execute({ method: 'cancelBunkerPairing', session: pairing.session });

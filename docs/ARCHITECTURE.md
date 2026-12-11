@@ -95,6 +95,10 @@ local state. Only production consumes production updates.
 - `relay-router.ts` owns routing. Discovery, public outbox, and private inbox
   routing serve distinct purposes. Read/write relay declarations stay
   independent of DM inbox settings.
+- Public NIP-56 reports from the profile screen use the same default public
+  relays as profile discovery, independent of the account's relay settings.
+  New Nostr Connect invitations use these defaults unless the user supplies
+  custom pairing relays.
 - Use the shared managed transport for queries, subscriptions, and
   publication. Normalize addresses for identity and reuse. Preserve signed
   tags. Keep caller cancellation scoped to that caller and retain failure

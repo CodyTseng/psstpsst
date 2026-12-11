@@ -1,6 +1,7 @@
 import { signerClientMetadata } from '../client-metadata';
 import { vaultAccess } from '@/platform/vault-access';
 import { finalizeEvent, generateSecretKey, getPublicKey, nip44, verifyEvent, type Event } from 'nostr-tools';
+import { DISCOVERY_RELAYS, normalizeRelayUrl } from '@/lib/nostr/relay-url';
 // eslint-disable-next-line no-restricted-imports -- Integration tests run the trusted backend in place of the native bridge.
 import { LocalKeyVault } from '@/platform/vault/local-vault';
 import type { VaultCommand } from '@/platform/ports/key-vault';
@@ -87,6 +88,7 @@ test('reverse pairing subscribes before exposing the invitation and verifies dis
   const session = await startNostrConnect({ relays: ['wss://relay.example/'], clientName: '  My phone + 中文  ' });
   expect(mockState.listener).toBeDefined(); expect(mockState.requests).toEqual([]);
   const uri = new URL(session.uri);
+  expect(uri.searchParams.getAll('relay')).toEqual(['wss://relay.example/']);
   const metadata = signerClientMetadata('My phone + 中文');
   expect(session.uri).not.toContain('+');
   const rawName = session.uri.split('?')[1].split('&').find(value => value.startsWith('name='))!.slice(5);
@@ -105,10 +107,14 @@ test('reverse pairing subscribes before exposing the invitation and verifies dis
   expect(mockState.requests).toEqual(['connect', 'get_public_key']);
 });
 
-test('cancelling a reverse invitation releases the native session and relay subscription', async () => {
+test('a default invitation uses profile discovery relays and releases them on cancellation', async () => {
+  const subscribe = jest.spyOn(nip46RelayPool, 'subscribe');
   const session = await startNostrConnect();
   session.cancel();
   await expect(session.waitForConnection()).rejects.toThrow('session ended');
+  const relays = DISCOVERY_RELAYS.map(normalizeRelayUrl);
+  expect(new URL(session.uri).searchParams.getAll('relay')).toEqual(relays);
+  expect(subscribe).toHaveBeenCalledWith(expect.objectContaining({ relays }));
   expect(mockState.listener).toBeUndefined();
   const cancellation = mockState.commands.find(command => command.method === 'cancelBunkerPairing')!;
   if (cancellation.method !== 'cancelBunkerPairing') throw new Error('Missing cancellation');

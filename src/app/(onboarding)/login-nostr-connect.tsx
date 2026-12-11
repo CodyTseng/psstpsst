@@ -28,9 +28,8 @@ import { QrCode } from '@/components/common/QrCode';
 import { DEFAULT_SIGNER_CLIENT_NAME } from '@/services/signer/client-metadata';
 import { platform } from '@/platform';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { normalizeRelayUrl } from '@/lib/nostr/relay-url';
+import { DISCOVERY_RELAYS, normalizeRelayUrl } from '@/lib/nostr/relay-url';
 import {
-  NIP46_DEFAULT_RELAYS,
   startNostrConnect,
   type NostrConnectSession,
 } from '@/services/signer/nip46-connect.service';
@@ -59,7 +58,7 @@ export default function LoginNostrConnect() {
 
   // Advanced: which relays the connection URI advertises. Changing the set
   // re-mints the session below (the relays are baked into the URI).
-  const [relays, setRelays] = useState<string[]>(() => [...NIP46_DEFAULT_RELAYS]);
+  const [relays, setRelays] = useState<string[]>(() => [...DISCOVERY_RELAYS]);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [newRelay, setNewRelay] = useState('');
   const [relayError, setRelayError] = useState<string | null>(null);

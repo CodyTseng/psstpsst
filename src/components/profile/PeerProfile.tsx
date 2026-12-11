@@ -508,8 +508,9 @@ export function PeerProfile({ pubkey }: { pubkey: string }) {
           <View style={{ marginTop: spacing.xl }}>
             <ListGroup>
               <ListRow
-                icon={<Flag size={22} color={c.text} />}
+                icon={<Flag size={22} color={c.danger} />}
                 title={t('report.title')}
+                titleTone="danger"
                 onPress={() => setReportOpen(true)}
               />
               {blocked !== undefined ? (

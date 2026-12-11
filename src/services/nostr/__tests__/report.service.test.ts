@@ -1,5 +1,8 @@
 import type { Event, EventTemplate } from 'nostr-tools';
 
+import { DISCOVERY_RELAYS } from '@/lib/nostr/relay-url';
+import type { PublishEventOpts, RelayPublishResult } from '@/services/relay/relay-pool';
+
 import { reportUser } from '../report.service';
 
 const ACCOUNT = 'a'.repeat(64);
@@ -12,34 +15,33 @@ const mockSignEvent = jest.fn(async (template: EventTemplate): Promise<Event> =>
   sig: 'signature',
 }));
 const mockSigner = { getPublicKey: jest.fn(async () => ACCOUNT), signEvent: mockSignEvent };
-const mockPublishEvent = jest.fn();
-const mockLoadAccountWriteRelays = jest.fn();
+const mockPublishEvent = jest.fn<Promise<RelayPublishResult[]>, [PublishEventOpts]>();
 
 jest.mock('@/services/account/account.service', () => ({
   buildSigner: jest.fn(async () => mockSigner),
 }));
-jest.mock('@/services/relay/relay-list.service', () => ({
-  loadAccountWriteRelays: (...args: unknown[]) => mockLoadAccountWriteRelays(...args),
-}));
 jest.mock('@/services/relay/relay-pool', () => ({
-  relayPool: { publishEvent: (...args: unknown[]) => mockPublishEvent(...args) },
+  relayPool: { publishEvent: (options: PublishEventOpts) => mockPublishEvent(options) },
 }));
 
 describe('NIP-56 profile reports', () => {
   beforeEach(() => {
     mockSignEvent.mockClear();
-    mockPublishEvent.mockReset().mockResolvedValue([
-      { url: 'wss://write.example', outcome: { ok: true } },
-    ]);
-    mockLoadAccountWriteRelays.mockReset().mockResolvedValue(['wss://write.example']);
+    mockPublishEvent.mockReset().mockImplementation(async ({ relays, onRelay }) => {
+      const results: RelayPublishResult[] = relays.map((url, index) => ({
+        url,
+        outcome: index === 0 ? { ok: true } : { ok: false, reason: 'blocked' },
+      }));
+      for (const { url, outcome } of results) onRelay?.(url, outcome);
+      return results;
+    });
   });
 
-  it('signs the required kind-1984 p tag and publishes only to the author write relays', async () => {
+  it('signs a kind-1984 report and publishes it to the profile discovery relays', async () => {
     const event = await reportUser({
       accountPubkey: ACCOUNT,
       reportedPubkey: REPORTED,
       type: 'impersonation',
-      signer: mockSigner,
     });
 
     expect(mockSignEvent).toHaveBeenCalledWith({
@@ -48,18 +50,33 @@ describe('NIP-56 profile reports', () => {
       tags: [['p', REPORTED, 'impersonation']],
       content: '',
     });
-    expect(mockLoadAccountWriteRelays).toHaveBeenCalledWith(ACCOUNT);
     expect(mockPublishEvent).toHaveBeenCalledWith({
-      relays: ['wss://write.example'],
+      relays: DISCOVERY_RELAYS,
       event,
       signer: mockSigner,
+      onRelay: expect.any(Function),
     });
   });
 
+  it('returns on the first success while the other relays are still pending', async () => {
+    mockPublishEvent.mockImplementation(({ relays, onRelay }) => {
+      onRelay?.(relays[0], { ok: false, reason: 'blocked' });
+      onRelay?.(relays[1], { ok: true });
+      return new Promise<RelayPublishResult[]>(() => {});
+    });
+
+    await expect(reportUser({
+      accountPubkey: ACCOUNT,
+      reportedPubkey: REPORTED,
+      type: 'spam',
+    })).resolves.toMatchObject({ id: 'report-id' });
+  });
+
   it('fails when every relay rejects the report', async () => {
-    mockPublishEvent.mockResolvedValue([
-      { url: 'wss://write.example', outcome: { ok: false, reason: 'blocked' } },
-    ]);
+    mockPublishEvent.mockImplementation(async ({ relays }) => relays.map((url) => ({
+      url,
+      outcome: { ok: false, reason: 'blocked' },
+    })));
 
     await expect(
       reportUser({

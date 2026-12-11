@@ -1,7 +1,7 @@
 import { kinds, type Event } from 'nostr-tools';
 
+import { DISCOVERY_RELAYS } from '@/lib/nostr/relay-url';
 import { buildSigner } from '@/services/account/account.service';
-import { loadAccountWriteRelays } from '@/services/relay/relay-list.service';
 import { relayPool } from '@/services/relay/relay-pool';
 import type { Signer } from '@/services/signer/signer.interface';
 
@@ -29,7 +29,7 @@ function isHexPubkey(value: string): boolean {
 }
 
 /**
- * Publish a public NIP-56 profile report to the author's NIP-65 write relays.
+ * Publish a public NIP-56 profile report to the profile discovery relays.
  */
 export async function reportUser(options: ReportUserOptions): Promise<Event> {
   const accountPubkey = options.accountPubkey.toLowerCase();
@@ -44,10 +44,7 @@ export async function reportUser(options: ReportUserOptions): Promise<Event> {
     throw new Error('Unsupported report type.');
   }
 
-  const [signer, ownRelays] = await Promise.all([
-    options.signer ?? buildSigner(accountPubkey),
-    loadAccountWriteRelays(accountPubkey),
-  ]);
+  const signer = options.signer ?? (await buildSigner(accountPubkey));
 
   // A local signer can be CPU-bound. Let the busy state paint before signing.
   await new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -61,13 +58,19 @@ export async function reportUser(options: ReportUserOptions): Promise<Event> {
     throw new Error('Report signer does not match the account.');
   }
 
-  const results = await relayPool.publishEvent({
-    relays: ownRelays,
-    event,
-    signer,
+  // Confirm the report on the first acceptance while the remaining sends continue.
+  return new Promise<Event>((resolve, reject) => {
+    void relayPool.publishEvent({
+      relays: DISCOVERY_RELAYS,
+      event,
+      signer,
+      onRelay: (_url, outcome) => {
+        if (outcome.ok) resolve(event);
+      },
+    }).then((results) => {
+      if (!results.some((result) => result.outcome.ok)) {
+        reject(new Error('No relay accepted the report.'));
+      }
+    }, reject);
   });
-  if (!results.some((result) => result.outcome.ok)) {
-    throw new Error('No relay accepted the report.');
-  }
-  return event;
 }

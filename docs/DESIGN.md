@@ -26,6 +26,8 @@ decoration. Reserve expressive media and emoji for user content.
   Theme previews and exported QR codes use the same colour pairs as the
   surfaces they represent.
 - Reserve danger for destructive actions, errors, and blocking prerequisites.
+  Use it for the icon and label on the public profile report entry alongside
+  blocking and contact removal.
   Unread indicators use notification colours. Conversation-list metadata and
   secondary status marks use `textMuted` without additional opacity.
   A pending reaction to the user's own message takes precedence over the
