@@ -78,6 +78,7 @@ export type AttachmentConfirmationFile = {
 type Props = {
   visible: boolean;
   files: readonly AttachmentConfirmationFile[];
+  sendDisabled?: boolean;
   onClose: () => void;
   onClosed?: () => void;
   onConfirm: (imageQuality: ImageSendQuality, message: string) => void;
@@ -390,7 +391,7 @@ export function AttachmentSendConfirmContent({
   const hasImage = files.some((file) => composerMediaKind(file) === 'image');
 
   function handleSubmitEditing() {
-    if (enterToSend) onSubmit();
+    if (enterToSend && !sendDisabled) onSubmit();
   }
 
   function handleMessageKeyPress(
@@ -420,7 +421,7 @@ export function AttachmentSendConfirmContent({
       return;
     }
     event.preventDefault();
-    onSubmit();
+    if (!sendDisabled) onSubmit();
   }
 
   return (
@@ -534,6 +535,7 @@ function ConfirmationHeader({ title, onClose }: { title: string; onClose: () => 
 export function AttachmentSendConfirmation({
   visible,
   files,
+  sendDisabled = false,
   onClose,
   onClosed,
   onConfirm,
@@ -553,11 +555,11 @@ export function AttachmentSendConfirmation({
     files.length === 1
       ? t('attach.send_file_title')
       : t('attach.send_files_title', { count: files.length });
-  const imageDimensionsReady = files.every(
+  const canSend = !sendDisabled && files.every(
     (file) => composerMediaKind(file) !== 'image' || (!!file.width && !!file.height),
   );
   const confirm = () => {
-    if (imageDimensionsReady) onConfirm(imageQuality, message.trim());
+    if (canSend) onConfirm(imageQuality, message.trim());
   };
   const renderContent = (inputBackgroundColor: string) => (
     <AttachmentSendConfirmContent
@@ -567,7 +569,7 @@ export function AttachmentSendConfirmation({
       message={message}
       onMessageChange={setMessage}
       onSubmit={confirm}
-      sendDisabled={!imageDimensionsReady}
+      sendDisabled={!canSend}
       inputBackgroundColor={inputBackgroundColor}
       onRemoveFile={onRemoveFile}
       onImageDimensions={onImageDimensions}

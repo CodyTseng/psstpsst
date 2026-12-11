@@ -219,19 +219,37 @@ class ConversationSendService {
       opts.targets.map((target) => [`${target.deliveryKind}:${target.conversationKey}`, target]),
     );
     let firstError: unknown;
-    for (const [key, target] of uniqueTargets) {
-      if (target.deliveryKind !== 'proximity') continue;
+    const checkTarget = async (key: string, check: () => Promise<unknown>) => {
       try {
-        await proximityService.assertConversationWritable(
-          opts.accountPubkey,
-          target.conversationKey,
-        );
+        await check();
       } catch (error) {
         firstError ??= error;
         uniqueTargets.delete(key);
       }
+    };
+    const checkGroup = (key: string, target: ConversationSendTarget) =>
+      checkTarget(key, () => dmService.assertGroupWritable(opts.accountPubkey, target.conversationKey));
+    const assertCanProceed = () => {
+      throwIfAborted(opts.signal);
+      if (uniqueTargets.size === 0 && firstError) throw firstError;
+    };
+    for (const [key, target] of uniqueTargets) {
+      if (target.deliveryKind === 'proximity') {
+        await checkTarget(key, () => proximityService.assertConversationWritable(opts.accountPubkey, target.conversationKey));
+      } else if (target.group) {
+        await checkGroup(key, target);
+      }
     }
-    if (uniqueTargets.size === 0 && firstError) throw firstError;
+    assertCanProceed();
+    const groupTargets = Array.from(uniqueTargets).filter(([, target]) =>
+      target.deliveryKind === 'relay' && target.group,
+    );
+    const beforeUpload = groupTargets.length > 0 ? async () => {
+      for (const [key, target] of groupTargets) {
+        if (uniqueTargets.has(key)) await checkGroup(key, target);
+      }
+      assertCanProceed();
+    } : undefined;
     const servers = opts.preparedFile ? [] : await loadAccountMediaServers(opts.accountPubkey);
     const hasProximityTarget = Array.from(uniqueTargets.values()).some(
       (target) => target.deliveryKind === 'proximity',
@@ -249,6 +267,7 @@ class ConversationSendService {
       onUploadProgress: opts.onUploadProgress,
       onMediaDimensions: opts.onMediaDimensions,
       signal: opts.signal,
+      beforeUpload,
     };
     const uploaded = opts.preparedFile ?? (hasProximityTarget
       ? await stageNearbyAttachment({
@@ -262,6 +281,7 @@ class ConversationSendService {
     const nearbyFile = hasProximityTarget || !!parseNearbyFileOffer(uploaded.url, uploaded.tags);
     let remoteAvailable = !nearbyFile;
     if (nearbyFile) {
+      if (opts.preparedFile && beforeUpload) await beforeUpload();
       opts.onStep?.('uploading');
       remoteAvailable = await nearbyFileUploadService.preferUntilAvailable(
         opts.accountPubkey,

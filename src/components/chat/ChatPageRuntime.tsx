@@ -105,6 +105,7 @@ import { useCustomEmojis } from '@/hooks/use-custom-emojis';
 import { useWallets } from '@/hooks/use-wallets';
 import { useClipboard } from '@/hooks/use-clipboard';
 import type { ImageSendQuality } from '@/lib/attachments/image-quality';
+import { resolveChatComposerGate, type ChatComposerGateStatus } from '@/lib/chat/chat-composer-gate';
 import { IS_ELECTRON, IS_IOS } from '@/lib/platform';
 import {
   parseConversationRouteParams,
@@ -192,14 +193,13 @@ const BASE_ATTACHMENT_SOURCES = conversationAttachmentSources(false);
 type MessageRow = typeof messagesSchema.$inferSelect;
 
 type ChatComposerModel = {
-  mode: 'input' | 'gate';
   disabled: boolean;
   attachmentSources: readonly AttachmentSource[];
   supportsVoice: boolean;
   commandContext?: CommandContext;
   replyTo: { senderName: string; contentPreview: string } | null;
   focusRequestVersion: number;
-  gateStatus: 'checking' | 'unsupported' | 'proximity_identity_changed' | 'group_read_only' | null;
+  gateStatus: ChatComposerGateStatus;
 };
 
 type ChatComposerController = {
@@ -378,8 +378,7 @@ export default function ChatPageRuntime() {
     [accountPubkey, conversationKey],
   );
   const [composerModel, setComposerModel] = useState<ChatComposerModel>(() => ({
-    mode: 'input',
-    disabled: false,
+    disabled: !isProximity && conversationKey.startsWith('group:'),
     attachmentSources: BASE_ATTACHMENT_SOURCES,
     supportsVoice: conversationSupportsContent('audio'),
     replyTo: null,
@@ -390,7 +389,8 @@ export default function ChatPageRuntime() {
     IS_ELECTRON && routeHexIdParam(params.focus) === null &&
     (getWarmedMessageTailPresentation(accountPubkey, conversationKey)?.messagesAscending.length ?? 0) > 0,
   );
-  const composerChecking = composerModel.gateStatus === 'checking';
+  const { gateStatus: composerGateStatus } = composerModel;
+  const composerChecking = composerGateStatus === 'checking';
   useEffect(() => {
     if (messageRuntimeReady) return;
     if (!IS_ELECTRON) {
@@ -415,8 +415,7 @@ export default function ChatPageRuntime() {
         current.attachmentSources.every(
           (source, index) => source === next.attachmentSources[index],
         );
-      return current.mode === next.mode &&
-        current.disabled === next.disabled &&
+      return current.disabled === next.disabled &&
         current.supportsVoice === next.supportsVoice &&
         current.focusRequestVersion === next.focusRequestVersion &&
         current.gateStatus === next.gateStatus &&
@@ -794,7 +793,7 @@ export default function ChatPageRuntime() {
             ) : null}
           </View>
           {!selectionMode ? (
-            composerModel.mode === 'input' || composerChecking ? (
+            composerGateStatus === null || composerChecking ? (
               <ChatInput
                 key={`composer:${accountPubkey}:${conversationKey}`}
                 composerInsets={composerInsets}
@@ -819,15 +818,15 @@ export default function ChatPageRuntime() {
                 focusRequestVersion={composerModel.focusRequestVersion}
                 onCancelReply={cancelComposerReply}
               />
-            ) : composerModel.gateStatus && composerModel.gateStatus !== 'checking' ? (
+            ) : (
               <ChatComposerGate
                 composerOcclusionExtra={composerOcclusionExtra}
                 aboveInput={<ForwardConversationBanner accountPubkey={accountPubkey}
                   sourceConversationKey={conversationKey} />}
-                status={composerModel.gateStatus}
+                status={composerGateStatus}
                 onPressDetails={openComposerGateDetails}
               />
-            ) : null
+            )
           ) : null}
         </ChatComposerPanelProvider>
         {/* Keep the blur after the dynamic list in render order. Expo BlurView
@@ -975,6 +974,7 @@ function ChatPageContent({
     isGroup &&
     conversationLoaded &&
     (!accountPubkey || !groupMembers.includes(accountPubkey));
+  const groupSendBlocked = groupMembershipPending || groupReadOnly;
   const deliveryKind = isProximity ? 'proximity' : 'relay';
   const attachmentSources = useMemo(
     () => conversationAttachmentSources(paymentRequestAvailable),
@@ -1307,13 +1307,9 @@ function ChatPageContent({
     [accountPubkey, conversationKey, groupMembers, isGroup],
   );
 
-  // Can we actually deliver to this conversation's counterparties? Gates the
-  // composer: until both their encryption key and DM relays are known we don't
-  // let the user type, and if either is missing we explain why instead of
-  // letting a send fail silently.
-  // Reachability is part of composer readiness, so resolve it immediately while
-  // the rest of the live data waits for transitionEnd. The local state stays
-  // visually identical to ready; a cached verdict therefore causes no flash.
+  // Begin direct-chat reachability resolution during the route transition.
+  // Local reads leave the composer visible. Only a blocking relay lookup
+  // shows progress, and an unavailable peer gets a reason.
   const dmSupport = useDmSupport(
     accountPubkey ?? '',
     isProximity || isGroup ? [] : counterparties,
@@ -1358,7 +1354,7 @@ function ChatPageContent({
     (isProximity
       ? !!proximitySelfPubkey && proximityOwnershipLoaded && !proximityHistoryReadOnly
       : isGroup
-        ? conversationLoaded && !groupReadOnly
+        ? !groupSendBlocked
         : dmSupport.status === 'ready');
   useEffect(() => {
     onFileDropEnabledChange(fileDropEnabled);
@@ -1498,6 +1494,9 @@ function ChatPageContent({
     if (isProximity && (!proximitySelfPubkey || proximityHistoryReadOnly)) {
       return Promise.reject(new Error('Nearby conversation is not writable'));
     }
+    if (groupSendBlocked) {
+      return Promise.reject(new Error('Group conversation is not writable'));
+    }
 
     // Sending from a search jump returns to the live tail so the optimistic
     // message appears in chronological context.
@@ -1624,6 +1623,7 @@ function ChatPageContent({
     onStaged?: (items: PendingAttachment[]) => void,
   ): Promise<void> {
     if (!accountPubkey || parts.length === 0) return Promise.resolve();
+    if (groupSendBlocked) return Promise.resolve();
     if (isProximity && proximityHistoryReadOnly) return Promise.resolve();
     // As with text, leave an anchored jump before showing the attachment.
     if (anchored) jumpToTail();
@@ -1683,7 +1683,7 @@ function ChatPageContent({
   }
 
   function sendComposerFiles(imageQuality: ImageSendQuality, supplementaryMessage: string) {
-    if (composerFiles.length === 0) return;
+    if (composerFiles.length === 0 || groupSendBlocked) return;
     if (isProximity && (!proximityOwnershipLoaded || proximityHistoryReadOnly)) return;
     const sourceUris = new Map<string, string>();
     const temporaryFiles = composerFiles.filter((file) => file.temporary);
@@ -1738,7 +1738,7 @@ function ChatPageContent({
     supplementaryMessage: string,
   ) {
     const files = pickedAttachments;
-    if (files.length === 0) return;
+    if (files.length === 0 || groupSendBlocked) return;
     setPickedConfirmationVisible(false);
     void sendAttachments(
       files.map((file) => ({
@@ -1853,7 +1853,7 @@ function ChatPageContent({
   }
 
   async function retryPending(tempId: string) {
-    if (!accountPubkey) return;
+    if (!accountPubkey || groupSendBlocked) return;
     if (isProximity && (!proximityOwnershipLoaded || proximityHistoryReadOnly)) return;
     let item = inFlight.find((candidate) => candidate.tempId === tempId);
     if (!item) return;
@@ -2505,23 +2505,13 @@ function ChatPageContent({
             : replyingTo.content,
       }
     : null;
-  const composerMode =
-    (isProximity && !proximityHistoryReadOnly) ||
-    (isGroup && !groupMembershipPending && !groupReadOnly) ||
-    (!isProximity && (dmSupport.status === 'ready' || dmSupport.status === 'local'))
-      ? 'input'
-      : 'gate';
-  const composerGateStatus = isProximity
-    ? proximityHistoryReadOnly
-      ? 'proximity_identity_changed'
-      : null
-    : isGroup
-      ? groupMembershipPending
-        ? 'checking'
-        : groupReadOnly ? 'group_read_only' : null
-      : dmSupport.status === 'checking' || dmSupport.status === 'unsupported'
-      ? dmSupport.status
-      : null;
+  const composerGateStatus = resolveChatComposerGate({
+    isProximity,
+    proximityHistoryReadOnly,
+    isGroup,
+    groupReadOnly,
+    dmStatus: dmSupport.status,
+  });
 
   return (
     <>
@@ -2541,8 +2531,7 @@ function ChatPageContent({
           openUnsupported: () => setShowUnsupported(true),
         }}
         model={{
-          mode: composerMode,
-          disabled: (isProximity && proximityHistoryReadOnly) || groupReadOnly,
+          disabled: groupMembershipPending,
           attachmentSources,
           supportsVoice,
           commandContext: !isProximity && !isGroup ? {
@@ -2685,6 +2674,7 @@ function ChatPageContent({
             <AttachmentSendConfirmation
               visible={pickedConfirmationVisible}
               files={pickedConfirmationFiles}
+              sendDisabled={groupSendBlocked}
               onClose={() => setPickedConfirmationVisible(false)}
               onClosed={() => setPickedAttachments([])}
               onConfirm={sendPickedAttachments}
@@ -2713,6 +2703,7 @@ function ChatPageContent({
             <AttachmentSendConfirmation
               visible
               files={composerConfirmationFiles}
+              sendDisabled={groupSendBlocked}
               onClose={() => {
                 discardTemporaryComposerFiles(composerFiles);
                 setComposerFiles([]);

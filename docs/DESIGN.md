@@ -253,7 +253,9 @@ Use the page tint where blur is unavailable or transparency is reduced.
   controls, and resting composer actions use 44 logical units on iOS and
   Android and 36 on Electron. The desktop conversation list uses 56-unit rows
   with 36-unit avatars, and the desktop tab surface is 48 units high.
-  The composer variants share the same resting bottom inset. On iOS,
+  The composer variants share the same resting bottom inset. Keep the regular
+  composer visible while reading local chat data. Show Checking only while
+  waiting for a required relay lookup. On iOS,
   use eight logical units above the controls. At rest, allow the lower edge
   to extend six units into the bottom safe area while preserving the minimum
   bottom inset. On iOS and Android, leave eight units between the composer and

@@ -159,6 +159,8 @@ export type UploadAttachmentOpts = {
   onUploadProgress?: (sentBytes: number, totalBytes: number) => void;
   /** Real media dimensions for the optimistic bubble, before upload begins. */
   onMediaDimensions?: (dimensions: { width: number; height: number }) => void;
+  /** Revalidate destination authorization after local preparation and before transfer. */
+  beforeUpload?: () => Promise<void>;
   signal?: AbortSignal;
 };
 
@@ -267,6 +269,7 @@ export async function uploadAttachment(
     const previewMetadata = await previewMetadataPromise;
     throwIfAborted(opts.signal);
     reportMediaDimensions(opts, previewMetadata?.dim);
+    if (opts.beforeUpload) await opts.beforeUpload();
     opts.onStep?.('uploading');
     const uploaded = await uploadEncryptedBlob({
       signer: opts.signer,
@@ -276,6 +279,7 @@ export async function uploadAttachment(
       servers: opts.servers,
       signal: opts.signal,
       onProgress: opts.onUploadProgress,
+      beforeUpload: opts.beforeUpload,
     });
     throwIfAborted(opts.signal);
     const { dim, thumbhash } = await readAttachmentMediaMetadata(
@@ -376,6 +380,7 @@ export async function stageNearbyAttachment(
     const mirror = await attachmentPath(attachmentName(plainSha256Hex, mime));
     await writeDedup(mirror, plain);
     if (mime.startsWith('video/')) await copyVideoPoster(sourceUri, mirror);
+    if (opts.beforeUpload) await opts.beforeUpload();
     const staged = await stageNearbyUpload({
       accountPubkey: opts.accountPubkey,
       x: cipherSha256Hex,

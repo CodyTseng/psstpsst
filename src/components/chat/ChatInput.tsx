@@ -577,7 +577,7 @@ export function ChatInput({
   // unmount the cell before its click lands.
   const [inputFocused, setInputFocused] = useState(false);
   const suggestionsVisible =
-    !checking && !commandMenuVisible && emojiSuggestions.length > 0 && (IS_ELECTRON || inputFocused);
+    !disabled && !commandMenuVisible && emojiSuggestions.length > 0 && (IS_ELECTRON || inputFocused);
 
   // Auto-grow height — applied ONLY for multiple lines. A single line keeps the
   // input height-less (it hugs its content and the wrapper centres it), so the
@@ -836,7 +836,7 @@ export function ChatInput({
   }
 
   const sendRef = useRef<typeof onSend | undefined>(onSend);
-  sendRef.current = checking ? undefined : onSend;
+  sendRef.current = disabled ? undefined : onSend;
   const sendEmoji = useCallback((emoji: CustomEmoji) => {
     void sendRef.current?.(`:${emoji.shortcode}:`, [emoji]);
   }, []);

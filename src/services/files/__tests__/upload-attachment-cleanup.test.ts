@@ -80,3 +80,19 @@ it('also removes a partial ciphertext file if writing fails', async () => {
   expect(files.size).toBe(0);
   expect(uploadEncryptedBlob).not.toHaveBeenCalled();
 });
+
+it('cleans up the staged ciphertext when authorization changes before transfer', async () => {
+  const beforeUpload = jest.fn(async () => {
+    expect(files.size).toBe(1);
+    throw new Error('Group is read-only');
+  });
+  await expect(uploadAttachment({
+    signer: {} as never,
+    localUri: 'file:///video.mp4',
+    mime: 'video/mp4',
+    beforeUpload,
+  })).rejects.toThrow('Group is read-only');
+  expect(beforeUpload).toHaveBeenCalledTimes(1);
+  expect(files.size).toBe(0);
+  expect(uploadEncryptedBlob).not.toHaveBeenCalled();
+});

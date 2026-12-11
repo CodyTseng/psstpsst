@@ -102,7 +102,7 @@ describe('AttachmentSendConfirmContent desktop shortcut', () => {
     mockEnterToSend = true;
   });
 
-  function renderContent(onSubmit: () => void) {
+  function renderContent(onSubmit: () => void, sendDisabled = false) {
     act(() => {
       renderer = create(
         <AttachmentSendConfirmContent
@@ -118,7 +118,7 @@ describe('AttachmentSendConfirmContent desktop shortcut', () => {
           message=""
           onMessageChange={() => {}}
           onSubmit={onSubmit}
-          sendDisabled={false}
+          sendDisabled={sendDisabled}
           inputBackgroundColor="transparent"
           onRemoveFile={() => {}}
           onImageDimensions={() => {}}
@@ -165,5 +165,15 @@ describe('AttachmentSendConfirmContent desktop shortcut', () => {
       });
     });
     expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it('blocks both keyboard submit paths while sending is disabled', () => {
+    const onSubmit = jest.fn();
+    const input = renderContent(onSubmit, true);
+    act(() => {
+      input.props.onKeyPress({ nativeEvent: { key: 'Enter' }, preventDefault: jest.fn() });
+      input.props.onSubmitEditing();
+    });
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });

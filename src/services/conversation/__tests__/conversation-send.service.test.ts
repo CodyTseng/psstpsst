@@ -15,6 +15,7 @@ import { conversationSendService } from '../conversation-send.service';
 
 jest.mock('@/services/dm/dm.service', () => ({
   dmService: {
+    assertGroupWritable: jest.fn(),
     sendMessage: jest.fn(),
     sendGroupMessage: jest.fn(),
     sendReaction: jest.fn(),
@@ -48,6 +49,7 @@ jest.mock('@/services/files/attachment-index.service', () => ({
 }));
 
 const mockDmService = dmService as unknown as {
+  assertGroupWritable: jest.Mock;
   sendMessage: jest.Mock;
   sendGroupMessage: jest.Mock;
   sendReaction: jest.Mock;
@@ -70,6 +72,7 @@ const mockMarkDownloaded = markDownloaded as jest.Mock;
 describe('conversation send service', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockDmService.assertGroupWritable.mockResolvedValue(undefined);
     mockDmService.sendMessage.mockResolvedValue({ rumorId: 'relay-message' });
     mockDmService.sendGroupMessage.mockResolvedValue({ rumorId: 'group-message' });
     mockDmService.sendReaction.mockResolvedValue({ rumorId: 'relay-reaction' });
@@ -254,6 +257,52 @@ describe('conversation send service', () => {
     ).rejects.toThrow('read-only');
     expect(mockUploadAttachment).not.toHaveBeenCalled();
     expect(mockStageNearbyAttachment).not.toHaveBeenCalled();
+  });
+
+  it('checks the current group roster before uploading and again on retry', async () => {
+    const target = { deliveryKind: 'relay', conversationKey: 'group:test', group: true } as const;
+    const sendFile = () => conversationSendService.sendFile({
+      accountPubkey: 'account',
+      signer: {} as never,
+      targets: [target],
+      localUri: 'file:///photo.jpg',
+    });
+    mockDmService.assertGroupWritable.mockRejectedValueOnce(new Error('Group is read-only'));
+    await expect(sendFile()).rejects.toThrow('Group is read-only');
+    expect(mockDmService.assertGroupWritable).toHaveBeenCalledWith('account', target.conversationKey);
+    expect(mockLoadAccountMediaServers).not.toHaveBeenCalled();
+    expect(mockUploadAttachment).not.toHaveBeenCalled();
+    expect(mockDmService.sendGroupMessage).not.toHaveBeenCalled();
+
+    mockUploadAttachment.mockImplementationOnce(async ({ beforeUpload }) => {
+      await beforeUpload();
+      return { url: 'https://media.example/blob', tags: [], meta: {} };
+    });
+    await expect(sendFile()).resolves.toEqual({ rumorIds: ['group-message'] });
+    expect(mockDmService.assertGroupWritable).toHaveBeenCalledTimes(3);
+    expect(mockUploadAttachment).toHaveBeenCalledTimes(1);
+    expect(mockDmService.sendGroupMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops a group removed during file preparation and still delivers to a writable target', async () => {
+    mockDmService.assertGroupWritable
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('Group is read-only'));
+    mockUploadAttachment.mockImplementationOnce(async ({ beforeUpload }) => {
+      await beforeUpload();
+      return { url: 'https://media.example/blob', tags: [], meta: {} };
+    });
+    await expect(conversationSendService.sendFile({
+      accountPubkey: 'account',
+      signer: {} as never,
+      targets: [
+        { deliveryKind: 'relay', conversationKey: 'group:test', group: true },
+        { deliveryKind: 'relay', conversationKey: 'relay-peer' },
+      ],
+      localUri: 'file:///photo.jpg',
+    })).rejects.toThrow('Group is read-only');
+    expect(mockDmService.sendGroupMessage).not.toHaveBeenCalled();
+    expect(mockDmService.forwardMessage).toHaveBeenCalledTimes(1);
   });
 
   it('publishes the Nearby rumor when the preferred upload is unavailable', async () => {

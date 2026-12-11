@@ -84,12 +84,8 @@ export const pendingAttachmentSendService = {
   },
 
   async prepareRetry(accountPubkey: string, tempId: string): Promise<void> {
-    const key = this.nearbyUploadKeys.get(tempId);
-    if (key && this.preparedFiles.has(tempId)) {
-      await nearbyFileUploadService.resume(accountPubkey, key);
-    } else {
-      await this.releaseNearbyUploadKey(accountPubkey, tempId);
-    }
+    // The shared sender resumes a prepared Nearby upload after checking its targets.
+    if (!this.preparedFiles.has(tempId)) await this.releaseNearbyUploadKey(accountPubkey, tempId);
   },
 
   /** Upload one file once and correlate its pending bubbles across all targets. */

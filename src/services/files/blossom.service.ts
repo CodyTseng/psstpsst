@@ -268,6 +268,7 @@ export async function uploadEncryptedBlob(opts: {
   servers?: string[];
   signal?: AbortSignal;
   onProgress?: (sentBytes: number, totalBytes: number) => void;
+  beforeUpload?: () => Promise<void>;
 }): Promise<UploadResult> {
   throwIfAborted(opts.signal);
   const configuredServers = opts.servers ?? DEFAULT_BLOSSOM_SERVERS;
@@ -284,6 +285,8 @@ export async function uploadEncryptedBlob(opts: {
     content: 'Upload encrypted DM attachment',
   });
   throwIfAborted(opts.signal);
+  // External signers may wait for approval while group membership changes.
+  if (opts.beforeUpload) await opts.beforeUpload();
   const main = await putBlobToServers({
     servers: uploadCandidates,
     fileUri: opts.cipherFileUri,

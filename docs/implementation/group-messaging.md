@@ -23,6 +23,8 @@ their ordered position. Replay may deactivate an action's roster effect.
 Already visible messages and action rows keep their timeline position and
 never alert again because of replay. Name state has its own latest-event cursor.
 Removal of the local member makes send paths read-only and preserves the draft.
+Check the locally stored roster before preparing an attachment, just before
+starting or resuming its upload, and when admitting its message.
 Already admitted work keeps its frozen audience. A newer invite can restore
 writing.
 

@@ -125,6 +125,31 @@ describe('useDmSupport', () => {
     expect(onValue.mock.calls.map(([value]) => value.status)).toEqual(['local', 'ready']);
   });
 
+  it('keeps a cached ready verdict visible while refreshing stale data in the background', async () => {
+    const onValue = jest.fn<void, [DmSupport]>();
+    const refresh = deferred<{ encryptionKey: boolean; relays: boolean }>();
+    jest.mocked(dmService.getCachedDmSupport).mockResolvedValue({
+      encryptionKey: true,
+      relays: true,
+      at: 0,
+    });
+    jest.mocked(dmService.checkDmSupport).mockReturnValue(refresh.promise);
+
+    await act(async () => {
+      renderer = create(<Harness onValue={onValue} />);
+    });
+    expect(dmService.checkDmSupport).toHaveBeenCalledWith('account', 'peer', {
+      force: false,
+      onRelayQuery: undefined,
+    });
+    expect(onValue.mock.calls.at(-1)?.[0].status).toBe('ready');
+
+    await act(async () => {
+      refresh.resolve({ encryptionKey: true, relays: true });
+    });
+    expect(onValue.mock.calls.map(([value]) => value.status)).not.toContain('checking');
+  });
+
   it('rechecks an open conversation when an incoming message supplies the peer key', async () => {
     const onValue = jest.fn<void, [DmSupport]>();
     let onKeyChanged: ((identity: string) => void) | undefined;

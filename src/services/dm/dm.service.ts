@@ -1568,6 +1568,10 @@ export class DmService {
     return { rumorId: rumor.id! };
   }
 
+  async assertGroupWritable(accountPubkey: string, conversationKey: string): Promise<void> {
+    await this.loadWritableGroup(accountPubkey, conversationKey);
+  }
+
   private async loadWritableGroup(accountPubkey: string, conversationKey: string) {
     const [group] = await db
       .select({

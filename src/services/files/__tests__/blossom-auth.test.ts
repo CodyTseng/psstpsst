@@ -32,6 +32,26 @@ beforeEach(() => {
   uploadFile.mockResolvedValue(success);
 });
 
+it('revalidates the chat after a signer delay and before uploading ciphertext', async () => {
+  let finishSigning!: (value: Event) => void;
+  const signing = new Promise<Event>((resolve) => { finishSigning = resolve; });
+  signEvent.mockReturnValueOnce(signing);
+  const beforeUpload = jest.fn().mockRejectedValue(new Error('Group is read-only'));
+  const upload = uploadEncryptedBlob({
+    ...options,
+    servers: ['https://files.example'],
+    beforeUpload,
+  });
+
+  expect(signEvent).toHaveBeenCalledTimes(1);
+  expect(beforeUpload).not.toHaveBeenCalled();
+  expect(uploadFile).not.toHaveBeenCalled();
+  finishSigning(event);
+  await expect(upload).rejects.toThrow('Group is read-only');
+  expect(beforeUpload).toHaveBeenCalledTimes(1);
+  expect(uploadFile).not.toHaveBeenCalled();
+});
+
 it('uses UTF-8 unpadded Base64URL for encrypted upload authorization', async () => {
   await uploadEncryptedBlobToServer(options);
   expect(uploadFile).toHaveBeenCalledTimes(1);
