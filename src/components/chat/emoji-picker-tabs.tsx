@@ -10,7 +10,7 @@ import { Lightbulb } from '@solar-icons/react-native/category/devices/Linear/Lig
 import { SmileCircle as Smile } from '@solar-icons/react-native/category/faces/Linear/SmileCircle';
 import type { Icon as SolarIcon } from '@solar-icons/react-native/lib/types';
 import { useCallback, useEffect, useRef } from 'react';
-import { StyleSheet, View, type LayoutRectangle, type ScrollView } from 'react-native';
+import { Platform, StyleSheet, View, type LayoutRectangle, type ScrollView } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
@@ -170,113 +170,117 @@ export function EmojiPickerTabs({
   }, [revealActiveTab]);
 
   return (
-    <HorizontalScrollView
-      ref={scrollRef}
-      containerStyle={{
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: c.border,
-      }}
-      accessibilityRole="tablist"
-      keyboardShouldPersistTaps="handled"
-      onLayout={(event) => {
-        viewportWidthRef.current = event.nativeEvent.layout.width;
-        revealActiveTab();
-      }}
-      onContentSizeChange={(width) => {
-        contentWidthRef.current = width;
-        revealActiveTab();
-      }}
-      onScroll={(event) => {
-        scrollXRef.current = event.nativeEvent.contentOffset.x;
-      }}
-      contentContainerStyle={{
-        alignItems: 'center',
-        paddingHorizontal: railPadding,
-        paddingVertical: spacing.xs,
-        gap: TAB_GAP,
-      }}
-    >
-      {customOnly || hasCustomSources ? (
-        <EmojiTab
-          active={activePack === STANDALONE_EMOJI_TAB}
-          onActiveLayout={handleActiveLayout}
-          accessibilityLabel={t('chat.emoji.saved')}
-          onPress={() => onSelectPack(STANDALONE_EMOJI_TAB)}
-          size={tabSize}
-        >
-          <Heart
-            size={IS_ELECTRON ? 20 : 22}
-            color={activePack === STANDALONE_EMOJI_TAB ? c.accent : c.text}
-          />
-        </EmojiTab>
-      ) : null}
-
-      {customPacks.map((pack) => {
-        const cover = pack.emojis[0];
-        return (
+    <>
+      <HorizontalScrollView
+        ref={scrollRef}
+        accessibilityRole="tablist"
+        keyboardShouldPersistTaps="handled"
+        onLayout={(event) => {
+          viewportWidthRef.current = event.nativeEvent.layout.width;
+          revealActiveTab();
+        }}
+        onContentSizeChange={(width) => {
+          contentWidthRef.current = width;
+          revealActiveTab();
+        }}
+        onScroll={(event) => {
+          scrollXRef.current = event.nativeEvent.contentOffset.x;
+        }}
+        contentContainerStyle={{
+          alignItems: 'center',
+          paddingHorizontal: railPadding,
+          paddingVertical: spacing.xs,
+          gap: TAB_GAP,
+        }}
+      >
+        {customOnly || hasCustomSources ? (
           <EmojiTab
-            key={pack.coordinate}
-            active={activePack === pack.coordinate}
+            active={activePack === STANDALONE_EMOJI_TAB}
             onActiveLayout={handleActiveLayout}
-            accessibilityLabel={pack.title || t('emoji.untitled_pack')}
-            onPress={() => onSelectPack(pack.coordinate)}
+            accessibilityLabel={t('chat.emoji.saved')}
+            onPress={() => onSelectPack(STANDALONE_EMOJI_TAB)}
             size={tabSize}
           >
-            {cover ? (
-              <CustomEmojiImage
-                emoji={cover}
-                size={
-                  IS_ELECTRON
-                    ? emojiSize.desktopSourceTabImage
-                    : emojiSize.sourceTabImage
-                }
-                clickable={false}
-                cornerRadius={radius.sm}
-              />
-            ) : (
-              <Package size={IS_ELECTRON ? 18 : 20} color={c.text} />
-            )}
+            <Heart
+              size={IS_ELECTRON ? 20 : 22}
+              color={activePack === STANDALONE_EMOJI_TAB ? c.accent : c.text}
+            />
           </EmojiTab>
-        );
-      })}
+        ) : null}
 
-      {onOpenEmojiPacks ? (
-        <EmojiTab
-          active={false}
-          accessibilityLabel={t('emoji.my_packs')}
-          onPress={onOpenEmojiPacks}
-          size={tabSize}
-        >
-          <Plus strokeWidth={iconStrokeWidth.default} size={IS_ELECTRON ? 20 : 22} color={c.text} />
-        </EmojiTab>
-      ) : null}
+        {customPacks.map((pack) => {
+          const cover = pack.emojis[0];
+          return (
+            <EmojiTab
+              key={pack.coordinate}
+              active={activePack === pack.coordinate}
+              onActiveLayout={handleActiveLayout}
+              accessibilityLabel={pack.title || t('emoji.untitled_pack')}
+              onPress={() => onSelectPack(pack.coordinate)}
+              size={tabSize}
+            >
+              {cover ? (
+                <CustomEmojiImage
+                  emoji={cover}
+                  size={
+                    IS_ELECTRON
+                      ? emojiSize.desktopSourceTabImage
+                      : emojiSize.sourceTabImage
+                  }
+                  clickable={false}
+                  cornerRadius={radius.sm}
+                />
+              ) : (
+                <Package size={IS_ELECTRON ? 18 : 20} color={c.text} />
+              )}
+            </EmojiTab>
+          );
+        })}
 
-      {hasCustomSources && showUnicodeCategories ? (
-        <View
-          style={{
-            width: StyleSheet.hairlineWidth,
-            height: 24,
-            marginHorizontal: spacing.xs,
-            backgroundColor: c.border,
-          }}
-        />
-      ) : null}
-
-      {showUnicodeCategories ? unicodeGroups.map((group) => {
-        const Icon = CATEGORY_ICON[group.slug] ?? Smile;
-        const active = activePack === null && activeCategory === group.slug;
-        return (
+        {onOpenEmojiPacks ? (
           <EmojiTab
-            key={group.slug}
-            active={active}
-            onActiveLayout={handleActiveLayout}
-            accessibilityLabel={t(`chat.emoji.categories.${group.slug}`)}
-            onPress={() => onSelectCategory?.(group.slug)}
+            active={false}
+            accessibilityLabel={t('emoji.my_packs')}
+            onPress={onOpenEmojiPacks}
+            size={tabSize}
           >
-            <Icon size={19} color={active ? c.accent : c.text} />
+            <Plus strokeWidth={iconStrokeWidth.default} size={IS_ELECTRON ? 20 : 22} color={c.text} />
           </EmojiTab>
-        );
-      }) : null}
-    </HorizontalScrollView>
+        ) : null}
+
+        {hasCustomSources && showUnicodeCategories ? (
+          <View
+            style={{
+              width: StyleSheet.hairlineWidth,
+              height: 24,
+              marginHorizontal: spacing.xs,
+              backgroundColor: c.border,
+            }}
+          />
+        ) : null}
+
+        {showUnicodeCategories ? unicodeGroups.map((group) => {
+          const Icon = CATEGORY_ICON[group.slug] ?? Smile;
+          const active = activePack === null && activeCategory === group.slug;
+          return (
+            <EmojiTab
+              key={group.slug}
+              active={active}
+              onActiveLayout={handleActiveLayout}
+              accessibilityLabel={t(`chat.emoji.categories.${group.slug}`)}
+              onPress={() => onSelectCategory?.(group.slug)}
+            >
+              <Icon size={19} color={active ? c.accent : c.text} />
+            </EmojiTab>
+          );
+        }) : null}
+      </HorizontalScrollView>
+      <View
+        style={{
+          height: Platform.OS === 'android' ? 1 : StyleSheet.hairlineWidth,
+          backgroundColor: c.border,
+        }}
+      />
+    </>
   );
 }
