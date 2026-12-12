@@ -4,12 +4,14 @@ import {
   type ReactElement,
   type ReactNode,
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useState,
 } from 'react';
 import {
   FlatList,
+  type FlatListProps,
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -21,6 +23,7 @@ import {
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
 
 import { AppText } from '@/components/common/AppText';
+import { SheetBodyScrollContext } from '@/components/common/sheet-body-gestures';
 import Plus from 'lucide-react-native/icons/plus';
 import { useLanguageDirection } from '@/i18n/direction';
 import type { CustomEmoji } from '@/lib/nostr/custom-emoji';
@@ -142,6 +145,11 @@ export const CustomEmojiGrid = memo(function CustomEmojiGrid({
   onLayoutResolved,
 }: Props) {
   const direction = useLanguageDirection();
+  const sheetScroll = useContext(SheetBodyScrollContext);
+  const resetSheetScroll = sheetScroll?.resetScroll;
+  useEffect(() => {
+    if (!embedded) resetSheetScroll?.();
+  }, [embedded, resetSheetScroll]);
   const [containerWidth, setContainerWidth] = useState(0);
   const measured = containerWidth > 0;
   const layout = useMemo(
@@ -199,37 +207,32 @@ export const CustomEmojiGrid = memo(function CustomEmojiGrid({
     );
   }
 
-  return (
-    <FlatList
-      style={style}
-      data={rows}
-      extraData={[extraData, layout]}
-      keyExtractor={(row, index) => `${row.emojiStartIndex}:${index}`}
-      renderItem={renderRow}
-      ListHeaderComponent={listHeader}
-      ListEmptyComponent={measured ? emptyComponent : null}
-      onLayout={handleLayout}
-      getItemLayout={
-        listHeader
-          ? undefined
-          : (_, index) => ({
-              length: layout.rowHeight,
-              offset: layout.rowHeight * index,
-              index,
-            })
-      }
-      keyboardShouldPersistTaps="always"
-      onScroll={onScroll}
-      scrollEventThrottle={scrollEventThrottle}
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={contentContainerStyle}
-      removeClippedSubviews={removeClippedSubviews}
-      initialNumToRender={6}
-      maxToRenderPerBatch={6}
-      updateCellsBatchingPeriod={40}
-      windowSize={7}
-    />
-  );
+  const listProps: FlatListProps<GridRow> = {
+    style,
+    data: rows,
+    extraData: [extraData, layout],
+    keyExtractor: (row, index) => `${row.emojiStartIndex}:${index}`,
+    renderItem: renderRow,
+    ListHeaderComponent: listHeader,
+    ListEmptyComponent: measured ? emptyComponent : null,
+    onLayout: handleLayout,
+    getItemLayout: listHeader ? undefined : (_, index) => ({
+      length: layout.rowHeight,
+      offset: layout.rowHeight * index,
+      index,
+    }),
+    keyboardShouldPersistTaps: 'always',
+    onScroll,
+    scrollEventThrottle,
+    showsVerticalScrollIndicator: false,
+    contentContainerStyle,
+    removeClippedSubviews,
+    initialNumToRender: 6,
+    maxToRenderPerBatch: 6,
+    updateCellsBatchingPeriod: 40,
+    windowSize: 7,
+  };
+  return sheetScroll ? sheetScroll.renderList(listProps) : <FlatList {...listProps} />;
 });
 
 type RowProps = {

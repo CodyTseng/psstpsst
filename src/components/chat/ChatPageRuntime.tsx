@@ -17,9 +17,7 @@ import { InfoCircle as Info } from '@solar-icons/react-native/category/ui/Linear
 import { ChecklistMinimalistic as ListChecks } from '@solar-icons/react-native/category/list/Linear/ChecklistMinimalistic';
 import { StickerSmileCircle2 as SmilePlus } from '@solar-icons/react-native/category/faces/Linear/StickerSmileCircle2';
 import {
-  lazy,
   startTransition,
-  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -83,7 +81,7 @@ import {
 } from '@/components/chat/MessageActionMenu';
 import type { BubbleRect } from '@/components/chat/MessageBubble';
 import { resolveMessageContentViewport } from '@/components/chat/message-action-menu-placement';
-import type { EmojiPickerPopoverAnchor } from '@/components/chat/EmojiPickerSheet';
+import { EmojiPickerSheet, type EmojiPickerPopoverAnchor } from '@/components/chat/EmojiPickerSheet';
 import { MessageList, type MessageListHandle } from '@/components/chat/MessageList';
 import { AddEmojiToPackSheet } from '@/components/emoji/AddEmojiToPackSheet';
 import { NearbyOutgoingRequestSheet } from '@/components/proximity/nearby-outgoing-request-sheet';
@@ -181,12 +179,6 @@ import {
   conversationAttachmentSources,
   conversationSupportsContent,
 } from '@/lib/conversation/capabilities';
-
-const LazyEmojiPickerSheet = lazy(() =>
-  import('@/components/chat/EmojiPickerSheet').then((module) => ({
-    default: module.EmojiPickerSheet,
-  })),
-);
 
 const BASE_ATTACHMENT_SOURCES = conversationAttachmentSources(false);
 
@@ -1209,8 +1201,7 @@ function ChatPageContent({
   const [emojiPickerMounted, setEmojiPickerMounted] = useState(false);
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
   const [emojiPickerAnchor, setEmojiPickerAnchor] = useState<EmojiPickerPopoverAnchor | null>(null);
-  // "⋯" was tapped: open the picker only once the action menu has fully closed
-  // (two RN modals can't be presented at once — see handleOpenEmojiPicker).
+  // Hand off the overlay after the action menu has released its lifted copy.
   const [pendingPicker, setPendingPicker] = useState(false);
   const [pendingPickerAnchor, setPendingPickerAnchor] = useState<EmojiPickerPopoverAnchor | null>(
     null,
@@ -2740,6 +2731,7 @@ function ChatPageContent({
             actions={menuActions}
             onClose={closeMenu}
             onClosed={handleMenuClosed}
+            skipCloseAnimation={pendingPicker}
             hideReactions={proximityHistoryReadOnly}
           /> : null}
           <AddEmojiToPackSheet
@@ -2753,20 +2745,18 @@ function ChatPageContent({
             onCreatePack={() => editPackWithEmoji()}
           />
           {emojiPickerMounted ? (
-            <Suspense fallback={null}>
-              <LazyEmojiPickerSheet
-                visible={emojiPickerOpen}
-                popoverAnchor={emojiPickerAnchor ?? undefined}
-                customPacks={emojiCollection.packs}
-                standaloneCustomEmojis={emojiCollection.standalone}
-                onClose={() => {
-                  setEmojiPickerOpen(false);
-                  setMenuTarget(null);
-                }}
-                onClosed={() => setEmojiPickerMounted(false)}
-                onSelect={handleEmojiPicked}
-              />
-            </Suspense>
+            <EmojiPickerSheet
+              visible={emojiPickerOpen}
+              popoverAnchor={emojiPickerAnchor ?? undefined}
+              customPacks={emojiCollection.packs}
+              standaloneCustomEmojis={emojiCollection.standalone}
+              onClose={() => {
+                setEmojiPickerOpen(false);
+                setMenuTarget(null);
+              }}
+              onClosed={() => setEmojiPickerMounted(false)}
+              onSelect={handleEmojiPicked}
+            />
           ) : null}
           <DmUnsupportedSheet
             visible={showUnsupported && dmSupport.status !== 'local'}

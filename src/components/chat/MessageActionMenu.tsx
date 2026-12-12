@@ -1,7 +1,7 @@
 import MaskedView from '@react-native-masked-view/masked-view';
 import { BlurView } from 'expo-blur';
 import Ellipsis from 'lucide-react-native/icons/ellipsis';
-import { type ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useContext, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Animated,
@@ -119,6 +119,7 @@ type Props = {
    * iOS can't present two modals at once (the second silently fails and the
    * stuck one freezes touches). */
   onClosed?: () => void;
+  skipCloseAnimation?: boolean;
   hideReactions?: boolean;
 };
 
@@ -224,6 +225,7 @@ export function MessageActionMenu({
   actions,
   onClose,
   onClosed,
+  skipCloseAnimation = false,
   hideReactions = false,
 }: Props) {
   const { t } = useTranslation();
@@ -296,6 +298,7 @@ export function MessageActionMenu({
     return () => window.removeEventListener('pointermove', handlePointerMove, true);
   }, [visible]);
 
+  const getCloseDuration = useEffectEvent(() => IS_ELECTRON || skipCloseAnimation ? 0 : 160);
   useEffect(() => {
     if (!visible) hoverGroupRef.current?.reset();
     if (visible) {
@@ -309,7 +312,7 @@ export function MessageActionMenu({
     } else {
       Animated.timing(progress, {
         toValue: 0,
-        duration: IS_ELECTRON ? 0 : 160,
+        duration: getCloseDuration(),
         easing: Easing.in(Easing.cubic),
         useNativeDriver: Platform.OS !== 'web',
       }).start(({ finished }) => {

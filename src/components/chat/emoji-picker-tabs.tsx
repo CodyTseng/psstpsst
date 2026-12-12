@@ -58,6 +58,8 @@ const CATEGORY_ICON: Record<string, SolarIcon> = {
   flags: Flag,
 };
 
+export const UNICODE_EMOJI_CATEGORIES = Object.keys(CATEGORY_ICON).map(slug => ({ slug }));
+
 const TAB_SIZE = uiDensity.composerActionSize;
 const TAB_GAP = spacing.xs;
 

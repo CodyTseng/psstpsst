@@ -1,14 +1,45 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Dimensions, FlatList, Modal, Platform, StyleSheet, Text, View } from 'react-native';
 
+import { BottomSheet } from '@/components/common/BottomSheet';
 import { ChromeBlurTarget } from '@/components/common/ChromeBlurTarget';
+import { FloatingMaterial } from '@/components/common/FloatingMaterial';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { EmojiPickerSheet } from '../EmojiPickerSheet';
+import { EmojiPickerSearchField } from '../emoji-picker-search-field';
+import { EmojiPickerTabs } from '../emoji-picker-tabs';
 import * as platformFlags from '@/lib/platform';
 import { overlayPresentation } from '@/services/presentation/overlays';
 
 const mockPush = jest.fn();
 const mockTrackBlurTarget = jest.fn();
+const mockReadEmojiGroups = jest.fn();
+let mockDeferOpen = false;
+let mockKeyboardHeight = 0;
+
+type TestPan = {
+  isEnabled: boolean;
+  isManual: boolean;
+  touchesDown: TestTouchHandler;
+  touchesMove: TestTouchHandler;
+  update: (event: { translationY: number }) => void;
+  end: (event: { translationY: number; velocityY: number }, completed: boolean) => void;
+};
+type TestTouchHandler = (
+  event: { allTouches: { absoluteX: number; absoluteY: number }[] },
+  manager: { fail: () => void; activate: () => void },
+) => void;
+
+jest.mock('@/lib/emoji/data', () => {
+  const data = jest.requireActual<typeof import('@/lib/emoji/data')>('@/lib/emoji/data');
+  return {
+    get EMOJI_GROUPS() {
+      mockReadEmojiGroups();
+      return data.EMOJI_GROUPS;
+    },
+    ALL_EMOJI: data.ALL_EMOJI,
+  };
+});
 
 jest.mock('expo-router', () => ({
   router: { push: (...args: unknown[]) => mockPush(...args) },
@@ -20,7 +51,7 @@ jest.mock('react-i18next', () => ({
 
 jest.mock('react-native-keyboard-controller', () => ({
   useReanimatedKeyboardAnimation: () => ({
-    height: { value: 0 },
+    height: { value: mockKeyboardHeight },
     progress: { value: 0 },
   }),
 }));
@@ -33,7 +64,7 @@ jest.mock('react-native-reanimated', () => {
     _config?: unknown,
     completion?: (finished: boolean) => void,
   ) => {
-    if (value === 0) completion?.(true);
+    if (value === 0 && !mockDeferOpen) completion?.(true);
     else if (completion) setTimeout(() => completion(true), 16);
     return value;
   };
@@ -41,7 +72,7 @@ jest.mock('react-native-reanimated', () => {
     __esModule: true,
     default: {
       View,
-      createAnimatedComponent: () => FlatList,
+      FlatList,
     },
     Easing: {
       cubic: jest.fn(),
@@ -52,25 +83,61 @@ jest.mock('react-native-reanimated', () => {
     runOnJS: (callback: (...args: unknown[]) => unknown) => callback,
     useAnimatedScrollHandler: () => jest.fn(),
     useAnimatedStyle: (factory: () => unknown) => factory(),
-    useSharedValue: (value: number) => useRef({ value }).current,
-    withSpring: timing,
+    useSharedValue: (value: number) => useRef({
+      value,
+      set(next: number) {
+        this.value = next;
+      },
+    }).current,
     withTiming: timing,
   };
 });
 
 jest.mock('react-native-gesture-handler', () => {
   const { View } = jest.requireActual('react-native') as typeof import('react-native');
-  const gesture = {
-    activeOffsetY: () => gesture,
-    onEnd: () => gesture,
-    onUpdate: () => gesture,
-    simultaneousWithExternalGesture: () => gesture,
-  };
+  function makeGesture() {
+    const gesture = {
+      isEnabled: true,
+      isManual: false,
+      touchesDown: jest.fn() as TestTouchHandler,
+      touchesMove: jest.fn() as TestTouchHandler,
+      update: jest.fn() as TestPan['update'],
+      end: jest.fn() as TestPan['end'],
+      enabled: (enabled: boolean) => {
+        gesture.isEnabled = enabled;
+        return gesture;
+      },
+      activeOffsetY: () => gesture,
+      manualActivation: (isManual: boolean) => {
+        gesture.isManual = isManual;
+        return gesture;
+      },
+      onTouchesDown: (handler: TestTouchHandler) => {
+        gesture.touchesDown = handler;
+        return gesture;
+      },
+      onTouchesMove: (handler: TestTouchHandler) => {
+        gesture.touchesMove = handler;
+        return gesture;
+      },
+      onFinalize: () => gesture,
+      onEnd: (end: TestPan['end']) => {
+        gesture.end = end;
+        return gesture;
+      },
+      onUpdate: (update: TestPan['update']) => {
+        gesture.update = update;
+        return gesture;
+      },
+      simultaneousWithExternalGesture: () => gesture,
+    };
+    return gesture;
+  }
   return {
     Gesture: {
-      Native: () => gesture,
-      Pan: () => gesture,
-      Simultaneous: () => gesture,
+      Native: makeGesture,
+      Pan: makeGesture,
+      Simultaneous: (pan: TestPan) => ({ pan }),
     },
     GestureDetector: View,
     GestureHandlerRootView: View,
@@ -89,14 +156,22 @@ jest.mock('@/i18n/direction', () => ({
   useLanguageDirection: () => 'ltr',
 }));
 
+jest.mock('@/components/common/AppText', () => ({
+  AppText: jest.requireActual('react-native').Text,
+}));
+jest.mock('@/components/common/Toast', () => ({ Toast: () => null }));
+jest.mock('@/components/common/SheetHeader', () => ({ SheetHeader: () => null }));
+
 jest.mock('@/theme', () => ({
   pointerActionMenuRadius: 20,
   sheetCornerRadius: 28,
   contentWidth: { sheet: 600 },
+  desktopChrome: { titlebarHeight: 36 },
   emojiPickerLayout: { horizontalGutter: 16 },
   emojiSize: { desktopGrid: {}, grid: {} },
   radius: { lg: 12, md: 8, '2xl': 24 },
   useSurfaceShadow: () => ({}),
+  useEffectiveColorScheme: () => 'light',
   spacing: { sm: 8, md: 12, xl: 20 },
   uiDensity: { segmentedControlHeight: 44 },
   useThemeColors: () => ({
@@ -105,6 +180,8 @@ jest.mock('@/theme', () => ({
     background: '#fff',
     border: '#000',
     overlay: '#000',
+    sheetBackdrop: '#000',
+    sheetBackground: '#fff',
     surfaceElevated: '#fff',
     surfaceMuted: '#fff',
     text: '#000',
@@ -128,17 +205,26 @@ jest.mock('@/components/common/SegmentedControl', () => {
 jest.mock('../EmojiPickerPanel', () => {
   const React = jest.requireActual('react') as typeof import('react');
   const { Pressable } = jest.requireActual('react-native') as typeof import('react-native');
+  const { SheetBodyScrollContext } = jest.requireActual<typeof import('@/components/common/sheet-body-gestures')>(
+    '@/components/common/sheet-body-gestures',
+  );
   return {
-    EmojiPickerPanel: ({ onOpenEmojiPacks }: { onOpenEmojiPacks: () => void }) =>
-      React.createElement(Pressable, {
-        accessibilityLabel: 'emoji.my_packs',
-        onPress: onOpenEmojiPacks,
-      }),
+    EmojiPickerPanel: ({ onOpenEmojiPacks }: { onOpenEmojiPacks: () => void }) => {
+      const sheetScroll = React.useContext(SheetBodyScrollContext);
+      return React.createElement(React.Fragment, null,
+        React.createElement(Pressable, {
+          accessibilityLabel: 'emoji.my_packs',
+          onPress: onOpenEmojiPacks,
+        }),
+        sheetScroll?.renderList({ data: [], renderItem: () => null }),
+      );
+    },
   };
 });
 
 jest.mock('../emoji-picker-tabs', () => ({
   EmojiPickerTabs: () => null,
+  UNICODE_EMOJI_CATEGORIES: [{ slug: 'smileys_emotion' }, { slug: 'flags' }],
 }));
 
 jest.mock('../emoji-picker-search-field', () => ({
@@ -153,8 +239,274 @@ describe('EmojiPickerSheet close navigation', () => {
     renderer = null;
     mockPush.mockClear();
     mockTrackBlurTarget.mockClear();
+    mockReadEmojiGroups.mockClear();
+    mockDeferOpen = false;
+    mockKeyboardHeight = 0;
     jest.restoreAllMocks();
     jest.useRealTimers();
+  });
+
+  it.each([false, true])('shows the picker chrome before the Unicode grid (Electron: %s)', (electron) => {
+    jest.useFakeTimers();
+    jest.replaceProperty(platformFlags, 'IS_ELECTRON', electron);
+    mockDeferOpen = true;
+    mockKeyboardHeight = electron ? 0 : -300;
+    const scrollToIndex = jest.spyOn(FlatList.prototype, 'scrollToIndex');
+
+    act(() => {
+      renderer = create(<EmojiPickerSheet
+        visible
+        popoverAnchor={electron ? { x: 24, y: 48, width: 32, height: 32 } : undefined}
+        onClose={() => {}}
+        onSelect={() => {}}
+      />);
+    });
+
+    const root = renderer!.root;
+    expect(root.findByType(Modal).props.visible).toBe(true);
+    expect(root.findByType(EmojiPickerSearchField)).toBeDefined();
+    expect(root.findByType(SegmentedControl)).toBeDefined();
+    expect(root.findByType(ActivityIndicator)).toBeDefined();
+    expect(root.findAllByType(FlatList)).toHaveLength(0);
+    expect(mockReadEmojiGroups).not.toHaveBeenCalled();
+
+    if (!electron) {
+      const styles = root.findAllByType(View).map(view => StyleSheet.flatten(view.props.style));
+      expect(root.findByType(BottomSheet)).toBeDefined();
+      expect(styles).toContainEqual(expect.objectContaining({
+        transform: [{ translateY: Dimensions.get('window').height }],
+      }));
+      expect(styles).toContainEqual(expect.objectContaining({ opacity: 0, position: 'absolute' }));
+      act(() => { jest.advanceTimersByTime(50); });
+      expect(mockReadEmojiGroups).not.toHaveBeenCalled();
+    }
+
+    act(() => {
+      root.findByType(EmojiPickerTabs).props.onSelectCategory('flags');
+      if (!electron) root.findByType(Modal).props.onShow();
+      jest.advanceTimersByTime(50);
+    });
+
+    expect(root.findByType(EmojiPickerTabs).props.activeCategory).toBe('flags');
+    const rows = root.findByType(FlatList).props.data as { type: string; slug: string }[];
+    const flagsIndex = rows.findIndex(row => row.type === 'header' && row.slug === 'flags');
+    expect(flagsIndex).toBeGreaterThan(0);
+    expect(scrollToIndex).toHaveBeenCalledWith({ index: flagsIndex, animated: false });
+    expect(root.findAllByType(ActivityIndicator)).toHaveLength(0);
+    expect(mockReadEmojiGroups).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancels the scheduled grid if the floating picker closes before it paints', () => {
+    jest.useFakeTimers();
+    jest.replaceProperty(platformFlags, 'IS_ELECTRON', true);
+    const props = {
+      popoverAnchor: { x: 24, y: 48, width: 32, height: 32 },
+      onClose: jest.fn(),
+      onClosed: jest.fn(),
+      onSelect: jest.fn(),
+    };
+
+    act(() => { renderer = create(<EmojiPickerSheet {...props} visible />); });
+    expect(renderer!.root.findByType(FloatingMaterial).props.cornerRadius).toBe(20);
+    act(() => { renderer!.update(<EmojiPickerSheet {...props} visible={false} />); });
+    act(() => { jest.runAllTimers(); });
+
+    expect(props.onClosed).toHaveBeenCalledTimes(1);
+    expect(mockReadEmojiGroups).not.toHaveBeenCalled();
+    expect(renderer!.toJSON()).toBeNull();
+  });
+
+  it('cancels the shared sheet entrance if the picker closes before it starts', () => {
+    jest.useFakeTimers();
+    jest.replaceProperty(platformFlags, 'IS_ELECTRON', false);
+    const props = { onClose: jest.fn(), onClosed: jest.fn(), onSelect: jest.fn() };
+    act(() => { renderer = create(<EmojiPickerSheet {...props} visible />); });
+    act(() => { renderer!.root.findByType(Modal).props.onShow(); });
+    act(() => { renderer!.update(<EmojiPickerSheet {...props} visible={false} />); });
+    act(() => { jest.runAllTimers(); });
+
+    expect(mockReadEmojiGroups).not.toHaveBeenCalled();
+    expect(props.onClosed).toHaveBeenCalledTimes(1);
+    expect(renderer!.toJSON()).toBeNull();
+  });
+
+  it.each([false, true])('ignores an old exit completion after reopening (drag: %s)', (drag) => {
+    jest.useFakeTimers();
+    jest.replaceProperty(platformFlags, 'IS_ELECTRON', false);
+    const props = { onClose: jest.fn(), onClosed: jest.fn(), onSelect: jest.fn() };
+    act(() => { renderer = create(<EmojiPickerSheet {...props} visible />); });
+    const root = renderer!.root;
+    act(() => {
+      root.findByType(Modal).props.onShow();
+      jest.runAllTimers();
+    });
+    if (drag) {
+      const pan = root.findAllByType(View).find(view => view.props.gesture)!.props.gesture as TestPan;
+      act(() => {
+        pan.update({ translationY: 140 });
+        pan.end({ translationY: 140, velocityY: 0 }, true);
+      });
+    }
+    act(() => { renderer!.update(<EmojiPickerSheet {...props} visible={false} />); });
+    act(() => { jest.advanceTimersByTime(15); });
+    act(() => { renderer!.update(<EmojiPickerSheet {...props} visible />); });
+    act(() => { jest.runAllTimers(); });
+
+    expect(props.onClosed).not.toHaveBeenCalled();
+    expect(root.findByType(Modal).props.visible).toBe(true);
+
+    act(() => { renderer!.update(<EmojiPickerSheet {...props} visible={false} />); });
+    act(() => { jest.runAllTimers(); });
+    expect(props.onClosed).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets a downward drag on the empty search result close the sheet', () => {
+    jest.useFakeTimers();
+    jest.replaceProperty(platformFlags, 'IS_ELECTRON', false);
+    const onClose = jest.fn();
+    act(() => { renderer = create(<EmojiPickerSheet visible onClose={onClose} onSelect={() => {}} />); });
+    const root = renderer!.root;
+    act(() => {
+      root.findByType(Modal).props.onShow();
+      jest.runAllTimers();
+      root.findByType(EmojiPickerSearchField).props.onChangeText('not an emoji 892154');
+    });
+    act(() => { jest.advanceTimersByTime(200); });
+
+    const emptyResultRegion = root.findAllByType(View).find(view =>
+      view.props.gesture && view.findAllByType(Text).some(node => node.props.children === 'chat.emoji.none'),
+    );
+    const pan = emptyResultRegion!.props.gesture as TestPan;
+    expect(pan.isEnabled).toBe(true);
+    act(() => {
+      pan.update({ translationY: 140 });
+      pan.end({ translationY: 140, velocityY: 0 }, true);
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('restores the Android category list in a fresh native list after clearing search', () => {
+    jest.useFakeTimers();
+    jest.replaceProperty(Platform, 'OS', 'android');
+    jest.replaceProperty(platformFlags, 'IS_ELECTRON', false);
+    mockKeyboardHeight = -300;
+    const props = { visible: true, onClose: jest.fn(), onSelect: jest.fn() };
+    act(() => { renderer = create(<EmojiPickerSheet {...props} />); });
+    const root = renderer!.root;
+    act(() => {
+      root.findByType(Modal).props.onShow();
+      jest.runAllTimers();
+      root.findByType(EmojiPickerSearchField).props.onChangeText('heart');
+    });
+    act(() => { jest.advanceTimersByTime(200); });
+
+    const searchList = root.findByType(FlatList);
+    const searchListInstance = searchList.instance;
+    expect(searchList.props.stickyHeaderIndices).toBeUndefined();
+    expect(searchList.props.removeClippedSubviews).toBe(false);
+
+    act(() => {
+      mockKeyboardHeight = 0;
+      renderer!.update(<EmojiPickerSheet {...props} />);
+    });
+    expect(root.findByType(FlatList).instance).toBe(searchListInstance);
+
+    act(() => { root.findByType(EmojiPickerSearchField).props.onChangeText(''); });
+
+    const categoryList = root.findByType(FlatList);
+    expect(categoryList.instance).not.toBe(searchListInstance);
+    expect(categoryList.props.stickyHeaderIndices).toContain(0);
+    expect(categoryList.props.removeClippedSubviews).toBe(false);
+  });
+
+  it.each([
+    ['android', 'unicode'],
+    ['android', 'custom'],
+    ['ios', 'unicode'],
+    ['ios', 'custom'],
+  ] as const)('lets a fresh downward drag on %s close the %s list', (platform, initialMode) => {
+    jest.useFakeTimers();
+    jest.replaceProperty(Platform, 'OS', platform);
+    jest.replaceProperty(platformFlags, 'IS_ELECTRON', false);
+    const onClose = jest.fn();
+    act(() => { renderer = create(<EmojiPickerSheet visible initialMode={initialMode} onClose={onClose} onSelect={() => {}} />); });
+    const root = renderer!.root;
+    act(() => {
+      root.findByType(Modal).props.onShow();
+      jest.runAllTimers();
+    });
+
+    const listRegion = root.findAllByType(View).find(view =>
+      (view.props.gesture?.isManual || view.props.gesture?.pan) && view.findAllByType(FlatList).length > 0,
+    );
+    const gesture = listRegion!.props.gesture;
+    expect(Boolean(gesture.pan)).toBe(platform === 'ios');
+    const pan = (gesture.pan ?? gesture) as TestPan;
+    const manager = { fail: jest.fn(), activate: jest.fn() };
+    const touch = (absoluteY: number) => ({ allTouches: [{ absoluteX: 100, absoluteY }] });
+    expect(pan.isEnabled).toBe(true);
+    act(() => {
+      pan.touchesDown(touch(100), manager);
+      pan.touchesMove(touch(80), manager);
+      pan.touchesMove(touch(240), manager);
+    });
+    expect(manager.fail).toHaveBeenCalledTimes(1);
+    expect(manager.activate).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    act(() => {
+      pan.touchesDown(touch(100), manager);
+      pan.touchesMove(touch(240), manager);
+      pan.update({ translationY: 140 });
+      pan.end({ translationY: 140, velocityY: 0 }, true);
+    });
+    expect(manager.activate).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('enables dragging after the entrance and tracks the finger with the keyboard open', () => {
+    jest.useFakeTimers();
+    jest.replaceProperty(platformFlags, 'IS_ELECTRON', false);
+    mockDeferOpen = true;
+    mockKeyboardHeight = -300;
+    const props = { visible: true, onClose: jest.fn(), onSelect: jest.fn() };
+    act(() => { renderer = create(<EmojiPickerSheet {...props} />); });
+
+    const root = renderer!.root;
+    const headerPan = () => root.findAllByType(View).find(view => view.props.gesture)!.props.gesture as TestPan;
+    const cardTranslation = () => {
+      const styles = root.findAllByType(View).map(view => StyleSheet.flatten(view.props.style));
+      return styles.find(style => style?.transform)?.transform[0].translateY;
+    };
+
+    act(() => { root.findByType(Modal).props.onShow(); });
+    expect(headerPan().isEnabled).toBe(false);
+    expect(root.findByType(ActivityIndicator)).toBeDefined();
+
+    act(() => { jest.advanceTimersByTime(50); });
+    expect(headerPan().isEnabled).toBe(true);
+    expect(root.findByType(FlatList)).toBeDefined();
+    expect(cardTranslation()).toBe(-300);
+
+    act(() => {
+      headerPan().update({ translationY: 60 });
+      renderer!.update(<EmojiPickerSheet {...props} />);
+    });
+    expect(cardTranslation()).toBe(-240);
+
+    act(() => {
+      headerPan().end({ translationY: 60, velocityY: 0 }, true);
+      renderer!.update(<EmojiPickerSheet {...props} />);
+    });
+    expect(cardTranslation()).toBe(-300);
+    expect(props.onClose).not.toHaveBeenCalled();
+
+    act(() => {
+      headerPan().update({ translationY: 140 });
+      headerPan().end({ translationY: 140, velocityY: 0 }, true);
+      renderer!.update(<EmojiPickerSheet {...props} />);
+    });
+    expect(props.onClose).toHaveBeenCalledTimes(1);
+    expect(cardTranslation()).toBeGreaterThan(300);
   });
 
   it.each([
@@ -205,7 +557,8 @@ describe('EmojiPickerSheet close navigation', () => {
       );
     });
     act(() => {
-      jest.runOnlyPendingTimers();
+      renderer!.root.findByType(Modal).props.onShow();
+      jest.runAllTimers();
     });
 
     expect(renderer!.root.findByType(SegmentedControl).props).toMatchObject({ compact: true, overContent: true });

@@ -1,6 +1,7 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { FlatList, View } from 'react-native';
+import { FlatList, View, type FlatListProps } from 'react-native';
 
+import { SheetBodyScrollContext } from '@/components/common/sheet-body-gestures';
 import { CustomEmojiGrid } from '../custom-emoji-grid';
 
 jest.mock('@/components/common/AppText', () => ({ AppText: () => null }));
@@ -31,6 +32,22 @@ describe('CustomEmojiGrid initial layout', () => {
   afterEach(() => {
     act(() => renderer?.unmount());
     renderer = null;
+  });
+
+  it('connects its virtualized grid to the sheet only when a list host is provided', () => {
+    const resetScroll = jest.fn();
+    const renderList = <ItemT,>(props: FlatListProps<ItemT>) => (
+      <FlatList {...props} testID="sheet-grid" />
+    );
+    act(() => {
+      renderer = create(
+        <SheetBodyScrollContext.Provider value={{ renderList, resetScroll }}>
+          <CustomEmojiGrid emojis={[]} />
+        </SheetBodyScrollContext.Provider>,
+      );
+    });
+    expect(renderer!.root.findByType(FlatList).props.testID).toBe('sheet-grid');
+    expect(resetScroll).toHaveBeenCalledTimes(1);
   });
 
   it('waits for the container measurement before rendering grid rows', () => {

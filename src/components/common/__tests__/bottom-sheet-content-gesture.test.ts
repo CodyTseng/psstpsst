@@ -6,7 +6,7 @@ let mockCallbacks: Record<string, (...args: any[]) => void>;
 jest.mock('react-native-gesture-handler', () => ({ Gesture: { Pan: () => {
   mockCallbacks = {};
   const builder: Record<string, (...args: any[]) => unknown> = {};
-  for (const method of ['manualActivation', 'simultaneousWithExternalGesture', 'onTouchesDown', 'onTouchesMove', 'onUpdate', 'onEnd', 'onFinalize']) {
+  for (const method of ['enabled', 'manualActivation', 'simultaneousWithExternalGesture', 'onTouchesDown', 'onTouchesMove', 'onUpdate', 'onEnd', 'onFinalize']) {
     builder[method] = (value: any) => { mockCallbacks[method] = value; return builder; };
   }
   return builder;
@@ -43,7 +43,7 @@ it('allows a fresh downward drag at the top to follow the finger and dismiss', (
   mockCallbacks.onUpdate({ translationY: 20 });
   expect(test.manager.activate).toHaveBeenCalledTimes(1);
   expect(test.translateY.value).toBe(20);
-  mockCallbacks.onEnd({ translationY: 130, velocityY: 100 });
+  mockCallbacks.onEnd({ translationY: 130, velocityY: 100 }, true);
   mockCallbacks.onFinalize({}, true);
   expect(test.dismiss).toHaveBeenCalledTimes(1);
   expect(test.settle).not.toHaveBeenCalled();
@@ -62,6 +62,7 @@ it('settles a cancelled active drag without dismissing', () => {
   const test = setup(0);
   test.down(); test.move(120);
   mockCallbacks.onUpdate({ translationY: 20 });
+  mockCallbacks.onEnd({ translationY: 150, velocityY: 900 }, false);
   mockCallbacks.onFinalize({}, false);
   expect(test.settle).toHaveBeenCalledTimes(1);
   expect(test.dismiss).not.toHaveBeenCalled();

@@ -9,8 +9,8 @@ export type SheetContentPanState = {
 
 /** A scroll cannot become a sheet drag midway through the same touch sequence. */
 export function createSheetContentPan({ native, scrollY, translateY, state, settle, dismiss,
-  dismissDistance, dismissVelocity }: {
-  native: ReturnType<typeof Gesture.Native>;
+  dismissDistance, dismissVelocity, enabled = true, activationDistance = 10 }: {
+  native?: ReturnType<typeof Gesture.Native>;
   scrollY: SharedValue<number>;
   translateY: SharedValue<number>;
   state: SharedValue<SheetContentPanState>;
@@ -18,10 +18,14 @@ export function createSheetContentPan({ native, scrollY, translateY, state, sett
   dismiss: () => void;
   dismissDistance: number;
   dismissVelocity: number;
+  enabled?: boolean;
+  activationDistance?: number;
 }) {
-  return Gesture.Pan()
-    .manualActivation(true)
-    .simultaneousWithExternalGesture(native)
+  const pan = Gesture.Pan()
+    .enabled(enabled)
+    .manualActivation(true);
+  if (native) pan.simultaneousWithExternalGesture(native);
+  return pan
     .onTouchesDown((event, manager) => {
       'worklet';
       const touch = event.allTouches[0];
@@ -40,10 +44,10 @@ export function createSheetContentPan({ native, scrollY, translateY, state, sett
       }
       const dx = touch.absoluteX - state.value.x;
       const dy = touch.absoluteY - state.value.y;
-      if ((Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) || dy < -10) {
+      if ((Math.abs(dx) > activationDistance && Math.abs(dx) > Math.abs(dy)) || dy < -activationDistance) {
         state.value = { ...state.value, phase: 'scrolling' };
         manager.fail();
-      } else if (dy > 10) {
+      } else if (dy > activationDistance) {
         state.value = { ...state.value, phase: 'dragging' };
         manager.activate();
       }
@@ -52,8 +56,9 @@ export function createSheetContentPan({ native, scrollY, translateY, state, sett
       'worklet';
       if (state.value.phase === 'dragging') translateY.value = Math.max(0, event.translationY);
     })
-    .onEnd((event) => {
+    .onEnd((event, success) => {
       'worklet';
+      if (!success) return;
       if (event.translationY > dismissDistance || event.velocityY > dismissVelocity) dismiss();
       else settle();
     })

@@ -3,13 +3,16 @@ import {
   type RefObject,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
 import {
   type FlatListProps,
+  type FlatList,
   Modal,
+  Platform,
   type StyleProp,
   StyleSheet,
   type TextInput,
@@ -44,7 +47,7 @@ import { createSheetContentPan, type SheetContentPanState } from './bottom-sheet
 import { scheduleBottomSheetInputFocus } from './bottom-sheet-input-focus';
 import { scheduleBottomSheetOpenAnimation } from './bottom-sheet-open-animation';
 import { ChromeBlurTarget } from './ChromeBlurTarget';
-import { SheetBodyGestureContext } from './sheet-body-gestures';
+import { SheetBodyGestureContext, SheetBodyScrollContext } from './sheet-body-gestures';
 import { SheetHeader } from './SheetHeader';
 import { Toast } from './Toast';
 
@@ -57,6 +60,8 @@ type Props<ItemT = never> = {
   inputFocusRef?: RefObject<TextInput | null>;
   /** Refocus `inputFocusRef` when an already-open sheet enters a new input step. */
   inputFocusKey?: string | number | null;
+  /** Runs after the entrance animation completes. */
+  onOpened?: () => void;
   /** Fired once the exit animation finishes and the sheet has unmounted. Use
    * this to launch another modal (e.g. the image picker) so two native modals
    * don't fight during the transition. */
@@ -65,6 +70,8 @@ type Props<ItemT = never> = {
   showHandle?: boolean;
   /** Width cap in two-pane layouts. Single-pane sheets always fill the window. */
   maxWidth?: number;
+  /** Fixed viewport height for a picker. Capped to the available sheet height. */
+  cardHeight?: number;
   /** Task/detail title. When present, BottomSheet renders the standard fixed
    * close/title/action header below the grabber. Omit only for a short,
    * self-explanatory action sheet. */
@@ -76,6 +83,7 @@ type Props<ItemT = never> = {
   /** Optional non-scrolling business content below the standard header. It
    * receives the same ungated pull-to-dismiss gesture as the grabber. */
   fixedSubheader?: ReactNode;
+  fixedSubheaderStyle?: StyleProp<ViewStyle>;
   /** Optional non-scrolling content below the body. BottomSheet owns its
    * horizontal padding and bottom safe-area inset. */
   fixedFooter?: ReactNode;
@@ -93,6 +101,15 @@ type Props<ItemT = never> = {
   /** Merged onto the scrollable content container. Body blocks default to
    * spacing.lg; list rows retain their own spacing. Do not add header clearance. */
   contentStyle?: StyleProp<ViewStyle>;
+  /** Fills the body viewport when its content owns its own scrolling. */
+  fixedBody?: ReactNode;
+  /** Let a static fixed body dismiss the sheet from anywhere in its viewport. */
+  fixedBodyDragToDismiss?: boolean;
+  /** Make the sheet pull-down gesture available to a fixed body's own list. */
+  fixedBodyScrolls?: boolean;
+  /** Preserve Android's default fling dispatch for picker lists. */
+  preserveAndroidListMomentum?: boolean;
+  listRef?: RefObject<FlatList<ItemT> | null>;
   /** Render the body as a virtualized list while retaining the sheet's shared
    * UI-thread scroll/pull-down coordination. Use this for unbounded pickers;
    * ordinary short or preview bodies should keep using `children`. */
@@ -182,19 +199,27 @@ function BottomSheetSurface<ItemT = never>({
   dismissOnBackdropPress = true,
   inputFocusRef,
   inputFocusKey,
+  onOpened,
   onClosed,
   showHandle = true,
   maxWidth = contentWidth.sheet,
+  cardHeight,
   title,
   onHeaderBack,
   headerAction,
   fixedSubheader,
+  fixedSubheaderStyle,
   fixedFooter,
   scrollStyle,
   scrollOverlay,
   scrollResetKey,
   modalOverlay,
   contentStyle,
+  fixedBody,
+  fixedBodyDragToDismiss = false,
+  fixedBodyScrolls = false,
+  preserveAndroidListMomentum = false,
+  listRef,
   listProps,
   children,
 }: Props<ItemT>) {
@@ -205,10 +230,14 @@ function BottomSheetSurface<ItemT = never>({
   const [mounted, setMounted] = useState(visible);
   useOverlayPresentation(visible || mounted);
   const [dragClosing, setDragClosing] = useState(false);
+  const [opened, setOpened] = useState(false);
+  const presentationRef = useRef(0);
+  const presentation = useSharedValue(0);
   const modalPresentedRef = useRef(false);
   const cancelInputFocusRef = useRef<(() => void) | null>(null);
   const cancelOpenAnimationRef = useRef<(() => void) | null>(null);
   const translateY = useSharedValue(height);
+  const dragY = useSharedValue(0);
   const backdrop = useSharedValue(0);
   const scrollY = useSharedValue(0);
   const contentPanState = useSharedValue<SheetContentPanState>({ phase: 'pending', x: 0, y: 0 });
@@ -217,6 +246,18 @@ function BottomSheetSurface<ItemT = never>({
   // it — on the UI thread (smoother than RN's `KeyboardAvoidingView`), and so we
   // can also tuck it behind the keyboard's rounded top (see KEYBOARD_TUCK).
   const kb = useReanimatedKeyboardAnimation();
+  useLayoutEffect(() => {
+    // Invalidate queued close completions at commit, before a reopened sheet
+    // schedules its next entrance frame.
+    if (visible) {
+      presentationRef.current += 1;
+      presentation.set(presentationRef.current);
+    }
+  }, [presentation, visible]);
+  const finishOpen = useCallback(() => {
+    setOpened(true);
+    onOpened?.();
+  }, [onOpened]);
 
   const cancelInputFocus = useCallback(() => {
     cancelInputFocusRef.current?.();
@@ -237,16 +278,17 @@ function BottomSheetSurface<ItemT = never>({
     cancelOpenAnimation();
     cancelOpenAnimationRef.current = scheduleBottomSheetOpenAnimation(() => {
       cancelOpenAnimationRef.current = null;
-      translateY.value = withTiming(0, {
-        duration: OPEN_MS,
-        easing: Easing.out(Easing.cubic),
-      });
+      const config = { duration: OPEN_MS, easing: Easing.out(Easing.cubic) };
+      dragY.set(withTiming(0, config));
+      translateY.set(withTiming(0, config, (finished) => {
+        if (finished) runOnJS(finishOpen)();
+      }));
       backdrop.value = withTiming(1, {
         duration: OPEN_MS,
         easing: Easing.out(Easing.cubic),
       });
     });
-  }, [backdrop, cancelOpenAnimation, translateY]);
+  }, [backdrop, cancelOpenAnimation, dragY, finishOpen, translateY]);
   const handleModalShow = useCallback(() => {
     modalPresentedRef.current = true;
     if (!visible) return;
@@ -276,7 +318,8 @@ function BottomSheetSurface<ItemT = never>({
   // A drag-committed close owns its UI-thread animation. The parent still flips
   // `visible` immediately, but that state change must not replace the in-flight
   // animation with a fresh timing after a JS round trip.
-  const finishClose = useCallback(() => {
+  const finishClose = useCallback((closingPresentation: number) => {
+    if (presentationRef.current !== closingPresentation) return;
     setMounted(false);
     setDragClosing(false);
     onClosed?.();
@@ -299,10 +342,11 @@ function BottomSheetSurface<ItemT = never>({
     scrollY.value = e.contentOffset.y;
   });
 
-  useEffect(() => {
+  const resetScroll = useCallback(() => {
     // eslint-disable-next-line react-hooks/immutability -- Reanimated shared values are mutable.
     scrollY.value = 0;
-  }, [scrollResetKey, scrollY]);
+  }, [scrollY]);
+  useEffect(() => { resetScroll(); }, [resetScroll, scrollResetKey]);
 
   // Drag-to-dismiss in two flavours so a downward pull always closes the sheet —
   // even when the body scrolls or is wall-to-wall Pressables with no bare drag zone:
@@ -314,20 +358,24 @@ function BottomSheetSurface<ItemT = never>({
   //     the card. Reaching the top during a scroll never transfers ownership.
   // Coordinating on the UI thread (not JS callbacks) is what stops the two from
   // wedging the touch system.
+  const canDrag = visible && opened;
+  const usePlainListPan = preserveAndroidListMomentum && Platform.OS === 'android';
   const {
     grabberPan,
     sheetHeaderPan,
     fixedSubheaderPan,
     fixedFooterPan,
+    fixedBodyPan,
     listGesture,
     bodyGestures,
   } = useMemo(() => {
     const settleBack = () => {
       'worklet';
-      translateY.set(withTiming(0, { duration: 180, easing: Easing.out(Easing.cubic) }));
+      dragY.set(withTiming(0, { duration: 180, easing: Easing.out(Easing.cubic) }));
     };
     const dismissFromDrag = () => {
       'worklet';
+      const closingPresentation = presentation.value;
       // Keep moving on the UI thread from the finger's release position. The
       // ease-out starts immediately; the parent state update only changes the
       // declarative visibility and does not re-drive this visual close.
@@ -341,7 +389,7 @@ function BottomSheetSurface<ItemT = never>({
         height,
         { duration: CLOSE_MS, easing: Easing.out(Easing.cubic) },
         (finished) => {
-          if (finished) runOnJS(finishClose)();
+          if (finished) runOnJS(finishClose)(closingPresentation);
         },
       );
       runOnJS(beginDragClose)();
@@ -351,33 +399,53 @@ function BottomSheetSurface<ItemT = never>({
     // instance because one gesture object can only attach to one GestureDetector.
     const makeUngated = () =>
       Gesture.Pan()
+        .enabled(canDrag)
         .activeOffsetY(10)
         .onUpdate((e) => {
           'worklet';
-          if (e.translationY > 0) translateY.value = e.translationY;
+          dragY.set(Math.max(0, e.translationY));
         })
-        .onEnd((e) => {
+        .onEnd((e, success) => {
           'worklet';
-          if (e.translationY > DISMISS_DISTANCE || e.velocityY > DISMISS_VELOCITY)
+          if (success && (e.translationY > DISMISS_DISTANCE || e.velocityY > DISMISS_VELOCITY))
             dismissFromDrag();
           else settleBack();
         });
     const native = Gesture.Native();
     const content = createSheetContentPan({
-      native, scrollY, translateY, state: contentPanState,
+      // A Native handler changes Android's fling dispatch. Recognize only a
+      // fresh downward pull before the native scroller claims its drag slop.
+      native: usePlainListPan ? undefined : native,
+      activationDistance: usePlainListPan ? 4 : undefined,
+      scrollY, translateY: dragY, state: contentPanState, enabled: canDrag,
       settle: settleBack, dismiss: dismissFromDrag,
       dismissDistance: DISMISS_DISTANCE, dismissVelocity: DISMISS_VELOCITY,
     });
-    native.simultaneousWithExternalGesture(content);
+    if (!usePlainListPan) native.simultaneousWithExternalGesture(content);
     return {
       grabberPan: makeUngated(),
       sheetHeaderPan: makeUngated(),
       fixedSubheaderPan: makeUngated(),
       fixedFooterPan: makeUngated(),
-      listGesture: Gesture.Simultaneous(content, native),
+      fixedBodyPan: makeUngated(),
+      listGesture: usePlainListPan ? content : Gesture.Simultaneous(content, native),
       bodyGestures: [content, native] as const,
     };
-  }, [backdrop, beginDragClose, contentPanState, finishClose, height, scrollY, translateY]);
+  }, [backdrop, beginDragClose, canDrag, contentPanState, dragY, finishClose, height, presentation, scrollY, translateY, usePlainListPan]);
+  const fixedBodyScroll = useMemo(() => fixedBodyScrolls ? {
+    renderList: <ItemT,>(props: Omit<FlatListProps<ItemT>, 'CellRendererComponent'>) => (
+      <GestureDetector gesture={listGesture}>
+        <Animated.FlatList
+          {...props}
+          onScroll={scrollHandler}
+          scrollEventThrottle={16}
+          bounces={false}
+          overScrollMode="never"
+        />
+      </GestureDetector>
+    ),
+    resetScroll,
+  } : null, [fixedBodyScrolls, listGesture, resetScroll, scrollHandler]);
 
   useEffect(() => {
     if (visible) {
@@ -397,20 +465,23 @@ function BottomSheetSurface<ItemT = never>({
         // transition on the following frame, after native presentation + layout.
         // eslint-disable-next-line react-hooks/immutability -- Reanimated shared values are mutable.
         translateY.value = height;
+        dragY.set(0);
         // eslint-disable-next-line react-hooks/immutability -- Reanimated shared values are mutable.
         backdrop.value = 0;
       }
     } else {
       cancelOpenAnimation();
+      setOpened(false);
       // The drag worklet already scheduled a continuous close before notifying
       // React. Let that animation finish instead of restarting it here.
-      if (dragClosing) return;
+      if (!mounted || dragClosing) return;
+      const closingPresentation = presentationRef.current;
       backdrop.value = withTiming(0, { duration: CLOSE_MS, easing: Easing.out(Easing.cubic) });
       translateY.value = withTiming(
         height,
         { duration: CLOSE_MS, easing: Easing.out(Easing.cubic) },
         (finished) => {
-          if (finished) runOnJS(finishClose)();
+          if (finished) runOnJS(finishClose)(closingPresentation);
         },
       );
     }
@@ -458,14 +529,13 @@ function BottomSheetSurface<ItemT = never>({
     return disarm;
   }, [visible]);
 
-  // Slide/drag offset, plus the keyboard: lift by its height, then sink back
-  // `KEYBOARD_TUCK` so the card's bottom slides *under* the keyboard's rounded
-  // top corners (filling behind them) rather than meeting them with a flat seam.
-  const cardStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateY: translateY.value + kb.height.value + kb.progress.value * KEYBOARD_TUCK },
-    ],
-  }));
+  const cardStyle = useAnimatedStyle(() => {
+    // Keep a newly mounted card off-screen even with a keyboard still open.
+    // Apply the keyboard lift to the entrance/exit only, leaving drag travel 1:1.
+    const shown = 1 - Math.min(Math.max(translateY.value, 0) / Math.max(1, height), 1);
+    const keyboardOffset = kb.height.value + kb.progress.value * KEYBOARD_TUCK;
+    return { transform: [{ translateY: translateY.value + dragY.value + keyboardOffset * shown }] };
+  });
   const backdropStyle = useAnimatedStyle(() => ({ opacity: backdrop.value }));
 
   if (!mounted) return null;
@@ -496,21 +566,30 @@ function BottomSheetSurface<ItemT = never>({
     showsVerticalScrollIndicator: false,
   } as const;
 
-  const bodyScrollView = listProps ? (
-    <GestureDetector gesture={listGesture}>
-      <Animated.FlatList
-        key={scrollResetKey}
-        {...listProps}
-        style={[
-          { flexShrink: 1, maxHeight: maxScrollHeight },
-          scrollStyle,
-          listProps.style,
-        ]}
-        contentContainerStyle={[contentStyle, listProps.contentContainerStyle]}
-        keyboardShouldPersistTaps={listProps.keyboardShouldPersistTaps ?? 'handled'}
-        {...sharedScrollProps}
-      />
-    </GestureDetector>
+  const bodyList = listProps ? (
+    <Animated.FlatList
+      key={scrollResetKey}
+      ref={listRef}
+      {...listProps}
+      style={[
+        { flexShrink: 1, maxHeight: maxScrollHeight },
+        scrollStyle,
+        listProps.style,
+      ]}
+      contentContainerStyle={[contentStyle, listProps.contentContainerStyle]}
+      keyboardShouldPersistTaps={listProps.keyboardShouldPersistTaps ?? 'handled'}
+      overScrollMode={usePlainListPan ? 'never' : listProps.overScrollMode}
+      {...sharedScrollProps}
+    />
+  ) : null;
+  const bodyScrollView = bodyList ? (
+    <GestureDetector gesture={listGesture}>{bodyList}</GestureDetector>
+  ) : fixedBody != null ? (
+    fixedBodyDragToDismiss ? (
+      <GestureDetector gesture={fixedBodyPan}>
+        <View style={{ flex: 1 }}>{fixedBody}</View>
+      </GestureDetector>
+    ) : fixedBody
   ) : (
     <GestureDetector gesture={listGesture}>
       <Animated.ScrollView
@@ -560,6 +639,7 @@ function BottomSheetSurface<ItemT = never>({
         borderTopLeftRadius: sheetCornerRadius,
         borderTopRightRadius: sheetCornerRadius,
         maxHeight: maxCardHeight,
+        height: cardHeight,
         overflow: 'hidden',
       }}
     >
@@ -595,17 +675,19 @@ function BottomSheetSurface<ItemT = never>({
       {fixedSubheader != null ? (
         <GestureDetector gesture={fixedSubheaderPan}>
           <View
-            style={{
+            style={[{
               paddingHorizontal: spacing.lg,
               paddingTop: showHandle || title != null ? 0 : spacing.xl,
               paddingBottom: spacing.lg,
-            }}
+            }, fixedSubheaderStyle]}
           >
             {fixedSubheader}
           </View>
         </GestureDetector>
       ) : null}
-      <SheetBodyGestureContext.Provider value={bodyGestures}>{body}</SheetBodyGestureContext.Provider>
+      <SheetBodyGestureContext.Provider value={bodyGestures}>
+        <SheetBodyScrollContext.Provider value={fixedBodyScroll}>{body}</SheetBodyScrollContext.Provider>
+      </SheetBodyGestureContext.Provider>
       {fixedFooter != null ? (
         <GestureDetector gesture={fixedFooterPan}>
           <View
