@@ -408,7 +408,10 @@ loading so actions and metadata stay accessible.
   in single-pane layouts and the shared centred
   width cap in split layouts.
   Short action sheets may use handle-only chrome. The full emoji picker uses
-  its search and category rail in place of the standard header.
+  its search and category rail in place of the standard header. Use the same
+  28-unit radius on the top two corners of every app-drawn bottom sheet. On
+  Electron, the anchored emoji picker popover uses the same corner radius as
+  the pointer action menu.
 - Use the outlined dark media-control surface and high-contrast foreground for
   app-owned controls over camera previews, images, and video. Use circles for
   icons and capsules for text controls such as playback speed. Keep platform

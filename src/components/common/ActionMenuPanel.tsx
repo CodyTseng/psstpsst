@@ -11,7 +11,7 @@ import { InteractivePressable as Pressable } from '@/components/common/Interacti
 import { IS_ANDROID, IS_ELECTRON, IS_IOS } from '@/lib/platform';
 import { useFloatingSeparatorColor } from '@/theme/floating-separator';
 import { iconSize } from '@/theme/icons';
-import { radius, spacing, useSurfaceShadow, useThemeColors } from '@/theme';
+import { pointerActionMenuRadius, radius, spacing, useSurfaceShadow, useThemeColors } from '@/theme';
 
 import { AppText } from './AppText';
 import { FloatingMaterial, GlassSurface } from './FloatingMaterial';
@@ -37,7 +37,7 @@ export const ACTION_MENU_METRICS = {
     iconGap: 10,
     rowPaddingH: 12,
     edgeMargin: spacing.sm,
-    radius: radius.xl,
+    radius: pointerActionMenuRadius,
     highlightInset: spacing.xs / 2,
   },
   touch: {

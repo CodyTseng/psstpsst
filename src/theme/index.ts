@@ -95,6 +95,11 @@ export const radius = {
   full: 9999,
 } as const;
 
+/** Shared corner radius for pointer action menus and anchored picker popovers. */
+export const pointerActionMenuRadius = radius.xl;
+
+export const sheetCornerRadius = 28;
+
 /** Surface shadows for app-drawn overlays. Page cards use surface contrast and hairlines. */
 const lightSurfaceShadow = { boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.07)' } as const;
 const legacyAndroidSurfaceShadow = { boxShadow: undefined, elevation: 2 } as const;

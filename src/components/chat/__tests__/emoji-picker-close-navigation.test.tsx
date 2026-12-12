@@ -1,8 +1,10 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { StyleSheet, View } from 'react-native';
 
 import { ChromeBlurTarget } from '@/components/common/ChromeBlurTarget';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { EmojiPickerSheet } from '../EmojiPickerSheet';
+import * as platformFlags from '@/lib/platform';
 import { overlayPresentation } from '@/services/presentation/overlays';
 
 const mockPush = jest.fn();
@@ -88,6 +90,8 @@ jest.mock('@/i18n/direction', () => ({
 }));
 
 jest.mock('@/theme', () => ({
+  pointerActionMenuRadius: 20,
+  sheetCornerRadius: 28,
   contentWidth: { sheet: 600 },
   emojiPickerLayout: { horizontalGutter: 16 },
   emojiSize: { desktopGrid: {}, grid: {} },
@@ -149,7 +153,29 @@ describe('EmojiPickerSheet close navigation', () => {
     renderer = null;
     mockPush.mockClear();
     mockTrackBlurTarget.mockClear();
+    jest.restoreAllMocks();
     jest.useRealTimers();
+  });
+
+  it.each([
+    { electron: false, anchored: false, corners: { borderTopLeftRadius: 28, borderTopRightRadius: 28 } },
+    { electron: true, anchored: true, corners: { borderRadius: 20 } },
+    { electron: true, anchored: false, corners: { borderTopLeftRadius: 28, borderTopRightRadius: 28 } },
+  ])('uses the presentation corner radius (Electron: $electron, anchored: $anchored)', ({ electron, anchored, corners }) => {
+    jest.useFakeTimers();
+    jest.replaceProperty(platformFlags, 'IS_ELECTRON', electron);
+    act(() => {
+      renderer = create(<EmojiPickerSheet
+        visible
+        initialMode="custom"
+        popoverAnchor={anchored ? { x: 24, y: 48, width: 32, height: 32 } : undefined}
+        onClose={() => {}}
+        onSelect={() => {}}
+      />);
+    });
+
+    const cardStyles = renderer!.root.findAllByType(View).map(view => StyleSheet.flatten(view.props.style));
+    expect(cardStyles).toContainEqual(expect.objectContaining(corners));
   });
 
   it('keeps the picker mounted until the packs action runs after close', () => {

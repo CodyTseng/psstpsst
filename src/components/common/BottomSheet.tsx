@@ -38,7 +38,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IS_ELECTRON } from '@/lib/platform';
 import { isWideLayoutSize } from '@/lib/layout/wide-layout';
 import { useOverlayPresentation } from '@/hooks/use-overlay-presentation';
-import { contentWidth, desktopChrome, radius, spacing, useThemeColors } from '@/theme';
+import { contentWidth, desktopChrome, radius, sheetCornerRadius, spacing, useThemeColors } from '@/theme';
 
 import { createSheetContentPan, type SheetContentPanState } from './bottom-sheet-content-gesture';
 import { scheduleBottomSheetInputFocus } from './bottom-sheet-input-focus';
@@ -557,8 +557,8 @@ function BottomSheetSurface<ItemT = never>({
     <View
       style={{
         backgroundColor: c.sheetBackground,
-        borderTopLeftRadius: radius['2xl'],
-        borderTopRightRadius: radius['2xl'],
+        borderTopLeftRadius: sheetCornerRadius,
+        borderTopRightRadius: sheetCornerRadius,
         maxHeight: maxCardHeight,
         overflow: 'hidden',
       }}
