@@ -152,7 +152,8 @@ type Props = {
   focusRequestVersion?: number;
   /** Keep the draft's layout while message access is being checked. */
   checking?: boolean;
-  disabled?: boolean;
+  /** Keep the regular appearance while local group membership loads. */
+  groupMembershipPending?: boolean;
   /** Conversation key this composer drafts for. The unsent text is persisted
    * under it (so the conversation list shows a "Draft" preview and it survives
    * leaving / restarting) and seeded back when the chat reopens. */
@@ -218,13 +219,13 @@ export function ChatInput({
   onCancelReply,
   focusRequestVersion,
   checking = false,
-  disabled: unavailable,
+  groupMembershipPending = false,
   draftKey,
   liveDataEnabled = true,
   composerInsets,
   composerOcclusionExtra,
 }: Props) {
-  const disabled = unavailable || checking;
+  const disabled = groupMembershipPending || checking;
   const { t } = useTranslation();
   const isRTL = useIsRTL();
   const c = useThemeColors();
@@ -395,9 +396,9 @@ export function ChatInput({
     // navigation changes the active conversation without remounting this shell.
     // Mobile intentionally keeps its current behaviour so opening a chat never
     // raises the software keyboard.
-    if (!IS_ELECTRON || disabled) return;
+    if (!IS_ELECTRON || checking) return;
     inputRef.current?.focus();
-  }, [disabled, draftKey]);
+  }, [checking, draftKey]);
   // Triggering a reply focuses the field so the keyboard rises together with
   // the quote. The request version also handles choosing the same reply again.
   useEffect(() => {
@@ -544,7 +545,6 @@ export function ChatInput({
   const panelCapacity = Math.max(SAFE, attachmentHeight, emojiHeight);
   const attachmentOpen = trayOpen && panelMode === 'attachments';
   const emojiOpen = trayOpen && panelMode === 'emoji';
-  const emojiActionColor = disabled ? c.textMuted : c.text;
   useEffect(() => {
     if (trayOpen && draftKey) markChatPanelCommit(draftKey);
   }, [draftKey, panelMode, trayOpen]);
@@ -1055,7 +1055,7 @@ export function ChatInput({
   }
 
   useElectronComposerTypingFocus({
-    enabled: !disabled && !recording,
+    enabled: !checking && !recording,
     inputRef,
   });
   useElectronComposerFilePaste({
@@ -1206,6 +1206,7 @@ export function ChatInput({
               size={COMPOSER_ACTION_SIZE}
               onPress={toggleTray}
               disabled={!canAttach}
+              keepEnabledAppearance={groupMembershipPending}
               accessibilityLabel={t('message_detail.attachment')}
               icon={
                 <Animated.View style={plusStyle}>
@@ -1398,15 +1399,16 @@ export function ChatInput({
                   size={INPUT_ACTION_SIZE}
                   onPress={toggleEmojiPicker}
                   disabled={disabled}
+                  keepEnabledAppearance={groupMembershipPending}
                   icon={
                     <Animated.View
                       key={emojiOpen ? 'keyboard' : 'emoji'}
                       entering={composerHasMounted.current ? FadeIn.duration(120) : undefined}
                     >
                       {emojiOpen ? (
-                        <KeyboardIcon size={COMPOSER_ICON_SIZE} color={emojiActionColor} />
+                        <KeyboardIcon size={COMPOSER_ICON_SIZE} color={c.text} />
                       ) : (
-                        <Smile size={COMPOSER_ICON_SIZE} color={emojiActionColor} />
+                        <Smile size={COMPOSER_ICON_SIZE} color={c.text} />
                       )}
                     </Animated.View>
                   }
@@ -1436,6 +1438,7 @@ export function ChatInput({
                   size={COMPOSER_ACTION_SIZE}
                   onPress={startRecording}
                   disabled={!canVoice}
+                  keepEnabledAppearance={groupMembershipPending}
                   accessibilityLabel={t('voice.start_recording')}
                   icon={
                     <Animated.View entering={actionGlyphEntering}>
@@ -1463,6 +1466,7 @@ export function ChatInput({
                     !IS_ELECTRON && enterToSend ? insertNewline : undefined
                   }
                   disabled={!canSend}
+                  keepEnabledAppearance={groupMembershipPending && !sending}
                 />
               </Animated.View>
             ) : null}

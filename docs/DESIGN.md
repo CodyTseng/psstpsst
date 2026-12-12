@@ -107,7 +107,8 @@ for text over media. Frosted chrome must stay opaque enough for clear text.
 
 Floating material is the shared treatment for floating controls. Use native
 Liquid Glass on supported iOS versions. On Android and Electron, use a smooth,
-opaque neutral fill and a softly shaded hairline. Apply the material once to
+opaque neutral fill and a softly shaded hairline from the first visible frame.
+Apply the material once to
 the shared contour of form fields, searches, toolbar actions, the bottom tab
 bar, segmented tracks, the chat composer, menus, quick reactions, tappable
 incoming-message banners, and the conversation deletion undo toast. Use the
@@ -254,7 +255,9 @@ Use the page tint where blur is unavailable or transparency is reduced.
   Android and 36 on Electron. The desktop conversation list uses 56-unit rows
   with 36-unit avatars, and the desktop tab surface is 48 units high.
   The composer variants share the same resting bottom inset. Keep the regular
-  composer visible while reading local chat data. Show Checking only while
+  composer visible while reading local chat data. While loading group membership
+  from local storage, keep the action buttons' resting appearance and defer
+  their interaction until membership is confirmed. Show Checking only while
   waiting for a required relay lookup. On iOS,
   use eight logical units above the controls. At rest, allow the lower edge
   to extend six units into the bottom safe area while preserving the minimum

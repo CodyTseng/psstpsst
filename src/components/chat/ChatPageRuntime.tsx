@@ -193,7 +193,7 @@ const BASE_ATTACHMENT_SOURCES = conversationAttachmentSources(false);
 type MessageRow = typeof messagesSchema.$inferSelect;
 
 type ChatComposerModel = {
-  disabled: boolean;
+  groupMembershipPending: boolean;
   attachmentSources: readonly AttachmentSource[];
   supportsVoice: boolean;
   commandContext?: CommandContext;
@@ -378,7 +378,7 @@ export default function ChatPageRuntime() {
     [accountPubkey, conversationKey],
   );
   const [composerModel, setComposerModel] = useState<ChatComposerModel>(() => ({
-    disabled: !isProximity && conversationKey.startsWith('group:'),
+    groupMembershipPending: !isProximity && conversationKey.startsWith('group:'),
     attachmentSources: BASE_ATTACHMENT_SOURCES,
     supportsVoice: conversationSupportsContent('audio'),
     replyTo: null,
@@ -415,7 +415,7 @@ export default function ChatPageRuntime() {
         current.attachmentSources.every(
           (source, index) => source === next.attachmentSources[index],
         );
-      return current.disabled === next.disabled &&
+      return current.groupMembershipPending === next.groupMembershipPending &&
         current.supportsVoice === next.supportsVoice &&
         current.focusRequestVersion === next.focusRequestVersion &&
         current.gateStatus === next.gateStatus &&
@@ -805,7 +805,7 @@ export default function ChatPageRuntime() {
                 draftKey={conversationKey}
                 liveDataEnabled={!composerChecking && secondaryDataReady && routeActive}
                 checking={composerChecking}
-                disabled={composerModel.disabled}
+                groupMembershipPending={composerModel.groupMembershipPending}
                 onSend={sendFromComposer}
                 onPickAttachment={
                   composerModel.attachmentSources.length > 0 ? pickFromComposer : undefined
@@ -2531,7 +2531,7 @@ function ChatPageContent({
           openUnsupported: () => setShowUnsupported(true),
         }}
         model={{
-          disabled: groupMembershipPending,
+          groupMembershipPending,
           attachmentSources,
           supportsVoice,
           commandContext: !isProximity && !isGroup ? {

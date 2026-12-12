@@ -36,6 +36,8 @@ type Props = {
   /** Circle for free-floating actions, square for framed controls, rectangle for utility handles. */
   shape?: Shape;
   disabled?: boolean;
+  /** Keep the resting appearance during a brief local availability check. */
+  keepEnabledAppearance?: boolean;
   /** Specialist opt-out for clickable authored content that must not gain chrome on hover. */
   hoverFeedback?: boolean;
   hitSlop?: PressableProps['hitSlop'];
@@ -76,6 +78,7 @@ export function IconButton({
   tintedGlass = false,
   shape = 'circle',
   disabled,
+  keepEnabledAppearance = false,
   hoverFeedback = true,
   hitSlop,
   style,
@@ -93,7 +96,8 @@ export function IconButton({
     warningSoft: c.warning,
   };
   const outlineColor = IS_ANDROID || IS_ELECTRON ? coloredOutlines[variant] : undefined;
-  const tintedSurface = tintedGlass && variant === 'accent' && !disabled && outlineColor === undefined;
+  const visuallyDisabled = disabled && !keepEnabledAppearance;
+  const tintedSurface = tintedGlass && variant === 'accent' && !visuallyDisabled && outlineColor === undefined;
   const materialRadius = floating || tintedSurface || outlineColor !== undefined ? cornerRadius : undefined;
 
   function bg(pressed: boolean): string {
@@ -103,7 +107,7 @@ export function IconButton({
       case 'secondary':
         return c.surfaceElevated;
       case 'accent':
-        if (disabled) return c.surfaceMuted;
+        if (visuallyDisabled) return c.surfaceMuted;
         return c.accent;
       case 'danger':
         return c.danger;
@@ -125,7 +129,7 @@ export function IconButton({
 
   // The accent variant signals its disabled state through bg + icon color, so
   // it shouldn't also dim; other variants dim via opacity.
-  const dim = disabled && variant !== 'accent' && variant !== 'danger';
+  const dim = visuallyDisabled && variant !== 'accent' && variant !== 'danger';
 
   return (
     <Pressable
@@ -159,7 +163,7 @@ export function IconButton({
           {tintedSurface ? (
             <GlassSurface color={c.accent} tintColor={c.accent} cornerRadius={cornerRadius} />
           ) : materialRadius !== undefined ? (
-            <FloatingMaterial cornerRadius={materialRadius} solid={disabled}
+            <FloatingMaterial cornerRadius={materialRadius} solid={visuallyDisabled}
               fillColor={outlineColor === undefined ? undefined : bg(false)} outlineColor={outlineColor} />
           ) : null}
           {!disabled && pressed && (variant !== 'overlay' || insetMediaFeedback) ? (

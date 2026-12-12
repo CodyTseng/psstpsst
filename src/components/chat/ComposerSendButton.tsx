@@ -6,15 +6,15 @@ import { IconButton } from '@/components/common/IconButton';
 import { useDirectionalIconStyle } from '@/i18n/direction';
 import { uiDensity, useThemeColors } from '@/theme';
 
-type Props = Pick<ComponentProps<typeof IconButton>, 'disabled' | 'onPress' | 'onLongPress'> & {
+type Props = Pick<ComponentProps<typeof IconButton>, 'disabled' | 'keepEnabledAppearance' | 'onPress' | 'onLongPress'> & {
   wrapIcon?: (icon: ReactNode) => ReactNode;
 };
 
-export function ComposerSendButton({ disabled, onPress, onLongPress, wrapIcon }: Props) {
+export function ComposerSendButton({ disabled, keepEnabledAppearance, onPress, onLongPress, wrapIcon }: Props) {
   const { t } = useTranslation();
   const c = useThemeColors();
   const direction = useDirectionalIconStyle();
-  const icon = <Send size={18} color={disabled ? c.textMuted : c.accentForeground} style={direction} />;
+  const icon = <Send size={18} color={disabled && !keepEnabledAppearance ? c.textMuted : c.accentForeground} style={direction} />;
 
   return (
     <IconButton
@@ -22,6 +22,7 @@ export function ComposerSendButton({ disabled, onPress, onLongPress, wrapIcon }:
       tintedGlass
       size={uiDensity.composerActionSize}
       disabled={disabled}
+      keepEnabledAppearance={keepEnabledAppearance}
       onPress={onPress}
       onLongPress={onLongPress}
       icon={wrapIcon ? wrapIcon(icon) : icon}

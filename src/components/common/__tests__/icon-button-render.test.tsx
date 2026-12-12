@@ -1,7 +1,7 @@
 import { BlurView } from 'expo-blur';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { Image, StyleSheet, View } from 'react-native';
-import { Stop } from 'react-native-svg';
+import { Image, PixelRatio, StyleSheet, View } from 'react-native';
+import { Rect, Stop } from 'react-native-svg';
 
 import * as platformFlags from '@/lib/platform';
 import { darkPalette, lightPalette } from '@/theme';
@@ -66,6 +66,28 @@ describe('Button feedback', () => {
     expect(overlay.props).toMatchObject({ borderRadius: 20, inset: 0 });
     expect(foreground.props.style).toMatchObject({ zIndex: 1, pointerEvents: 'none' });
   });
+
+  it.each(['floating', 'plain', 'accent'] as const)(
+    'keeps the %s button visually steady while leaving it disabled during a local check',
+    (variant) => {
+      const button = (pending: boolean) => (
+        <IconButton variant={variant} icon={<View />} disabled={pending} keepEnabledAppearance={pending} />
+      );
+      act(() => { renderer = create(button(true)); });
+      const snapshot = () => {
+        const pressable = renderer!.root.findByType(InteractivePressable);
+        return {
+          disabled: pressable.props.disabled,
+          restingStyle: StyleSheet.flatten(pressable.props.style({ pressed: false })),
+          material: renderer!.root.findAllByType(FloatingMaterial).map(node => node.props),
+        };
+      };
+      const pending = snapshot();
+      act(() => { renderer!.update(button(false)); });
+      expect(pending.disabled).toBe(true);
+      expect(snapshot()).toEqual({ ...pending, disabled: false });
+    },
+  );
 
   it('insets grouped feedback independently of each button’s full hit target', () => {
     const click = jest.fn();
@@ -189,12 +211,14 @@ describe('Button feedback', () => {
     act(() => {
       renderer = create(<FallbackMaterial fillColor={lightPalette.accent} outlineColor={lightPalette.accentForeground} />);
     });
-    const material = renderer!.root.findAllByType(View).find(view => typeof view.props.onLayout === 'function')!;
-    act(() => { material.props.onLayout({ nativeEvent: { layout: { width: 100, height: 48 } } }); });
+    const [material, inset] = renderer!.root.findAllByType(View);
     expect(StyleSheet.flatten(material.props.style)).toMatchObject({
       backgroundColor: lightPalette.accent,
-      borderRadius: 24,
+      overflow: 'hidden',
       pointerEvents: 'none',
+    });
+    expect(StyleSheet.flatten(inset.props.style)).toMatchObject({
+      backgroundColor: lightPalette.accent, top: 0.75, right: 0.75, bottom: 0.75, left: 0.75,
     });
     expect(renderer!.root.findAllByType(Image)).toHaveLength(0);
     expect(renderer!.root.findAllByType(Stop).map(node => node.props.stopColor)).toEqual(
@@ -202,20 +226,24 @@ describe('Button feedback', () => {
     );
   });
 
-  it('draws the desktop outline over the neutral fill', () => {
+  it('draws the desktop outline over the neutral fill from the first render', () => {
     act(() => {
       renderer = create(<FallbackMaterial />);
     });
-    const material = renderer!.root.findAllByType(View).find(view => typeof view.props.onLayout === 'function')!;
-    act(() => { material.props.onLayout({ nativeEvent: { layout: { width: 188, height: 48 } } }); });
+    const material = renderer!.root.findAllByType(View)[0];
+    expect(material.props.onLayout).toBeUndefined();
     expect(renderer!.root.findAllByType(Image)).toHaveLength(0);
     expect(StyleSheet.flatten(material.props.style).backgroundColor).toBe('#FAFAFB');
+    expect(renderer!.root.findByType(Rect).props).toMatchObject({
+      width: '100%', height: '100%', fill: expect.stringMatching(/^url\(#floating-outline-/),
+    });
     expect(renderer!.root.findAllByType(Stop)).toHaveLength(2);
   });
 
-  it('keeps Android floating controls opaque even inside a backdrop target', () => {
+  it.each([[2, 1], [3, 2 / 3]])('draws opaque Android floating controls on whole pixels at %sx density', (density, width) => {
     const android = jest.replaceProperty(platformFlags, 'IS_ANDROID', true);
     const electron = jest.replaceProperty(platformFlags, 'IS_ELECTRON', false);
+    const pixelRatio = jest.spyOn(PixelRatio, 'get').mockReturnValue(density);
     const target = { current: null };
     try {
       act(() => {
@@ -227,10 +255,17 @@ describe('Button feedback', () => {
         );
       });
       expect(renderer!.root.findAllByType(BlurView)).toHaveLength(0);
-      const fills = renderer!.root.findAllByType(FallbackMaterial).map(material =>
-        StyleSheet.flatten(material.findAllByType(View)[0].props.style).backgroundColor);
-      expect(fills).toEqual(['#FAFAFB', lightPalette.accent]);
+      expect(renderer!.root.findAllByType(Rect)).toHaveLength(2);
+      const materials = renderer!.root.findAllByType(FallbackMaterial);
+      for (const [index, fill] of ['#FAFAFB', lightPalette.accent].entries()) {
+        const [surface, inset] = materials[index].findAllByType(View);
+        expect(StyleSheet.flatten(surface.props.style).backgroundColor).toBe(fill);
+        expect(StyleSheet.flatten(inset.props.style)).toMatchObject({
+          backgroundColor: fill, top: width, right: width, bottom: width, left: width,
+        });
+      }
     } finally {
+      pixelRatio.mockRestore();
       electron.restore();
       android.restore();
     }

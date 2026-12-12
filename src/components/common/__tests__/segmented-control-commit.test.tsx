@@ -127,12 +127,11 @@ it.each([
     const track = renderer.root.findByType(FloatingMaterial);
     expect(track.props.fillColor).toBeUndefined();
     expect(track.findAllByType(Image)).toHaveLength(0);
-    const layer = track.findAllByType(View).find(view => typeof view.props.onLayout === 'function')!;
+    const layer = track.findAllByType(View)[0];
     expect(StyleSheet.flatten(layer.props.style)).toMatchObject({
       backgroundColor: scheme === 'light' ? '#FAFAFB' : '#202022',
       pointerEvents: 'none',
     });
-    act(() => { layer.props.onLayout({ nativeEvent: { layout: { width: 168, height: 32 } } }); });
     expect(track.findAllByType(Stop).map(stop => stop.props.stopColor))
       .toEqual(['#FFFFFF', scheme === 'light' ? '#161619' : '#FFFFFF']);
     const capsule = views.find(view => StyleSheet.flatten(view.props.style)?.top === 4);

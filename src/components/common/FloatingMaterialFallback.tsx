@@ -1,5 +1,5 @@
-import { useId, useState } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useId } from 'react';
+import { PixelRatio, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { IS_ANDROID, IS_ELECTRON } from '@/lib/platform';
@@ -63,40 +63,45 @@ export function FloatingMaterial({
   const outlineStops = neutral
     ? [[0, tone.edgeTop, tone.edgeTopOpacity], [100, tone.edgeBottom, tone.edgeBottomOpacity]] as const
     : [[0, lineColor, 0.12], [60, lineColor, 0.085], [100, lineColor, 0.055]] as const;
-  const stroke = `floating-outline-${useId().replace(/:/g, '')}`;
-  const [size, setSize] = useState({ width: 0, height: 0 });
-  const hairline = StyleSheet.hairlineWidth;
-  const outlineWidth = IS_ANDROID || IS_ELECTRON ? FLOATING_OUTLINE_WIDTH : 1;
-  const outlineInset = outlineWidth / 2;
-  const hasOutline = size.width > outlineWidth && size.height > outlineWidth;
-  const materialRadius = hasOutline ? Math.min(cornerRadius, size.width / 2, size.height / 2) : cornerRadius;
-  const outlineRadius = Math.max(0, materialRadius - outlineInset);
+  const gradient = `floating-outline-${useId().replace(/:/g, '')}`;
+  // Whole physical pixels keep opposing edges even when Android rounds layout.
+  const outlineWidth = IS_ANDROID
+    ? PixelRatio.roundToNearestPixel(FLOATING_OUTLINE_WIDTH)
+    : IS_ELECTRON ? FLOATING_OUTLINE_WIDTH : 1;
 
   return (
     <View
-      onLayout={solid ? undefined : ({ nativeEvent: { layout } }) => {
-        const { width, height } = layout;
-        setSize((previous) => previous.width === width && previous.height === height ? previous : { width, height });
-      }}
       style={[
         styles.material,
-        { borderRadius: materialRadius, backgroundColor },
-        solid || (!hasOutline && !neutral) ? { borderWidth: hairline, borderColor: c.border } : null,
+        { borderRadius: cornerRadius, backgroundColor },
+        solid ? { borderWidth: StyleSheet.hairlineWidth, borderColor: c.border } : styles.clipOutline,
         style,
       ]}
     >
-      {!solid && hasOutline ? (
-        <Svg width="100%" height="100%" viewBox={`0 0 ${size.width} ${size.height}`} style={StyleSheet.absoluteFill}>
-          <Defs>
-            <LinearGradient id={stroke} x1="0%" y1="0%" x2="0%" y2="100%">
-              {outlineStops.map(([offset, color, opacity]) => (
-                <Stop key={offset} offset={`${offset}%`} stopColor={color} stopOpacity={opacity} />
-              ))}
-            </LinearGradient>
-          </Defs>
-          <Rect x={outlineInset} y={outlineInset} width={size.width - outlineWidth} height={size.height - outlineWidth}
-            rx={outlineRadius} ry={outlineRadius} fill="none" stroke={`url(#${stroke})`} strokeWidth={outlineWidth} />
-        </Svg>
+      {!solid ? (
+        <>
+          <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+            <Defs>
+              <LinearGradient id={gradient} x1="0%" y1="0%" x2="0%" y2="100%">
+                {outlineStops.map(([offset, color, opacity]) => (
+                  <Stop key={offset} offset={`${offset}%`} stopColor={color} stopOpacity={opacity} />
+                ))}
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill={`url(#${gradient})`} />
+          </Svg>
+          {/* The opaque inset exposes only the edge. Layout sizes both rounded
+              surfaces together, so the gradient is visible on the first frame. */}
+          <View style={{
+            position: 'absolute',
+            top: outlineWidth,
+            right: outlineWidth,
+            bottom: outlineWidth,
+            left: outlineWidth,
+            borderRadius: Math.max(0, cornerRadius - outlineWidth),
+            backgroundColor,
+          }} />
+        </>
       ) : null}
     </View>
   );
@@ -106,5 +111,8 @@ const styles = StyleSheet.create({
   material: {
     ...StyleSheet.absoluteFill,
     pointerEvents: 'none',
+  },
+  clipOutline: {
+    overflow: 'hidden',
   },
 });
