@@ -27,7 +27,7 @@ export function SelectionActionBar({ count, onForward, onDelete, forwardDisabled
 
   return (
     <View style={{ marginTop: -(bottomBarHeight + safe), zIndex: 1 }}>
-      <ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight={bottomBarHeight} />
+      <ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight={bottomBarHeight + safe - uiDensity.composerPaddingTop} />
       <View
         style={{
           minHeight: bottomBarHeight,

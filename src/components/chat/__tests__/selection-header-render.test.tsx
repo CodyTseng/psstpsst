@@ -5,6 +5,7 @@ import { AppButton } from '@/components/common/AppButton';
 import { ChromeBackdrop } from '@/components/common/ChromeBackdrop';
 import { IconButton } from '@/components/common/IconButton';
 import { AppText } from '@/components/common/AppText';
+import { getComposerBottomInset } from '@/lib/layout/bottom-chrome';
 import { bottomBarHeight, darkPalette, lightPalette, uiDensity } from '@/theme';
 import { ChatComposerGate } from '../ChatComposerGate';
 import { SelectionHeader } from '../SelectionHeader';
@@ -83,7 +84,7 @@ describe('SelectionActionBar', () => {
     });
     expect(renderer!.root.findByType(ChromeBackdrop).props).toMatchObject({
       scrollbarOcclusion: 'bottom',
-      floatingFadeHeight: bottomBarHeight,
+      floatingFadeHeight: uiDensity.composerActionSize + uiDensity.composerPaddingBottom + getComposerBottomInset(0),
     });
     const [forward, remove] = renderer!.root.findAllByType(IconButton);
     expect(forward.props.accessibilityLabel).toBe('chat.actions.forward');

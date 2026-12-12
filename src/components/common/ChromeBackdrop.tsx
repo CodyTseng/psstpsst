@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
-import { IS_ANDROID, IS_ELECTRON } from '@/lib/platform';
-import { spacing, useEffectiveColorScheme, useThemeColors } from '@/theme';
+import { IS_ELECTRON } from '@/lib/platform';
+import { spacing, useThemeColors } from '@/theme';
 
 import { FrostedBackdrop } from './FrostedBackdrop';
 import { EdgeFade } from './EdgeFade';
@@ -13,7 +13,7 @@ type Props = {
   /** Fixed edge this chrome occludes for Electron overlay scrollbars. */
   scrollbarOcclusion?: 'top' | 'bottom';
   /** Distance over which a floating row blends into its scrolling content. */
-  floatingFadeHeight?: number;
+  floatingFadeHeight?: number | '100%';
 };
 
 /**
@@ -28,10 +28,10 @@ export function ChromeBackdrop({
   const c = useThemeColors();
   const blurAvailable = useChromeEdgeBlurAvailable();
   const canBlur = frosted && blurAvailable;
-  const scheme = useEffectiveColorScheme();
-  const blurTint = IS_ANDROID || scheme === 'dark' ? 'denseBlurTint' : 'blurTint';
-  const topExtension = canBlur ? spacing.sm : 0;
-  const topFadeHeight = (floatingFadeHeight ?? 0) + topExtension;
+  const edge = scrollbarOcclusion;
+  const headerFallback = edge === 'top' && !canBlur;
+  const extension = edge === 'top' && canBlur ? spacing.sm : 0;
+  const fadeHeight = floatingFadeHeight === '100%' ? '100%' : (floatingFadeHeight ?? 0) + extension;
   const electronOcclusionProps =
     IS_ELECTRON && scrollbarOcclusion
       ? {
@@ -46,24 +46,16 @@ export function ChromeBackdrop({
       style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}
       {...electronOcclusionProps}
     >
-      {floatingFadeHeight !== undefined && scrollbarOcclusion === 'bottom' ? (
-        <>
-          {canBlur ? (
-            <View style={{ height: floatingFadeHeight, maxHeight: '100%' }}>
-              <ChromeEdgeBlur edge="bottom" height={floatingFadeHeight} />
-            </View>
-          ) : null}
-          <EdgeFade edge="bottom" color={c.background} height={floatingFadeHeight}
-            profile={canBlur ? blurTint : 'floatingChrome'} fillBelow />
-        </>
-      ) : floatingFadeHeight !== undefined && scrollbarOcclusion === 'top' ? (
-        <View style={[StyleSheet.absoluteFill, { bottom: -topExtension }]}>
-          <View style={{ flex: 1, backgroundColor: c.background }} />
-          <View style={{ height: topFadeHeight, maxHeight: '100%' }}>
-            {canBlur ? <ChromeEdgeBlur edge="top" height={topFadeHeight} /> : null}
-            <EdgeFade edge="top" color={c.background} height={topFadeHeight}
-              profile={canBlur ? 'topBlurTint' : 'floatingTopChrome'} />
-          </View>
+      {floatingFadeHeight !== undefined && edge ? (
+        <View style={{ position: 'absolute', left: 0, right: 0, [edge]: 0, height: fadeHeight }}>
+          {canBlur ? <ChromeEdgeBlur edge={edge} height={fadeHeight} /> : null}
+          <EdgeFade
+            edge={edge}
+            color={c.background}
+            height={fadeHeight}
+            profile={headerFallback ? 'headerFallback' : 'blurTint'}
+            strength={canBlur ? 0.64 : headerFallback ? 1 : 0.86}
+          />
         </View>
       ) : frosted ? (
         <FrostedBackdrop surface="background" />

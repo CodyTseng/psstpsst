@@ -308,7 +308,7 @@ export function VoiceRecorderBar({ onSendVoice, onCancel, aboveInput, composerOc
   return (
     <View style={{ marginTop: -(bottomBarHeight + safe + feedbackHeight), zIndex: 1, pointerEvents: 'box-none' }}>
       <View style={{ position: 'absolute', top: feedbackHeight, bottom: 0, start: 0, end: 0, pointerEvents: 'none' }}>
-        <ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight={bottomBarHeight} />
+        <ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight={bottomBarHeight + safe - uiDensity.composerPaddingTop} />
       </View>
       <ChatComposerFeedbackSlot
         occlusion={composerOcclusionExtra}

@@ -72,8 +72,12 @@ decoration. Reserve expressive media and emoji for user content.
   areas. Embedded content receives only insets the host has yet to reserve.
 - Use hairlines to separate fixed chrome and panes. Reveal scroll-driven
   separators without shifting layout. Floating navigation and composer rows
-  let content pass behind the controls and fade into the screen edge. Make
-  the composer tint reach solid color in one continuous surface across inline panels.
+  let content pass behind the controls and fade into the screen edge. Keep
+  the timeline visible through the gap below the input and the resting safe area.
+  Give the inline attachment and emoji panels their own floating material.
+  Round both top corners to match bottom sheets on Android and iOS.
+  On Android, keep the panels borderless like bottom sheets. On iOS,
+  match the glass to the software keyboard in the current app theme.
   Keep the first and last items clear of the floating controls at rest.
 - Use equal-width action slots and fixed selection-indicator slots. Preserve
   control and content geometry as loading, selection, and feedback change.
@@ -117,8 +121,9 @@ Android and Electron. Give
 independently interactive switches a localized accessible name. When the row
 owns the interaction, expose the row as the switch. Keep
 selection, hover, and press fills smooth. Reserve backdrop sampling for the
-shared screen-edge chrome. In the mobile attachment tray, apply the material to
-each action tile over the continuous composer canvas. Keep fallback surfaces
+shared screen-edge chrome. In the mobile attachment tray, use a single
+floating surface with flat, borderless inset buttons. Match the top and side
+padding around the grid. Keep fallback surfaces
 and Android and Electron accent fills opaque.
 On iOS, use the translucent system separator gray for internal dividers on
 floating material, following the material's light or dark appearance.
@@ -133,14 +138,16 @@ scroll behind the fixed tabs with the shared progressive blur. Use a progressive
 blur behind floating chrome only where content extends under it. Blur is strongest
 at the window edge and tapers toward clear scrolling content. Carry the top
 blur below the title row without adding layout clearance. Ease the blur masks
-and tint into the content so the
-top fade does not form a visible band. Apply a separate page tint to keep
+and tint into the content so neither edge forms a visible band. Apply a separate page tint to keep
 controls legible. Keep the backdrop mounted while content can scroll behind
 the Chats header and conversation chrome, including the resting composer.
-Anchor the bottom fade to the keyboard or panel edge, using the resting row
-height even when the composer expands to multiple lines.
-Use a denser page tint at the bottom in dark mode. On Android, use one live
-blur layer per floating edge and taper its opacity with a gradient mask.
+Mirror the same gradual blur and translucent tint at both edges when blur
+is available. Without blur, keep a stronger tint behind the title to separate
+it from scrolling text.
+Start the composer fade at the top of the input field, even when it grows
+to multiple lines. Exclude the space above the field.
+On Android, use one live blur layer per floating edge and taper its opacity
+with a gradient mask.
 Sample the opaque page color as well as scrolling content and use a tint that
 cannot lighten a dark surface.
 Keep individual control material within its contour. Compare
@@ -260,7 +267,8 @@ Use the page tint where blur is unavailable or transparency is reduced.
   use eight logical units above the controls. At rest, allow the lower edge
   to extend six units into the bottom safe area while preserving the minimum
   bottom inset. On iOS and Android, leave eight units between the composer and
-  a visible software keyboard, animating the adjustment with the keyboard.
+  the software keyboard, attachment tray, or emoji panel. Animate the
+  adjustment with the keyboard.
   When the emoji picker replaces the keyboard, match the composer's keyboard-open
   position. Use the text composer material for recording and
   preview.

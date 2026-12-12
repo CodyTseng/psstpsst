@@ -3,26 +3,22 @@ import Svg, { Defs, LinearGradient as SvgGradient, Rect, Stop } from 'react-nati
 
 import { useIsRTL } from '@/i18n/direction';
 
-import { softBlurMaskStops } from './chrome-edge-blur';
+import { blurMaskStops } from './chrome-edge-blur';
 
 type VerticalProps = {
   /** The colour to fade **from** — opaque at the edge, transparent inward. Match
    * the surface the scrolling content sits on (e.g. `c.background` on a screen,
    * `c.sheetBackground` inside a sheet) so content dissolves into it. */
   color: string;
-  /** Fade height in px. */
-  height: number;
-  /** Keep more of the page colour beneath floating controls. */
+  /** Use the full parent height for rows that grow with their content. */
+  height: number | '100%';
+  /** Curve used for a floating control backdrop or its blur mask. */
   profile?: keyof typeof profileStops;
+  /** Scale only the tint, leaving the blur mask at full strength. */
+  strength?: number;
   width?: never;
-} & (
-  | { edge: 'top'; fillBelow?: never }
-  | {
-      edge: 'bottom';
-      /** Extend the gradient as a solid fill below `height`. */
-      fillBelow?: boolean;
-    }
-);
+  edge: 'top' | 'bottom';
+};
 
 type HorizontalProps = {
   /** Which logical edge to pin the fade to. */
@@ -33,35 +29,22 @@ type HorizontalProps = {
   width: number;
   height?: never;
   profile?: never;
+  strength?: never;
   /** Reverse the default opaque-edge to transparent-inward direction. */
   reverse?: boolean;
 };
 
 type Props = VerticalProps | HorizontalProps;
 
-const floatingChromeStops = [
-  [0.25, 0.96],
-  [0.55, 0.78],
-  [0.82, 0.32],
-] as const;
-
-const floatingTopChromeStops = [
-  [0.32, 0.99],
-  [0.66, 0.92],
-  [0.83, 0.70],
-  [0.94, 0.26],
-] as const;
-
 const profileStops = {
-  floatingChrome: floatingChromeStops,
-  floatingTopChrome: floatingTopChromeStops,
-  blurTint: [[0.06, 1], [0.32, 0.61], [0.68, 0.25], [0.94, 0.04]],
-  topBlurTint: [[0.18, 0.99], [0.34, 0.94], [0.49, 0.78], [0.64, 0.49],
-    [0.76, 0.25], [0.86, 0.10], [0.94, 0.025], [0.98, 0.004]],
-  blurMask: [[0.24, 1]],
-  androidBlurMask: softBlurMaskStops,
-  denseBlurTint: [[0.06, 1], [0.18, 0.96], [0.33, 0.81], [0.50, 0.56],
-    [0.67, 0.29], [0.82, 0.10], [0.93, 0.02]],
+  // Without blur, the page tint alone must separate the title from scrolling text.
+  headerFallback: [[0.32, 0.99], [0.66, 0.92], [0.83, 0.70], [0.94, 0.26]],
+  // The colour eases in more slowly than the blur, especially over bright media.
+  blurTint: [
+    [0.10, 0.97], [0.20, 0.92], [0.30, 0.86], [0.40, 0.78], [0.50, 0.68],
+    [0.60, 0.55], [0.70, 0.38], [0.80, 0.19], [0.90, 0.05], [0.95, 0.01],
+  ],
+  blurMask: blurMaskStops,
 } as const;
 
 /**
@@ -76,9 +59,8 @@ const profileStops = {
  */
 export function EdgeFade(props: Props) {
   const isRTL = useIsRTL();
-  const { edge, color } = props;
+  const { edge, color, strength = 1 } = props;
   const horizontal = edge === 'start' || edge === 'end';
-  const fillBelow = props.edge === 'bottom' && props.fillBelow;
   const fadeSize = horizontal
     ? (props as HorizontalProps).width
     : (props as VerticalProps).height;
@@ -98,7 +80,7 @@ export function EdgeFade(props: Props) {
   return (
     <Svg
       width={horizontal ? fadeSize : '100%'}
-      height={horizontal || fillBelow ? '100%' : fadeSize}
+      height={horizontal ? '100%' : fadeSize}
       style={{
         position: 'absolute',
         // Resolve logical horizontal edges to physical coordinates here. RN Web
@@ -106,7 +88,7 @@ export function EdgeFade(props: Props) {
         // differ from the app language after an in-place language switch.
         left: horizontal ? (edgeAtLeft ? 0 : undefined) : 0,
         right: horizontal ? (edgeAtLeft ? undefined : 0) : 0,
-        top: edge === 'top' || fillBelow ? 0 : undefined,
+        top: edge === 'top' ? 0 : undefined,
         bottom: edge === 'bottom' ? 0 : undefined,
         ...(horizontal ? { top: 0, bottom: 0 } : undefined),
         pointerEvents: 'none',
@@ -116,13 +98,12 @@ export function EdgeFade(props: Props) {
         <SvgGradient
           id={id}
           x1={horizontal ? '0%' : '0'}
-          gradientUnits={fillBelow ? 'userSpaceOnUse' : undefined}
-          y1={fillBelow ? fadeSize : horizontal || edge === 'top' ? '0' : '1'}
+          y1={horizontal || edge === 'top' ? '0' : '1'}
           x2={horizontal ? '100%' : '0'}
           y2={horizontal ? '0' : edge === 'top' ? '1' : '0'}
         >
           {stops.map(([offset, opacity]) => (
-            <Stop key={offset} offset={offset} stopColor={color} stopOpacity={opacity} />
+            <Stop key={offset} offset={offset} stopColor={color} stopOpacity={opacity * strength} />
           ))}
         </SvgGradient>
       </Defs>

@@ -21,6 +21,7 @@ import { CustomEmojiImage } from '@/components/emoji/CustomEmojiImage';
 import Plus from 'lucide-react-native/icons/plus';
 import type { CustomEmoji, EmojiPack } from '@/lib/nostr/custom-emoji';
 import { IS_ELECTRON } from '@/lib/platform';
+import { useFloatingSeparatorColor } from '@/theme/floating-separator';
 import { iconStrokeWidth } from '@/theme/icons';
 import {
   emojiPickerLayout,
@@ -130,6 +131,7 @@ export function EmojiPickerTabs({
 }: Props) {
   const { t } = useTranslation();
   const c = useThemeColors();
+  const separatorColor = useFloatingSeparatorColor();
   const reducedMotion = useReducedMotion();
   const hasCustomSources = standaloneCustomEmojis.length > 0 || customPacks.length > 0;
   const customOnly = !showUnicodeCategories;
@@ -278,7 +280,7 @@ export function EmojiPickerTabs({
       <View
         style={{
           height: Platform.OS === 'android' ? 1 : StyleSheet.hairlineWidth,
-          backgroundColor: c.border,
+          backgroundColor: separatorColor,
         }}
       />
     </>

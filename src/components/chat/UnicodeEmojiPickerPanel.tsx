@@ -7,6 +7,7 @@ import {
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { useFloatingMaterialBackdropColor } from '@/components/common/FloatingMaterialFallback';
 import { AppText } from '@/components/common/AppText';
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
 import { useLanguageDirection } from '@/i18n/direction';
@@ -138,6 +139,7 @@ export const UnicodeEmojiPickerPanel = memo(function UnicodeEmojiPickerPanel({
 }: Props) {
   const { t } = useTranslation();
   const c = useThemeColors();
+  const headerColor = useFloatingMaterialBackdropColor();
   const direction = useLanguageDirection();
   const columns = Math.max(
     6,
@@ -190,7 +192,7 @@ export const UnicodeEmojiPickerPanel = memo(function UnicodeEmojiPickerPanel({
                 justifyContent: 'center',
                 paddingHorizontal: HORIZONTAL_PADDING,
                 paddingVertical: spacing.xs,
-                backgroundColor: c.background,
+                backgroundColor: headerColor,
               }}
             >
               <AppText variant="caption" weight="semibold" tone="muted">

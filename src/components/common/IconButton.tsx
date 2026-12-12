@@ -14,7 +14,7 @@ import { radius, uiDensity, useThemeColors } from '@/theme';
 import { FloatingMaterial, GlassSurface } from './FloatingMaterial';
 import { ButtonGroupFeedbackContext, InteractionOverlay } from './InteractionOverlay';
 
-type Variant = 'plain' | 'surface' | 'secondary' | 'accent' | 'danger' | 'dangerSoft' | 'warningSoft' | 'overlay' | 'floating';
+type Variant = 'plain' | 'surface' | 'inset' | 'secondary' | 'accent' | 'danger' | 'dangerSoft' | 'warningSoft' | 'overlay' | 'floating';
 type Shape = 'circle' | 'square' | 'rectangle';
 
 type Props = {
@@ -51,7 +51,8 @@ type Props = {
  *
  * - `plain`     transparent, press → interactionOverlay. Inline actions.
  * - `floating` outlined material for standalone toolbar and navigation actions.
- * - `surface`   sits on a surface chip. Composer attach and the like.
+ * - `surface`   sits on a surface chip.
+ * - `inset`     subtle, borderless fill inside a shared panel.
  * - `secondary` the one and only secondary icon action (profile action rows):
  *               the elevated list-row surface plus a hairline border. Matches
  *               AppButton `secondary`, so icon and text buttons read as one set.
@@ -104,6 +105,8 @@ export function IconButton({
     switch (variant) {
       case 'surface':
         return c.surface;
+      case 'inset':
+        return c.insetFill;
       case 'secondary':
         return c.surfaceElevated;
       case 'accent':

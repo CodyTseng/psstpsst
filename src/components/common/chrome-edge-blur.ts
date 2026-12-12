@@ -1,22 +1,10 @@
 export type ChromeEdgeBlurProps = {
   edge: 'top' | 'bottom';
-  height: number;
+  height: number | '100%';
 };
 
-/** Backdrop passes are ordered from the widest and weakest to the strongest. */
-export const chromeBlurLayers = [
-  { extent: 1, radius: 4 },
-  { extent: 0.78, radius: 10 },
-  { extent: 0.52, radius: 18 },
+/** Mirror these evenly spaced stops in ProgressiveEdgeBlur.swift. */
+export const blurMaskStops = [
+  [0.10, 0.99], [0.20, 0.97], [0.30, 0.94], [0.40, 0.89], [0.50, 0.82],
+  [0.60, 0.70], [0.70, 0.52], [0.80, 0.28], [0.90, 0.08],
 ] as const;
-
-/** An eased mask keeps adjacent blur passes from ending in visible bands. */
-export const softBlurMaskStops = [
-  [0.12, 0.96], [0.25, 0.84], [0.38, 0.68], [0.50, 0.50],
-  [0.62, 0.32], [0.75, 0.16], [0.88, 0.04],
-] as const;
-
-/** Carry the stronger passes through the title row before tapering off. */
-export function chromeBlurExtent(edge: ChromeEdgeBlurProps['edge'], extent: number): number {
-  return edge === 'top' ? (1 + extent) / 2 : extent;
-}

@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { useEffectiveColorScheme } from '@/theme';
 
-import { chromeBlurExtent, type ChromeEdgeBlurProps } from './chrome-edge-blur';
+import type { ChromeEdgeBlurProps } from './chrome-edge-blur';
 import { EdgeFade } from './EdgeFade';
 import { ChromeBlurTarget } from './ChromeBlurTarget';
 
@@ -18,13 +18,12 @@ export function ChromeEdgeBlur({ edge, height }: ChromeEdgeBlurProps) {
   const scheme = useEffectiveColorScheme();
   if (!target) return null;
 
-  const blurHeight = height * chromeBlurExtent(edge, 0.82);
   return (
     <MaskedView
-      style={{ position: 'absolute', left: 0, right: 0, [edge]: 0, height: blurHeight }}
+      style={{ position: 'absolute', left: 0, right: 0, [edge]: 0, height }}
       maskElement={
         <View style={StyleSheet.absoluteFill}>
-          <EdgeFade edge={edge} color="#000" height={blurHeight} profile="androidBlurMask" />
+          <EdgeFade edge={edge} color="#000" height={height} profile="blurMask" />
         </View>
       }>
       <BlurView

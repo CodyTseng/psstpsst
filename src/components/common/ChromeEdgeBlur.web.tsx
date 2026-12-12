@@ -1,6 +1,6 @@
 import { createElement, useEffect, useState } from 'react';
 
-import { chromeBlurExtent, chromeBlurLayers, softBlurMaskStops, type ChromeEdgeBlurProps } from './chrome-edge-blur';
+import { blurMaskStops, type ChromeEdgeBlurProps } from './chrome-edge-blur';
 
 export function useChromeEdgeBlurAvailable() {
   const [enabled, setEnabled] = useState(false);
@@ -15,24 +15,26 @@ export function useChromeEdgeBlurAvailable() {
   return enabled;
 }
 
-const topMask = ['#000', ...softBlurMaskStops.map(([offset, opacity]) =>
-  `rgba(0, 0, 0, ${opacity}) ${Math.round(offset * 100)}%`), 'transparent'].join(', ');
+function blurMask(direction: 'top' | 'bottom') {
+  const colors = blurMaskStops.map(([offset, opacity]) =>
+    `rgba(0, 0, 0, ${opacity}) ${Math.round(offset * 100)}%`);
+  return `linear-gradient(to ${direction}, #000, ${colors.join(', ')}, transparent)`;
+}
+
+const masks = {
+  top: blurMask('bottom'),
+  bottom: blurMask('top'),
+};
 
 export function ChromeEdgeBlur({ edge }: ChromeEdgeBlurProps) {
-  const inward = edge === 'top' ? 'bottom' : 'top';
-  return chromeBlurLayers.map(({ extent, radius }) => createElement('div', {
-    key: radius,
+  return createElement('div', {
     'aria-hidden': true,
     style: {
       position: 'absolute',
-      left: 0,
-      right: 0,
-      [edge]: 0,
-      height: `${chromeBlurExtent(edge, extent) * 100}%`,
+      inset: 0,
       pointerEvents: 'none',
-      backdropFilter: `blur(${radius}px)`,
-      maskImage: edge === 'top' ? `linear-gradient(to bottom, ${topMask})`
-        : `linear-gradient(to ${inward}, #000, #000 24%, transparent)`,
+      backdropFilter: 'blur(3px)',
+      maskImage: masks[edge],
     },
-  }));
+  });
 }
