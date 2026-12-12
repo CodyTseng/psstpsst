@@ -678,7 +678,7 @@ LICENSE_FONT
   Text: 58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
 ========================================
 
-@expo/cli@57.0.24
+@expo/cli@57.0.25
 License: MIT
 Source: https://github.com/expo/expo.git
 LICENSE
@@ -853,7 +853,7 @@ LICENSE
   Text: 49c5f9c7097c9a940ff663a54c27a4c60e379df6cc2b3052df0d37a09a85df93
 ========================================
 
-@expo/router-server@57.0.9
+@expo/router-server@57.0.10
 License: MIT
 Source: https://github.com/expo/expo.git
 LICENSE
@@ -2195,7 +2195,7 @@ LICENSE
   Text: dddddf170b975dc55422b4a7d852fb000b9088aea454730df07b36ebb40a8953
 ========================================
 
-babel-preset-expo@57.0.11
+babel-preset-expo@57.0.12
 License: MIT
 Source: git+https://github.com/expo/expo.git
 LICENSE
@@ -3029,7 +3029,7 @@ LICENSE
   Text: fb3ca4a837f5779e83cef89b78253a8949cfb9429c340309f62d0465ec6610b4
 ========================================
 
-expo-build-properties@57.0.17
+expo-build-properties@57.0.19
 License: MIT
 Source: https://github.com/expo/expo.git
 LICENSE
@@ -3288,7 +3288,7 @@ LICENSE
   Text: fb3ca4a837f5779e83cef89b78253a8949cfb9429c340309f62d0465ec6610b4
 ========================================
 
-expo@57.0.22
+expo@57.0.23
 License: MIT
 Source: https://github.com/expo/expo.git
 LICENSE

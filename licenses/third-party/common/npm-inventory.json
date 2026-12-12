@@ -1,6 +1,6 @@
 {
-  "reviewed": "2026-10-15",
-  "lockfileSha256": "9f23e93e1c9950e0494c5ab4dabe87934627982df53c3441b8247650688b3038",
+  "reviewed": "2026-12-12",
+  "lockfileSha256": "722d609f8ecddf6df8b1f0dbf83da8b971a5d6647ea20bc5c61f6aa022d435d0",
   "scope": "All locked non-development npm packages on all platforms, plus the shipped Electron runtime. Includes build utilities; not an exact binary inventory.",
   "packages": [
     {
@@ -1258,9 +1258,9 @@
     },
     {
       "name": "@expo/cli",
-      "version": "57.0.24",
+      "version": "57.0.25",
       "license": "MIT",
-      "integrity": "sha512-CCBkvhPgAcrzJQ3daYbyOD6YuqKKkvOIyUfAbsUIvlpLomIlocYxFHYdmaC/KHqfCsbGFYSV/QKTSYshhSFNEA==",
+      "integrity": "sha512-G2FJfwClIPNPhH2sJlIFAkhQLYaKNGzSarIQUl6sVA8oGdrmBnhRvbtTzxDzjS6WzO2aDX8DY7y1aNbCFILodg==",
       "repository": "https://github.com/expo/expo.git",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/cli",
       "licenseFiles": [
@@ -1600,9 +1600,9 @@
     },
     {
       "name": "@expo/router-server",
-      "version": "57.0.9",
+      "version": "57.0.10",
       "license": "MIT",
-      "integrity": "sha512-/PxRQozFesIyCJZOAtrQE8XcmcojNiL5ctPMQnbE4ojC2EJPu0zc7c0Y4PuXsoRxrZxm8Usw76/lCVrXcfTZ2w==",
+      "integrity": "sha512-8rGh6N5di7jzu7UC1SuIA1TWmVd+vBwOHwC7/1ww+FA6CcxcWyQlcPl39h2+Jpnul78CVzWpIjOcdKsZsp2zXw==",
       "repository": "https://github.com/expo/expo.git",
       "homepage": "https://docs.expo.dev/routing/introduction/",
       "licenseFiles": [
@@ -4134,9 +4134,9 @@
     },
     {
       "name": "babel-preset-expo",
-      "version": "57.0.11",
+      "version": "57.0.12",
       "license": "MIT",
-      "integrity": "sha512-R0NouDI3nzQUsjBh5TUJSDXLmuVzE2bp2YE0ywJkKxzrdWVjShpAlZMBuDeOQy6iKGB6ZCCvMqbQvpqgNMJ7iw==",
+      "integrity": "sha512-rrZqJPYbVevy7rqibJZQFd3AsleGslJ63vmB3Qs8b5poOO5AHaehUGbZHjb0HoOZO59d86BEifYbq0/ncoM2UQ==",
       "repository": "git+https://github.com/expo/expo.git",
       "homepage": "https://github.com/expo/expo/tree/main/packages/babel-preset-expo#readme",
       "licenseFiles": [
@@ -5690,9 +5690,9 @@
     },
     {
       "name": "expo-build-properties",
-      "version": "57.0.17",
+      "version": "57.0.19",
       "license": "MIT",
-      "integrity": "sha512-+qA5we2h1Gpnd24RGCR1amfSx7Mtf8glZ0jA5bbe1Nfdw9NdAIl+HPUqU7xyOUDKD0JWsHh9ap6yJG/jTs0tvA==",
+      "integrity": "sha512-+RIcm7S7yyFnd+uhMOu6ncBVaU951TyJjOvyfLGXz/5n9ZFoswaCewdpPNEZXelcCNV4cp27oh/X/pncuAefZQ==",
       "repository": "https://github.com/expo/expo.git",
       "homepage": "https://docs.expo.dev/versions/latest/sdk/build-properties",
       "licenseFiles": [
@@ -6208,9 +6208,9 @@
     },
     {
       "name": "expo",
-      "version": "57.0.22",
+      "version": "57.0.23",
       "license": "MIT",
-      "integrity": "sha512-YWUGqWtchsRQzcbU+Iqqt/1kFbZ9Pp3/eg+UenINahNt2RIaDElFJFFWLD1Yfex6WnBm6ESSE8h0/ja28hRqZg==",
+      "integrity": "sha512-/aBLZFTD7+BNHWV/q5XbNRFqMhW/CrHsYeq8CcS/iGz6lJHYwEMm4XFcdoaeliuMdo6ZjNrsTHkBIdGB8VMHTg==",
       "repository": "https://github.com/expo/expo.git",
       "homepage": "https://github.com/expo/expo/tree/main/packages/expo",
       "licenseFiles": [
