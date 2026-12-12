@@ -107,7 +107,7 @@ for text over media. Frosted chrome must stay opaque enough for clear text.
 
 Floating material is the shared treatment for floating controls. Use native
 Liquid Glass on supported iOS versions. On Android and Electron, use a smooth,
-opaque neutral fill and a softly shaded hairline from the first visible frame.
+opaque neutral fill and a thin single-color border from the first visible frame.
 Apply the material once to
 the shared contour of form fields, searches, toolbar actions, the bottom tab
 bar, segmented tracks, the chat composer, menus, quick reactions, tappable
@@ -244,7 +244,7 @@ Use the page tint where blur is unavailable or transparency is reduced.
   versions. In `ActionRow`, use neutral floating material for dismissal and
   auxiliary actions, and the semantic tint for confirmation. On Android and
   Electron, keep the opaque semantic fill on colored
-  controls and add the shared shaded outline. Keep neutral floating material
+  controls and add the shared thin border. Keep neutral floating material
   visible while loading or disabled. Dim the content of
   disabled floating buttons.
   Give standard page, sheet, and dialog actions the single-line input height

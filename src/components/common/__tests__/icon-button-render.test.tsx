@@ -1,7 +1,6 @@
 import { BlurView } from 'expo-blur';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { Image, PixelRatio, StyleSheet, View } from 'react-native';
-import { Rect, Stop } from 'react-native-svg';
+import { StyleSheet, View } from 'react-native';
 
 import * as platformFlags from '@/lib/platform';
 import { darkPalette, lightPalette } from '@/theme';
@@ -209,41 +208,37 @@ describe('Button feedback', () => {
 
   it('keeps the color opaque and draws the outline from the paired foreground', () => {
     act(() => {
-      renderer = create(<FallbackMaterial fillColor={lightPalette.accent} outlineColor={lightPalette.accentForeground} />);
+      renderer = create(<FallbackMaterial fillColor={lightPalette.accent} outlineColor="#F0F8FF" />);
     });
-    const [material, inset] = renderer!.root.findAllByType(View);
+    const material = renderer!.root.findByType(View);
     expect(StyleSheet.flatten(material.props.style)).toMatchObject({
       backgroundColor: lightPalette.accent,
-      overflow: 'hidden',
+      borderColor: 'rgba(240,248,255,0.085)',
+      borderWidth: StyleSheet.hairlineWidth,
       pointerEvents: 'none',
     });
-    expect(StyleSheet.flatten(inset.props.style)).toMatchObject({
-      backgroundColor: lightPalette.accent, top: 0.75, right: 0.75, bottom: 0.75, left: 0.75,
-    });
-    expect(renderer!.root.findAllByType(Image)).toHaveLength(0);
-    expect(renderer!.root.findAllByType(Stop).map(node => node.props.stopColor)).toEqual(
-      Array(3).fill(lightPalette.accentForeground),
-    );
   });
 
-  it('draws the desktop outline over the neutral fill from the first render', () => {
+  it.each([
+    ['light', '#FAFAFB', '#E5E5E8'],
+    ['dark', '#202022', '#2E2E30'],
+  ] as const)('draws a single desktop border from the first render in %s mode', (scheme, fill, border) => {
+    mockThemePreference = scheme;
     act(() => {
-      renderer = create(<FallbackMaterial />);
+      renderer = create(<FallbackMaterial cornerRadius={18} />);
     });
-    const material = renderer!.root.findAllByType(View)[0];
+    const material = renderer!.root.findByType(View);
     expect(material.props.onLayout).toBeUndefined();
-    expect(renderer!.root.findAllByType(Image)).toHaveLength(0);
-    expect(StyleSheet.flatten(material.props.style).backgroundColor).toBe('#FAFAFB');
-    expect(renderer!.root.findByType(Rect).props).toMatchObject({
-      width: '100%', height: '100%', fill: expect.stringMatching(/^url\(#floating-outline-/),
+    expect(material.props.children).toBeUndefined();
+    expect(StyleSheet.flatten(material.props.style)).toMatchObject({
+      borderRadius: 18, backgroundColor: fill, borderColor: border, borderWidth: StyleSheet.hairlineWidth,
     });
-    expect(renderer!.root.findAllByType(Stop)).toHaveLength(2);
   });
 
-  it.each([[2, 1], [3, 2 / 3]])('draws opaque Android floating controls on whole pixels at %sx density', (density, width) => {
+  it('draws opaque outlined Android controls even inside a backdrop target', () => {
     const android = jest.replaceProperty(platformFlags, 'IS_ANDROID', true);
     const electron = jest.replaceProperty(platformFlags, 'IS_ELECTRON', false);
-    const pixelRatio = jest.spyOn(PixelRatio, 'get').mockReturnValue(density);
+    const hairline = jest.spyOn(StyleSheet, 'hairlineWidth', 'get').mockReturnValue(0.5);
     const target = { current: null };
     try {
       act(() => {
@@ -251,21 +246,19 @@ describe('Button feedback', () => {
           <ChromeBlurTarget.Provider value={target}>
             <FallbackMaterial />
             <FallbackMaterial fillColor={lightPalette.accent} />
+            <FallbackMaterial solid />
           </ChromeBlurTarget.Provider>,
         );
       });
       expect(renderer!.root.findAllByType(BlurView)).toHaveLength(0);
-      expect(renderer!.root.findAllByType(Rect)).toHaveLength(2);
-      const materials = renderer!.root.findAllByType(FallbackMaterial);
-      for (const [index, fill] of ['#FAFAFB', lightPalette.accent].entries()) {
-        const [surface, inset] = materials[index].findAllByType(View);
-        expect(StyleSheet.flatten(surface.props.style).backgroundColor).toBe(fill);
-        expect(StyleSheet.flatten(inset.props.style)).toMatchObject({
-          backgroundColor: fill, top: width, right: width, bottom: width, left: width,
-        });
-      }
+      const [neutral, accent, solid] = renderer!.root.findAllByType(FallbackMaterial).map(material =>
+        StyleSheet.flatten(material.findByType(View).props.style),
+      );
+      expect(neutral).toMatchObject({ backgroundColor: '#FAFAFB', borderColor: '#E5E5E8', borderWidth: 1 });
+      expect(accent).toMatchObject({ backgroundColor: lightPalette.accent, borderWidth: 1 });
+      expect(solid).toMatchObject({ borderColor: lightPalette.border, borderWidth: 0.5 });
     } finally {
-      pixelRatio.mockRestore();
+      hairline.mockRestore();
       electron.restore();
       android.restore();
     }

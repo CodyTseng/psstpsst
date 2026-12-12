@@ -2,7 +2,6 @@ import { Host, Picker, Text } from '@expo/ui/swift-ui';
 import { Children, isValidElement, type ComponentProps } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { Stop } from 'react-native-svg';
 
 import * as platformFlags from '@/lib/platform';
 import { darkPalette, lightPalette } from '@/theme/palette';
@@ -19,6 +18,7 @@ let mockGlassAvailable = false;
 let mockIntrinsicWidth = true;
 jest.mock('@/lib/platform', () => ({
   ...jest.requireActual('@/lib/platform'),
+  __esModule: true,
   IS_ANDROID: false,
   IS_ELECTRON: true,
 }));
@@ -127,13 +127,13 @@ it.each([
     const track = renderer.root.findByType(FloatingMaterial);
     expect(track.props.fillColor).toBeUndefined();
     expect(track.findAllByType(Image)).toHaveLength(0);
-    const layer = track.findAllByType(View)[0];
+    const layer = track.findByType(View);
     expect(StyleSheet.flatten(layer.props.style)).toMatchObject({
       backgroundColor: scheme === 'light' ? '#FAFAFB' : '#202022',
+      borderColor: scheme === 'light' ? '#E5E5E8' : '#2E2E30',
+      borderWidth: platform === 'android' ? 1 : StyleSheet.hairlineWidth,
       pointerEvents: 'none',
     });
-    expect(track.findAllByType(Stop).map(stop => stop.props.stopColor))
-      .toEqual(['#FFFFFF', scheme === 'light' ? '#161619' : '#FFFFFF']);
     const capsule = views.find(view => StyleSheet.flatten(view.props.style)?.top === 4);
     expect(StyleSheet.flatten(capsule?.props.style).backgroundColor).toBe(palette.insetFill);
     const labelColors = () => renderer.root.findAllByType(InteractivePressable).map(tab => {

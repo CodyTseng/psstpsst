@@ -1,6 +1,4 @@
-import { useId } from 'react';
-import { PixelRatio, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { processColor, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { IS_ANDROID, IS_ELECTRON } from '@/lib/platform';
 import { radius, useEffectiveColorScheme, useThemeColors } from '@/theme';
@@ -20,17 +18,19 @@ export type GlassSurfaceProps = Omit<FloatingMaterialProps, 'solid'> & {
   tintColor?: string;
 };
 
-const FLOATING_OUTLINE_WIDTH = 0.75;
 const MATERIAL_TONES = {
-  light: {
-    fill: '#FAFAFB',
-    edgeTop: '#FFFFFF', edgeTopOpacity: 0.74, edgeBottom: '#161619', edgeBottomOpacity: 0.10,
-  },
-  dark: {
-    fill: '#202022',
-    edgeTop: '#FFFFFF', edgeTopOpacity: 0.095, edgeBottom: '#FFFFFF', edgeBottomOpacity: 0.035,
-  },
+  light: { fill: '#FAFAFB', border: '#E5E5E8' },
+  dark: { fill: '#202022', border: '#2E2E30' },
 } as const;
+
+function quietOutline(color: string | undefined) {
+  const value = processColor(color);
+  if (typeof value !== 'number') return undefined;
+  const red = (value >>> 16) & 255;
+  const green = (value >>> 8) & 255;
+  const blue = value & 255;
+  return `rgba(${red},${green},${blue},0.085)`;
+}
 
 export function useFloatingMaterialBackdropColor() {
   const scheme = useEffectiveColorScheme();
@@ -59,51 +59,17 @@ export function FloatingMaterial({
   const tone = MATERIAL_TONES[appearance];
   const neutral = !solid && fillColor === undefined && (IS_ELECTRON || IS_ANDROID);
   const backgroundColor = neutral ? tone.fill : fillColor ?? c.surfaceElevated;
-  const lineColor = outlineColor ?? c.text;
-  const outlineStops = neutral
-    ? [[0, tone.edgeTop, tone.edgeTopOpacity], [100, tone.edgeBottom, tone.edgeBottomOpacity]] as const
-    : [[0, lineColor, 0.12], [60, lineColor, 0.085], [100, lineColor, 0.055]] as const;
-  const gradient = `floating-outline-${useId().replace(/:/g, '')}`;
-  // Whole physical pixels keep opposing edges even when Android rounds layout.
-  const outlineWidth = IS_ANDROID
-    ? PixelRatio.roundToNearestPixel(FLOATING_OUTLINE_WIDTH)
-    : IS_ELECTRON ? FLOATING_OUTLINE_WIDTH : 1;
+  const borderColor = solid ? c.border : neutral ? tone.border : quietOutline(outlineColor) ?? c.border;
+  const borderWidth = IS_ANDROID && !solid ? 1 : StyleSheet.hairlineWidth;
 
   return (
     <View
       style={[
         styles.material,
-        { borderRadius: cornerRadius, backgroundColor },
-        solid ? { borderWidth: StyleSheet.hairlineWidth, borderColor: c.border } : styles.clipOutline,
+        { borderRadius: cornerRadius, backgroundColor, borderWidth, borderColor },
         style,
       ]}
-    >
-      {!solid ? (
-        <>
-          <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
-            <Defs>
-              <LinearGradient id={gradient} x1="0%" y1="0%" x2="0%" y2="100%">
-                {outlineStops.map(([offset, color, opacity]) => (
-                  <Stop key={offset} offset={`${offset}%`} stopColor={color} stopOpacity={opacity} />
-                ))}
-              </LinearGradient>
-            </Defs>
-            <Rect width="100%" height="100%" fill={`url(#${gradient})`} />
-          </Svg>
-          {/* The opaque inset exposes only the edge. Layout sizes both rounded
-              surfaces together, so the gradient is visible on the first frame. */}
-          <View style={{
-            position: 'absolute',
-            top: outlineWidth,
-            right: outlineWidth,
-            bottom: outlineWidth,
-            left: outlineWidth,
-            borderRadius: Math.max(0, cornerRadius - outlineWidth),
-            backgroundColor,
-          }} />
-        </>
-      ) : null}
-    </View>
+    />
   );
 }
 
@@ -111,8 +77,5 @@ const styles = StyleSheet.create({
   material: {
     ...StyleSheet.absoluteFill,
     pointerEvents: 'none',
-  },
-  clipOutline: {
-    overflow: 'hidden',
   },
 });
