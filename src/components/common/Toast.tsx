@@ -23,14 +23,15 @@ import { FloatingMaterial } from '@/components/common/FloatingMaterial';
 import { useFloatingMaterialBackdropColor } from '@/components/common/FloatingMaterialFallback';
 import { DangerCircle } from '@solar-icons/react-native/category/ui/Linear/DangerCircle';
 import { useIsRTL } from '@/i18n/direction';
-import { getFloatingTabBarLayout } from '@/lib/layout/bottom-chrome';
+import { getFloatingTabBarHorizontalInsets, getFloatingTabBarLayout } from '@/lib/layout/bottom-chrome';
 import { toastKeyboardTranslateY } from '@/lib/layout/toast-keyboard-position';
 import { toastPaneInsets } from '@/lib/layout/toast-pane-position';
 import { isWideLayoutSize } from '@/lib/layout/wide-layout';
+import { IS_ELECTRON } from '@/lib/platform';
 import { UNDO_WINDOW_MS, undoPendingConversationDeletion, useConversationDeletionStore } from '@/stores/conversation-deletion.store';
 import { usePaneLayoutStore } from '@/stores/pane-layout.store';
 import { useToastStore } from '@/stores/toast.store';
-import { contentWidth, iconSize, iconStrokeWidth, radius, spacing, uiDensity, useSurfaceShadow, useThemeColors } from '@/theme';
+import { iconSize, iconStrokeWidth, radius, spacing, uiDensity, useSurfaceShadow, useThemeColors } from '@/theme';
 import { accentTextOnSurface } from '@/theme/accents';
 
 const VISIBLE_MS = 1800;
@@ -174,18 +175,24 @@ export function Toast({ managesLifetime = true }: Props = {}) {
   const deadline = useConversationDeletionStore(state => state.deadline);
   const canUndo = deadline !== null;
   const tabs = getFloatingTabBarLayout(insets.bottom);
-  const bottom = canUndo ? tabs.bottom + tabs.surfaceHeight + spacing.sm : insets.bottom + 80;
+  const bottom = tabs.bottom + tabs.surfaceHeight + spacing.sm;
   const passiveMessage = canUndo ? null : message;
   const passiveId = canUndo ? null : id;
   const target = canUndo ? 'primary' : toastTarget;
   const isError = !canUndo && variant === 'error';
   const { width, height } = useWindowDimensions();
   const isRTL = useIsRTL();
-  // Divider updates only render a host that is displaying a scoped message.
-  const primaryWidth = usePaneLayoutStore((s) => (passiveMessage || canUndo) && target ? s.primaryWidth : null);
-  const paneInsets = toastPaneInsets(
-    target, width, isWideLayoutSize(width, height) ? primaryWidth : null, isRTL,
-  );
+  const wide = isWideLayoutSize(width, height);
+  // A visible toast uses the tab pane's width even when it is in another pane.
+  const primaryWidth = usePaneLayoutStore((s) => (passiveMessage || canUndo) && wide ? s.primaryWidth : null);
+  const split = primaryWidth !== null && primaryWidth > 0 && primaryWidth < width;
+  const paneInsets = toastPaneInsets(target, width, primaryWidth, isRTL);
+  // The reported primary pane width includes the divider on its inner edge.
+  const dividerWidth = split ? (IS_ELECTRON ? 1 : StyleSheet.hairlineWidth) : 0;
+  const primaryDivider = target === 'primary' ? dividerWidth : 0;
+  const tabPaneWidth = split ? primaryWidth - dividerWidth : width;
+  const tabInsets = getFloatingTabBarHorizontalInsets(tabPaneWidth, insets, split, isRTL);
+  const maxWidth = Math.max(0, tabPaneWidth - tabInsets.left - tabInsets.right);
   const keyboard = useReanimatedKeyboardAnimation();
   const visibility = useSharedValue(0);
   const animatedStyle = useAnimatedStyle(
@@ -245,7 +252,8 @@ export function Toast({ managesLifetime = true }: Props = {}) {
           bottom,
           zIndex: 1,
           alignItems: 'center',
-          paddingHorizontal: spacing.xl,
+          paddingLeft: spacing.lg + (paneInsets.left === 0 ? insets.left : primaryDivider),
+          paddingRight: spacing.lg + (paneInsets.right === 0 ? insets.right : primaryDivider),
         },
         animatedStyle, { pointerEvents: canUndo ? 'box-none' : 'none' }]}
     >
@@ -253,34 +261,29 @@ export function Toast({ managesLifetime = true }: Props = {}) {
         accessibilityRole={isError ? 'alert' : undefined}
         accessibilityLiveRegion={canUndo ? 'none' : isError ? 'assertive' : 'polite'}
         style={{
-          maxWidth: contentWidth.toast,
+          width: '100%',
+          maxWidth,
+          minHeight: uiDensity.headerActionSize,
           flexDirection: 'row',
           alignItems: 'center',
           gap: spacing.sm,
+          borderRadius: radius.lg,
+          ...surfaceShadow,
           ...(canUndo ? {
-            width: '100%',
             paddingStart: COUNTDOWN_INSET,
             paddingEnd: COUNTDOWN_INSET + spacing.md / 2,
-            borderRadius: radius.lg,
-            ...surfaceShadow,
           } : {
             paddingHorizontal: spacing.lg,
             paddingVertical: spacing.sm,
-            borderRadius: radius.full,
-            backgroundColor: isError ? c.dangerSoft : c.surfaceElevated,
-            borderWidth: StyleSheet.hairlineWidth,
-            borderColor: isError ? c.danger : c.border,
           }),
         }}
       >
+        <FloatingMaterial cornerRadius={radius.lg} />
         {isError ? <DangerCircle size={spacing.lg} color={c.danger} style={{ flexShrink: 0 }} /> : null}
         {deadline !== null ? (
-          <>
-            <FloatingMaterial cornerRadius={radius.lg} />
-            <DeletionCountdown key={deadline} deadline={deadline} isRTL={isRTL} />
-          </>
+          <DeletionCountdown key={deadline} deadline={deadline} isRTL={isRTL} />
         ) : (
-          <AppText variant="body" tone={isError ? 'danger' : 'default'} numberOfLines={isError ? undefined : 2} style={{ flexShrink: 1 }}>
+          <AppText variant="body" tone={isError ? 'danger' : 'default'} style={{ flexShrink: 1, minWidth: 0 }}>
             {passiveMessage}
           </AppText>
         )}

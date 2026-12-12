@@ -14,22 +14,23 @@ import { DangerCircle } from '@solar-icons/react-native/category/ui/Linear/Dange
 
 let mockWidth = 1000;
 let mockRTL = false;
-let mockDark = false;
+let mockElectron = true;
+let mockSafeArea = { top: 0, bottom: 0, left: 0, right: 0 };
+let mockKeyboard = { height: { value: 0 }, progress: { value: 0 } };
 let mockReducedMotion = false;
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => ({ width: mockWidth, height: 800 }),
 }));
 jest.mock('@/i18n/direction', () => ({ useIsRTL: () => mockRTL }));
-jest.mock('@/lib/platform', () => ({ IS_ELECTRON: true }));
+jest.mock('@/lib/platform', () => ({ get IS_ELECTRON() { return mockElectron; } }));
 jest.mock('@/theme', () => ({
-  uiDensity: { headerActionSize: 44 }, contentWidth: { toast: 480 }, radius: { full: 999, lg: 16 },
+  uiDensity: { headerActionSize: 44 }, radius: { lg: 16 },
   spacing: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 }, iconSize: { inline: 18 }, iconStrokeWidth: { default: 1.5 },
-  useSurfaceShadow: () => ({}),
+  useSurfaceShadow: () => ({ boxShadow: '0 4px 12px #0003' }),
   useThemeColors: () => ({
-    surfaceElevated: mockDark ? 'dark-surface' : 'light-surface',
     accent: '#34C759', border: '#C8C8C8', text: '#141414',
-    dangerSoft: mockDark ? 'dark-error' : 'light-error', danger: '#c00',
+    danger: '#c00',
   }),
 }));
 jest.mock('../AppButton', () => ({ AppButton: 'AppButton' }));
@@ -44,9 +45,9 @@ jest.mock('react-i18next', () => ({
 }));
 jest.mock('../AppText', () => ({ AppText: 'AppText' }));
 jest.mock('@solar-icons/react-native/category/ui/Linear/DangerCircle', () => ({ DangerCircle: 'DangerCircle' }), { virtual: true });
-jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => mockSafeArea }));
 jest.mock('react-native-keyboard-controller', () => ({
-  useReanimatedKeyboardAnimation: () => ({ height: { value: 0 }, progress: { value: 0 } }),
+  useReanimatedKeyboardAnimation: () => mockKeyboard,
 }));
 jest.mock('react-native-worklets', () => ({ scheduleOnRN: jest.fn() }));
 jest.mock('react-native-reanimated', () => {
@@ -69,8 +70,9 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 
-it('positions root and modal hosts together through resize, RTL, narrow layout and both themes', () => {
+it('positions root and modal hosts together and matches the tab width through resize, RTL and narrow layout', () => {
   jest.useFakeTimers();
+  mockSafeArea = { top: 0, bottom: 0, left: 12, right: 26 };
   setRenderedPrimaryPaneWidth(320);
   showToast('Saved', { target: 'detail' });
   let renderer!: ReactTestRenderer;
@@ -78,43 +80,74 @@ it('positions root and modal hosts together through resize, RTL, narrow layout a
   act(() => { renderer = create(hosts); });
   const styles = () => renderer.root.findAllByType('AnimatedView' as never)
     .map((host) => StyleSheet.flatten(host.props.style));
-  const surfaces = () => renderer.root.findAll((node) => (
-    node.props?.style?.backgroundColor === (mockDark ? 'dark-surface' : 'light-surface')
-  ));
-  expect(surfaces().length).toBeGreaterThanOrEqual(2);
+  const surfaces = () => renderer.root.findAllByType(FloatingMaterial).map(material => material.parent!.props.style);
+  expect(surfaces()).toHaveLength(2);
   expect(styles()).toEqual([
-    expect.objectContaining({ left: 320, right: 0 }),
-    expect.objectContaining({ left: 320, right: 0 }),
+    expect.objectContaining({ left: 320, right: 0, bottom: 62, paddingLeft: 16, paddingRight: 42 }),
+    expect.objectContaining({ left: 320, right: 0, bottom: 62, paddingLeft: 16, paddingRight: 42 }),
   ]);
+  expect(surfaces()[0]).toMatchObject({ width: '100%', maxWidth: 275, borderRadius: 16 });
   act(() => { setRenderedPrimaryPaneWidth(460); });
   expect(styles()[0].left).toBe(460);
+  expect(surfaces()[0].maxWidth).toBe(384);
   mockRTL = true;
-  mockDark = true;
   act(() => { showToast('Saved', { target: 'primary' }); });
-  expect(surfaces().length).toBeGreaterThanOrEqual(2);
-  expect(styles()[0]).toMatchObject({ left: 540, right: 0 });
+  expect(styles()[0]).toMatchObject({ left: 540, right: 0, paddingLeft: 17, paddingRight: 42 });
+  act(() => { setRenderedPrimaryPaneWidth(320); });
+  expect(surfaces()[0].maxWidth).toBe(261);
   mockWidth = 400;
   act(() => { showToast('Saved', { target: 'detail' }); });
-  expect(styles()[0]).toMatchObject({ left: 0, right: 0 });
+  expect(styles()[0]).toMatchObject({ left: 0, right: 0, paddingLeft: 28, paddingRight: 42 });
+  expect(surfaces()[0].maxWidth).toBe(330);
   mockWidth = 1000;
   act(() => { showToast('Global'); });
   expect(styles()[0]).toMatchObject({ left: 0, right: 0 });
+  expect(surfaces()[0].maxWidth).toBe(261);
   act(() => { renderer.unmount(); });
   setRenderedPrimaryPaneWidth(null);
+  mockSafeArea = { top: 0, bottom: 0, left: 0, right: 0 };
+  mockRTL = false;
   useToastStore.getState().hide();
   jest.useRealTimers();
 });
 
-it.each([false, true])('shows readable error feedback above root and modal surfaces (dark: %s)', dark => {
+it('uses the mobile tab offset and lifts the shared surface above the keyboard', () => {
   jest.useFakeTimers();
-  mockDark = dark;
+  mockElectron = false;
+  mockWidth = 390;
+  mockSafeArea = { top: 0, bottom: 34, left: 0, right: 0 };
+  mockKeyboard = { height: { value: -250 }, progress: { value: 1 } };
+  showToast('Copied');
+  let renderer!: ReactTestRenderer;
+  try {
+    act(() => { renderer = create(<Toast />); });
+    act(() => { renderer.update(<Toast />); });
+    const host = renderer.root.findByType('AnimatedView' as never);
+    expect(StyleSheet.flatten(host.props.style)).toMatchObject({
+      bottom: 106, transform: [{ translateY: -216 }],
+    });
+    expect(renderer.root.findByType(FloatingMaterial).parent?.props.style.maxWidth).toBe(358);
+  } finally {
+    act(() => { renderer?.unmount(); });
+    mockElectron = true;
+    mockWidth = 1000;
+    mockSafeArea = { top: 0, bottom: 0, left: 0, right: 0 };
+    mockKeyboard = { height: { value: 0 }, progress: { value: 0 } };
+    useToastStore.getState().hide();
+    jest.useRealTimers();
+  }
+});
+
+it('keeps readable error feedback on the shared floating material above root and modal surfaces', () => {
+  jest.useFakeTimers();
   showToast('Unable to save. Please try again.', { variant: 'error', target: 'primary' });
   let renderer!: ReactTestRenderer;
   act(() => { renderer = create(<><Toast /><Toast managesLifetime={false} /></>); });
   const surfaces = renderer.root.findAllByType(View).filter(node => node.props.accessibilityRole === 'alert');
   expect(surfaces).toHaveLength(2);
   for (const surface of surfaces) {
-    expect(surface.props.style).toMatchObject({ backgroundColor: dark ? 'dark-error' : 'light-error', borderColor: '#c00' });
+    expect(surface.props.style).toMatchObject({ width: '100%', maxWidth: 384, borderRadius: 16, boxShadow: '0 4px 12px #0003' });
+    expect(surface.findByType(FloatingMaterial).props.cornerRadius).toBe(16);
     expect(surface.findByType(DangerCircle).props).toMatchObject({ color: '#c00', style: { flexShrink: 0 } });
     expect(surface.findByType(AppText).props).toMatchObject({ tone: 'danger', children: 'Unable to save. Please try again.' });
     expect(surface.findByType(AppText).props.numberOfLines).toBeUndefined();
@@ -152,7 +185,7 @@ it('counts down in the bottom toast and lets the trailing button undo despite an
   const bottom = () => StyleSheet.flatten(renderer.root.findByType('AnimatedView' as never).props.style).bottom;
   expect(material.props.cornerRadius).toBe(16);
   expect(material.parent?.props.style).toMatchObject({
-    width: '100%', maxWidth: 480, paddingStart: 10, paddingEnd: 16,
+    width: '100%', maxWidth: 288, minHeight: 44, paddingStart: 10, paddingEnd: 16,
   });
   expect(material.parent?.props.style.paddingVertical).toBeUndefined();
   expect(bottom()).toBe(62);
@@ -182,8 +215,10 @@ it('counts down in the bottom toast and lets the trailing button undo despite an
   expect(announce).toHaveBeenCalledTimes(1);
   act(() => { undo().props.onPress(); });
   expect(texts()).toEqual(['Other feedback']);
-  expect(bottom()).toBe(80);
-  expect(renderer.root.findAllByType(FloatingMaterial)).toHaveLength(0);
+  expect(bottom()).toBe(62);
+  expect(renderer.root.findByType(FloatingMaterial).parent?.props.style).toMatchObject({
+    width: '100%', maxWidth: 288, minHeight: 44, borderRadius: 16,
+  });
   act(() => { jest.advanceTimersByTime(5000); });
   expect(commit).not.toHaveBeenCalled();
   act(() => renderer.unmount());

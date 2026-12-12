@@ -111,7 +111,7 @@ opaque neutral fill and a thin single-color border from the first visible frame.
 Apply the material once to
 the shared contour of form fields, searches, toolbar actions, the bottom tab
 bar, segmented tracks, the chat composer, menus, quick reactions, tappable
-incoming-message banners, and the conversation deletion undo toast. Use the
+incoming-message banners, and bottom toasts. Use the
 native switch on iOS and a floating track on
 Android and Electron. Give
 independently interactive switches a localized accessible name. When the row
@@ -199,9 +199,7 @@ Use the page tint where blur is unavailable or transparency is reduced.
   On the first tap of the trailing Delete action, expand the red capsule to
   show Confirm delete. Closing the swipe actions cancels confirmation.
   Once the user confirms the deletion, hide its row immediately and show a
-  bottom toast across the conversation pane, inset and capped at the shared
-  toast width. Keep a small gap above the tab bar surface using the bottom chrome
-  layout. Use one neutral floating surface with even visual clearance around
+  bottom toast in the conversation pane. Keep even visual clearance around
   the countdown ring, accounting for the Undo button's minimum touch height.
   Give the trailing edge a little extra space to balance the Undo label's
   visible clearance above and below.
@@ -428,7 +426,14 @@ loading so actions and metadata stay accessible.
   underlying control.
   Host overlays cover embedded apps and retain input ownership through
   dismissal. Keep closing sheets and their content stable until dismissal
-  finishes. Toasts appear above active overlays.
+  finishes. Bottom toasts use the same rounded neutral floating surface for
+  confirmations, errors, and Undo. Use the bottom chrome layout for the gap
+  above the tab bar and lift the toast with the keyboard. Centre each toast
+  in its target pane or window. Match the usable width of the app-rendered
+  tab bar on Android and Electron. On iOS, use the same layout as a reference
+  for width and position because the system tab bar's visible bounds are
+  unavailable to the toast host. Let longer feedback wrap. Keep the error icon
+  and label legible on the shared surface. Toasts appear above active overlays.
 - Use menus for commands tied to a trigger, and a sheet for longer tasks or
   choices that need supporting information. Prefer the native iOS menu for
   standard trigger-owned actions when it preserves selection and dismissal.

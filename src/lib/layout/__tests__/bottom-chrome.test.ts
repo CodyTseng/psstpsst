@@ -30,12 +30,18 @@ describe('composer bottom inset', () => {
 
 describe('floating tab bar layout', () => {
   it('preserves the gutters when the pane is narrower than the surface cap', () => {
-    expect(getFloatingTabBarHorizontalInsets(390, 16, 16)).toEqual({ left: 16, right: 16 });
+    expect(getFloatingTabBarHorizontalInsets(390, { left: 0, right: 0 })).toEqual({ left: 16, right: 16 });
   });
 
   it('centres the capped surface between asymmetric safe edges', () => {
-    expect(getFloatingTabBarHorizontalInsets(860, 60, 16)).toEqual({ left: 260, right: 216 });
-    expect(getFloatingTabBarHorizontalInsets(860, 16, 60)).toEqual({ left: 216, right: 260 });
+    expect(getFloatingTabBarHorizontalInsets(860, { left: 44, right: 0 })).toEqual({ left: 260, right: 216 });
+    expect(getFloatingTabBarHorizontalInsets(860, { left: 0, right: 44 })).toEqual({ left: 216, right: 260 });
+  });
+
+  it('uses only the primary pane’s outside safe edge in a split window', () => {
+    const safeArea = { left: 12, right: 26 };
+    expect(getFloatingTabBarHorizontalInsets(319, safeArea, true)).toEqual({ left: 28, right: 16 });
+    expect(getFloatingTabBarHorizontalInsets(319, safeArea, true, true)).toEqual({ left: 16, right: 42 });
   });
 
   it('keeps the desktop tab surface six units above the window edge', () => {

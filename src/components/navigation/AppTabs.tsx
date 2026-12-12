@@ -53,11 +53,7 @@ export function AppTabs() {
   const { width, height } = useWindowDimensions();
   const wide = isWideLayoutSize(width, height);
   const [barWidth, setBarWidth] = useState(0);
-  const { left: leftInset, right: rightInset } = getFloatingTabBarHorizontalInsets(
-    barWidth,
-    (wide && isRTL ? 0 : insets.left) + spacing.lg,
-    (wide && !isRTL ? 0 : insets.right) + spacing.lg,
-  );
+  const { left: leftInset, right: rightInset } = getFloatingTabBarHorizontalInsets(barWidth, insets, wide, isRTL);
   const { displayedTotalUnread, quietRequests, unreadRequests } = useTabBadges();
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [searchOwner, setSearchOwner] = useState<symbol | null>(null);

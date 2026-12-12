@@ -27,7 +27,14 @@ export function getFloatingTabBarLayout(safeAreaBottom: number, isElectron = IS_
 }
 
 /** Centre the capped surface within the pane's usable horizontal space. */
-export function getFloatingTabBarHorizontalInsets(width: number, left: number, right: number) {
+export function getFloatingTabBarHorizontalInsets(
+  width: number,
+  safeArea: { left: number; right: number },
+  wide = false,
+  isRTL = false,
+) {
+  const left = spacing.lg + (wide && isRTL ? 0 : safeArea.left);
+  const right = spacing.lg + (wide && !isRTL ? 0 : safeArea.right);
   const extra = Math.max(0, (width - left - right - floatingTabBar.maxWidth) / 2);
   return { left: left + extra, right: right + extra };
 }
