@@ -1,5 +1,6 @@
+import { requireOptionalNativeModule } from 'expo-modules-core';
 import { type ReactElement, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
-import { BackHandler, Platform, StyleSheet, type TextInput, View } from 'react-native';
+import { BackHandler, findNodeHandle, Platform, StyleSheet, type TextInput, View } from 'react-native';
 import { KeyboardController, useKeyboardHandler } from 'react-native-keyboard-controller';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,6 +15,11 @@ import { headerHeight, spacing, uiDensity, useThemeColors } from '@/theme';
 
 import { SearchDockRow } from './SearchDockRow';
 import { useTabSearchChrome } from './tab-search-chrome';
+
+const ANDROID_IME_RETRY_MS = 100;
+const inputKeyboard = requireOptionalNativeModule<{
+  showIfFocusedAsync: (viewTag: number) => Promise<void>;
+}>('ExpoInputKeyboard');
 
 type ResultsProps = {
   bottomInset?: number;
@@ -57,9 +63,22 @@ export function PageSearch({
   useEffect(() => {
     if (!active || !focused || !autoFocus) return;
     if (Platform.OS === 'android') {
-      // The IME can reject focus requests made in the field's mount frame.
-      const frame = requestAnimationFrame(() => fieldRef.current?.focus());
-      return () => cancelAnimationFrame(frame);
+      let retry: ReturnType<typeof setTimeout> | undefined;
+      const frame = requestAnimationFrame(() => {
+        const input = fieldRef.current;
+        if (!input) return;
+        input.focus();
+        // Android can focus the field before the IME starts serving it.
+        retry = setTimeout(() => {
+          if (fieldRef.current !== input || !input.isFocused() || KeyboardController.isVisible()) return;
+          const viewTag = findNodeHandle(input);
+          if (viewTag != null) void inputKeyboard?.showIfFocusedAsync(viewTag).catch(() => {});
+        }, ANDROID_IME_RETRY_MS);
+      });
+      return () => {
+        cancelAnimationFrame(frame);
+        clearTimeout(retry);
+      };
     }
     fieldRef.current?.focus();
   }, [active, autoFocus, fieldRef, focused]);

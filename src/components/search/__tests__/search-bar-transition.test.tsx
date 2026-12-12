@@ -18,6 +18,20 @@ import { TabSearchChrome } from '../tab-search-chrome';
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
+jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({
+  ...jest.requireActual('react-native/Libraries/ReactNative/RendererProxy'),
+  findNodeHandle: () => 42,
+}));
+const mockShowIfFocused = jest.fn(async (_viewTag: number) => {});
+jest.mock('expo-modules-core', () => {
+  const actual = jest.requireActual<typeof import('expo-modules-core')>('expo-modules-core');
+  return {
+    ...actual,
+    requireOptionalNativeModule: (name: string) => name === 'ExpoInputKeyboard'
+      ? { showIfFocusedAsync: (viewTag: number) => mockShowIfFocused(viewTag) }
+      : actual.requireOptionalNativeModule(name),
+  };
+});
 jest.mock('lucide-react-native/icons/search', () => () => null, { virtual: true });
 jest.mock('lucide-react-native/icons/x', () => () => null, { virtual: true });
 jest.mock('react-native-reanimated', () => {
@@ -248,6 +262,36 @@ describe('SearchBar transition', () => {
       os.restore();
     }
   });
+
+  it.each(['not shown', 'shown', 'closed', 'focus moved'] as const)(
+    'retries the Android keyboard only for the active focused input when %s', (status) => {
+      const os = jest.replaceProperty(Platform, 'OS', 'android');
+      const isFocused = jest.spyOn(TextInput.prototype, 'isFocused').mockReturnValue(true);
+      const keyboardVisible = jest.mocked(KeyboardController.isVisible);
+      mockShowIfFocused.mockClear();
+      const renderSearch = (active: boolean) => (
+        <PageSearch active={active} focused query="" onChangeText={jest.fn()}
+          onActivate={jest.fn()} onClose={jest.fn()} renderResults={() => null}><View /></PageSearch>
+      );
+      try {
+        act(() => { renderer = create(renderSearch(true)); });
+        act(() => { jest.advanceTimersByTime(16); });
+        expect(mockShowIfFocused).not.toHaveBeenCalled();
+
+        if (status === 'shown') keyboardVisible.mockReturnValue(true);
+        if (status === 'closed') act(() => { renderer!.update(renderSearch(false)); });
+        if (status === 'focus moved') isFocused.mockReturnValue(false);
+        act(() => { jest.advanceTimersByTime(150); });
+
+        if (status === 'not shown') expect(mockShowIfFocused.mock.calls).toEqual([[42]]);
+        else expect(mockShowIfFocused).not.toHaveBeenCalled();
+      } finally {
+        keyboardVisible.mockReturnValue(false);
+        isFocused.mockRestore();
+        os.restore();
+      }
+    },
+  );
 
   it('follows keyboard movement without reserving result space until it settles', () => {
     const renderResults = jest.fn<null, [React.ReactElement]>(() => null);
