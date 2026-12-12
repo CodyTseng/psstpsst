@@ -22,7 +22,8 @@ type Props = {
 /**
  * Inline delivery glyph next to the timestamp inside the bubble:
  *   signing / sending → a clock (pending)
- *   sent (delivered by majority) → a check
+ *   sent → a check
+ *   partial → a warning triangle
  *   failed → a danger alert
  * Just the glyph — the surrounding metadata (time + this) is the tap target that
  * opens the per-relay sheet; the exact `n/m` lives there.

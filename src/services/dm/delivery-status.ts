@@ -63,8 +63,8 @@ export function surfacedRelays(delivery: MessageDelivery): RelayDelivery[] {
 }
 
 /**
- * Failed relay URLs remain retryable even after the message-level majority has
- * reached `sent`. Pending work suppresses another retry until it settles.
+ * Failed relays remain retryable after the message reaches `sent`.
+ * Pending work suppresses another retry until it settles.
  */
 export function retryableRelayUrls(delivery: MessageDelivery): string[] | null {
   const retryable = delivery.copies.flatMap((copy) => retryableCopyRelayUrls(copy) ?? []);
@@ -81,16 +81,23 @@ export function retryableCopyRelayUrls(copy: DeliveryCopy): string[] | null {
   return copy.error ? [] : null;
 }
 
+/** A self copy counts only when the message is addressed solely to this account. */
+function recipientCopies<T extends { self: boolean }>(copies: readonly T[]): readonly T[] {
+  const peers = copies.filter((copy) => !copy.self);
+  return peers.length ? peers : copies;
+}
+
 export function deliveryCounts(delivery: MessageDelivery): { ok: number; total: number } {
+  const recipients = recipientCopies(delivery.copies);
   return {
-    ok: delivery.copies.filter((copy) => deliveryCopyVerdict(copy) === 'delivered').length,
-    total: delivery.copies.length,
+    ok: recipients.filter((copy) => deliveryCopyVerdict(copy) === 'delivered').length,
+    total: recipients.length,
   };
 }
 
-/** At least one acknowledgement and at least half of all surfaced targets. */
 export function relayDeliveryVerdict(okCount: number, total: number): 'sent' | 'failed' {
-  return okCount > 0 && okCount * 2 >= total ? 'sent' : 'failed';
+  const required = Math.max(1, Math.min(2, Math.floor(total / 2)));
+  return total > 0 && okCount >= required ? 'sent' : 'failed';
 }
 
 export function deliveryCopyVerdict(
@@ -104,16 +111,15 @@ export function deliveryCopyVerdict(
 }
 
 export function messageDeliveryVerdict(
-  copies: readonly Pick<DeliveryCopy, 'relays' | 'error'>[],
+  copies: readonly Pick<DeliveryCopy, 'self' | 'relays' | 'error'>[],
   hasUnfinishedJob: boolean,
 ): 'queued' | 'sent' | 'partial' | 'failed' {
   if (copies.length === 0) return hasUnfinishedJob ? 'queued' : 'failed';
-  const verdicts = copies.map(deliveryCopyVerdict);
+  const verdicts = recipientCopies(copies).map(deliveryCopyVerdict);
   if (verdicts.includes('pending')) return 'queued';
   const delivered = verdicts.filter((verdict) => verdict === 'delivered').length;
   if (delivered === verdicts.length) return 'sent';
-  if (delivered > 0) return 'partial';
-  return hasUnfinishedJob ? 'queued' : 'failed';
+  return delivered > 0 ? 'partial' : 'failed';
 }
 
 /** Merge legacy relay aliases, preserving successful acknowledgements. */

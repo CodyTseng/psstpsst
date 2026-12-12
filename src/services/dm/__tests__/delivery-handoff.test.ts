@@ -1,5 +1,6 @@
 import {
   beginRelayTargets,
+  deliveryCounts,
   deliveryStatusStore,
   messageDeliveryVerdict,
   relayDeliveryVerdict,
@@ -13,7 +14,18 @@ afterEach(() => {
   deliveryStatusStore.setState({ byId: {} });
 });
 
-it('keeps failed mirrors retryable after a majority-successful delivery', () => {
+it.each([[1, 1], [2, 1], [3, 1], [4, 2], [5, 2], [10, 2]])(
+  'with %i targets, requires %i acknowledgements', (total, required) => {
+    expect(relayDeliveryVerdict(required - 1, total)).toBe('failed');
+    expect(relayDeliveryVerdict(required, total)).toBe('sent');
+  },
+);
+
+it('never counts an empty relay set as a success', () => {
+  expect(relayDeliveryVerdict(0, 0)).toBe('failed');
+});
+
+it('keeps failed mirrors retryable after the threshold is met', () => {
   const delivery: MessageDelivery = {
     rumorId: 'rumor',
     phase: 'sent',
@@ -23,15 +35,16 @@ it('keeps failed mirrors retryable after a majority-successful delivery', () => 
         self: false,
         relays: [
           { url: 'wss://one.example/', status: 'ok' },
-          { url: 'wss://two.example/', status: 'ok' },
+          { url: 'wss://two.example/', status: 'failed' },
           { url: 'wss://three.example/', status: 'failed', error: 'rejected' },
         ],
       },
     ],
   };
 
-  expect(relayDeliveryVerdict(2, 3)).toBe('sent');
-  expect(retryableRelayUrls(delivery)).toEqual(['wss://three.example/']);
+  expect(messageDeliveryVerdict(delivery.copies, false)).toBe('sent');
+  expect(deliveryCounts(delivery)).toEqual({ ok: 1, total: 1 });
+  expect(retryableRelayUrls(delivery)).toEqual(['wss://two.example/', 'wss://three.example/']);
 });
 
 it('suppresses another retry while a target is pending', () => {
@@ -45,11 +58,13 @@ it('suppresses another retry while a target is pending', () => {
         relays: [
           { url: 'wss://one.example/', status: 'ok' },
           { url: 'wss://two.example/', status: 'pending' },
+          { url: 'wss://three.example/', status: 'failed' },
         ],
       },
     ],
   };
 
+  expect(messageDeliveryVerdict(delivery.copies, true)).toBe('sent');
   expect(retryableRelayUrls(delivery)).toBeNull();
 });
 
@@ -77,16 +92,45 @@ it('offers retry for a failed self/sync copy', () => {
   ).toEqual(['wss://self.example/']);
 });
 
-it('derives queued, partial, sent, and failed from every copy', () => {
-  const delivered = { relays: [{ url: 'wss://ok.example/', status: 'ok' as const }] };
-  const failed = { relays: [], error: 'missing key' };
-  const pending = { relays: [{ url: 'wss://wait.example/', status: 'pending' as const }] };
+describe('recipient delivery', () => {
+  const delivered = { recipient: 'a', self: false, relays: [{ url: 'wss://ok.example/', status: 'ok' as const }] };
+  const failed = { recipient: 'b', self: false, relays: [], error: 'missing key' };
+  const pending = { recipient: 'c', self: false, relays: [{ url: 'wss://wait.example/', status: 'pending' as const }] };
+  const sync = { ...pending, recipient: 'self', self: true };
 
-  expect(messageDeliveryVerdict([delivered, pending], true)).toBe('queued');
-  expect(messageDeliveryVerdict([delivered, failed], false)).toBe('partial');
-  expect(messageDeliveryVerdict([delivered, delivered], false)).toBe('sent');
-  expect(messageDeliveryVerdict([failed, failed], false)).toBe('failed');
-  expect(messageDeliveryVerdict([], true)).toBe('queued');
+  it('requires each group recipient to meet their own threshold', () => {
+    expect(messageDeliveryVerdict([delivered, pending], true)).toBe('queued');
+    expect(messageDeliveryVerdict([delivered, failed, sync], true)).toBe('partial');
+    expect(messageDeliveryVerdict([delivered, { ...delivered, recipient: 'b' }], false)).toBe('sent');
+    expect(messageDeliveryVerdict([failed, { ...failed, recipient: 'a' }], false)).toBe('failed');
+    expect(messageDeliveryVerdict([], true)).toBe('queued');
+    expect(messageDeliveryVerdict([], false)).toBe('failed');
+  });
+
+  it('ignores sync outcomes and keeps the summary consistent with the bubble', () => {
+    const copies = [sync, delivered];
+    expect(messageDeliveryVerdict(copies, true)).toBe('sent');
+    expect(deliveryCounts({ rumorId: 'id', phase: 'sent', copies })).toEqual({ ok: 1, total: 1 });
+    expect(messageDeliveryVerdict([failed, sync], true)).toBe('failed');
+    expect(messageDeliveryVerdict([failed, { ...sync, relays: delivered.relays }], false)).toBe('failed');
+    expect(messageDeliveryVerdict([delivered, { ...failed, self: true }], false)).toBe('sent');
+  });
+
+  it('counts self when it is the only recipient', () => {
+    expect(messageDeliveryVerdict([sync], true)).toBe('queued');
+    expect(messageDeliveryVerdict([{ ...failed, self: true }], false)).toBe('failed');
+    const copies = [{ ...sync, relays: delivered.relays }];
+    expect(messageDeliveryVerdict(copies, false)).toBe('sent');
+    expect(deliveryCounts({ rumorId: 'id', phase: 'sent', copies })).toEqual({ ok: 1, total: 1 });
+  });
+
+  it('counts distinct targets and finishes before optional mirrors settle', () => {
+    const mirrors = ['a', 'b', 'c'].map((host) => ({ url: `wss://${host}.example/`, status: 'pending' as const }));
+    const relays = [...delivered.relays, { url: 'https://ok.example', status: 'ok' as const }, ...mirrors];
+    expect(messageDeliveryVerdict([{ ...delivered, relays }], true)).toBe('queued');
+    const accepted = settleRelayTarget(relays, 'wss://second.example/', true);
+    expect(messageDeliveryVerdict([{ ...delivered, relays: accepted }], true)).toBe('sent');
+  });
 });
 
 it('keeps the session store limited to nearby progress', () => {

@@ -757,6 +757,10 @@ it('delays rate-limited gift wraps without blocking later jobs or retrying refus
     const { id } = sqlite.prepare('SELECT id FROM relay_outbox_jobs WHERE message_id = ?').get(message.id!)!;
     sqlite.prepare("INSERT INTO message_delivery_copies (account_pubkey,message_id,recipient_pubkey,relays,updated_at) VALUES (?,?,?,'[]',0)")
       .run(account, message.id!, BOB);
+    // The other peer has acknowledged, but the sender's sync relay refused the copy.
+    const settled = sqlite.prepare('INSERT INTO message_delivery_copies (account_pubkey,message_id,recipient_pubkey,relays,updated_at) VALUES (?,?,?,?,0)');
+    settled.run(account, message.id!, CAROL, JSON.stringify([{ url: accepted, status: 'ok' }]));
+    settled.run(account, message.id!, account, JSON.stringify([{ url: refused, status: 'failed' }]));
     for (const url of targets) {
       sqlite.prepare('INSERT INTO relay_outbox_job_targets (job_id,recipient_pubkey,relay_url) VALUES (?,?,?)').run(id as number, BOB, url);
     }
@@ -792,6 +796,9 @@ it('delays rate-limited gift wraps without blocking later jobs or retrying refus
     });
     await relayMessageOutbox.waitForIdle();
     expect(publish.mock.calls.map(([call]) => call.event.id)).toEqual([first, second]);
+    const status = sqlite.prepare('SELECT delivery_status FROM messages WHERE account_pubkey = ? AND id = ?');
+    expect(status.get(account, first!)?.delivery_status).toBe('queued');
+    expect(status.get(account, second!)?.delivery_status).toBe('sent');
     await jest.advanceTimersByTimeAsync(119_999);
     expect(publish).toHaveBeenCalledTimes(2);
     await jest.advanceTimersByTimeAsync(1);
@@ -799,6 +806,7 @@ it('delays rate-limited gift wraps without blocking later jobs or retrying refus
     expect(publish.mock.calls.map(([call]) => [call.event.id, call.relays])).toEqual([
       [first, [limited, refused]], [second, [accepted]], [first, [limited]],
     ]);
+    expect(status.get(account, first!)?.delivery_status).toBe('sent');
     expect(sqlite.prepare('SELECT id FROM relay_outbox_jobs WHERE account_pubkey = ?').all(account)).toEqual([]);
   } finally {
     relayMessageOutbox.deactivate();
@@ -807,6 +815,57 @@ it('delays rate-limited gift wraps without blocking later jobs or retrying refus
     online.mockRestore();
     app.mockRestore();
     publish.mockRestore();
+  }
+});
+
+it('keeps a group partially sent when wrapping a retry fails with only one of four acknowledgements', async () => {
+  const { platform } = jest.requireActual('@/platform') as typeof import('@/platform');
+  const { relayMessageOutbox } = jest.requireActual('../../dm/relay-message-outbox') as typeof import('../../dm/relay-message-outbox');
+  const peer = jest.requireActual('../../dm/peer-encryption-key.service') as typeof import('../../dm/peer-encryption-key.service');
+  const crypto = jest.requireActual('../../crypto/nip17-gift-wrap') as typeof import('../../crypto/nip17-gift-wrap');
+  const sqlite = mockDatabase!.sqlite;
+  const account = '1'.repeat(64);
+  sqlite.prepare("INSERT INTO accounts (pubkey, signer_type, added_at, sort_order) VALUES (?, 'nsec', 1, 0)").run(account);
+  const group = await groupService.createLocalGroup(account, [BOB, CAROL]);
+  const message = recoveryRumor(group.groupId);
+  message.pubkey = account;
+  message.tags = [['p', BOB], ['p', CAROL], ['h', group.groupId]];
+  await groupReceiveService.receive({
+    accountPubkey: account, rumor: message, intake: 'local', active: true, senderBlocked: false,
+  });
+  const urls = [1, 2, 3, 4].map(n => `wss://relay${n}.example/`);
+  const results = urls.map((url, i) => ({ url, status: i === 0 ? 'ok' : 'failed' }));
+  const insert = sqlite.prepare('INSERT INTO message_delivery_copies (account_pubkey,message_id,recipient_pubkey,relays,updated_at) VALUES (?,?,?,?,0)');
+  insert.run(account, message.id!, BOB, JSON.stringify(results));
+  insert.run(account, message.id!, CAROL, JSON.stringify(results.slice(0, 1)));
+  const metadata = jest.spyOn(peer, 'resolvePeerMessagingMetadata').mockImplementation(async ({ peerPubkey }) => ({
+    encryptionPubkey: peerPubkey, dmRelays: peerPubkey === BOB ? urls : urls.slice(0, 1),
+  }));
+  const wrap = jest.spyOn(crypto, 'createGiftWrappedMessage').mockRejectedValue(new Error('Signing refused'));
+  const app = jest.spyOn(platform.appState, 'currentState').mockReturnValue('active');
+  const online = jest.spyOn(platform.networkState, 'getState').mockResolvedValue({ isConnected: true });
+  const observe = jest.spyOn(platform.networkState, 'addStateListener').mockImplementation(() => {});
+  try {
+    relayMessageOutbox.activate({
+      accountPubkey: account, dmRelays: [],
+      encryptionKeypair: { pubkey: account, key: { account, role: 'messaging' }, createdAt: 0 },
+      signSeal: jest.fn(),
+    });
+    await relayMessageOutbox.waitForIdle();
+    expect(wrap).toHaveBeenCalledTimes(1);
+    expect(sqlite.prepare('SELECT delivery_status FROM messages WHERE account_pubkey = ? AND id = ?')
+      .get(account, message.id!)?.delivery_status).toBe('partial');
+    const copy = sqlite.prepare('SELECT relays, error FROM message_delivery_copies WHERE account_pubkey = ? AND message_id = ? AND recipient_pubkey = ?')
+      .get(account, message.id!, BOB);
+    expect(copy?.error).toBe('Signing refused');
+    expect(JSON.parse(String(copy?.relays))).toMatchObject(results);
+  } finally {
+    relayMessageOutbox.deactivate();
+    observe.mockRestore();
+    online.mockRestore();
+    app.mockRestore();
+    wrap.mockRestore();
+    metadata.mockRestore();
   }
 });
 

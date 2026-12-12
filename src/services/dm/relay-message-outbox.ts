@@ -100,6 +100,18 @@ function pendingRelays(
   return beginRelayTargets(previous ?? [], targetUrls);
 }
 
+// Removing pending targets would lower the threshold without a new acknowledgement.
+function failPendingRelays(
+  relays: DeliveryRelayRecord[],
+  urls: ReadonlySet<string>,
+): DeliveryRelayRecord[] {
+  return relays.map((relay) =>
+    relay.status === 'pending' && urls.has(normalizeRelayUrl(relay.url))
+      ? { ...relay, status: 'failed' }
+      : relay,
+  );
+}
+
 function messageError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -304,12 +316,13 @@ class RelayMessageOutbox {
       }
 
       const message = await tx
-        .select({ deliveryStatus: messages.deliveryStatus })
+        .select({ deliveryStatus: messages.deliveryStatus, tags: messages.tags })
         .from(messages)
         .where(and(eq(messages.accountPubkey, accountPubkey), eq(messages.id, messageId)))
         .get();
+      if (!message || message.deliveryStatus === 'sent') return;
+      if (recipientPubkey === accountPubkey && getPTags(message.tags).some((key) => key !== accountPubkey)) return;
       if (
-        message?.deliveryStatus !== 'sent' &&
         deliveryCopyVerdict({ relays: copy.relays, error: copy.error ?? undefined }) !== 'delivered'
       ) {
         await tx
@@ -885,9 +898,7 @@ class RelayMessageOutbox {
           await tx
             .update(messageDeliveryCopies)
             .set({
-              relays: (copy?.relays ?? []).filter(
-                (relay) => relay.status !== 'pending' || !attemptedUrls.has(normalizeRelayUrl(relay.url)),
-              ),
+              relays: failPendingRelays(copy?.relays ?? [], attemptedUrls),
               error: reason,
               updatedAt: nowSeconds(),
             })
@@ -1074,11 +1085,11 @@ class RelayMessageOutbox {
     job: RelayJob,
     durable: boolean,
     reason: string,
-    removePendingTargets = false,
+    failPreparedTargets = false,
   ): Promise<void> {
     await this.serializeMessageWrite(job, async () => {
       await db.transaction(async (tx) => {
-        if (durable && removePendingTargets) {
+        if (durable && failPreparedTargets) {
           const targets = await tx
             .select()
             .from(relayOutboxJobTargets)
@@ -1103,35 +1114,28 @@ class RelayMessageOutbox {
               )
               .get();
             if (!copy) continue;
-            const relays = copy.relays.filter(
-              (relay) => relay.status !== 'pending' || !urls.has(normalizeRelayUrl(relay.url)),
-            );
-            if (relays.length === 0) {
-              await tx
-                .delete(messageDeliveryCopies)
-                .where(
-                  and(
-                    eq(messageDeliveryCopies.accountPubkey, job.accountPubkey),
-                    eq(messageDeliveryCopies.messageId, job.messageId),
-                    eq(messageDeliveryCopies.recipientPubkey, recipientPubkey),
-                  ),
-                );
-            } else {
-              await tx
-                .update(messageDeliveryCopies)
-                .set({ relays, updatedAt: nowSeconds() })
-                .where(
-                  and(
-                    eq(messageDeliveryCopies.accountPubkey, job.accountPubkey),
-                    eq(messageDeliveryCopies.messageId, job.messageId),
-                    eq(messageDeliveryCopies.recipientPubkey, recipientPubkey),
-                  ),
-                );
-            }
+            await tx
+              .update(messageDeliveryCopies)
+              .set({
+                relays: failPendingRelays(copy.relays, urls),
+                error: reason,
+                updatedAt: nowSeconds(),
+              })
+              .where(
+                and(
+                  eq(messageDeliveryCopies.accountPubkey, job.accountPubkey),
+                  eq(messageDeliveryCopies.messageId, job.messageId),
+                  eq(messageDeliveryCopies.recipientPubkey, recipientPubkey),
+                ),
+              );
           }
         }
         await tx.delete(relayOutboxJobs).where(eq(relayOutboxJobs.id, job.id));
         if (!durable) return;
+        if (failPreparedTargets) {
+          await this.recomputeMessageStatus(tx, job);
+          return;
+        }
         const otherJob = await tx
           .select({ id: relayOutboxJobs.id })
           .from(relayOutboxJobs)
@@ -1206,7 +1210,7 @@ class RelayMessageOutbox {
         ),
       )
       .all();
-    const remainingJob = await tx
+    const remainingJob = copies.length === 0 && await tx
       .select({ id: relayOutboxJobs.id })
       .from(relayOutboxJobs)
       .where(
@@ -1218,7 +1222,10 @@ class RelayMessageOutbox {
       .limit(1)
       .get();
     const deliveryStatus = messageDeliveryVerdict(
-      copies.map((copy) => ({ relays: copy.relays, error: copy.error ?? undefined })),
+      copies.map((copy) => ({
+        self: copy.recipientPubkey === job.accountPubkey,
+        relays: copy.relays,
+      })),
       !!remainingJob,
     );
     await tx

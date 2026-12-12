@@ -31,15 +31,21 @@ and later ready jobs can proceed while a target waits.
 Settling a target updates the long-lived recipient copy and removes the target
 atomically. When no targets remain, the queue deletes the payloads and the job.
 
-Each copy is delivered when at least one target and at least half of its targets
-acknowledge it. Message delivery uses every frozen copy, including self. A copy
-that has not met its threshold and still has work keeps the message `queued`.
-After all such work settles, all delivered is `sent`, some delivered is
-`partial`, and none delivered is `failed`. An already delivered copy stays
-delivered while an optional failed-relay retry is pending.
+Each recipient needs one acknowledgement for one to three distinct relay
+targets and two for four or more. Zero targets cannot satisfy delivery. The message
+status and recipient count exclude the sender's sync copy unless it is the
+only copy. Its relay results remain visible and retryable in message details.
 
-Manual retry selects one recipient copy, including self. Failed relay rows retry
-only those URLs; a pre-relay copy error re-resolves that recipient's metadata.
+While any counted recipient is below threshold with pending targets, the
+message stays `queued`. Once all recipients reach threshold it becomes `sent`
+immediately, even as other targets continue in the background. If only some
+recipients reach threshold after the rest settle, the status is `partial`.
+If none do, it is `failed`. Optional retries do not retract a settled success.
+
+If wrapping fails, pending targets for that attempt become failed and remain
+in the count. A retry cannot reach threshold by losing targets. Manual retry
+selects one recipient copy, including self. It retries failed URLs or resolves
+recipient metadata again when no targets could be prepared.
 Every manual retry creates a fresh gift wrap. Whole-message resend works for any
 own stored rumor, including messages received from another device with no local
 delivery records. It resolves current relay metadata for the rumor's original
