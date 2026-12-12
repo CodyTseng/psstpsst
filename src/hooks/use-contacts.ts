@@ -115,8 +115,17 @@ export function useContact(
   pubkey: string,
   liveDataEnabled = true,
 ): ContactRow | null {
+  return useContactResult(accountPubkey, pubkey, liveDataEnabled).contact;
+}
+
+/** A session cache hit does not mean the current subscription has resolved. */
+export function useContactResult(
+  accountPubkey: string,
+  pubkey: string,
+  liveDataEnabled = true,
+) {
   const queryEnabled = liveDataEnabled && !!accountPubkey && !!pubkey;
-  const { data, updatedAt } = useLiveQuery(
+  const { data, isResolved } = useLiveQuery(
     db
       .select()
       .from(contacts)
@@ -125,21 +134,14 @@ export function useContact(
     [accountPubkey, pubkey, queryEnabled],
     { enabled: queryEnabled },
   );
-  // `updatedAt === undefined` means the query hasn't resolved yet (`data` is `[]`
-  // regardless); once it has, the result (row or null) is authoritative.
-  const liveRow = updatedAt === undefined ? undefined : (data?.[0] ?? null);
-  // …but `useLiveQuery` keeps the *previous* key's `data` (and `updatedAt` never
-  // resets) for a frame after `(accountPubkey, pubkey)` changes, so the row in hand
-  // can still belong to the old key. Caching it under the new key would briefly show
-  // the previous contact's petname (cf. the persistent version of this in
-  // `useProfile`). Treat a row that doesn't match the requested key as "not resolved
-  // yet" → fall through to the warm read, which is correctly keyed.
+  // Retained data, including a previous empty result, belongs to the old pair.
+  const liveRow = isResolved ? (data[0] ?? null) : undefined;
   const live =
     liveRow && (liveRow.accountPubkey !== accountPubkey || liveRow.pubkey !== pubkey)
       ? undefined
       : liveRow;
 
-  return useMemo(() => {
+  const contact = useMemo(() => {
     if (live !== undefined) {
       contactCache.set(contactCacheKey(accountPubkey, pubkey), live);
       return live;
@@ -149,6 +151,7 @@ export function useContact(
     if (!accountPubkey || !pubkey) return null;
     return warmContact(accountPubkey, pubkey);
   }, [live, accountPubkey, pubkey]);
+  return { contact, resolved: live !== undefined };
 }
 
 /**

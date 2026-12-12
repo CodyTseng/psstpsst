@@ -38,7 +38,8 @@ import { NoteToSelfAvatar } from '@/components/common/NoteToSelfAvatar';
 import { SelfBadge } from '@/components/common/SelfBadge';
 import { SwipeAction, SwipeActionSurface, SWIPE_ACTION_WIDTH } from '@/components/common/swipe-action';
 import { useIsBlocked } from '@/hooks/use-blocked';
-import { useContact } from '@/hooks/use-contacts';
+import { useContact, useContactResult } from '@/hooks/use-contacts';
+import type { ConversationWithLast } from '@/hooks/use-conversations';
 import { useElectronFileDrop } from '@/hooks/use-electron-file-drop';
 import { useIsRTL } from '@/i18n/direction';
 import { useProfile } from '@/hooks/use-profile';
@@ -71,6 +72,8 @@ type Props = {
   conversationKey: string;
   counterpartyPubkey: string | null;
   conversationName: string | null;
+  peerProfile?: ConversationWithLast['peerProfile'];
+  peerContact?: ConversationWithLast['peerContact'];
   groupMemberPubkeys?: string[] | null;
   /** Optional in-memory picture used instead of a live profile picture. */
   conversationPicture?: string | number | null;
@@ -260,6 +263,8 @@ function ConversationListItemBase({
   conversationKey,
   counterpartyPubkey,
   conversationName,
+  peerProfile,
+  peerContact,
   groupMemberPubkeys,
   conversationPicture,
   lastMessagePreview,
@@ -297,10 +302,11 @@ function ConversationListItemBase({
     onTogglePin ? 'pin' : 'no-pin',
     rowActionsEnabled ? 'trailing' : 'no-trailing',
   ].join(':');
-  const [swipe, setSwipe] = useState({ key: swipeActionsKey, active: false, confirming: false });
-  const sameSwipeActions = swipe.key === swipeActionsKey;
-  if (!sameSwipeActions) {
-    setSwipe({ key: swipeActionsKey, active: false, confirming: false });
+  const [swipe, setSwipe] = useState({ key: swipeActionsKey, active: false, confirming: false, revision: 0 });
+  // Closed rows remeasure the action slots via Swipeable's layout callbacks.
+  // Only an active swipe needs a reset when the action widths change.
+  if (swipe.active && swipe.key !== swipeActionsKey) {
+    setSwipe({ key: swipeActionsKey, active: false, confirming: false, revision: swipe.revision + 1 });
   }
   const [highlight] = useState(() => new RNAnimated.Value(0));
   const accountPubkey = useActiveAccount((s) => s.activePubkey) ?? '';
@@ -309,7 +315,8 @@ function ConversationListItemBase({
       ? (state.peers[conversationKey]?.connectionStatus ?? 'disconnected')
       : 'disconnected',
   );
-  const profile = useProfile(counterpartyPubkey, liveDataEnabled);
+  const profile = useProfile(counterpartyPubkey, liveDataEnabled) ??
+    (peerProfile?.pubkey === counterpartyPubkey ? peerProfile : null);
   const isGroup = Array.isArray(groupMemberPubkeys);
   const groupPresentation = useGroupPresentation(
     accountPubkey,
@@ -384,7 +391,12 @@ function ConversationListItemBase({
     useState<ContextMenuAnchor | null>(null);
   // Private petname (1:1 alias) wins over the published name, matching the
   // profile/contacts screens.
-  const contact = useContact(accountPubkey, counterpartyPubkey ?? '', liveDataEnabled);
+  const { contact, resolved } = useContactResult(accountPubkey, counterpartyPubkey ?? '', liveDataEnabled);
+  // A fresh list snapshot can supersede a cached nickname or its absence.
+  // Once this row resolves, its live result wins, including a deletion.
+  const hasSnapshot = peerContact === null ||
+    (peerContact?.accountPubkey === accountPubkey && peerContact.pubkey === counterpartyPubkey);
+  const petname = !resolved && hasSnapshot ? peerContact?.petname : contact?.petname;
   const blocked = useIsBlocked(accountPubkey, counterpartyPubkey ?? '', liveDataEnabled) === true;
   const swipeableRef = useRef<Swipeable>(null);
   const suppressDesktopSwipeReleaseRef = useRef(false);
@@ -456,7 +468,7 @@ function ConversationListItemBase({
     ? groupPresentation.title
     : isSelf ? t('conversations.note_to_self') : conversationName ||
       resolveDisplayName(counterpartyPubkey ?? '', {
-        petname: contact?.petname,
+        petname,
         displayName: profile?.displayName,
         name: profile?.name,
       });
@@ -544,7 +556,7 @@ function ConversationListItemBase({
     if (!rowActionsEnabled) return null;
     return (
       <TrailingActions
-        confirming={sameSwipeActions && swipe.confirming}
+        confirming={swipe.confirming}
         webRTL={webRTL}
         muted={muted}
         muteLabel={t(muted ? 'conversations.unmute' : 'conversations.mute')}
@@ -554,7 +566,7 @@ function ConversationListItemBase({
           closeSwipe();
           onToggleMute(conversationKey, muted);
         }}
-        onRequestConfirm={() => setSwipe({ key: swipeActionsKey, active: true, confirming: true })}
+        onRequestConfirm={() => setSwipe({ ...swipe, key: swipeActionsKey, active: true, confirming: true })}
         onConfirmDelete={() => {
           closeSwipe();
           onDelete(conversationKey);
@@ -564,16 +576,13 @@ function ConversationListItemBase({
   }
 
   const startSwipeDrag = () => {
-    setSwipe((current) => current.active ? current : { ...current, active: true });
+    setSwipe((current) => current.active ? current : { ...current, key: swipeActionsKey, active: true });
     if (IS_ELECTRON) suppressDesktopSwipeReleaseRef.current = true;
   };
 
   return (
     <Swipeable
-      // Legacy Swipeable caches measured action widths. Recreate only its
-      // subtree when the available actions change so toggling unread indicators
-      // remeasures one Pin cell or the full Read/Unread + Pin pair correctly.
-      key={swipeActionsKey}
+      key={swipe.revision}
       ref={attachSwipeable}
       // RN Web has no native animated module; run the swipe on the JS
       // driver there so Animated stops warning about `useNativeDriver`.
@@ -615,7 +624,7 @@ function ConversationListItemBase({
       // drops this row from the registry (iff it's the tracked one).
       onSwipeableClose={(_, instance) => {
         if (swipeableRef.current !== instance) return;
-        setSwipe({ key: swipeActionsKey, active: false, confirming: false });
+        setSwipe({ ...swipe, active: false, confirming: false });
         clearOpenSwipeable(closeSwipe);
         suppressDesktopSwipeReleaseRef.current = false;
       }}
@@ -676,7 +685,7 @@ function ConversationListItemBase({
         }}
       >
         {(state) => {
-          const pointerFeedback = !(sameSwipeActions && swipe.active) &&
+          const pointerFeedback = !swipe.active &&
             (showPressedFill ? state.pressed : isInteractiveHovered(state));
           return (
             <>

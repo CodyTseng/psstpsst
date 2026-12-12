@@ -32,7 +32,16 @@ jest.mock('@/components/common/ContextMenu', () => ({ ContextMenu: () => null, C
 jest.mock('@/components/chat/MessagePreviewText', () => ({ MessagePreviewText: () => null }));
 jest.mock('../ConversationTimestamp', () => ({ ConversationTimestamp: () => null }));
 jest.mock('@/hooks/use-blocked', () => ({ useIsBlocked: () => false }));
-jest.mock('@/hooks/use-contacts', () => ({ useContact: () => null }));
+let mockContact: { accountPubkey: string; pubkey: string; petname: string } | null | undefined;
+jest.mock('@/db/client', () => ({
+  db: jest.requireActual('drizzle-orm/sqlite-proxy').drizzle(async () => ({ rows: [] })),
+}));
+jest.mock('@/db/use-live-query', () => ({
+  useLiveQuery: (_query: unknown, [, pubkey, enabled]: [string, string, boolean]) => {
+    const resolved = enabled && !!pubkey && mockContact !== undefined;
+    return { data: mockContact ? [mockContact] : [], isResolved: resolved, updatedAt: resolved ? new Date() : undefined };
+  },
+}));
 jest.mock('@/hooks/use-profile', () => ({ useProfile: () => null }));
 jest.mock('@/hooks/use-group-presentation', () => ({ useGroupPresentation: () => ({}) }));
 jest.mock('@/hooks/use-electron-file-drop', () => ({ useElectronFileDrop: () => ({}) }));
@@ -97,7 +106,48 @@ describe('conversation swipe actions', () => {
 
   afterEach(() => {
     act(() => renderer?.unmount());
+    mockContact = undefined;
     jest.clearAllMocks();
+  });
+
+  it('shows the local name and picture before row subscriptions resolve', () => {
+    const direct = {
+      counterpartyPubkey: 'peer', conversationName: null,
+      peerProfile: { pubkey: 'peer', name: 'Name', displayName: 'Display', picture: 'avatar.png' },
+    };
+    act(() => { renderer = create(row(direct)); });
+    expect(renderer!.root.findByType(Avatar).props).toMatchObject({ name: 'Display', picture: 'avatar.png' });
+    const peerContact = { accountPubkey: 'account', pubkey: 'peer', petname: 'Nickname' };
+    act(() => { renderer!.update(row({ ...direct, peerContact })); });
+    expect(renderer!.root.findByType(Avatar).props.name).toBe('Nickname');
+    act(() => { renderer!.update(row({ ...direct, peerContact: { ...peerContact, accountPubkey: 'other' } })); });
+    expect(renderer!.root.findByType(Avatar).props.name).toBe('Display');
+    mockContact = null;
+    act(() => { renderer!.update(row({ ...direct, peerContact })); });
+    expect(renderer!.root.findByType(Avatar).props.name).toBe('Display');
+  });
+
+  it.each([
+    [null, 'Added', 'Added'],
+    ['Old', 'Updated', 'Updated'],
+    ['Deleted', null, 'Display'],
+  ])('prefers the new inbox snapshot over cached %s until the current contact resolves', (old, next, expected) => {
+    const pubkey = 'peer-' + expected;
+    const contact = (petname: string | null) => petname ? { accountPubkey: 'account', pubkey, petname } : null;
+    const direct = {
+      conversationKey: pubkey, counterpartyPubkey: pubkey, conversationName: null,
+      peerProfile: { pubkey, name: null, displayName: 'Display', picture: null },
+    };
+    mockContact = contact(old);
+    act(() => { renderer = create(row(direct)); });
+    act(() => renderer!.unmount());
+
+    mockContact = undefined;
+    act(() => { renderer = create(row({ ...direct, peerContact: contact(next) })); });
+    expect(renderer!.root.findByType(Avatar).props.name).toBe(expected);
+    mockContact = contact('Live');
+    act(() => renderer!.update(row({ ...direct, peerContact: contact(next), unreadCount: 1 })));
+    expect(renderer!.root.findByType(Avatar).props.name).toBe('Live');
   });
 
   it('aligns the Electron row and its text separator to the shared page gutter', () => {
@@ -172,6 +222,22 @@ describe('conversation swipe actions', () => {
     expect(onToggle).toHaveBeenCalledWith('peer', 3);
     act(() => { items[3].onPress(); });
     expect(onDelete).toHaveBeenCalledWith('peer');
+  });
+
+  it('keeps the avatar mounted when unread actions resolve on a closed row', () => {
+    const direct = { counterpartyPubkey: 'peer', conversationPicture: 'avatar.png' };
+    act(() => { renderer = create(row(direct)); });
+    const avatar = renderer!.root.findByType(Avatar);
+    const instance = swipeable().instance;
+    act(() => renderer!.update(row({ ...direct, onToggleUnread: onToggle })));
+    expect(renderer!.root.findByType(Avatar) === avatar).toBe(true);
+    expect(swipeable().instance === instance).toBe(true);
+    expect(renderer!.root.findAllByType(SwipeAction).map(node => node.props.label))
+      .toEqual(['conversations.unread', 'conversations.pin', 'conversations.mute']);
+    act(() => renderer!.update(row(direct)));
+    expect(renderer!.root.findByType(Avatar) === avatar).toBe(true);
+    expect(renderer!.root.findAllByType(SwipeAction).map(node => node.props.label))
+      .toEqual(['conversations.pin', 'conversations.mute']);
   });
 
   it('clears confirmation, the open registration and drag suppression when actions change', () => {

@@ -3,7 +3,8 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import type { DatabaseSync } from 'node:sqlite';
 
 import { db } from '@/db/client';
-import { conversations, messages, savedGroups } from '@/db/schema';
+import { contacts, conversations, messages, profiles, savedGroups } from '@/db/schema';
+import { getStartupProfiles } from '@/services/conversation/inbox';
 import { platform } from '@/platform';
 import { useMainInboxConversations, useRequestConversations, type ConversationWithLast } from '../use-conversations';
 import { useCommonGroups, useSavedGroups } from '../use-common-groups';
@@ -14,7 +15,7 @@ jest.mock('@/db/client', () => {
   const { getTableConfig } = jest.requireActual('drizzle-orm/sqlite-core');
   const schema = jest.requireActual('@/db/schema');
   const sqlite = new DatabaseSync(':memory:');
-  for (const table of [schema.conversations, schema.messages, schema.savedGroups]) {
+  for (const table of [schema.conversations, schema.messages, schema.savedGroups, schema.profiles, schema.contacts]) {
     const config = getTableConfig(table);
     sqlite.exec(`CREATE TABLE "${config.name}" (${config.columns.map(
       (column: { name: string; getSQLType(): string }) =>
@@ -50,7 +51,7 @@ describe('conversation preview ordering', () => {
   let keys: string[];
 
   beforeEach(() => {
-    sqlite.exec('DELETE FROM messages; DELETE FROM conversations; DELETE FROM saved_groups');
+    sqlite.exec('DELETE FROM messages; DELETE FROM conversations; DELETE FROM saved_groups; DELETE FROM contacts; DELETE FROM profiles');
     keys = [];
   });
   afterEach(() => {
@@ -58,6 +59,63 @@ describe('conversation preview ordering', () => {
     renderer = undefined;
   });
   afterAll(() => sqlite.close());
+
+  it('warms the account and bounded group avatars in pinned inbox order', async () => {
+    const accountPubkey = 'group-owner';
+    const members = Array.from({ length: 10 }, (_, i) => 'member-' + i);
+    for (const pubkey of [accountPubkey, ...members, 'outside']) {
+      await db.insert(profiles).values({ pubkey, fetchedAt: 1 });
+    }
+    for (let i = 0; i < 12; i++) {
+      await db.insert(conversations).values({
+        accountPubkey, conversationKey: 'chat-' + i, createdAt: 1, createdOrderAt: 1000,
+        updatedAt: i, updatedOrderAt: i * 1000, hasReplied: true, pinned: i === 0,
+        groupId: i < 2 ? 'group-' + i : null,
+        memberPubkeys: i === 0 ? members : i === 1 ? ['outside'] : null,
+      });
+    }
+    const rows = await getStartupProfiles(accountPubkey);
+    expect(rows.map(row => row.pubkey).sort()).toEqual([accountPubkey, ...members.slice(0, 9)]);
+  });
+
+  it('includes local direct profiles and only the owner’s petnames in the first inbox result', async () => {
+    const accountPubkey = 'cold-inbox';
+    for (const key of ['known', 'missing', 'nickname', 'group']) {
+      await db.insert(conversations).values({
+        accountPubkey, conversationKey: key, createdAt: 1, createdOrderAt: 1000,
+        updatedAt: 1, updatedOrderAt: 1000, hasReplied: true,
+        groupId: key === 'group' ? key : null,
+      });
+    }
+    for (const pubkey of ['known', 'group']) {
+      await db.insert(profiles).values({
+        pubkey, name: 'Name', displayName: 'Display', picture: 'avatar.png', fetchedAt: 1,
+      });
+    }
+    for (const owner of [accountPubkey, 'other']) {
+      await db.insert(contacts).values({
+        accountPubkey: owner, pubkey: owner === accountPubkey ? 'nickname' : 'known',
+        petname: owner, addedAt: 1, source: 'manual',
+      });
+    }
+
+    let first: ConversationWithLast[] | undefined;
+    function Harness() {
+      const { conversations: items } = useMainInboxConversations(accountPubkey);
+      if (items.length) first ??= items;
+      return null;
+    }
+    await act(async () => { renderer = create(<Harness />); });
+    expect(first).toHaveLength(4);
+    const byKey = Object.fromEntries(first!.map(item => [item.conversation.conversationKey, item]));
+    expect(byKey.known).toMatchObject({
+      peerProfile: { name: 'Name', displayName: 'Display', picture: 'avatar.png' },
+      peerContact: null,
+    });
+    expect(byKey.nickname).toMatchObject({ peerProfile: null, peerContact: { accountPubkey, petname: accountPubkey } });
+    expect(byKey.missing.peerProfile).toBeNull();
+    expect(byKey.group.peerProfile).toBeNull();
+  });
 
   it.each(['inbox', 'requests', 'saved', 'common'] as const)(
     'orders %s by updated time, including creation time before the first message',

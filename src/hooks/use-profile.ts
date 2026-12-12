@@ -10,26 +10,13 @@ import {
   fetchProfiles,
   PROFILE_TTL_SECONDS,
 } from '@/services/profile/profile.service';
+import {
+  cacheSessionProfile,
+  getSessionCachedProfile,
+  type ProfileRow,
+} from '@/services/profile/profile-session-cache';
 
-type ProfileRow = typeof profiles.$inferSelect;
-
-/**
- * Session-memory profile cache. Resolved live queries seed it so revisiting a
- * profile can paint without waiting for another database round trip. Cold reads
- * remain asynchronous so no database backend is required to block rendering.
- */
-const profileCache = new Map<string, ProfileRow>();
-
-/** Memory-only profile lookup for the first real chat commit. Unlike
- * `warmProfile`, this never touches SQLite during a navigation render. */
-export function getSessionCachedProfile(pubkey: string): ProfileRow | null {
-  return profileCache.get(pubkey) ?? null;
-}
-
-/** Cache-only warm read; database access remains asynchronous. */
-function warmProfile(pubkey: string): ProfileRow | null {
-  return profileCache.get(pubkey) ?? null;
-}
+export { getSessionCachedProfile };
 
 export function useProfile(
   pubkey: string | null | undefined,
@@ -42,14 +29,8 @@ export function useProfile(
     [safePubkey, queryEnabled],
     { enabled: queryEnabled },
   );
-  // `useLiveQuery` keeps its *previous* rows for a frame after `safePubkey`
-  // changes (e.g. an account switch) until the new query resolves — so the row
-  // in hand can still belong to the *old* pubkey. Trusting it would seed the warm
-  // cache with the wrong profile under the new key (`profileCache[newPubkey] =
-  // oldRow`); and for a pubkey that has no profile of its own, that poisoned entry
-  // is never overwritten by a live result, so the new account would show the
-  // *previous* account's name + avatar indefinitely (the account-switch display
-  // bug). Only accept a row that actually matches the pubkey we asked for.
+  // When the pubkey changes, useLiveQuery can retain the previous rows until
+  // the new query resolves. Only display and cache a row for the requested key.
   const liveRow = query.data?.[0] ?? null;
   const live = liveRow && liveRow.pubkey === safePubkey ? liveRow : null;
 
@@ -57,15 +38,15 @@ export function useProfile(
   // session cache instead of null — that's what stops
   // a known person's name from flashing through the npub fallback on entry.
   const profile = useMemo(() => {
-    if (live) {
-      profileCache.set(safePubkey, live);
-      return live;
-    }
-    return pubkey ? warmProfile(safePubkey) : null;
+    if (live) return cacheSessionProfile(live);
+    return pubkey ? getSessionCachedProfile(safePubkey) : null;
   }, [live, pubkey, safePubkey]);
 
+  // A cold cache is not a profile miss. Avoid redundant TTL and command
+  // lookups for every inbox row while its local subscription is starting.
+  const pendingLocalRead = !profile && !query.isResolved && !query.error;
   useEffect(() => {
-    if (!pubkey || !liveDataEnabled) return;
+    if (!pubkey || !liveDataEnabled || pendingLocalRead) return;
     // A warm profile can predate command support. Discovery owns its own equal
     // TTL gate, so mounting this same profile lifecycle still checks commands.
     void fetchCommandDeclarations([pubkey]).catch(() => {});
@@ -76,7 +57,7 @@ export function useProfile(
         // The cached profile remains usable; a later render retries stale data.
       });
     }
-  }, [pubkey, profile, liveDataEnabled]);
+  }, [pubkey, profile, liveDataEnabled, pendingLocalRead]);
 
   return profile;
 }
@@ -112,13 +93,12 @@ export function useProfilesMap(
     // Warm from memory only. Render must never depend on a synchronous database
     // round trip.
     for (const pk of uniquePubkeys) {
-      const cached = profileCache.get(pk);
+      const cached = getSessionCachedProfile(pk);
       if (cached) m[pk] = cached;
     }
-    // Live results win and refresh the cache.
+    // Reconcile live results with profiles already read during startup.
     for (const p of data ?? []) {
-      m[p.pubkey] = p;
-      profileCache.set(p.pubkey, p);
+      m[p.pubkey] = cacheSessionProfile(p);
     }
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps

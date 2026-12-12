@@ -211,6 +211,8 @@ export default function SearchUser() {
                 conversationKey={conv.conversationKey}
                 counterpartyPubkey={conv.groupId ? null : conv.conversationKey}
                 conversationName={conv.name}
+                peerProfile={item.peerProfile}
+                peerContact={item.peerContact}
                 groupMemberPubkeys={conv.groupId ? conv.memberPubkeys : undefined}
                 lastMessagePreview={
                   item.lastMessageKind === 15

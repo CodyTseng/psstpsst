@@ -4,13 +4,16 @@ import { useActiveAccount } from '../active-account.store';
 import { dmService } from '@/services/dm/dm.service';
 import { resolveMessagingMetadata, type MessagingMetadata } from '@/services/dm/messaging-metadata';
 import { initializeGeneratedAccount } from '@/services/account/generated-account-setup';
-import { getAccount, setAccountEncryptionPubkey } from '@/services/account/account.service';
+import { getAccount, getActiveAccountPubkey, setAccountEncryptionPubkey } from '@/services/account/account.service';
 import { loadEncryptionKeypair, hasEncryptionKey, publishEncryptionKeyAnnouncement } from '@/services/dm/encryption-key.service';
 import { waitForMessagingSendReadiness } from '@/services/dm/messaging-send-readiness';
 import { startEncryptionKeyRotationChecks } from '@/services/dm/encryption-key-rotation.service';
 import { ConfigurationChangedError } from '@/services/relay/configuration-publish.service';
+import { getStartupProfiles } from '@/services/conversation/inbox';
+import { cacheSessionProfile, getSessionCachedProfile, type ProfileRow } from '@/services/profile/profile-session-cache';
 jest.mock('@/services/signer/signer-sessions', () => ({ endAccountSignerSession: jest.fn(async () => {}) }));
 
+jest.mock('@/services/conversation/inbox', () => ({ getStartupProfiles: jest.fn() }));
 jest.mock('@/services/account/generated-account-setup', () => ({ initializeGeneratedAccount: jest.fn() }));
 jest.mock('@/services/notifications/push-registration.service', () => ({ pushRegistrationService: { reconcile: jest.fn() } }));
 jest.mock('@/services/relay/configuration-publish.service', () => ({
@@ -19,7 +22,7 @@ jest.mock('@/services/relay/configuration-publish.service', () => ({
 }));
 jest.mock('@/services/account/account.service', () => ({
   getAccount: jest.fn(async () => ({ signerType: 'nsec', signerPayload: '', localSetupPending: false })),
-  getActiveAccountPubkey: async () => 'account',
+  getActiveAccountPubkey: jest.fn(async () => 'account'),
   migrateNip46BunkerSecrets: jest.fn(), setAccountEncryptionPubkey: jest.fn(),
   clearActiveAccountPubkey: jest.fn(), setActiveAccountPubkey: jest.fn(),
 }));
@@ -56,6 +59,14 @@ function hold<T>() {
 }
 async function flush() { for (let i = 0; i < 50; i++) await Promise.resolve(); }
 
+function localProfile(pubkey: string): ProfileRow {
+  return {
+    pubkey, name: 'Local name', displayName: 'Local display name',
+    picture: 'https://example.com/avatar.png', about: null,
+    nip05: null, lud06: null, lud16: null, rawEvent: null, fetchedAt: 1,
+  };
+}
+
 beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(hasEncryptionKey).mockResolvedValue(false);
@@ -65,6 +76,7 @@ beforeEach(() => {
   jest.mocked(getAccount).mockResolvedValue({ signerType: 'nsec', signerPayload: '', localSetupPending: false } as never);
   jest.mocked(initializeGeneratedAccount).mockReset();
   jest.mocked(dmService.init).mockReset();
+  jest.mocked(getStartupProfiles).mockReset().mockResolvedValue([]);
   useActiveAccount.setState({ activePubkey: null, status: 'idle', syncTargetPubkey: null, error: null });
   loadKeys.mockResolvedValue({ pubkey: 'old-key', key: { account: 'test-account', role: 'messaging' }, createdAt: 1, generatedLocally: true });
   resolveMetadata.mockResolvedValue(metadata());
@@ -82,6 +94,84 @@ it('holds local history behind the cold-start expiry sweep', async () => {
   await opening;
   expect(useActiveAccount.getState()).toMatchObject({ activePubkey: 'account', status: 'ready' });
 });
+
+it.each(['missing', 'unreadable'])(
+  'still opens if the local profile is %s',
+  async (localState) => {
+    const account = `profile-${localState}`;
+    jest.mocked(getActiveAccountPubkey).mockResolvedValueOnce(account);
+    if (localState === 'unreadable') {
+      jest.mocked(getStartupProfiles).mockRejectedValueOnce(new Error('Local profile unavailable'));
+    }
+    await useActiveAccount.getState().loadFromStorage();
+    expect(useActiveAccount.getState()).toMatchObject({ status: 'ready', activePubkey: account });
+    expect(getSessionCachedProfile(account)).toBeNull();
+  },
+);
+
+it('opens the inbox without waiting for a slow profile and discards it after sign-out', async () => {
+  const pubkey = 'slow-profile';
+  jest.mocked(getActiveAccountPubkey).mockResolvedValueOnce(pubkey);
+  const pending = hold<ProfileRow[]>();
+  jest.mocked(getStartupProfiles).mockReturnValueOnce(pending.promise);
+  await useActiveAccount.getState().loadFromStorage();
+  expect(useActiveAccount.getState()).toMatchObject({ activePubkey: pubkey, status: 'ready' });
+  await useActiveAccount.getState().signOut();
+  pending.resolve([localProfile(pubkey)]);
+  await flush();
+  expect(getSessionCachedProfile(pubkey)).toBeNull();
+});
+
+it('makes a locally resolved profile available at the first ready state while offline', async () => {
+  const row = localProfile('account');
+  const member = localProfile('group-member');
+  jest.mocked(getStartupProfiles).mockResolvedValueOnce([row, member]);
+  resolveMetadata.mockReturnValueOnce(hold<MessagingMetadata>().promise);
+  const firstReadyProfiles: (ProfileRow | null)[] = [];
+  const unsubscribe = useActiveAccount.subscribe((state) => {
+    if (state.status === 'ready' && state.activePubkey) {
+      firstReadyProfiles.push(getSessionCachedProfile(state.activePubkey));
+    }
+  });
+
+  try {
+    await useActiveAccount.getState().loadFromStorage();
+    expect(getStartupProfiles).toHaveBeenCalledWith('account');
+    expect(firstReadyProfiles).toEqual([row]);
+    expect(getSessionCachedProfile(member.pubkey)).toBe(member);
+    expect(dmService.init).not.toHaveBeenCalled();
+  } finally {
+    unsubscribe();
+  }
+});
+
+it.each(['signed event', 'legacy row'])(
+  'keeps the newest %s when startup and a mounted view read different snapshots',
+  async (format) => {
+    const pubkey = `profile-${format}`;
+    const older = localProfile(pubkey);
+    const newer = { ...older, displayName: 'Updated name', fetchedAt: 2 };
+    if (format === 'signed event') {
+      older.rawEvent = { kind: 0, pubkey, created_at: 1, id: 'old', tags: [], content: '{}', sig: '' };
+      newer.rawEvent = { ...older.rawEvent, created_at: 2, id: 'new' };
+      older.fetchedAt = 3;
+    }
+    const expiry = hold<null>();
+    jest.mocked(getActiveAccountPubkey).mockResolvedValueOnce(pubkey);
+    jest.mocked(getStartupProfiles).mockResolvedValueOnce([newer]);
+    jest.mocked(dmService.expireDisappearingMessages).mockReturnValueOnce(expiry.promise);
+    resolveMetadata.mockReturnValueOnce(hold<MessagingMetadata>().promise);
+    const opening = useActiveAccount.getState().loadFromStorage();
+    await flush();
+    expect(getStartupProfiles).toHaveBeenCalledWith(pubkey);
+    cacheSessionProfile(older);
+    expiry.resolve(null);
+    await opening;
+    expect(useActiveAccount.getState().status).toBe('ready');
+    expect(getSessionCachedProfile(pubkey)).toBe(newer);
+    expect(cacheSessionProfile(older)).toBe(newer);
+  },
+);
 
 it('shows local history while awaiting metadata but does not initialize receiving', async () => {
   const pending = hold<MessagingMetadata>();

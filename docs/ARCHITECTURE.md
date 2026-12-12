@@ -47,6 +47,10 @@ local state. Only production consumes production updates.
   preferences, account bootstrap, or notifications. Preserve existing
   credentials and ownership, keep interrupted migrations retryable, and remove
   old data only after the replacement is durable.
+- Warm the restored account and a bounded set of group avatar profiles without
+  blocking startup. Read direct peers' display fields and account-scoped
+  nicknames with the inbox so its first rows do not wait for individual
+  subscriptions or relay refresh.
 - One account is active in the host UI. Account changes invalidate its work,
   subscriptions, runtime sessions, and decisions before the next session uses
   them. Guard late completions at write boundaries. Account removal also

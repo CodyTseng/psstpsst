@@ -1,4 +1,4 @@
-export const MAX_GROUP_AVATAR_MEMBERS = 9;
+export { MAX_GROUP_AVATAR_MEMBERS } from '@/lib/group';
 
 export function getDerivedGroupTitleNameLimit(memberCount: number): number {
   if (memberCount <= 3) return memberCount;

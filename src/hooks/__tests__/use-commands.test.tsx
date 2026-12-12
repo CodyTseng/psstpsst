@@ -8,12 +8,13 @@ import fixture from '@/lib/nostr/__tests__/fixtures/chirli-command.json';
 import type { Command } from '@/lib/nostr/commands';
 
 let mockProfiles: unknown[] = [];
+let mockResolved = true;
 let mockCommands: unknown[] = [];
 let mockInbox: unknown[] = [];
 jest.mock('@/db/client', () => ({ db: jest.requireActual('drizzle-orm/sqlite-proxy').drizzle(async () => ({rows:[]})) }));
 jest.mock('@/db/use-live-query', () => ({ useLiveQuery: (query: {toSQL:()=>{sql:string;params:unknown[]}}) => {
   const {sql,params} = query.toSQL();
-  return {data: !sql.includes('replaceable_events') ? mockProfiles : params.includes(10050) ? mockInbox : mockCommands};
+  return {isResolved: mockResolved, data: !sql.includes('replaceable_events') ? mockProfiles : params.includes(10050) ? mockInbox : mockCommands};
 } }));
 jest.mock('@/services/relay/relay-router', () => ({ capDeliveryRelays: (relays:string[]) => relays.slice(0,4) }));
 jest.mock('@/services/profile/command-discovery.service', () => ({ fetchCommandDeclarations: jest.fn(async()=>{}) }));
@@ -28,8 +29,21 @@ function Commands({peer,enabled=true}:{peer?:string;enabled?:boolean}) {
 }
 function Profile({enabled=true}:{enabled?:boolean}) { useProfile(author,enabled); return null; }
 function Profiles() { useProfilesMap([author,author]); return null; }
-beforeEach(()=> { jest.clearAllMocks(); mockProfiles=[];mockCommands=[];mockInbox=[]; });
+beforeEach(()=> { jest.clearAllMocks(); mockResolved=true; mockProfiles=[];mockCommands=[];mockInbox=[]; });
 afterEach(()=>act(()=>renderer?.unmount()));
+
+test('checks a missing profile only once the first local read completes', () => {
+  const peer = 'd'.repeat(64);
+  function ColdRow() { useProfile(peer); return null; }
+  mockResolved = false;
+  act(() => { renderer = create(<ColdRow />); });
+  expect(fetchProfile).not.toHaveBeenCalled();
+  expect(fetchCommandDeclarations).not.toHaveBeenCalled();
+  mockResolved = true;
+  act(() => renderer!.update(<ColdRow />));
+  expect(fetchProfile).toHaveBeenCalledWith(peer);
+  expect(fetchCommandDeclarations).toHaveBeenCalledWith([peer]);
+});
 
 test('cached warm profiles proactively check commands on profile mount and bulk lifecycle',()=>{
   mockProfiles=[{pubkey:author,fetchedAt:Math.floor(Date.now()/1000),rawEvent:null}];

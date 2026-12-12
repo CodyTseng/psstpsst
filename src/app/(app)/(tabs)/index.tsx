@@ -460,6 +460,8 @@ function RealConversations() {
                     conversationKey={conv.conversationKey}
                     counterpartyPubkey={conv.groupId ? null : conv.conversationKey}
                     conversationName={conv.name}
+                    peerProfile={item.peerProfile}
+                    peerContact={loaded ? item.peerContact : undefined}
                     groupMemberPubkeys={conv.groupId ? conv.memberPubkeys : undefined}
                     lastMessagePreview={
                       item.lastMessageKind === 15

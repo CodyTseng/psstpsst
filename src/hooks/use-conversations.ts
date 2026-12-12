@@ -4,14 +4,17 @@ import { useLiveQuery } from '@/db/use-live-query';
 import { useEffect, useMemo, useState } from 'react';
 
 import { db } from '@/db/client';
-import { conversations, messages } from '@/db/schema';
+import { contacts, conversations, messages, profiles } from '@/db/schema';
 import { rememberConversationSnapshot } from '@/lib/conversation/conversation-snapshot-cache';
+import { inboxFilter, inboxOrder } from '@/services/conversation/inbox';
 import { MESSAGE_EXPIRATION_TAG } from '@/lib/nostr/disappearing-message';
 import { isConversationDeletionHidden, useConversationDeletionStore } from '@/stores/conversation-deletion.store';
 import { useUnreadCount, useUnreadIndicatorsEnabled } from '@/stores/unread-count.store';
 
 export type ConversationWithLast = {
   conversation: typeof conversations.$inferSelect;
+  peerProfile?: Pick<typeof profiles.$inferSelect, 'pubkey' | 'name' | 'displayName' | 'picture'> | null;
+  peerContact?: Pick<typeof contacts.$inferSelect, 'accountPubkey' | 'pubkey' | 'petname'> | null;
   lastMessageContent: string | null;
   lastMessageKind: number | null;
   lastMessageTags: string[][] | null;
@@ -63,6 +66,15 @@ function selectConversationsWithLast(accountPubkey: string, onlyReplied: boolean
   return db
     .select({
       conversation: conversations,
+      // Carry just the display fields to the first paint. Visible rows still
+      // subscribe to subsequent changes without invalidating the entire inbox.
+      peerProfile: {
+        pubkey: profiles.pubkey, name: profiles.name,
+        displayName: profiles.displayName, picture: profiles.picture,
+      },
+      peerContact: {
+        accountPubkey: contacts.accountPubkey, pubkey: contacts.pubkey, petname: contacts.petname,
+      },
       lastMessageContent: messages.content,
       lastMessageKind: messages.kind,
       lastMessageTags: messages.tags,
@@ -70,6 +82,15 @@ function selectConversationsWithLast(accountPubkey: string, onlyReplied: boolean
       reactionPreviewEvent: { content: previewReaction.content, tags: previewReaction.tags },
     })
     .from(conversations)
+    .leftJoin(profiles, and(
+      isNull(conversations.groupId),
+      eq(profiles.pubkey, conversations.conversationKey),
+    ))
+    .leftJoin(contacts, and(
+      isNull(conversations.groupId),
+      eq(contacts.accountPubkey, conversations.accountPubkey),
+      eq(contacts.pubkey, conversations.conversationKey),
+    ))
     .leftJoin(messages, conversationLastMessageJoin)
     .leftJoin(
       previewReaction,
@@ -87,23 +108,8 @@ function selectConversationsWithLast(accountPubkey: string, onlyReplied: boolean
         ),
       ),
     )
-    .where(
-      and(
-        eq(conversations.accountPubkey, accountPubkey),
-        eq(conversations.deleted, false),
-        onlyReplied
-          ? eq(conversations.hasReplied, true)
-          : eq(conversations.hasReplied, false),
-      ),
-    )
-    // Pinned conversations float to the top (pinned=1 sorts before 0 under
-    // DESC). The updated timestamp follows the last-message cursor, or creation
-    // time for a conversation without messages, matching the displayed date.
-    .orderBy(
-      desc(conversations.pinned),
-      desc(conversations.updatedOrderAt),
-      desc(conversations.conversationKey),
-    );
+    .where(inboxFilter(accountPubkey, onlyReplied))
+    .orderBy(...inboxOrder());
 }
 
 export type ConversationListResult = {
@@ -145,6 +151,11 @@ function warmMainInbox(accountPubkey: string): ConversationWithLast[] {
  * all scalars, so a field-wise `!==` is exact. */
 function sameConversationWithLast(a: ConversationWithLast, b: ConversationWithLast): boolean {
   if (
+    a.peerContact?.petname !== b.peerContact?.petname ||
+    a.peerProfile?.pubkey !== b.peerProfile?.pubkey ||
+    a.peerProfile?.displayName !== b.peerProfile?.displayName ||
+    a.peerProfile?.name !== b.peerProfile?.name ||
+    a.peerProfile?.picture !== b.peerProfile?.picture ||
     a.lastMessageContent !== b.lastMessageContent ||
     a.lastMessageKind !== b.lastMessageKind ||
     a.lastMessageSenderPubkey !== b.lastMessageSenderPubkey ||

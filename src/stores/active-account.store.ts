@@ -24,6 +24,8 @@ import {
   startEncryptionKeyRotationChecks,
 } from '@/services/dm/encryption-key-rotation.service';
 import { pushRegistrationService } from '@/services/notifications/push-registration.service';
+import { getStartupProfiles } from '@/services/conversation/inbox';
+import { cacheSessionProfile } from '@/services/profile/profile-session-cache';
 import { ConfigurationChangedError, configurationPublisher } from '@/services/relay/configuration-publish.service';
 import { relayPool } from '@/services/relay/relay-pool';
 import {
@@ -263,6 +265,11 @@ async function comeOnline(pubkey: string, minHoldMs = 0): Promise<void> {
   let outcome = 'unknown';
   const startedAt = Date.now();
   try {
+    // Overlap local avatars with key lookup, without holding up the inbox.
+    void getStartupProfiles(pubkey).then((rows) => {
+      if (signal.aborted) return;
+      for (const row of rows) cacheSessionProfile(row);
+    }).catch(() => {});
     const account = await profileAsync(profile, 'db.getAccount', () => getAccount(pubkey));
     checkBootstrap(signal);
     if (account?.signerType === 'generated' && account.localSetupPending) {
