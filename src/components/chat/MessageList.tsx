@@ -29,8 +29,6 @@ import {
   type ViewToken,
 } from 'react-native';
 import Animated, {
-  Easing,
-  runOnJS,
   useAnimatedReaction,
   useAnimatedStyle,
   useReducedMotion,
@@ -86,7 +84,7 @@ import {
   type BubbleRect,
   type MessageBubbleReplyPreview,
 } from './MessageBubble';
-import { DatePill, DateSeparator } from './message-date-separator';
+import { DateSeparator } from './message-date-separator';
 import { LoadedMessageWindowCache } from '@/lib/chat/loaded-message-window';
 import { MessageListData, MessageListRowCache, type ListItem } from './message-list-data';
 import { MessageListCell, MessageSendBubble, MessageSendLayoutContext, messageTailPadding } from './MessageListCell';
@@ -116,12 +114,6 @@ function isMessageFromSelf(
   return proximity
     ? message.senderPubkey !== message.conversationKey
     : message.senderPubkey === fallbackPubkey;
-}
-
-function isGroupSystemMessage(message: MessageRow, group: boolean): boolean {
-  if (!group) return false;
-  const action = parseGroupAction(message.tags);
-  return action.status === 'valid';
 }
 
 /** Full-width "Unread messages" band marking where the user last left off
@@ -379,10 +371,6 @@ export function MessageList({
   const { t } = useTranslation();
   const dateTimeFormatPreferences = useDateTimePreferences();
   const c = useThemeColors();
-  const groupRef = useRef(group);
-  useEffect(() => {
-    groupRef.current = group;
-  }, [group]);
   const reducedMotion = useReducedMotion();
   const isRTL = useIsRTL();
   // All received messages move together; one mapper owns this transition
@@ -437,7 +425,6 @@ export function MessageList({
     setSampleTimedScroll(active);
   }, [hasDisappearingFrames]);
   const [cellFrames] = useState(() => new Map<string, MessageCellFrame>());
-  const [inlineDateFrames] = useState(() => new Map<string, MessageCellFrame>());
   const imageCandidates = useRef(new Set<string>());
   const viewportClip = useRef(topInset);
   const viewportRowExtra = useRef(0);
@@ -650,7 +637,7 @@ export function MessageList({
         }
       }
       if (clearanceOnlyResize.current) {
-        refreshVisibleMessageChrome();
+        refreshUnreadDirection();
         return;
       }
     }
@@ -757,33 +744,6 @@ export function MessageList({
   const inlineUnreadDivider = useRef<View>(null);
   const unreadDividerFrame = useRef<{ key: string; layout: MessageCellFrame } | null>(null);
   const unreadMessageKey = useRef<string | null>(null);
-  // Floating sticky date header: the date of the topmost visible message,
-  // shown while scrolling and faded out once the list settles / hits bottom.
-  // It animates with a directional crossfade — the outgoing capsule slides up
-  // and out, then the new one rises from below — to echo the inline separator
-  // being pushed up from below (Telegram-style), instead of snapping the text.
-  const [floatingDate, setFloatingDate] = useState<string | null>(null);
-  const floatingOpacity = useSharedValue(0);
-  const floatingTransY = useSharedValue(0);
-  const floatingHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Two independent suppressors of the floating header: `active` (the user is
-  // scrolling and not at the bottom) and `dupe` (the topmost visible message is
-  // a day-start, so its own inline separator is already on screen and a floating
-  // copy would just duplicate it). It shows only when active && !dupe.
-  const floatingActiveRef = useRef(false);
-  const floatingDupeRef = useRef(false);
-  // The date the header *wants* to show (topmost visible day) vs. the one it is
-  // currently rendering, and whether it is presently faded in.
-  const floatingTargetRef = useRef<string | null>(null);
-  const floatingTimestampRef = useRef<number | null>(null);
-  useEffect(() => {
-    if (floatingTimestampRef.current == null) return;
-    const label = formatDateSeparator(floatingTimestampRef.current, dateTimeFormatPreferences);
-    floatingTargetRef.current = label;
-    setFloatingDate(previous => previous == null ? null : label);
-  }, [dateTimeFormatPreferences, t]);
-  const displayedDateRef = useRef<string | null>(null);
-  const floatingVisibleRef = useRef(false);
   // The newest message id that's released into the rendered list. Incoming
   // messages that arrive while the user is reading history (scrolled up) are
   // *not* inserted immediately — that jolts the list and breaks reading — they
@@ -885,8 +845,6 @@ export function MessageList({
     dragInProgressRef.current = false;
     userScrollInProgressRef.current = false;
     updateTailPosition(scrollMetricsRef.current.offsetY);
-    if (atBottomRef.current) clearFloatingActive();
-    else scheduleFloatingDateHide();
   }
 
   function beginUserScroll() {
@@ -907,13 +865,11 @@ export function MessageList({
     // known. This prevents an async row commit from racing the first scroll tick.
     atBottomRef.current = false;
     nearTailRef.current = false;
-    if (scrollMetricsRef.current.offsetY >= 24) activateFloatingDate(false);
   }
 
   function handleMomentumScrollBegin() {
     dragInProgressRef.current = false;
     beginUserScroll();
-    if (scrollMetricsRef.current.offsetY >= 24) activateFloatingDate(false);
   }
 
   function requestOlderFromScroll(fillShortViewport = false) {
@@ -959,8 +915,6 @@ export function MessageList({
     if (endedDrag && ready && deferredNewerEdge.current && contentOffset.y <= 0) {
       replayDeferredNewerEdge();
     }
-    if (atBottomRef.current) clearFloatingActive();
-    else scheduleFloatingDateHide();
 
     // The edge callback only fires after its final cell has rendered.
     // A fast fling can reach the physical edge before that happens and leave no
@@ -1073,153 +1027,21 @@ export function MessageList({
     listRef.current?.scrollToOffset({ offset: 0, animated: true });
   }
 
-  // Directional crossfade: the capsule rests at translateY 0; it leaves by
-  // sliding up (−SLIDE) and enters by rising from below (+SLIDE), echoing the
-  // inline separator that pushes it up.
-  const FLOAT_SLIDE = 8;
-  function floatIn() {
-    floatingTransY.value = FLOAT_SLIDE; // jump below, then rise to rest
-    floatingTransY.value = withTiming(0, {
-      duration: 180,
-      easing: Easing.out(Easing.quad),
-    });
-    floatingOpacity.value = withTiming(1, {
-      duration: 180,
-      easing: Easing.out(Easing.quad),
-    });
-  }
-  function floatOut(after?: () => void) {
-    floatingTransY.value = withTiming(-FLOAT_SLIDE, {
-      duration: 140,
-      easing: Easing.in(Easing.quad),
-    });
-    floatingOpacity.value = withTiming(
-      0,
-      { duration: 140, easing: Easing.in(Easing.quad) },
-      (finished) => {
-        if (finished && after) runOnJS(after)();
-      },
-    );
-  }
-
-  /** Push a new label into the header (it fades in via the floatingDate effect). */
-  function commitFloatingText(next: string) {
-    displayedDateRef.current = next;
-    setFloatingDate(next);
-  }
-
-  /** Reconcile the header from its suppressors + target date. */
-  function reconcileFloating() {
-    const visible = floatingActiveRef.current && !floatingDupeRef.current;
-    if (!visible) {
-      if (floatingVisibleRef.current) {
-        floatingVisibleRef.current = false;
-        floatOut();
-      }
-      return;
-    }
-    const next = floatingTargetRef.current;
-    if (next == null) return;
-    if (next === displayedDateRef.current) {
-      if (!floatingVisibleRef.current) {
-        floatingVisibleRef.current = true;
-        floatIn();
-      }
-      return;
-    }
-    // The label needs to change while staying visible: slide the old one out,
-    // then swap the text (the effect fades the new one in). If it's currently
-    // hidden, swap straight away.
-    if (floatingVisibleRef.current) {
-      floatingVisibleRef.current = false;
-      floatOut(() => commitFloatingText(next));
-    } else {
-      commitFloatingText(next);
-    }
-  }
-
-  // Fade the (new) label in once it has rendered, so the rise never shows the
-  // stale text for a frame.
-  useEffect(() => {
-    if (floatingDate == null) return;
-    if (floatingActiveRef.current && !floatingDupeRef.current) {
-      floatingVisibleRef.current = true;
-      floatIn();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [floatingDate]);
-
-  /** Show the floating date without doing timer work on every scroll event. */
-  function activateFloatingDate(autoHide: boolean) {
-    if (floatingHideTimer.current) clearTimeout(floatingHideTimer.current);
-    floatingHideTimer.current = null;
-    if (!floatingActiveRef.current) {
-      floatingActiveRef.current = true;
-      reconcileFloating();
-    }
-    if (autoHide) scheduleFloatingDateHide();
-  }
-
-  function scheduleFloatingDateHide() {
-    if (floatingHideTimer.current) clearTimeout(floatingHideTimer.current);
-    floatingHideTimer.current = setTimeout(() => {
-      floatingHideTimer.current = null;
-      floatingActiveRef.current = false;
-      reconcileFloating();
-    }, 1400);
-  }
-
-  /** Hide the floating header immediately (e.g. the list returned to bottom). */
-  function clearFloatingActive() {
-    if (!floatingActiveRef.current && floatingHideTimer.current == null) return;
-    floatingActiveRef.current = false;
-    if (floatingHideTimer.current) {
-      clearTimeout(floatingHideTimer.current);
-      floatingHideTimer.current = null;
-    }
-    reconcileFloating();
-  }
-
-  useEffect(
-    () => () => {
-      if (floatingHideTimer.current) clearTimeout(floatingHideTimer.current);
-    },
-    [],
-  );
-
-  const floatingStyle = useAnimatedStyle(() => ({
-    opacity: floatingOpacity.value,
-    transform: [{ translateY: floatingTransY.value }],
-  }));
-
   // FlatList still reports its full layout viewport. Reuse those candidates
   // for the clipped viewport and only update React when the result changes.
-  const lastFloatingRow = useRef<{
-    key: string;
-    index: number;
-    timestamp: number;
-    data: MessageListData;
-    hasInlineDate: boolean;
-  } | null>(null);
-  const refreshVisibleMessageChrome = useRef(() => {
+  const refreshUnreadDirection = useRef(() => {
+    const unreadIndex = firstUnreadIndexRef.current;
+    if (unreadIndex == null && unreadDirectionRef.current == null) return;
     const clipped = composerClipped.current;
     let minIdx = Infinity;
     let maxIdx = -Infinity;
-    let topIdx = -Infinity;
-    let topMsg: MessageRow | null = null;
     for (const token of viewableItemsRef.current) {
       if (token.index == null || !token.isViewable) continue;
       const frame = clipped ? cellFrames.get(token.key) : undefined;
       if (frame && !isFrameInViewport(frame)) continue;
       minIdx = Math.min(minIdx, token.index);
       maxIdx = Math.max(maxIdx, token.index);
-      const item = token.item;
-      if (token.index > topIdx && item.kind === 'message' && !isGroupSystemMessage(item.message, groupRef.current)) {
-        topIdx = token.index;
-        topMsg = item.message;
-      }
     }
-    const unreadIndex = firstUnreadIndexRef.current;
     let direction: typeof unreadDir = unreadIndex == null || maxIdx < minIdx ? null
       : unreadIndex > maxIdx ? 'above'
       : unreadIndex < minIdx ? 'below'
@@ -1249,48 +1071,8 @@ export function MessageList({
       unreadDirectionRef.current = direction;
       setUnreadDir(direction);
     }
-    if (!topMsg) {
-      lastFloatingRow.current = null;
-      return;
-    }
-    const arr = dataRef.current;
-    const key = `m:${topMsg.id}`;
-    const last = lastFloatingRow.current;
-    const rowChanged = last?.key !== key || last.index !== topIdx ||
-      last.timestamp !== topMsg.createdAt || last.data !== arr;
-    let hasInlineDate = last?.hasInlineDate ?? false;
-    if (rowChanged) {
-      floatingTimestampRef.current = topMsg.createdAt;
-      floatingTargetRef.current = formatDateSeparator(topMsg.createdAt);
-      // Match the inline day boundary without repeating the scan as the clip moves.
-      let older: MessageRow | undefined;
-      for (let index = topIdx + 1; index < arr.length; index += 1) {
-        const candidate = arr[index];
-        if (candidate.kind === 'message' && !isGroupSystemMessage(candidate.message, groupRef.current)) {
-          older = candidate.message;
-          break;
-        }
-      }
-      hasInlineDate = !older || isDifferentDay(topMsg.createdAt, older.createdAt);
-      lastFloatingRow.current = { key, index: topIdx, timestamp: topMsg.createdAt, data: arr, hasInlineDate };
-    }
-
-    const cell = clipped ? cellFrames.get(key) : undefined;
-    const date = cell ? inlineDateFrames.get(key) : undefined;
-    const inlineDateVisible = cell && date ? isFrameInViewport({
-      y: cell.y + cell.height - date.y - date.height,
-      height: date.height,
-    }) : hasInlineDate;
-    if (rowChanged || floatingDupeRef.current !== inlineDateVisible) {
-      floatingDupeRef.current = inlineDateVisible;
-      reconcileFloating();
-    }
   }).current;
-  const recordInlineDate = useCallback((key: string, frame: MessageCellFrame | null) => {
-    if (frame) inlineDateFrames.set(key, frame);
-    else inlineDateFrames.delete(key);
-    if (composerClipped.current && lastFloatingRow.current?.key === key) refreshVisibleMessageChrome();
-  }, [inlineDateFrames, refreshVisibleMessageChrome]);
+
   const disappearingObserver = useRef<typeof onDisappearingMessagesVisible>(undefined);
   const writingDisappearingObservations = useRef(false);
   const disappearingRetry = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -1389,7 +1171,7 @@ export function MessageList({
         imageCandidates.current = new Set(viewableItems.filter((item) => item.isViewable).map((item) => item.key));
         if (imageVisibility.isActive()) refreshImageVisibility();
       }
-      refreshVisibleMessageChrome();
+      refreshUnreadDirection();
     },
   ).current;
   const [setViewportClip] = useState(() => (clip: number, hasComposerClip: boolean, rowExtra = 0) => {
@@ -1402,7 +1184,7 @@ export function MessageList({
     if (clipChanged && imageVisibility?.isActive()) refreshImageVisibility();
     if (hasComposerClip || composerClipChanged) {
       visibleObserver.current();
-      refreshVisibleMessageChrome();
+      refreshUnreadDirection();
     }
   });
 
@@ -1579,11 +1361,9 @@ export function MessageList({
     removalWindow ?? messageWindow, removalWindow?.rows.length ?? displayedCount,
     pendingAttachments, bubbleRenderItemsById, oldestBoundaryCreatedAt, boundaryIsSelf, listItemCache,
   );
-  const dataRef = useRef(data);
   const dataIndexById = data;
   const dataIndexByIdRef = useRef(dataIndexById);
   useLayoutEffect(() => {
-    dataRef.current = data;
     dataIndexByIdRef.current = data;
   }, [data]);
 
@@ -1644,8 +1424,8 @@ export function MessageList({
     const key = `m:${firstUnreadId}`;
     if (unreadMessageKey.current !== key) return;
     unreadDividerFrame.current = { key, layout };
-    if (composerClipped.current) refreshVisibleMessageChrome();
-  }, [firstUnreadId, refreshVisibleMessageChrome]);
+    if (composerClipped.current) refreshUnreadDirection();
+  }, [firstUnreadId, refreshUnreadDirection]);
   const unreadTargetLoaded =
     firstUnreadId != null && dataIndexById.has(firstUnreadId);
   const loadedUnreadCount = useMemo(() => {
@@ -1691,9 +1471,7 @@ export function MessageList({
     unreadCount,
     onLoadOlder,
   ]);
-  // Live mirror of its row index for the stable viewability callback (same
-  // pattern as `dataRef`). Null → no target; the jump button is gated on
-  // `firstUnreadId` at render, so a stale `unreadDir` can't surface it.
+  // The stable viewability callback needs the current unread row index.
   const firstUnreadIndexRef = useRef<number | null>(null);
   firstUnreadIndexRef.current =
     firstUnreadId != null ? (dataIndexById.get(firstUnreadId) ?? null) : null;
@@ -2217,13 +1995,7 @@ export function MessageList({
               viewRef={measureInlineUnread ? inlineUnreadDivider : undefined}
             />
           ) : null}
-          {dateLabel ? (
-            <DateSeparator
-              label={dateLabel}
-              cellKey={hasTranslatedViewport ? `m:${msg.id}` : undefined}
-              onFrame={hasTranslatedViewport ? recordInlineDate : undefined}
-            />
-          ) : null}
+          {dateLabel ? <DateSeparator label={dateLabel} /> : null}
         </>
       );
       return removing.has(msg.id) ? (
@@ -2239,7 +2011,7 @@ export function MessageList({
       accountPubkey, attachmentLabels, canShowDelivery, canSwipeReply, onDisappearingMessagesVisible, recordDisappearingFrame,
       conversationKey, group, openGroupMemberProfile,
       oldestBoundary, dateTimeFormatPreferences,
-      deliveriesByMessageId, firstUnreadId, flashTarget, hasTranslatedViewport, interactive, measureInlineUnread, recordInlineDate, recordUnreadDivider,
+      deliveriesByMessageId, firstUnreadId, flashTarget, hasTranslatedViewport, interactive, measureInlineUnread, recordUnreadDivider,
       presentationsByMessageId, profileMap,
       proximity, reactionsByMessageId, remoteContentMode, replySenderName,
       resolveTarget, selectedIds, selectionMode,
@@ -2312,7 +2084,7 @@ export function MessageList({
         const viewportResized = e.nativeEvent.layoutMeasurement.height !== scrollMetricsRef.current.viewportHeight;
         const movingOlder = updateScrollPosition(e.nativeEvent);
         if (disappearingFrames.current.size && (moved || viewportResized)) visibleObserver.current();
-        if (moved && composerClipped.current) refreshVisibleMessageChrome();
+        if (moved && composerClipped.current) refreshUnreadDirection();
         if (moved && userScrollInProgressRef.current) {
           clearanceOnlyResize.current = false;
           if (ready && deferredNewerEdge.current) {
@@ -2332,14 +2104,6 @@ export function MessageList({
               viewportHeight: e.nativeEvent.layoutMeasurement.height,
             })) {
           requestOlderFromScroll();
-        }
-        const atBottom = y < 24;
-        // Cross the React boundary only when the floating-date visibility
-        // changes. Gesture-end callbacks arm the idle fade once per scroll.
-        if (atBottom) {
-          clearFloatingActive();
-        } else if (!floatingActiveRef.current) {
-          activateFloatingDate(!userScrollInProgressRef.current);
         }
       }}
       // Timed messages can cross the threshold entirely between 64ms samples.
@@ -2444,22 +2208,6 @@ export function MessageList({
       ) : composerInset ? (
         <View style={styles.timelineClip}>{translatedTimeline}</View>
       ) : translatedTimeline}
-      {/* The floating date shares the inline capsule and sits below the top chrome. */}
-      <Animated.View
-        style={[
-          {
-            position: 'absolute',
-            top: topInset + spacing.sm,
-            left: 0,
-            right: 0,
-            alignItems: 'center',
-          },
-          floatingStyle,
-          { pointerEvents: 'none' },
-        ]}
-      >
-        {floatingDate ? <DatePill label={floatingDate} /> : null}
-      </Animated.View>
       {/* Single bottom-right scroll control. The badge means staged messages
           that arrived while reading history; it is not the unread-divider count. */}
       <MessageScrollControl

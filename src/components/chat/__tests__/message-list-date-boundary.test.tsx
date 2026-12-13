@@ -772,34 +772,25 @@ describe('MessageList boundaries and reply navigation', () => {
     }
   });
 
-  it('shows the floating date if the same row stays visible but its inline date is clipped', () => {
+  it('keeps the date only in its row while scrolling away from the day boundary', () => {
     const live = { value: 0 } as NonNullable<Props['composerInsets']>['live'];
     const settled = { value: 0 } as NonNullable<Props['composerInsets']>['settled'];
-    const initial = props({ composerInsets: { live, settled } });
+    const initial = props({ messages: loadedHistory(3), composerInsets: { live, settled } });
     act(() => { list = create(<MessageList {...initial} />); });
-    const flatList = list.root.findByType(FlatList).props;
-    const viewport = list.root.findByType(MessageLayoutViewport);
-    act(() => {
-      viewport.props.onCellFrame(`m:${message.id}`, { y: 390, height: 220 });
-      flatList.onScroll({ nativeEvent: {
-        contentOffset: { y: 100 }, layoutMeasurement: { height: 600 }, contentSize: { height: 800 },
-      } });
-      row?.unmount();
-      row = create(flatList.renderItem({ item: flatList.data[0], index: 0 }));
-    });
-    const date = row.root.findByType(DateSeparator);
-    act(() => { date.props.onFrame(date.props.cellKey, { y: 20, height: 30 }); });
-    reportVisible([0]);
-    expect(list.root.findAllByType(DatePill)).toHaveLength(1);
-    const renderAnimatedStyle = () => {
-      act(() => { list.update(<MessageList {...initial} />); });
-      const floatingDate = list.root.findAllByType(DatePill)[1];
-      return StyleSheet.flatten(floatingDate.parent!.props.style)?.opacity;
+    const expectInlineDateOnly = () => {
+      const date = list.root.findByType(DateSeparator);
+      expect(list.root.findAllByType(DatePill)).toHaveLength(1);
+      expect(date.findByType(DatePill).props.label).toBe(date.props.label);
     };
+    expectInlineDateOnly();
+    act(() => {
+      list.root.findByType(FlatList).props.onScrollBeginDrag();
+      scrollTimedList(100);
+    });
+    reportVisible([0, 1]);
+    expectInlineDateOnly();
     settleClip(200, 0);
-    expect(renderAnimatedStyle()).toBe(1);
-    settleClip(0, 200);
-    expect(renderAnimatedStyle()).toBe(0);
+    expectInlineDateOnly();
   });
 
   it('recomputes the unread action after clipping even without new FlatList viewability tokens', () => {
