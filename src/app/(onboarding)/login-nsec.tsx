@@ -2,17 +2,13 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { AppFormScrollView } from '@/components/common/AppFormScrollView';
 import { AppButton } from '@/components/common/AppButton';
 import { AppInput } from '@/components/common/AppInput';
 import { useFocusAfterTransition } from '@/hooks/use-focus-after-transition';
-import { AppContentColumn } from '@/components/common/AppContentColumn';
-import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
 import { OnboardingFormLayout } from '@/components/onboarding/OnboardingFormLayout';
 import { importAccountIdentity } from '@/services/account/account.service';
 import { useActiveAccount } from '@/stores/active-account.store';
-import { spacing } from '@/theme';
 
 export default function LoginNsec() {
   const { t } = useTranslation();
@@ -41,36 +37,25 @@ export default function LoginNsec() {
   }
 
   return (
-    <AppScreen edges={['bottom']}>
-      <OnboardingFormLayout title={t('login.nsec.title')}>
-        <AppContentColumn>
-          <AppFormScrollView
-            contentContainerStyle={{
-              flexGrow: 1,
-              paddingHorizontal: spacing.lg,
-              paddingTop: spacing.sm,
-              paddingBottom: spacing.xl,
-              gap: spacing.xl,
-            }}
-          >
-            <AppText variant="body" tone="muted">
-              {t('login.nsec.subtitle')}
-            </AppText>
+    <OnboardingFormLayout
+      title={t('login.nsec.title')}
+      contentContainerStyle={{ flexGrow: 1 }}
+    >
+      <AppText variant="body" tone="muted">
+        {t('login.nsec.subtitle')}
+      </AppText>
 
-            <AppInput ref={inputRef} placeholder={t('login.nsec.placeholder')} value={nsec}
-              onChangeText={setNsec} autoCapitalize="none" autoCorrect={false} secureTextEntry
-              editable={!loading} error={error ?? undefined} />
+      <AppInput ref={inputRef} placeholder={t('login.nsec.placeholder')} value={nsec}
+        onChangeText={setNsec} autoCapitalize="none" autoCorrect={false} secureTextEntry
+        editable={!loading} error={error ?? undefined} />
 
-            <AppButton
-              label={t('login.nsec.submit')}
-              variant="primary"
-              loading={loading}
-              disabled={!nsec.trim()}
-              onPress={submit}
-            />
-          </AppFormScrollView>
-        </AppContentColumn>
-      </OnboardingFormLayout>
-    </AppScreen>
+      <AppButton
+        label={t('login.nsec.submit')}
+        variant="primary"
+        loading={loading}
+        disabled={!nsec.trim()}
+        onPress={submit}
+      />
+    </OnboardingFormLayout>
   );
 }

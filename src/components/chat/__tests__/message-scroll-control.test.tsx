@@ -7,7 +7,7 @@ import { MessageScrollControl, type MessageScrollControlHandle } from '../Messag
 let mockProgress: { value: number; set(next: number): void };
 let mockComposerPadding = 8;
 jest.mock('@/theme', () => ({
-  spacing: { sm: 8, lg: 16, '3xl': 48 },
+  spacing: { sm: 8, md: 12, lg: 16, '3xl': 48 },
   uiDensity: { get composerPaddingTop() { return mockComposerPadding; } },
 }));
 const mockTiming = jest.fn((value: number, _config: unknown) => value);
@@ -105,14 +105,14 @@ describe('MessageScrollControl', () => {
     expect(mockProgress.value).toBe(expected);
   });
 
-  it.each([[8, 80], [6, 48], [8, 76]])('keeps an 8-unit visible gap with %d units of top padding', (padding, bottomInset) => {
+  it.each([[8, 80], [6, 48], [8, 76]])('keeps a 12-unit visible gap with %d units of top padding', (padding, bottomInset) => {
     mockComposerPadding = padding;
     const ref = createRef<MessageScrollControlHandle>();
     act(() => { tree = create(<MessageScrollControl ref={ref} pinned bottomInset={bottomInset}>
       <View testID="control" />
     </MessageScrollControl>); });
     const wrapper = tree.root.findByProps({ testID: 'control' }).parent!;
-    expect(wrapper.props.style[0]).toMatchObject({ end: 16, bottom: bottomInset - padding + 8 });
+    expect(wrapper.props.style[0]).toMatchObject({ end: 16, bottom: bottomInset - padding + 12 });
   });
 
   it('uses opacity without displacement', () => {

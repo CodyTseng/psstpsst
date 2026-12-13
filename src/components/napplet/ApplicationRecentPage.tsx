@@ -37,16 +37,18 @@ export function ApplicationRecentPage<T extends GridApp>({ recent, favoritePosit
       <ScreenHeader title={t('applications.recent')} onBack={onBack} />
     }
   >
-    <View testID="application-recent-page" style={{ flex: 1, paddingTop: clearance }}>
-      {error ? <View style={{ alignItems: 'center', padding: spacing.md, gap: spacing.sm }}>
-        {onLoadMore ? <AppButton variant="secondary" label={t('common.retry')} onPress={onLoadMore} /> : null}
-      </View> : null}
-      {!loaded && !error ? <ActivityIndicator color={c.textMuted} style={{ padding: spacing.lg }} /> : <FlatList
+    <View testID="application-recent-page" style={{ flex: 1 }}>
+      {error && onLoadMore ? (
+        <View style={{ alignItems: 'center', padding: spacing.md, paddingTop: clearance + spacing.md }}>
+          <AppButton variant="secondary" label={t('common.retry')} onPress={onLoadMore} />
+        </View>
+      ) : null}
+      {!loaded && !error ? <ActivityIndicator color={c.textMuted} style={{ padding: spacing.lg, paddingTop: clearance + spacing.lg }} /> : <FlatList
       data={recent} keyExtractor={(app) => app.key}
       initialNumToRender={20}
       onEndReached={error ? undefined : onLoadMore} onEndReachedThreshold={0.25}
       ListFooterComponent={loadingMore ? <ActivityIndicator color={c.textMuted} style={{ padding: spacing.lg }} /> : null}
-      contentContainerStyle={{ direction,
+      contentContainerStyle={{ direction, paddingTop: error && onLoadMore ? 0 : clearance,
         paddingBottom: Math.max(insets.bottom, spacing.xl), flexGrow: 1 }}
       ListEmptyComponent={error ? null : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, gap: spacing.lg }}>
         <Widget size={spacing['3xl']} color={c.textMuted} />

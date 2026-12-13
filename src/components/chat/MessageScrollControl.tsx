@@ -89,7 +89,7 @@ export function MessageScrollControl({ ref, pinned, hasNewer = false, bottomInse
         position: 'absolute',
         end: spacing.lg,
         // The reserved composer height includes padding above the visible controls.
-        bottom: bottomInset - uiDensity.composerPaddingTop + spacing.sm,
+        bottom: bottomInset - uiDensity.composerPaddingTop + spacing.md,
         pointerEvents: visible ? 'auto' : 'none',
       }, style]}
     >

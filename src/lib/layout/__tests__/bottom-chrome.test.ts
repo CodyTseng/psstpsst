@@ -1,6 +1,13 @@
 import { androidDensity, density } from '@/theme/layout';
 
-import { getBottomChromeInset, getComposerBottomInset, getFloatingTabBarHorizontalInsets, getFloatingTabBarLayout } from '../bottom-chrome';
+import { getBottomChromeInset, getComposerBottomInset, getFloatingTabBarHorizontalInsets, getFloatingTabBarLayout, getTabHighlightLayout, tabSlotInset } from '../bottom-chrome';
+
+it.each([288, 319, 384])('matches the outer and inner tab gaps on a %d-unit bar', (width) => {
+  const { slotWidth, highlightWidth } = getTabHighlightLayout(width, 4);
+  expect(slotWidth - highlightWidth).toBe(4);
+  expect((width - 3 * slotWidth - highlightWidth) / 2).toBe(4);
+  expect(slotWidth - 2 * tabSlotInset).toBe(highlightWidth);
+});
 
 describe('bottom chrome inset', () => {
   it('does not add a bottom spacer on Electron', () => {

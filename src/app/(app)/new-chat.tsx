@@ -121,16 +121,17 @@ export default function NewChat() {
       }
     >
       <KeyboardAvoidingView
-        style={{ flex: 1, paddingTop: titleClearance }}
+        style={{ flex: 1 }}
         behavior={KEYBOARD_AVOIDING_BEHAVIOR}
       >
-        {loaded ? (
-          <ContactSectionList
-            entries={entries}
-            onSelect={openConversation}
-            ListHeaderComponent={
-              <>
-                {recipientControls}
+        <ContactSectionList
+          contentTopInset={titleClearance}
+          entries={loaded ? entries : []}
+          onSelect={openConversation}
+          ListHeaderComponent={
+            <>
+              {recipientControls}
+              {loaded ? (
                 <IdentityListItem
                   title={t('group.create_title')}
                   onPress={() => {
@@ -152,12 +153,10 @@ export default function NewChat() {
                   }
                   trailing={<ChevronRight size={uiDensity.headerActionIconSize} color={c.textMuted} style={directionalIconStyle} />}
                 />
-              </>
-            }
-          />
-        ) : (
-          recipientControls
-        )}
+              ) : null}
+            </>
+          }
+        />
       </KeyboardAvoidingView>
     </AppScreen>
   );

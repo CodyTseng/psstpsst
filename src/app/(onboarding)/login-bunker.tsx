@@ -3,11 +3,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { AppFormScrollView } from '@/components/common/AppFormScrollView';
 import { AppButton } from '@/components/common/AppButton';
-import { AppContentColumn } from '@/components/common/AppContentColumn';
 import { AppInput } from '@/components/common/AppInput';
-import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
 import { OrDivider } from '@/components/common/OrDivider';
 import { QrScanButton } from '@/components/common/QrScanButton';
@@ -46,66 +43,55 @@ export default function LoginBunker() {
   }
 
   return (
-    <AppScreen edges={['bottom']}>
-      <OnboardingFormLayout title={t('login.bunker.title')}>
-        <AppContentColumn>
-          <AppFormScrollView
-            contentContainerStyle={{
-              flexGrow: 1,
-              paddingHorizontal: spacing.lg,
-              paddingTop: spacing.sm,
-              paddingBottom: spacing.xl,
-              gap: spacing.xl,
-            }}
-          >
-            <AppText variant="body" tone="muted">
-              {t('login.bunker.subtitle')}
-            </AppText>
+    <OnboardingFormLayout
+      title={t('login.bunker.title')}
+      contentContainerStyle={{ flexGrow: 1 }}
+    >
+      <AppText variant="body" tone="muted">
+        {t('login.bunker.subtitle')}
+      </AppText>
 
-            <AppInput
-              ref={inputRef}
-              placeholder={t('login.bunker.placeholder')}
-              value={input}
-              onChangeText={setInput}
-              autoCapitalize="none"
-              autoCorrect={false}
-              description={loading ? t('login.bunker.connecting') : undefined}
-              error={error ?? undefined}
-              editable={!loading}
-              trailingAccessory={<QrScanButton onScanned={(data) => setInput(data.trim())} />}
-            />
+      <AppInput
+        ref={inputRef}
+        placeholder={t('login.bunker.placeholder')}
+        value={input}
+        onChangeText={setInput}
+        autoCapitalize="none"
+        autoCorrect={false}
+        description={loading ? t('login.bunker.connecting') : undefined}
+        error={error ?? undefined}
+        editable={!loading}
+        trailingAccessory={<QrScanButton onScanned={(data) => setInput(data.trim())} />}
+      />
 
-            <AppInput
-              label={t('login.bunker.client_name')}
-              description={t('login.bunker.client_name_hint')}
-              value={clientName}
-              placeholder={DEFAULT_SIGNER_CLIENT_NAME}
-              onChangeText={setClientName}
-              autoCorrect={false}
-              editable={!loading && nameLoaded}
-            />
+      <AppInput
+        label={t('login.bunker.client_name')}
+        description={t('login.bunker.client_name_hint')}
+        value={clientName}
+        placeholder={DEFAULT_SIGNER_CLIENT_NAME}
+        onChangeText={setClientName}
+        autoCorrect={false}
+        editable={!loading && nameLoaded}
+      />
 
-            <View style={{ gap: spacing.lg }}>
-              <AppButton
-                label={t('login.bunker.submit')}
-                variant="primary"
-                loading={loading}
-                disabled={!input.trim() || !nameLoaded}
-                onPress={submit}
-              />
+      <View style={{ gap: spacing.lg }}>
+        <AppButton
+          label={t('login.bunker.submit')}
+          variant="primary"
+          loading={loading}
+          disabled={!input.trim() || !nameLoaded}
+          onPress={submit}
+        />
 
-              <OrDivider label={t('common.or')} />
+        <OrDivider label={t('common.or')} />
 
-              <AppButton
-                label={t('login.bunker.use_nostr_connect')}
-                variant="secondary"
-                disabled={loading || !nameLoaded}
-                onPress={() => router.push('/login-nostr-connect')}
-              />
-            </View>
-          </AppFormScrollView>
-        </AppContentColumn>
-      </OnboardingFormLayout>
-    </AppScreen>
+        <AppButton
+          label={t('login.bunker.use_nostr_connect')}
+          variant="secondary"
+          disabled={loading || !nameLoaded}
+          onPress={() => router.push('/login-nostr-connect')}
+        />
+      </View>
+    </OnboardingFormLayout>
   );
 }

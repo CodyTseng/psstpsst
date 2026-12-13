@@ -1,6 +1,6 @@
 import { memo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, StyleSheet, View, type ScrollViewProps } from 'react-native';
+import { FlatList, View } from 'react-native';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
 import Reanimated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
@@ -83,7 +83,7 @@ export const ConversationRecipientRow = memo(function ConversationRecipientRow({
       }
       style={({ pressed }) => ({
         height: uiDensity.contactRowHeight,
-        paddingHorizontal: 16,
+        paddingHorizontal: spacing.lg,
         justifyContent: 'center',
         overflow: 'hidden',
         backgroundColor: pressed ? c.interactionOverlay : c.background,
@@ -92,7 +92,7 @@ export const ConversationRecipientRow = memo(function ConversationRecipientRow({
       {selected !== undefined ? (
         <Reanimated.View
           style={[
-            { position: 'absolute', start: 16, top: 0, bottom: 0, justifyContent: 'center' },
+            { position: 'absolute', start: spacing.lg, top: 0, bottom: 0, justifyContent: 'center' },
             dotFade,
             { pointerEvents: 'none' },
           ]}
@@ -101,7 +101,7 @@ export const ConversationRecipientRow = memo(function ConversationRecipientRow({
         </Reanimated.View>
       ) : null}
       <Reanimated.View
-        style={[{ flexDirection: 'row', alignItems: 'center', gap: 12 }, contentShift]}
+        style={[{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }, contentShift]}
       >
         {isGroup ? (
           <GroupAvatar members={groupPresentation.avatarMembers} size={uiDensity.contactAvatarSize} />
@@ -133,18 +133,15 @@ export function ConversationRecipientList({
   selectProgress,
   header,
   onSelect,
-  onScroll,
-  scrollEventThrottle,
+  contentTopInset,
 }: {
   items: ConversationWithLast[];
   selectedIds?: Set<string>;
   selectProgress?: SharedValue<number>;
   header?: React.ReactElement | null;
   onSelect: (target: ShareTarget) => void;
-  onScroll?: ScrollViewProps['onScroll'];
-  scrollEventThrottle?: number;
+  contentTopInset: number;
 }) {
-  const c = useThemeColors();
   const renderItem = useCallback(
     ({ item }: { item: ConversationWithLast }) => {
       const id = shareTargetId(item.conversation);
@@ -162,23 +159,12 @@ export function ConversationRecipientList({
 
   return (
     <FlatList
-      onScroll={onScroll}
-      scrollEventThrottle={scrollEventThrottle}
       data={items}
       renderItem={renderItem}
       keyExtractor={(item) => shareTargetId(item.conversation)}
       ListHeaderComponent={header}
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ paddingBottom: spacing.lg }}
-      ItemSeparatorComponent={() => (
-        <View
-          style={{
-            height: StyleSheet.hairlineWidth,
-            marginStart: spacing.lg + uiDensity.contactAvatarSize + spacing.md,
-            backgroundColor: c.border,
-          }}
-        />
-      )}
+      contentContainerStyle={{ paddingTop: contentTopInset, paddingBottom: spacing.lg }}
     />
   );
 }

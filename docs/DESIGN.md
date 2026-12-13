@@ -189,7 +189,7 @@ Use the page tint where blur is unavailable or transparency is reduced.
 - Swipe to reply from logical trailing toward leading. A quoted reply jumps
   to its source. When the first unread message is offscreen, prioritize its
   jump action over the jump to latest. Use the shared circular floating
-  button for both actions, one small spacing step above the visible composer
+  button for both actions, one medium spacing step above the visible composer
   controls. On iOS, show the button at full opacity so the
   native glass can sample the content behind it. Leave 12 logical units on
   both sides of inline date labels between message bubbles and eight units
@@ -299,7 +299,8 @@ Use the page tint where blur is unavailable or transparency is reduced.
   selection through the tab indicator, with no ring on the avatar.
   Let the system draw the material and handle selection gestures and insets. On
   Android and Electron use equal slots, a rounded selection indicator, and
-  the account avatar. Slide the indicator with the segmented control timing
+  the account avatar. Match the gap between adjacent highlights to the
+  inset around the bar. Slide the indicator with the segmented control timing
   and respect reduced motion. On Electron, use the same inset capsule geometry
   for hover and selection. Show hover only on unselected tabs and clear it
   immediately on press. Cap the bar's width and centre

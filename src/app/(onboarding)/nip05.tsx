@@ -2,10 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { AppFormScrollView } from '@/components/common/AppFormScrollView';
 import { AppButton } from '@/components/common/AppButton';
-import { AppContentColumn } from '@/components/common/AppContentColumn';
-import { AppScreen } from '@/components/common/AppScreen';
 import { Nip05ClaimForm } from '@/components/nip05/Nip05ClaimForm';
 import { OnboardingFormLayout } from '@/components/onboarding/OnboardingFormLayout';
 import { InvalidRouteRedirect } from '@/components/navigation/InvalidRouteRedirect';
@@ -69,35 +66,24 @@ export default function OnboardingNip05() {
   if (pubkey === null) return <InvalidRouteRedirect />;
 
   return (
-    <AppScreen edges={['bottom']}>
-      <OnboardingFormLayout title={t('nip05.title')}>
-        <AppContentColumn style={{ flex: 1 }}>
-          <AppFormScrollView
-            contentContainerStyle={{
-              paddingHorizontal: spacing.lg,
-              paddingTop: spacing.sm,
-              paddingBottom: spacing['2xl'],
-              gap: spacing.xl,
-            }}
-            keyboardShouldPersistTaps="handled"
-          >
-            {pubkey ? (
-              <Nip05ClaimForm
-                pubkey={pubkey}
-                inputRef={inputRef}
-                intro
-                onClaimed={handleClaimed}
-              />
-            ) : null}
-            <AppButton
-              label={pubkey ? t('nip05.skip') : t('common.done')}
-              variant="text"
-              loading={leaving}
-              onPress={() => void finish()}
-            />
-          </AppFormScrollView>
-        </AppContentColumn>
-      </OnboardingFormLayout>
-    </AppScreen>
+    <OnboardingFormLayout
+      title={t('nip05.title')}
+      contentContainerStyle={{ paddingBottom: spacing['2xl'] }}
+    >
+      {pubkey ? (
+        <Nip05ClaimForm
+          pubkey={pubkey}
+          inputRef={inputRef}
+          intro
+          onClaimed={handleClaimed}
+        />
+      ) : null}
+      <AppButton
+        label={pubkey ? t('nip05.skip') : t('common.done')}
+        variant="text"
+        loading={leaving}
+        onPress={() => void finish()}
+      />
+    </OnboardingFormLayout>
   );
 }

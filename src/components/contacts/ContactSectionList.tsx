@@ -7,8 +7,6 @@ import {
   useState,
 } from 'react';
 import {
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
   SectionList,
   View,
 } from 'react-native';
@@ -42,9 +40,6 @@ type Props = {
   onSelect: (pubkey: string) => void;
   /** Scrolls before the contact sections (e.g. a search affordance). */
   ListHeaderComponent?: React.ReactElement | null;
-  /** Forwarded so a host header can show its bottom hairline once scrolled
-   * (see `useScrolled`). The throttle is set internally. */
-  onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
   /** Lets the host dismiss an empty search overlay when list dragging begins. */
   onScrollBeginDrag?: () => void;
   /** Scrollable top clearance for a header that overlays the list. */
@@ -72,7 +67,6 @@ export const ContactSectionList = forwardRef<ContactSectionListHandle, Props>(fu
     liveDataEnabled,
     onSelect,
     ListHeaderComponent,
-    onScroll,
     onScrollBeginDrag,
     contentTopInset = 0,
     contentBottomInset = spacing.lg,
@@ -193,8 +187,6 @@ export const ContactSectionList = forwardRef<ContactSectionListHandle, Props>(fu
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         onScrollBeginDrag={onScrollBeginDrag}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
         ListHeaderComponent={hasListHeader ? (
           <View style={{ paddingTop: contentTopInset }} onLayout={(event) => setListHeaderHeight(event.nativeEvent.layout.height)}>
             {ListHeaderComponent}

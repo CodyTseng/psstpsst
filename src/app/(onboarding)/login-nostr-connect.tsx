@@ -13,12 +13,9 @@ import {
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
 
-import { AppFormScrollView } from '@/components/common/AppFormScrollView';
 import { AppButton } from '@/components/common/AppButton';
 import { AppCard } from '@/components/common/AppCard';
-import { AppContentColumn } from '@/components/common/AppContentColumn';
 import { AppInput } from '@/components/common/AppInput';
-import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
 import { IconButton } from '@/components/common/IconButton';
 import { OnboardingFormLayout } from '@/components/onboarding/OnboardingFormLayout';
@@ -127,163 +124,151 @@ export default function LoginNostrConnect() {
   }
 
   return (
-    <AppScreen edges={['bottom']}>
-      <OnboardingFormLayout title={t('login.nostr_connect.title')}>
-        <AppContentColumn>
-          <AppFormScrollView
-            contentContainerStyle={{
-              paddingHorizontal: spacing.lg,
-              paddingTop: spacing.sm,
-              paddingBottom: spacing.xl,
-              gap: spacing.xl,
-              alignItems: 'center',
-            }}
-            keyboardShouldPersistTaps="handled"
-          >
-            <AppText variant="body" tone="muted" align="center">
-              {t('login.nostr_connect.subtitle')}
-            </AppText>
+    <OnboardingFormLayout
+      title={t('login.nostr_connect.title')}
+      contentContainerStyle={{ alignItems: 'center' }}
+    >
+      <AppText variant="body" tone="muted" align="center">
+        {t('login.nostr_connect.subtitle')}
+      </AppText>
 
-            {nameLoaded ? (
-              <SignerClientNameField
-                name={clientName}
-                onChange={handleClientNameChange}
-              />
-            ) : null}
+      {nameLoaded ? (
+        <SignerClientNameField
+          name={clientName}
+          onChange={handleClientNameChange}
+        />
+      ) : null}
 
-            {/* The QR quiet zone shares the global contrasting accent foreground.
-                Tapping it opens a signer installed on-device. */}
-            <Pressable
-              onPress={handleOpen}
-              accessibilityRole="link"
-              style={{
-                backgroundColor: c.accentForeground,
-                borderRadius: radius.xl,
-                padding: spacing.lg,
-              }}
-            >
-              <View style={{ width: QR_SIZE, height: QR_SIZE, alignItems: 'center', justifyContent: 'center' }}>
-                {uri ? <QrCode data={uri} size={QR_SIZE} /> : <ActivityIndicator color={c.accent} />}
-              </View>
-            </Pressable>
+      {/* The QR quiet zone shares the global contrasting accent foreground.
+          Tapping it opens a signer installed on-device. */}
+      <Pressable
+        onPress={handleOpen}
+        accessibilityRole="link"
+        style={{
+          backgroundColor: c.accentForeground,
+          borderRadius: radius.xl,
+          padding: spacing.lg,
+        }}
+      >
+        <View style={{ width: QR_SIZE, height: QR_SIZE, alignItems: 'center', justifyContent: 'center' }}>
+          {uri ? <QrCode data={uri} size={QR_SIZE} /> : <ActivityIndicator color={c.accent} />}
+        </View>
+      </Pressable>
 
-            <View style={{ alignSelf: 'stretch' }}>
-              <AppButton
-                label={copied ? t('login.nostr_connect.copied') : t('login.nostr_connect.copy')}
-                variant="secondary"
-                iconLeft={
-                  copied ? (
-                    <Check strokeWidth={iconStrokeWidth.default} size={18} color={c.success} />
-                  ) : (
-                    <Copy size={18} color={c.text} />
-                  )
-                }
-                disabled={!uri}
-                onPress={handleCopy}
-              />
-            </View>
-
-            {errored ? (
-              <View
-                style={{ alignSelf: 'stretch', gap: spacing.sm, alignItems: 'center' }}
-              >
-                <AppText variant="caption" tone="danger" align="center">
-                  {t('login.nostr_connect.error')}
-                </AppText>
-                <AppButton
-                  label={t('common.retry')}
-                  variant="ghost"
-                  size="md"
-                  onPress={handleRetry}
-                />
-              </View>
+      <View style={{ alignSelf: 'stretch' }}>
+        <AppButton
+          label={copied ? t('login.nostr_connect.copied') : t('login.nostr_connect.copy')}
+          variant="secondary"
+          iconLeft={
+            copied ? (
+              <Check strokeWidth={iconStrokeWidth.default} size={18} color={c.success} />
             ) : (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                <ActivityIndicator color={c.textMuted} />
-                <AppText variant="caption" tone="muted">
-                  {t('login.nostr_connect.waiting')}
-                </AppText>
-              </View>
-            )}
+              <Copy size={18} color={c.text} />
+            )
+          }
+          disabled={!uri}
+          onPress={handleCopy}
+        />
+      </View>
 
-            {/* Advanced: relay set the connection URI advertises. A calm
-                disclosure that reveals a single grouped panel — not floating cards. */}
-            <View style={{ alignSelf: 'stretch', gap: spacing.md }}>
-              <Pressable
-                onPress={() => setShowAdvanced((v) => !v)}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  alignSelf: 'flex-start',
-                  gap: spacing.xs,
-                }}
-              >
-                {showAdvanced ? (
-                  <ChevronDown strokeWidth={iconStrokeWidth.default} size={16} color={c.textMuted} />
-                ) : (
-                  <ChevronRight size={16} color={c.textMuted} />
-                )}
-                <AppText variant="caption" tone="muted" weight="medium">
-                  {t('login.nostr_connect.advanced')}
-                </AppText>
-              </Pressable>
+      {errored ? (
+        <View
+          style={{ alignSelf: 'stretch', gap: spacing.sm, alignItems: 'center' }}
+        >
+          <AppText variant="caption" tone="danger" align="center">
+            {t('login.nostr_connect.error')}
+          </AppText>
+          <AppButton
+            label={t('common.retry')}
+            variant="ghost"
+            size="md"
+            onPress={handleRetry}
+          />
+        </View>
+      ) : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <ActivityIndicator color={c.textMuted} />
+          <AppText variant="caption" tone="muted">
+            {t('login.nostr_connect.waiting')}
+          </AppText>
+        </View>
+      )}
 
-              {showAdvanced ? (
-                <AppCard variant="muted" style={{ gap: spacing.md }}>
-                  <SectionLabel>{t('login.nostr_connect.relays_label')}</SectionLabel>
+      {/* Advanced: relay set the connection URI advertises. A calm
+          disclosure that reveals a single grouped panel — not floating cards. */}
+      <View style={{ alignSelf: 'stretch', gap: spacing.md }}>
+        <Pressable
+          onPress={() => setShowAdvanced((v) => !v)}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            alignSelf: 'flex-start',
+            gap: spacing.xs,
+          }}
+        >
+          {showAdvanced ? (
+            <ChevronDown strokeWidth={iconStrokeWidth.default} size={16} color={c.textMuted} />
+          ) : (
+            <ChevronRight size={16} color={c.textMuted} />
+          )}
+          <AppText variant="caption" tone="muted" weight="medium">
+            {t('login.nostr_connect.advanced')}
+          </AppText>
+        </Pressable>
 
-                  <View style={{ gap: spacing.sm }}>
-                    {relays.map((url) => (
-                      <View
-                        key={url}
-                        style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}
-                      >
-                        <AppText variant="code" numberOfLines={1} style={{ flex: 1 }}>
-                          {url}
-                        </AppText>
-                        <IconButton
-                          onPress={() => handleRemoveRelay(url)}
-                          hitSlop={spacing.sm}
-                          size={28}
-                          disabled={relays.length <= 1}
-                          icon={<X strokeWidth={iconStrokeWidth.default} size={16} color={c.textMuted} />}
-                        />
-                      </View>
-                    ))}
-                  </View>
+        {showAdvanced ? (
+          <AppCard variant="muted" style={{ gap: spacing.md }}>
+            <SectionLabel>{t('login.nostr_connect.relays_label')}</SectionLabel>
 
-                  <AppInput
-                    placeholder="wss://server.example.com"
-                    value={newRelay}
-                    onChangeText={setNewRelay}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    error={relayError ?? undefined}
-                    onSubmitEditing={handleAddRelay}
-                    trailingAccessory={
-                      <IconButton
-                        variant="accent"
-                        shape="square"
-                        size={uiDensity.inputHeight}
-                        onPress={handleAddRelay}
-                        disabled={!newRelay.trim()}
-                        icon={
-                          <Plus
-                            strokeWidth={iconStrokeWidth.default}
-                            size={20}
-                            color={newRelay.trim() ? c.accentForeground : c.textMuted}
-                          />
-                        }
-                      />
-                    }
+            <View style={{ gap: spacing.sm }}>
+              {relays.map((url) => (
+                <View
+                  key={url}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}
+                >
+                  <AppText variant="code" numberOfLines={1} style={{ flex: 1 }}>
+                    {url}
+                  </AppText>
+                  <IconButton
+                    onPress={() => handleRemoveRelay(url)}
+                    hitSlop={spacing.sm}
+                    size={28}
+                    disabled={relays.length <= 1}
+                    icon={<X strokeWidth={iconStrokeWidth.default} size={16} color={c.textMuted} />}
                   />
-                </AppCard>
-              ) : null}
+                </View>
+              ))}
             </View>
-          </AppFormScrollView>
-        </AppContentColumn>
-      </OnboardingFormLayout>
-    </AppScreen>
+
+            <AppInput
+              placeholder="wss://server.example.com"
+              value={newRelay}
+              onChangeText={setNewRelay}
+              autoCapitalize="none"
+              autoCorrect={false}
+              error={relayError ?? undefined}
+              onSubmitEditing={handleAddRelay}
+              trailingAccessory={
+                <IconButton
+                  variant="accent"
+                  shape="square"
+                  size={uiDensity.inputHeight}
+                  onPress={handleAddRelay}
+                  disabled={!newRelay.trim()}
+                  icon={
+                    <Plus
+                      strokeWidth={iconStrokeWidth.default}
+                      size={20}
+                      color={newRelay.trim() ? c.accentForeground : c.textMuted}
+                    />
+                  }
+                />
+              }
+            />
+          </AppCard>
+        ) : null}
+      </View>
+    </OnboardingFormLayout>
   );
 }
 

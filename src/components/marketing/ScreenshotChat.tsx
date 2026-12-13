@@ -12,7 +12,6 @@ import {
   ChatComposerPanelProvider,
 } from '@/components/chat/chat-composer-panel-context';
 import { AppScreen } from '@/components/common/AppScreen';
-import { EdgeFade } from '@/components/common/EdgeFade';
 import type { messages as messagesSchema } from '@/db/schema';
 import type { Rumor } from '@/db/schema/types';
 import { conversationAttachmentSources } from '@/lib/conversation/capabilities';
@@ -21,7 +20,7 @@ import { buildFileTags } from '@/lib/nostr/file-tags';
 import type { ReactionAggregate } from '@/lib/nostr/reactions';
 import { useActiveAccount } from '@/stores/active-account.store';
 import { useScreenshotPreviewStore } from '@/stores/screenshot-preview.store';
-import { bottomBarHeight, headerHeight, spacing, useThemeColors } from '@/theme';
+import { bottomBarHeight, headerHeight } from '@/theme';
 
 import { ScreenshotAttachmentContext } from './screenshot-attachment-context';
 import {
@@ -122,7 +121,6 @@ export function ScreenshotChat({ previewId }: { previewId: string | undefined })
   const readUnreadCount = useScreenshotPreviewStore((state) => state.readUnreadCount);
   const timelineAnchorMs = useScreenshotPreviewStore((state) => state.timelineAnchorMs);
   const insets = useSafeAreaInsets();
-  const colors = useThemeColors();
   const conversation = getScreenshotConversation(previewId, timelineAnchorMs);
   const messages = useMemo(
     () => buildMessages(accountPubkey, conversation),
@@ -139,51 +137,60 @@ export function ScreenshotChat({ previewId }: { previewId: string | undefined })
 
   return (
     <ScreenshotAttachmentContext.Provider value={attachmentUris}>
-      <AppScreen edges={[]}>
+      <AppScreen
+        edges={[]}
+        floatingHeader={
+          <ChatHeader
+            counterpartyPubkey={conversation.pubkey}
+            fallbackName={conversation.name}
+            pictureOverride={conversation.picture}
+            liveDataEnabled={false}
+            detailsEnabled={false}
+            otherUnreadOverride={Math.max(0, SCREENSHOT_UNREAD_COUNT - readUnreadCount)}
+          />
+        }
+      >
         <ChatFileDropZone enabled={false} onDropFiles={NOOP}>
           <ChatComposerPanelProvider>
-            <View style={{ flex: 1 }}>
-              <View style={{ flex: 1, marginTop: topInset + spacing.xs, overflow: 'hidden' }}>
-                <MessageList
-                  messages={messages}
-                  pendingAttachments={EMPTY_ARRAY}
-                  pendingTailVersion={0}
-                  pendingFailureVersion={0}
-                  accountPubkey={accountPubkey}
-                  conversationKey={conversation.pubkey}
-                  peerDisplayName={conversation.name}
-                  remoteContentMode="auto"
-                  reactionsByMessageId={conversation.id === 'sophie' ? replyReactions : EMPTY_OBJECT}
-                  presentationsByMessageId={EMPTY_OBJECT}
-                  bubbleRenderItemsById={EMPTY_OBJECT}
-                  deliveriesByMessageId={EMPTY_OBJECT}
-                  referencedById={EMPTY_OBJECT}
-                  onLoadOlder={NOOP}
-                  onLoadNewer={NOOP}
-                  hasMore={false}
-                  loadingOlder={false}
-                  loadingNewer={false}
-                  hasMoreNewer={false}
-                  oldestBoundary={null}
-                  tailJumpVersion={0}
-                  anchored={false}
-                  windowLoaded
-                  onFocusAnchor={NOOP}
-                  onJumpToTail={NOOP}
-                  onLongPress={NOOP}
-                  onLongPressPending={NOOP}
-                  onTapReaction={NOOP}
-                  onRetryPending={NOOP}
-                  onStopPending={NOOP}
-                  onCancelPending={NOOP}
-                  bottomInset={bottomInset}
-                  topInset={spacing.sm}
-                  liveDataEnabled={false}
-                  interactive={false}
-                />
-                <EdgeFade edge="top" color={colors.background} height={spacing.sm} />
-                <ChatComposerPanelDismissOverlay />
-              </View>
+            <View style={{ flex: 1, overflow: 'hidden' }}>
+              <MessageList
+                messages={messages}
+                pendingAttachments={EMPTY_ARRAY}
+                pendingTailVersion={0}
+                pendingFailureVersion={0}
+                accountPubkey={accountPubkey}
+                conversationKey={conversation.pubkey}
+                peerDisplayName={conversation.name}
+                remoteContentMode="auto"
+                reactionsByMessageId={conversation.id === 'sophie' ? replyReactions : EMPTY_OBJECT}
+                presentationsByMessageId={EMPTY_OBJECT}
+                bubbleRenderItemsById={EMPTY_OBJECT}
+                deliveriesByMessageId={EMPTY_OBJECT}
+                referencedById={EMPTY_OBJECT}
+                onLoadOlder={NOOP}
+                onLoadNewer={NOOP}
+                hasMore={false}
+                loadingOlder={false}
+                loadingNewer={false}
+                hasMoreNewer={false}
+                oldestBoundary={null}
+                tailJumpVersion={0}
+                anchored={false}
+                windowLoaded
+                onFocusAnchor={NOOP}
+                onJumpToTail={NOOP}
+                onLongPress={NOOP}
+                onLongPressPending={NOOP}
+                onTapReaction={NOOP}
+                onRetryPending={NOOP}
+                onStopPending={NOOP}
+                onCancelPending={NOOP}
+                bottomInset={bottomInset}
+                topInset={topInset}
+                liveDataEnabled={false}
+                interactive={false}
+              />
+              <ChatComposerPanelDismissOverlay />
             </View>
             <ChatInput
               liveDataEnabled={false}
@@ -193,14 +200,6 @@ export function ScreenshotChat({ previewId }: { previewId: string | undefined })
               onSendVoice={NOOP}
             />
           </ChatComposerPanelProvider>
-          <ChatHeader
-            counterpartyPubkey={conversation.pubkey}
-            fallbackName={conversation.name}
-            pictureOverride={conversation.picture}
-            liveDataEnabled={false}
-            detailsEnabled={false}
-            otherUnreadOverride={Math.max(0, SCREENSHOT_UNREAD_COUNT - readUnreadCount)}
-          />
         </ChatFileDropZone>
       </AppScreen>
     </ScreenshotAttachmentContext.Provider>

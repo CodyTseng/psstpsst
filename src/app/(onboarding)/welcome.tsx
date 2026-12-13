@@ -36,9 +36,6 @@ import {
   useThemeColors,
 } from '@/theme';
 
-// Height of the soft fade at each end of the account list, and the matching
-// scroll-content inset so the first/last row still clears the fade at rest.
-const FADE_H = 24;
 const WELCOME_BRAND_MARK_SIZE = 48;
 const WELCOME_ARTWORK_BRAND_MARK_SIZE = 64;
 
@@ -132,146 +129,71 @@ export default function Welcome() {
     });
   }
 
-  /** Scrollable account list with soft edge fades dissolving the rows. */
-  function renderAccountList() {
-    return (
-      <>
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingTop: FADE_H, paddingBottom: FADE_H }}
-        >
-          {renderAccountRows()}
-        </ScrollView>
-        <EdgeFade edge="top" color={c.background} height={FADE_H} />
-        <EdgeFade edge="bottom" color={c.background} height={FADE_H} />
-      </>
-    );
-  }
-
-  if (showAccounts && wide) {
-    // Wide layout mirrors the sign-in hero: centered bounded column, brand row
-    // up top, the account list shrinking to fit (and scrolling when long), and
-    // the same actions block at the shared focused-form width.
-    return (
-      <AppScreen edges={['bottom']}>
-        <AppContentColumn
-          fill
-          style={{
-            justifyContent: 'center',
-            gap: spacing['2xl'],
-            paddingHorizontal: spacing['2xl'],
-            paddingVertical: spacing['3xl'],
-          }}
-        >
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: spacing.sm,
-            }}
-          >
-            <AppBrandMark size={WELCOME_BRAND_MARK_SIZE} />
-            <AppText variant="title" weight="semibold">
-              {t('welcome.title')}
-            </AppText>
-          </View>
-
-          <View style={{ flexShrink: 1, minHeight: 0, width: '100%' }}>
-            <SectionLabel>{t('account.switch_title')}</SectionLabel>
-            <View style={{ flexShrink: 1, minHeight: 0, position: 'relative' }}>
-              {renderAccountList()}
-            </View>
-          </View>
-
-          <View style={{ gap: spacing.md }}>
-            <OrDivider label={t('common.or')} />
-            <AppButton
-              label={t('welcome.login_nsec')}
-              variant="primary"
-              size="md"
-              onPress={() => router.push('/login-nsec')}
-            />
-            <AppButton
-              label={t('welcome.create_new')}
-              variant="secondary"
-              size="md"
-              onPress={() => router.push('/generate')}
-            />
-            <AppButton
-              label={t('welcome.login_remote')}
-              variant="ghost"
-              size="md"
-              onPress={() => router.push('/login-bunker')}
-            />
-            <LegalLinks />
-          </View>
-        </AppContentColumn>
-        {canCancel ? (
-          <ScreenHeader
-            overMedia
-            topOffset={IS_ELECTRON ? desktopChrome.titlebarHeight : 0}
-          />
-        ) : null}
-      </AppScreen>
-    );
-  }
-
   if (showAccounts) {
+    const gutter = wide ? spacing['2xl'] : spacing.lg;
     return (
-      <AppScreen edges={['bottom']}
+      <AppScreen
+        edges={['bottom']}
         floatingHeader={
           <ScreenHeader
-            back={false}
+            back={wide && canCancel}
             title={t('welcome.choose_title')}
             topOffset={titlebarClearance}
           />
         }
       >
-        <AppContentColumn>
-        {/* Brand mark remains page content; navigation chrome stays in ScreenHeader. */}
-        <View
-          style={{
-            alignItems: 'center',
-            paddingHorizontal: spacing.lg,
-            paddingTop: titleClearance + titlebarClearance + spacing.sm,
-            paddingBottom: spacing.md,
-          }}
-        >
-          <AppBrandMark />
-        </View>
-
-        {/* Account list — fills the middle and scrolls when long, so the actions
-            below never get pushed off-screen. Soft top/bottom fades dissolve the
-            rows into the screen at the scroll edges, with matching content insets
-            so the first/last row still clears the fade at rest. */}
-        <View style={{ flex: 1, paddingHorizontal: 16 }}>
-          <SectionLabel>{t('account.switch_title')}</SectionLabel>
-          <View style={{ flex: 1, position: 'relative' }}>
-            {renderAccountList()}
+        <AppContentColumn style={wide ? { justifyContent: 'center' } : undefined}>
+          <View style={wide ? { flexShrink: 1, minHeight: 0 } : { flex: 1 }}>
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{
+                paddingHorizontal: gutter,
+                paddingTop: titleClearance + titlebarClearance + spacing.sm,
+                paddingBottom: spacing.xl,
+              }}
+            >
+              <View style={{
+                flexDirection: 'row',
+                justifyContent: 'center',
+                alignItems: 'center',
+                gap: spacing.sm,
+                paddingBottom: wide ? spacing['2xl'] : spacing.md,
+              }}>
+                <AppBrandMark size={wide ? WELCOME_BRAND_MARK_SIZE : undefined} />
+                {wide ? (
+                  <AppText variant="title" weight="semibold">{t('welcome.title')}</AppText>
+                ) : null}
+              </View>
+              <SectionLabel>{t('account.switch_title')}</SectionLabel>
+              {renderAccountRows()}
+            </ScrollView>
+            <EdgeFade edge="bottom" color={c.background} height={spacing.xl} />
           </View>
-        </View>
 
-        {/* Actions — fixed at the bottom; original button colours. */}
-        <View style={{ paddingHorizontal: 16, paddingBottom: 16, paddingTop: 4, gap: 10 }}>
-          <OrDivider label={t('common.or')} />
-          <AppButton
-            label={t('welcome.login_nsec')}
-            variant="primary"
-            onPress={() => router.push('/login-nsec')}
-          />
-          <AppButton
-            label={t('welcome.create_new')}
-            variant="secondary"
-            onPress={() => router.push('/generate')}
-          />
-          <AppButton
-            label={t('welcome.login_remote')}
-            variant="ghost"
-            onPress={() => router.push('/login-bunker')}
-          />
-          <LegalLinks />
-        </View>
+          <View style={{
+            paddingHorizontal: gutter,
+            paddingBottom: wide ? spacing['3xl'] : spacing.lg,
+            paddingTop: wide ? spacing.sm : spacing.xs,
+            gap: spacing.md,
+          }}>
+            <OrDivider label={t('common.or')} />
+            <AppButton
+              label={t('welcome.login_nsec')}
+              variant="primary"
+              onPress={() => router.push('/login-nsec')}
+            />
+            <AppButton
+              label={t('welcome.create_new')}
+              variant="secondary"
+              onPress={() => router.push('/generate')}
+            />
+            <AppButton
+              label={t('welcome.login_remote')}
+              variant="ghost"
+              onPress={() => router.push('/login-bunker')}
+            />
+            <LegalLinks />
+          </View>
         </AppContentColumn>
       </AppScreen>
     );

@@ -77,6 +77,21 @@ describe('ScreenHeader back navigation', () => {
     expect(renderer!.root.findByType(ChromeBackdrop).props.frosted).toBe(true);
   });
 
+  it('extends the backdrop above the title row when the window controls overlay the page', () => {
+    act(() => {
+      renderer = create(
+        <SafeAreaInsetsContext.Provider value={{ top: 0, bottom: 0, left: 0, right: 0 }}>
+          <ScreenHeader title="Sign in" topOffset={28} />
+        </SafeAreaInsetsContext.Provider>,
+      );
+    });
+    const backdrop = renderer!.root.findByType(ChromeBackdrop);
+    expect(StyleSheet.flatten(backdrop.parent?.props.style)).toMatchObject({ top: 0, height: headerHeight + 28 });
+    expect(backdrop.props.floatingFadeHeight).toBe(headerHeight + 28);
+    const row = renderer!.root.findAllByType(View).find(view => StyleSheet.flatten(view.props.style)?.height === headerHeight);
+    expect(StyleSheet.flatten(row?.props.style).top).toBe(28);
+  });
+
   it('reserves the safe-area height and paints an opaque backdrop for an in-flow header', () => {
     act(() => {
       renderer = create(

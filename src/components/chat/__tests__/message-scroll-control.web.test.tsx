@@ -5,7 +5,7 @@ import { MessageScrollControl, type MessageScrollControlHandle } from '../Messag
 
 jest.mock('react-native', () => ({ Platform: { OS: 'web' } }));
 jest.mock('@/theme', () => ({
-  spacing: { sm: 8, lg: 16 },
+  spacing: { sm: 8, md: 12, lg: 16 },
   uiDensity: { composerPaddingTop: 6 },
 }));
 jest.mock('@/theme/motion', () => ({ manipulationTiming: { duration: 200 } }));
@@ -81,7 +81,7 @@ describe('MessageScrollControl web accessibility', () => {
       </MessageScrollControl>,
     ));
     const wrapper = container.firstElementChild as HTMLElement;
-    expect(wrapper.style.bottom).toBe('50px');
+    expect(wrapper.style.bottom).toBe('54px');
     expect(wrapper.hasAttribute('inert')).toBe(false);
     expect(wrapper.hasAttribute('aria-hidden')).toBe(false);
     const button = container.querySelector('button')!;

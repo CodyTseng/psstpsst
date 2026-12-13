@@ -4,12 +4,10 @@ import { Copy } from '@solar-icons/react-native/category/ui/Linear/Copy';
 import { ShieldWarning as ShieldAlert } from '@solar-icons/react-native/category/security/Linear/ShieldWarning';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppButton } from '@/components/common/AppButton';
 import { AppCard } from '@/components/common/AppCard';
-import { AppContentColumn } from '@/components/common/AppContentColumn';
-import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
 import { OnboardingFormLayout } from '@/components/onboarding/OnboardingFormLayout';
 import { platform } from '@/platform';
@@ -71,76 +69,66 @@ export default function Generate() {
   }
 
   return (
-    <AppScreen edges={['bottom']}>
-      <OnboardingFormLayout title={t('generate.title')}>
-        <AppContentColumn>
-          <ScrollView
-            contentContainerStyle={{
-              paddingHorizontal: spacing.lg,
-              paddingTop: spacing.sm,
-              paddingBottom: spacing['2xl'],
-              gap: spacing.xl,
-            }}
-          >
-            <AppText variant="body" tone="muted">
-              {t('generate.subtitle')}
-            </AppText>
+    <OnboardingFormLayout
+      title={t('generate.title')}
+      contentContainerStyle={{ paddingBottom: spacing['2xl'] }}
+    >
+      <AppText variant="body" tone="muted">
+        {t('generate.subtitle')}
+      </AppText>
 
-            <AppCard
-              style={{
-                flexDirection: 'row',
-                alignItems: 'flex-start',
-                gap: spacing.md,
-                backgroundColor: c.warningSoft,
-              }}
-            >
-              <View style={{ marginTop: spacing.xs }}>
-                <ShieldAlert size={18} color={c.warning} />
-              </View>
-              <AppText variant="caption" tone="warning" style={{ flex: 1 }}>
-                {t('generate.warning')}
-              </AppText>
-            </AppCard>
+      <AppCard
+        style={{
+          flexDirection: 'row',
+          alignItems: 'flex-start',
+          gap: spacing.md,
+          backgroundColor: c.warningSoft,
+        }}
+      >
+        <View style={{ marginTop: spacing.xs }}>
+          <ShieldAlert size={18} color={c.warning} />
+        </View>
+        <AppText variant="caption" tone="warning" style={{ flex: 1 }}>
+          {t('generate.warning')}
+        </AppText>
+      </AppCard>
 
-            <AppCard variant="muted" style={{ gap: spacing.sm }}>
-              <AppText variant="body" tone="muted">{t('generate.backup_hint')}</AppText>
-              <View style={{ alignSelf: 'flex-start', marginTop: spacing.xs }}>
-                <AppButton
-                  label={copied ? t('generate.copied') : t('generate.copy')}
-                  variant="secondary"
-                  size="sm"
-                  fullWidth={false}
-                  iconLeft={
-                    copied ? (
-                      <Check strokeWidth={iconStrokeWidth.compact} size={14} color={c.success} />
-                    ) : (
-                      <Copy size={14} color={c.text} />
-                    )
-                  }
-                  loading={copying || !keyMaterial}
-                  disabled={!keyMaterial || continuing}
-                  onPress={() => void handleCopy()}
-                />
-              </View>
-            </AppCard>
+      <AppCard variant="muted" style={{ gap: spacing.sm }}>
+        <AppText variant="body" tone="muted">{t('generate.backup_hint')}</AppText>
+        <View style={{ alignSelf: 'flex-start', marginTop: spacing.xs }}>
+          <AppButton
+            label={copied ? t('generate.copied') : t('generate.copy')}
+            variant="secondary"
+            size="sm"
+            fullWidth={false}
+            iconLeft={
+              copied ? (
+                <Check strokeWidth={iconStrokeWidth.compact} size={14} color={c.success} />
+              ) : (
+                <Copy size={14} color={c.text} />
+              )
+            }
+            loading={copying || !keyMaterial}
+            disabled={!keyMaterial || continuing}
+            onPress={() => void handleCopy()}
+          />
+        </View>
+      </AppCard>
 
-            <View style={{ gap: spacing.sm }}>
-              <AppButton
-                label={t('generate.continue')}
-                variant="primary"
-                loading={continuing}
-                disabled={!keyMaterial || !backupCompleted}
-                onPress={() => void handleContinue()}
-              />
-              {!backupCompleted && (
-                <AppText variant="caption" tone="muted">
-                  {t('generate.continue_hint')}
-                </AppText>
-              )}
-            </View>
-          </ScrollView>
-        </AppContentColumn>
-      </OnboardingFormLayout>
-    </AppScreen>
+      <View style={{ gap: spacing.sm }}>
+        <AppButton
+          label={t('generate.continue')}
+          variant="primary"
+          loading={continuing}
+          disabled={!keyMaterial || !backupCompleted}
+          onPress={() => void handleContinue()}
+        />
+        {!backupCompleted && (
+          <AppText variant="caption" tone="muted">
+            {t('generate.continue_hint')}
+          </AppText>
+        )}
+      </View>
+    </OnboardingFormLayout>
   );
 }

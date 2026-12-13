@@ -196,6 +196,9 @@ it.each(['light', 'dark'] as const)('applies discovery edits immediately and ret
 it('keeps newer discovery edits interactive and ignores failures from older edits', async () => {
   await act(async () => { renderer = create(<DiscoveryRelaysScreen />); });
   const panel = renderer.root.findByProps({ testID: 'discovery-panel-napp' });
+  expect(renderer.root.findByType(ChromeBackdrop).props.scrollbarOcclusion).toBe('top');
+  expect(panel.findByType(AppFormScrollView).props.contentContainerStyle.paddingTop)
+    .toBe(uiDensity.segmentedControlHeight + 3 * spacing.sm);
   let fail!: (error: Error) => void;
   jest.mocked(saveDiscoveryRelays).mockImplementationOnce(() => new Promise((_, reject) => { fail = reject; }));
   act(() => { panel.findByType(SortableUrlList).props.onChange(['wss://first.example/']); });

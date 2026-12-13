@@ -1,12 +1,12 @@
 import { useLiveQuery } from '@/db/use-live-query';
-import { and, asc, desc, eq, gt, isNotNull, isNull, ne, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNull, ne, notInArray, or, sql } from 'drizzle-orm';
 import { useEffect, useState } from 'react';
 
 import { db } from '@/db/client';
 import { wallets, walletTransactions } from '@/db/schema';
 import { isPaidTransaction } from '@/lib/wallet/invoice-status';
 
-const HIDDEN_TRANSACTION_STATES = ['accepted', 'canceled', 'cancelled', 'failed', 'error'];
+const HIDDEN_TRANSACTION_STATES = ['expired', 'accepted', 'canceled', 'cancelled', 'failed', 'error'];
 const MAX_EXPIRY_DELAY_MS = 2_147_483_647;
 
 export function useWallets(accountPubkey: string | null | undefined, liveDataEnabled = true) {
@@ -43,12 +43,12 @@ export function useWalletTransactions(walletId: string | null | undefined) {
     eq(walletTransactions.state, 'settled'),
     eq(walletTransactions.state, 'paid'),
     eq(walletTransactions.state, 'success'),
-    isNotNull(walletTransactions.settledAt),
-    isNotNull(walletTransactions.preimage),
+    gt(walletTransactions.settledAt, 0),
+    ne(walletTransactions.preimage, ''),
   );
-  const notExpired = and(
-    ne(walletTransactions.state, 'expired'),
-    or(isNull(walletTransactions.expiresAt), gt(walletTransactions.expiresAt, sql`CAST(strftime('%s', 'now') AS INTEGER)`)),
+  const notExpired = or(
+    isNull(walletTransactions.expiresAt),
+    gt(walletTransactions.expiresAt, sql`CAST(strftime('%s', 'now') AS INTEGER)`),
   );
   const { data, updatedAt } = useLiveQuery(
     db
@@ -57,7 +57,7 @@ export function useWalletTransactions(walletId: string | null | undefined) {
       .where(
         and(
           eq(walletTransactions.walletId, safeWalletId),
-          notInArray(walletTransactions.state, HIDDEN_TRANSACTION_STATES),
+          notInArray(sql`lower(trim(${walletTransactions.state}))`, HIDDEN_TRANSACTION_STATES),
           or(successful, notExpired),
         ),
       )

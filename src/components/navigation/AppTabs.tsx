@@ -22,7 +22,7 @@ import { FloatingMaterial } from '@/components/common/FloatingMaterial';
 import { TabIconWithBadge } from '@/components/navigation/tab-icon-with-badge';
 import { PrimaryPaneNavigationProvider } from '@/components/navigation/primary-pane-navigation';
 import { TabSearchChrome } from '@/components/search/tab-search-chrome';
-import { getFloatingTabBarHorizontalInsets, getFloatingTabBarLayout } from '@/lib/layout/bottom-chrome';
+import { getFloatingTabBarHorizontalInsets, getFloatingTabBarLayout, getTabHighlightLayout, tabSlotInset } from '@/lib/layout/bottom-chrome';
 import { isWideLayoutSize } from '@/lib/layout/wide-layout';
 import { useIsRTL } from '@/i18n/direction';
 import { type DesktopContextMenuEvent, IS_ANDROID, IS_ELECTRON } from '@/lib/platform';
@@ -40,7 +40,6 @@ import { manipulationTiming } from '@/theme/motion';
 import { tabSelectionTiming } from '@/theme/tab-selection-motion';
 import { useTabBadges } from './use-tab-badges';
 
-const TAB_HIGHLIGHT_INSET = spacing.xs;
 const TAB_SELECTION_TIMING = IS_ANDROID || IS_ELECTRON ? tabSelectionTiming : manipulationTiming;
 
 export function AppTabs() {
@@ -79,8 +78,8 @@ export function AppTabs() {
               height: barHeight,
               paddingTop: top,
               paddingBottom: bottom,
-              paddingLeft: leftInset,
-              paddingRight: rightInset,
+              paddingLeft: leftInset + tabSlotInset,
+              paddingRight: rightInset + tabSlotInset,
               display: searchOwner ? 'none' : undefined,
             }],
             tabBarBackground: () => (
@@ -196,13 +195,13 @@ const styles = StyleSheet.create({
   },
   tabHighlight: {
     position: 'absolute',
-    top: TAB_HIGHLIGHT_INSET,
+    top: spacing.xs,
     borderRadius: radius.full,
     pointerEvents: 'none',
   },
   tabHover: {
-    left: TAB_HIGHLIGHT_INSET,
-    right: TAB_HIGHLIGHT_INSET,
+    left: tabSlotInset,
+    right: tabSlotInset,
     alignSelf: 'stretch',
     opacity: 0,
   },
@@ -225,7 +224,7 @@ function TabSelectionIndicator({ surfaceHeight }: { surfaceHeight: number }) {
   const [width, setWidth] = useState(0);
   const activeIndex = state?.index ?? 0;
   const tabCount = state?.routes.length ?? 1;
-  const slotWidth = width / tabCount;
+  const { slotWidth, highlightWidth } = getTabHighlightLayout(width, tabCount);
   const position = useSharedValue(activeIndex);
 
   useLayoutEffect(() => {
@@ -243,9 +242,9 @@ function TabSelectionIndicator({ surfaceHeight }: { surfaceHeight: number }) {
       <Animated.View
         style={[styles.tabHighlight, {
           alignSelf: 'center',
-          width: Math.max(0, slotWidth - TAB_HIGHLIGHT_INSET * 2),
+          width: highlightWidth,
           // Web can collapse an absolutely positioned, center-aligned empty view.
-          height: surfaceHeight - TAB_HIGHLIGHT_INSET * 2,
+          height: surfaceHeight - spacing.xs * 2,
           backgroundColor: c.insetFill,
         }, positionStyle]}
       />
@@ -276,7 +275,7 @@ function FloatingTabButton({ style, children, ...props }: DesktopTabBarPressable
         <View
           {...{ dataSet: { psstpsstTabHover: '' } }}
           style={[styles.tabHighlight, styles.tabHover, {
-            height: floatingTabBar.desktopSurfaceHeight - TAB_HIGHLIGHT_INSET * 2,
+            height: floatingTabBar.desktopSurfaceHeight - spacing.xs * 2,
             backgroundColor: c.interactionOverlay,
           }]}
         />

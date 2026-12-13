@@ -5,7 +5,6 @@ import { KeyboardAvoidingView, View } from 'react-native';
 import { useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { useFocusedOverlayDismiss } from '@/components/common/use-focused-overlay-dismiss';
-import { ChromeDivider } from '@/components/common/ChromeDivider';
 import { AppButton } from '@/components/common/AppButton';
 import { AppInput } from '@/components/common/AppInput';
 import { AppScreen } from '@/components/common/AppScreen';
@@ -14,7 +13,6 @@ import { ContactSectionList } from '@/components/contacts/ContactSectionList';
 import { ConversationRecipientList } from '@/components/share/ConversationRecipientList';
 import { SelectedRecipientsRow } from '@/components/share/SelectedRecipientsRow';
 import { ShareConfirmSheet } from '@/components/share/ShareConfirmSheet';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { useContactEntries } from '@/hooks/use-contact-entries';
 import { useMainInboxConversations } from '@/hooks/use-conversations';
 import type { ConversationDeliveryKind } from '@/lib/conversation/capabilities';
@@ -62,7 +60,6 @@ export function ForwardRecipientScreen({
   const [selected, setSelected] = useState<Map<string, ShareTarget>>(new Map());
   const [multiSelect, setMultiSelect] = useState(false);
   const [creatingConversation, setCreatingConversation] = useState(false);
-  const { scrolled, scrollProps } = useScrolled({ resetKey: creatingConversation });
   const [confirmOpen, setConfirmOpen] = useState(false);
   const dismissEmbedded = useCallback(() => {
     if (creatingConversation) setCreatingConversation(false);
@@ -178,8 +175,39 @@ export function ForwardRecipientScreen({
     selectProgress.value = withTiming(1, { duration: 200 });
   }
 
+  // Keep selected recipients above the viewport so scrolling avatars cannot
+  // overlap the pinned chips. Otherwise the list scrolls behind the title.
+  const selectionPinned = multiSelect && selectedTargets.length > 0;
+  const contentTopInset = selectionPinned ? 0 : titleClearance;
+  const recipientInput = creatingConversation ? (
+    <View
+      style={{
+        paddingHorizontal: spacing.lg,
+        paddingTop: spacing.sm,
+        paddingBottom: spacing.md,
+        gap: spacing.sm,
+      }}
+    >
+      <AppInput
+        placeholder={t('new_chat.placeholder')}
+        value={input}
+        onChangeText={(value) => {
+          setInput(value);
+          if (error) setError(null);
+        }}
+        autoCapitalize="none"
+        autoCorrect={false}
+        error={error ?? undefined}
+        returnKeyType="go"
+        onSubmitEditing={() => {
+          if (input.trim()) addPasted(input);
+        }}
+      />
+    </View>
+  ) : null;
+
   return (
-    <AppScreen edges={[]}
+    <AppScreen edges={['bottom']}
       floatingHeader={
         <ScreenHeader
           title={creatingConversation ? t('new_chat.title') : title}
@@ -215,86 +243,49 @@ export function ForwardRecipientScreen({
         />
       }
     >
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_AVOIDING_BEHAVIOR}>
-        <View style={{ height: titleClearance }} />
+      <KeyboardAvoidingView
+        style={{ flex: 1, paddingTop: selectionPinned ? titleClearance : 0 }}
+        behavior={KEYBOARD_AVOIDING_BEHAVIOR}
+      >
         {multiSelect ? (
           <SelectedRecipientsRow targets={selectedTargets} onRemove={removeSelected} />
         ) : null}
-
         {creatingConversation ? (
-          <>
-            <View
-              style={{
-                paddingHorizontal: spacing.lg,
-                paddingTop: spacing.sm,
-                paddingBottom: spacing.md,
-                gap: spacing.sm,
-              }}
-            >
-              <AppInput
-                placeholder={t('new_chat.placeholder')}
-                value={input}
-                onChangeText={(value) => {
-                  setInput(value);
-                  if (error) setError(null);
-                }}
-                autoCapitalize="none"
-                autoCorrect={false}
-                error={error ?? undefined}
-                returnKeyType="go"
-                onSubmitEditing={() => {
-                  if (input.trim()) addPasted(input);
-                }}
-              />
-            </View>
-            {contactsLoaded ? (
-              <View style={{ flex: 1 }}>
-                <ContactSectionList
-                  {...scrollProps}
-                  entries={contacts}
-                  onSelect={pickContact}
-                  selectedPubkeys={multiSelect ? selectedRelayPubkeys : undefined}
-                  selectProgress={selectProgress}
-                />
-                <ChromeDivider visible={scrolled} edge="top" />
-              </View>
-            ) : (
-              <View style={{ flex: 1 }} />
-            )}
-          </>
+          <ContactSectionList
+            contentTopInset={contentTopInset}
+            ListHeaderComponent={recipientInput}
+            entries={contactsLoaded ? contacts : []}
+            onSelect={pickContact}
+            selectedPubkeys={multiSelect ? selectedRelayPubkeys : undefined}
+            selectProgress={selectProgress}
+          />
         ) : conversationsLoaded ? (
-          <View style={{ flex: 1 }}>
-            <ConversationRecipientList
-              {...scrollProps}
-              items={recipientConversations}
-              onSelect={pick}
-              selectedIds={multiSelect ? selectedIds : undefined}
-              selectProgress={selectProgress}
-              header={
-                <View
-                  style={{
-                    paddingHorizontal: spacing.lg,
-                    paddingVertical: spacing.md,
-                    gap: spacing.md,
-                  }}
-                >
-                  {topAction}
-                  <AppButton
-                    variant="secondary"
-                    label={t('conversations.new_chat_action')}
-                    iconLeft={<Plus strokeWidth={iconStrokeWidth.default} size={20} color={c.text} />}
-                    onPress={() => setCreatingConversation(true)}
-                  />
-                </View>
-              }
-            />
-            <ChromeDivider visible={scrolled} edge="top" />
-          </View>
-        ) : (
-          <View style={{ flex: 1 }} />
-        )}
+          <ConversationRecipientList
+            contentTopInset={contentTopInset}
+            items={recipientConversations}
+            onSelect={pick}
+            selectedIds={multiSelect ? selectedIds : undefined}
+            selectProgress={selectProgress}
+            header={
+              <View
+                style={{
+                  paddingHorizontal: spacing.lg,
+                  paddingVertical: spacing.md,
+                  gap: spacing.md,
+                }}
+              >
+                {topAction}
+                <AppButton
+                  variant="secondary"
+                  label={t('conversations.new_chat_action')}
+                  iconLeft={<Plus strokeWidth={iconStrokeWidth.default} size={20} color={c.text} />}
+                  onPress={() => setCreatingConversation(true)}
+                />
+              </View>
+            }
+          />
+        ) : null}
       </KeyboardAvoidingView>
-
 
       <ShareConfirmSheet
         visible={confirmOpen}

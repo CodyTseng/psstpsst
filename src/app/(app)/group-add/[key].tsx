@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, View } from 'react-native';
 
 import { AppButton } from '@/components/common/AppButton';
-import { ChromeDivider } from '@/components/common/ChromeDivider';
 import { AppInput } from '@/components/common/AppInput';
 import { AppScreen } from '@/components/common/AppScreen';
 import { InputClearButton } from '@/components/common/InputClearButton';
@@ -17,7 +16,6 @@ import { useContact } from '@/hooks/use-contacts';
 import { useConversation } from '@/hooks/use-conversations';
 import { useFocusAfterTransition } from '@/hooks/use-focus-after-transition';
 import { useProfile } from '@/hooks/use-profile';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { backSafely } from '@/lib/navigation';
 import { LARGE_GROUP_WARNING_THRESHOLD } from '@/lib/group';
 import { resolveDisplayName } from '@/lib/nostr/display-name';
@@ -48,7 +46,6 @@ export default function GroupAddMemberScreen() {
   const { t } = useTranslation();
   const clearance = useScreenHeaderClearance();
   const inputRef = useFocusAfterTransition();
-  const { scrolled, scrollProps } = useScrolled();
   const members = useMemo(
     () => conversation?.memberPubkeys ?? [],
     [conversation?.memberPubkeys],
@@ -142,89 +139,87 @@ export default function GroupAddMemberScreen() {
     >
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_AVOIDING_BEHAVIOR}>
         {conversationLoaded && contactsLoaded ? (
-          <>
-            <View
-              style={{
-                paddingHorizontal: spacing.lg,
-                paddingTop: clearance + spacing.sm,
-                paddingBottom: spacing.md,
-                gap: spacing.xl,
-              }}
-            >
-              <AppInput
-                ref={inputRef}
-                placeholder={t('add_contact.placeholder')}
-                description={t('group.add_member_search_hint')}
-                value={input}
-                onChangeText={(value) => {
-                  setInput(value);
-                  setResolvedPubkey(null);
-                  if (error) setError(null);
-                }}
-                autoCapitalize="none"
-                autoCorrect={false}
-                error={error ?? undefined}
-                returnKeyType="search"
-                onSubmitEditing={() => {
-                  if (input.trim()) void search(input);
-                }}
-                inputTrailingAccessory={input.length > 0 ? (
-                  <InputClearButton
-                    onPress={() => {
-                      setInput('');
-                      setError(null);
+          <ContactSectionList
+            entries={resolvedPubkey ? [] : choices}
+            onSelect={(pubkey) => void invite(pubkey)}
+            contentTopInset={clearance}
+            contentBottomInset={spacing.lg}
+            ListHeaderComponent={
+              <>
+                <View
+                  style={{
+                    paddingHorizontal: spacing.lg,
+                    paddingTop: spacing.sm,
+                    paddingBottom: spacing.md,
+                    gap: spacing.xl,
+                  }}
+                >
+                  <AppInput
+                    ref={inputRef}
+                    placeholder={t('add_contact.placeholder')}
+                    description={t('group.add_member_search_hint')}
+                    value={input}
+                    onChangeText={(value) => {
+                      setInput(value);
                       setResolvedPubkey(null);
-                      inputRef.current?.focus();
+                      if (error) setError(null);
                     }}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    error={error ?? undefined}
+                    returnKeyType="search"
+                    onSubmitEditing={() => {
+                      if (input.trim()) void search(input);
+                    }}
+                    inputTrailingAccessory={input.length > 0 ? (
+                      <InputClearButton
+                        onPress={() => {
+                          setInput('');
+                          setError(null);
+                          setResolvedPubkey(null);
+                          inputRef.current?.focus();
+                        }}
+                      />
+                    ) : undefined}
+                    trailingAccessory={<QrScanButton onScanned={handleScanned} />}
                   />
-                ) : undefined}
-                trailingAccessory={<QrScanButton onScanned={handleScanned} />}
-              />
-              <AppButton
-                label={t('add_contact.add')}
-                variant="primary"
-                loading={resolving}
-                disabled={!input.trim() || busy}
-                onPress={() => void search(input)}
-              />
-            </View>
-            <View style={{ flex: 1 }}>
-              {resolvedPubkey ? (
-                <ContactListItem
-                  counterpartyPubkey={resolvedPubkey}
-                  displayName={resolvedName}
-                  secondaryName={resolvedSecondary}
-                  picture={resolvedProfile?.picture}
-                  showSelfBadge={false}
-                  trailing={(
-                    <AppButton
-                      label={t('group.add_member')}
-                      variant="accentText"
-                      size="sm"
-                      labelVariant="caption"
-                      fullWidth={false}
-                      loading={busy}
-                      onPress={(event) => {
-                        event.stopPropagation();
-                        void invite(resolvedPubkey);
-                      }}
-                    />
-                  )}
-                  onPress={() => router.push(
-                    `/profile/${encodeURIComponent(resolvedPubkey)}`,
-                  )}
-                />
-              ) : (
-                <ContactSectionList
-                  entries={choices}
-                  onSelect={(pubkey) => void invite(pubkey)}
-                  onScroll={scrollProps.onScroll}
-                  contentBottomInset={spacing.lg}
-                />
-              )}
-              <ChromeDivider visible={!resolvedPubkey && scrolled} edge="top" />
-            </View>
-          </>
+                  <AppButton
+                    label={t('add_contact.add')}
+                    variant="primary"
+                    loading={resolving}
+                    disabled={!input.trim() || busy}
+                    onPress={() => void search(input)}
+                  />
+                </View>
+                {resolvedPubkey ? (
+                  <ContactListItem
+                    counterpartyPubkey={resolvedPubkey}
+                    displayName={resolvedName}
+                    secondaryName={resolvedSecondary}
+                    picture={resolvedProfile?.picture}
+                    showSelfBadge={false}
+                    trailing={(
+                      <AppButton
+                        label={t('group.add_member')}
+                        variant="accentText"
+                        size="sm"
+                        labelVariant="caption"
+                        fullWidth={false}
+                        loading={busy}
+                        onPress={(event) => {
+                          event.stopPropagation();
+                          void invite(resolvedPubkey);
+                        }}
+                      />
+                    )}
+                    onPress={() => router.push(
+                      `/profile/${encodeURIComponent(resolvedPubkey)}`,
+                    )}
+                  />
+                ) : null}
+              </>
+            }
+          />
         ) : (
           <View style={{ flex: 1, paddingTop: clearance }} />
         )}

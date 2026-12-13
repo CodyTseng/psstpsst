@@ -1,36 +1,45 @@
 import type { ReactNode } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, type ViewStyle } from 'react-native';
 
+import { AppContentColumn } from '@/components/common/AppContentColumn';
+import { AppFormScrollView } from '@/components/common/AppFormScrollView';
+import { AppScreen } from '@/components/common/AppScreen';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
 import { isWideLayoutSize } from '@/lib/layout/wide-layout';
 import { IS_ELECTRON } from '@/lib/platform';
-import { desktopChrome, useThemeColors } from '@/theme';
+import { desktopChrome, spacing } from '@/theme';
 
 type Props = {
   children: ReactNode;
   title: string;
+  contentContainerStyle?: ViewStyle;
 };
 
 /** Keeps pushed onboarding forms visually connected to the wide welcome screen. */
-export function OnboardingFormLayout({ children, title }: Props) {
-  const c = useThemeColors();
+export function OnboardingFormLayout({ children, title, contentContainerStyle }: Props) {
   const { width, height } = useWindowDimensions();
   const wide = isWideLayoutSize(width, height);
   const titleClearance = useScreenHeaderClearance();
   const titlebarClearance = wide && IS_ELECTRON ? desktopChrome.titlebarHeight : 0;
 
   return (
-    <View
-      style={{
-        flex: 1,
-        minWidth: 0,
-        position: 'relative',
-        paddingTop: titleClearance + titlebarClearance,
-        backgroundColor: c.background,
-      }}
+    <AppScreen
+      edges={['bottom']}
+      floatingHeader={<ScreenHeader title={title} topOffset={titlebarClearance} />}
     >
-      {children}
-      <ScreenHeader title={title} topOffset={titlebarClearance} />
-    </View>
+      <AppContentColumn>
+        <AppFormScrollView
+          contentContainerStyle={{
+            paddingHorizontal: spacing.lg,
+            paddingBottom: spacing.xl,
+            gap: spacing.xl,
+            ...contentContainerStyle,
+            paddingTop: titleClearance + titlebarClearance + spacing.sm,
+          }}
+        >
+          {children}
+        </AppFormScrollView>
+      </AppContentColumn>
+    </AppScreen>
   );
 }

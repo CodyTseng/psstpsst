@@ -26,6 +26,14 @@ export function getFloatingTabBarLayout(safeAreaBottom: number, isElectron = IS_
   return { surfaceHeight, top, bottom, height: top + surfaceHeight + bottom };
 }
 
+// Two neighbouring slots share a gap. The track adds the missing half at each end.
+export const tabSlotInset = spacing.xs / 2;
+
+export function getTabHighlightLayout(width: number, tabCount: number) {
+  const slotWidth = Math.max(0, width - 2 * tabSlotInset) / tabCount;
+  return { slotWidth, highlightWidth: Math.max(0, slotWidth - 2 * tabSlotInset) };
+}
+
 /** Centre the capped surface within the pane's usable horizontal space. */
 export function getFloatingTabBarHorizontalInsets(
   width: number,

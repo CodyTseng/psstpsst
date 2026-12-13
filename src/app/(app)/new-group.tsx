@@ -85,10 +85,11 @@ export default function NewGroup() {
         <ScreenHeader title={t('group.create_title')} />
       }
     >
-      <View style={{ flex: 1, paddingTop: titleClearance }}>
+      <View style={{ flex: 1 }}>
         {loaded ? (
           entries.length > 0 ? (
             <ContactSectionList
+              contentTopInset={titleClearance}
               entries={entries}
               onSelect={(pubkey) => void toggleSelected(pubkey)}
               selectedPubkeys={selectedPubkeys}
@@ -112,6 +113,7 @@ export default function NewGroup() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 padding: spacing.xl,
+                paddingTop: titleClearance + spacing.xl,
                 gap: spacing.md,
               }}
             >

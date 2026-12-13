@@ -70,7 +70,8 @@ export function ScreenHeader({
 }: Props) {
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
-  const topInset = insets.top;
+  // Cover the transparent desktop titlebar while keeping actions below it.
+  const topInset = insets.top + topOffset;
   const height = headerHeight + topInset;
   const [leadingWidth, setLeadingWidth] = useState(0);
   const [trailingWidth, setTrailingWidth] = useState(0);
@@ -116,7 +117,7 @@ export function ScreenHeader({
     <View
       style={[tabRoot && styles.passThrough, {
         height,
-        ...(!inFlow && { position: 'absolute', top: topOffset, start: 0, end: 0 }),
+        ...(!inFlow && { position: 'absolute', top: 0, start: 0, end: 0 }),
         zIndex: 1,
       }]}
     >

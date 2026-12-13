@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, View } from 'react-native';
 
-import { ChromeDivider } from '@/components/common/ChromeDivider';
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
 
 import { Avatar } from '@/components/common/Avatar';
@@ -14,7 +13,6 @@ import { AppText } from '@/components/common/AppText';
 import { EdgeFade } from '@/components/common/EdgeFade';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
 import { SelectionDot } from '@/components/common/SelectionDot';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { useProfilesMap } from '@/hooks/use-profile';
 import { abbreviateNpub, abbreviatePubkey } from '@/lib/nostr/format';
 import { pubkeyToNpub } from '@/lib/nostr/keys';
@@ -102,7 +100,6 @@ function ImportCandidateRow({
 }
 
 export default function ImportNostrContacts() {
-  const { scrolled, scrollProps } = useScrolled();
   const { t } = useTranslation();
   const c = useThemeColors();
   const titleClearance = useScreenHeaderClearance();
@@ -288,16 +285,17 @@ export default function ImportNostrContacts() {
         </View>
       ) : (
         <>
-          <View style={{ paddingHorizontal: spacing.lg, paddingTop: titleClearance, paddingBottom: spacing.sm }}>
-            <AppText variant="body" tone="muted">
-              {allAdded
-                ? t('import_contacts.all_added_hint')
-                : t('import_contacts.subtitle')}
-            </AppText>
-          </View>
           <View style={{ flex: 1, position: 'relative' }}>
             <FlatList
-              {...scrollProps}
+              ListHeaderComponent={
+                <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg }}>
+                  <AppText variant="body" tone="muted">
+                    {allAdded
+                      ? t('import_contacts.all_added_hint')
+                      : t('import_contacts.subtitle')}
+                  </AppText>
+                </View>
+              }
               data={rows}
               keyExtractor={(item) => item.pubkey}
               renderItem={({ item }) => (
@@ -311,12 +309,10 @@ export default function ImportNostrContacts() {
                   onPress={() => toggle(item.pubkey)}
                 />
               )}
-              contentContainerStyle={{ paddingTop: FADE_H, paddingBottom: FADE_H }}
+              contentContainerStyle={{ paddingTop: titleClearance, paddingBottom: FADE_H }}
               showsVerticalScrollIndicator={false}
             />
-            <EdgeFade edge="top" color={c.background} height={FADE_H} />
             <EdgeFade edge="bottom" color={c.background} height={FADE_H} />
-            <ChromeDivider visible={scrolled} edge="top" />
           </View>
           <View style={{ padding: spacing.lg }}>
             <AppButton

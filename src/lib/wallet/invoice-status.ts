@@ -24,8 +24,8 @@ export function isPaidTransaction(transaction: WalletTransactionRow): boolean {
     transaction.state === 'settled' ||
     transaction.state === 'paid' ||
     transaction.state === 'success' ||
-    transaction.settledAt != null ||
-    transaction.preimage != null
+    (transaction.settledAt ?? 0) > 0 ||
+    !!transaction.preimage
   );
 }
 

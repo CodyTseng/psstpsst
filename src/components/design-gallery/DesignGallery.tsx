@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Platform, View } from 'react-native';
 
+import { AppContentColumn } from '@/components/common/AppContentColumn';
 import { AppButton } from '@/components/common/AppButton';
 import { AppInput } from '@/components/common/AppInput';
 import { AppScreen } from '@/components/common/AppScreen';
@@ -10,7 +11,7 @@ import { AppText } from '@/components/common/AppText';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { EffectiveColorSchemeContext } from '@/theme/effective-color-scheme';
-import { contentWidth, spacing, useThemeColors } from '@/theme';
+import { spacing, useThemeColors } from '@/theme';
 
 import { componentExamples, type GalleryExample } from './examples';
 import { tokenExamples } from './tokens';
@@ -87,35 +88,39 @@ function GalleryScreen({ theme, onThemeChange }: {
 
   return (
     <AppScreen edges={['bottom']} floatingHeader={<ScreenHeader title={t('design_gallery.title')} />}>
-      <View style={{
-        flex: 1, paddingTop: topClearance + spacing.sm, width: '100%', maxWidth: contentWidth.focused,
-        alignSelf: 'center',
-      }}>
-        <View style={{ paddingHorizontal: spacing.lg, gap: spacing.sm, paddingBottom: spacing.md }}>
-          <SegmentedControl value={tab} onChange={(next) => { setQuery(''); setTab(next); }} options={[
-            { value: 'components', label: t('design_gallery.components') },
-            { value: 'tokens', label: t('design_gallery.tokens') },
-            { value: 'guidelines', label: t('design_gallery.guidelines') },
-          ]} />
-          <SegmentedControl value={theme} onChange={onThemeChange} options={[
-            { value: 'system', label: t('design_gallery.current_theme') },
-            { value: 'light', label: t('appearance.light') },
-            { value: 'dark', label: t('appearance.dark') },
-          ]} />
-          <AppInput
-            accessibilityLabel={t('design_gallery.filter')}
-            placeholder={t('design_gallery.filter')}
-            autoCorrect={false}
-            value={query}
-            onChangeText={setQuery}
-          />
-        </View>
+      <AppContentColumn>
         <FlatList<Guideline | GalleryExample>
           key={tab}
           data={entries}
           keyExtractor={(entry) => entry.title}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.xl }}
+          contentContainerStyle={{
+            paddingHorizontal: spacing.lg,
+            paddingTop: topClearance + spacing.sm,
+            paddingBottom: spacing.xl,
+            gap: spacing.xl,
+          }}
+          ListHeaderComponent={
+            <View style={{ gap: spacing.sm }}>
+              <SegmentedControl value={tab} onChange={(next) => { setQuery(''); setTab(next); }} options={[
+                { value: 'components', label: t('design_gallery.components') },
+                { value: 'tokens', label: t('design_gallery.tokens') },
+                { value: 'guidelines', label: t('design_gallery.guidelines') },
+              ]} />
+              <SegmentedControl value={theme} onChange={onThemeChange} options={[
+                { value: 'system', label: t('design_gallery.current_theme') },
+                { value: 'light', label: t('appearance.light') },
+                { value: 'dark', label: t('appearance.dark') },
+              ]} />
+              <AppInput
+                accessibilityLabel={t('design_gallery.filter')}
+                placeholder={t('design_gallery.filter')}
+                autoCorrect={false}
+                value={query}
+                onChangeText={setQuery}
+              />
+            </View>
+          }
           ListEmptyComponent={
             tab === 'guidelines' && !guidelines
               ? loadFailed
@@ -142,7 +147,7 @@ function GalleryScreen({ theme, onThemeChange }: {
             </View>
           )}
         />
-      </View>
+      </AppContentColumn>
     </AppScreen>
   );
 }

@@ -49,7 +49,7 @@ jest.mock('@/components/common/ActionRow', () => ({ ActionRow: () => null }));
 jest.mock('@/components/common/IdentityListItem', () => ({ IdentityListItem: () => null }));
 jest.mock('@/components/common/ChromeDivider', () => ({ ChromeDivider: () => null }));
 jest.mock('@/components/common/QrScanButton', () => ({ QrScanButton: () => null }));
-jest.mock('@/components/common/ScreenHeader', () => ({ ScreenHeader: () => null, useScreenHeaderClearance: () => 0 }));
+jest.mock('@/components/common/ScreenHeader', () => ({ ScreenHeader: () => null, useScreenHeaderClearance: () => 64 }));
 jest.mock('@/components/contacts/ContactSectionList', () => ({
   ContactSectionList: ({ ListHeaderComponent }: { ListHeaderComponent?: React.ReactNode }) => ListHeaderComponent ?? null,
 }));
@@ -87,6 +87,7 @@ describe('separate conversation creation tasks', () => {
   it('opens a private chat immediately when a contact is tapped', () => {
     act(() => { renderer = create(<NewChat />); });
     const list = renderer.root.findByType(ContactSectionList);
+    expect(list.props.contentTopInset).toBe(64);
     expect(list.props.selectedPubkeys).toBeUndefined();
     expect(list.props.entries.some((entry: { pubkey: string }) => entry.pubkey === 'account')).toBe(false);
     act(() => { list.props.onSelect('contact-0'); });
@@ -95,6 +96,18 @@ describe('separate conversation creation tasks', () => {
     expect(renderer.root.findByType(IdentityListItem).props.title).toBe('group.create_title');
     act(() => { renderer.root.findByType(IdentityListItem).props.onPress(); });
     expect(router.push).toHaveBeenCalledWith('/new-group');
+  });
+
+  it('keeps the input mounted as the contact list loads', () => {
+    mockLoaded = false;
+    act(() => { renderer = create(<NewChat />); });
+    const input = renderer.root.findByType(AppInput);
+    act(() => { input.props.onChangeText('alice'); });
+    mockLoaded = true;
+    act(() => renderer.update(<NewChat />));
+    expect(renderer.root.findByType(AppInput)).toBe(input);
+    expect(input.props.value).toBe('alice');
+    expect(renderer.root.findByType(ContactSectionList).props.entries).toHaveLength(9);
   });
 
   it('resolves typed input through the private-chat action', async () => {
@@ -109,6 +122,7 @@ describe('separate conversation creation tasks', () => {
   it('requires two selected contacts and creates a group instead of a private chat', async () => {
     jest.mocked(groupService.createLocalGroup).mockResolvedValue({ conversationKey: 'group:test', groupId: 'test' });
     act(() => { renderer = create(<NewGroup />); });
+    expect(renderer.root.findByType(ContactSectionList).props.contentTopInset).toBe(64);
     const action = () => renderer.root.findByType(ActionRow).props.confirm;
     const select = (pubkey: string) => renderer.root.findByType(ContactSectionList).props.onSelect(pubkey);
     expect(action().disabled).toBe(true);

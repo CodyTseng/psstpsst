@@ -92,6 +92,9 @@ describe('recent wallet transactions', () => {
     await insert('no-expiry', { expiresAt: null });
     await insert('expired-by-time', { expiresAt: NOW });
     await insert('expired-state', { state: 'expired' });
+    await insert('expired-with-proof', { state: 'expired', preimage: 'proof', settledAt: NOW });
+    await insert('expired-mixed-case', { state: 'Expired', expiresAt: null });
+    await insert('expired-placeholder', { settledAt: 0, preimage: '', expiresAt: NOW });
     await insert('failed', { state: 'failed' });
     await insert('canceled', { state: 'canceled' });
     await insert('settled', { state: 'settled', expiresAt: NOW - 60 });
@@ -103,7 +106,7 @@ describe('recent wallet transactions', () => {
   });
 
   it('removes pending records at expiry without requiring a database change', async () => {
-    await insert('first', { expiresAt: NOW + 5 });
+    await insert('first', { expiresAt: NOW + 5, settledAt: 0, preimage: '' });
     await insert('second', { expiresAt: NOW + 10 });
     await insert('settled', { state: 'settled', expiresAt: NOW + 5 });
     await mount();

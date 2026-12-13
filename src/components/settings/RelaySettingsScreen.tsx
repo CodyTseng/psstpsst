@@ -47,50 +47,63 @@ export function RelaySettingsScreen({ initialDmRelay = '' }: { initialDmRelay?: 
 
 function RelaySettingsTabs({ accountPubkey, initialDmRelay }: { accountPubkey: string | null; initialDmRelay: string }) {
   const { t } = useTranslation();
-  const titleClearance = useScreenHeaderClearance();
   const [mode, setMode] = useState<RelayMode>('dm');
   const [visitedWrite, setVisitedWrite] = useState(false);
 
   return (
+    <RelaySettingsLayout title={t('relays.page_title')} tabs={
+      <SegmentedControl
+        value={mode}
+        options={[
+          { value: 'dm', label: t('relays.title') },
+          { value: 'write', label: t('relays.write_title') },
+        ]}
+        onChange={(next) => {
+          Keyboard.dismiss();
+          if (next === 'write') setVisitedWrite(true);
+          setMode(next);
+        }}
+      />
+    }>
+      <View testID="relay-panel-dm" style={{ flex: 1, display: mode === 'dm' ? 'flex' : 'none' }}>
+        <RelaySettingsForm mode="dm" accountPubkey={accountPubkey} initialRelay={initialDmRelay} />
+      </View>
+      {visitedWrite && (
+        <View testID="relay-panel-write" style={{ flex: 1, display: mode === 'write' ? 'flex' : 'none' }}>
+          <RelaySettingsForm mode="write" accountPubkey={accountPubkey} />
+        </View>
+      )}
+    </RelaySettingsLayout>
+  );
+}
+
+export function RelaySettingsLayout({ title, tabs, children }: {
+  title: string;
+  tabs: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const titleClearance = useScreenHeaderClearance();
+  return (
     <AppScreen edges={['bottom']} floatingHeader={
       <View style={styles.header}>
-        <ScreenHeader inFlow title={t('relays.page_title')} />
+        <ScreenHeader inFlow title={title} />
         <View style={styles.tabs}>
           <View style={styles.tabsBackdrop}>
             <ChromeBackdrop scrollbarOcclusion="top" floatingFadeHeight={tabsBackdropHeight} />
           </View>
-          <SegmentedControl
-            value={mode}
-            options={[
-              { value: 'dm', label: t('relays.title') },
-              { value: 'write', label: t('relays.write_title') },
-            ]}
-            onChange={(next) => {
-              Keyboard.dismiss();
-              if (next === 'write') setVisitedWrite(true);
-              setMode(next);
-            }}
-          />
+          {tabs}
         </View>
       </View>
     }>
       <View style={{ flex: 1, paddingTop: titleClearance }}>
-        <View testID="relay-panel-dm" style={{ flex: 1, display: mode === 'dm' ? 'flex' : 'none' }}>
-          <RelaySettingsForm mode="dm" accountPubkey={accountPubkey} initialRelay={initialDmRelay} topInset={tabsHeight} />
-        </View>
-        {visitedWrite && (
-          <View testID="relay-panel-write" style={{ flex: 1, display: mode === 'write' ? 'flex' : 'none' }}>
-            <RelaySettingsForm mode="write" accountPubkey={accountPubkey} topInset={tabsHeight} />
-          </View>
-        )}
+        {children}
       </View>
     </AppScreen>
   );
 }
 
-export function RelaySettingsForm({ mode, accountPubkey, initialRelay = '', topInset = 0 }: {
+export function RelaySettingsForm({ mode, accountPubkey, initialRelay = '' }: {
   initialRelay?: string;
-  topInset?: number;
   mode: RelayMode;
   accountPubkey: string | null;
 }) {
@@ -153,7 +166,7 @@ export function RelaySettingsForm({ mode, accountPubkey, initialRelay = '', topI
     return (
       <View>
         {loadError && (
-          <View style={{ padding: spacing.lg, paddingTop: topInset + spacing.sm, gap: spacing.lg }}>
+          <View style={{ padding: spacing.lg, paddingTop: tabsHeight + spacing.sm, gap: spacing.lg }}>
             <AppText variant="body" tone="danger" selectable>{loadError.message}</AppText>
             <AppButton label={t('common.retry')} onPress={retryLoad} />
           </View>
@@ -166,7 +179,7 @@ export function RelaySettingsForm({ mode, accountPubkey, initialRelay = '', topI
     <AppFormScrollView
       contentContainerStyle={{
         paddingHorizontal: spacing.lg,
-        paddingTop: topInset + spacing.sm,
+        paddingTop: tabsHeight + spacing.sm,
         paddingBottom: spacing['2xl'],
         gap: spacing.xl,
       }}
