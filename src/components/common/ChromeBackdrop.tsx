@@ -13,7 +13,7 @@ type Props = {
   /** Fixed edge this chrome occludes for Electron overlay scrollbars. */
   scrollbarOcclusion?: 'top' | 'bottom';
   /** Distance over which a floating row blends into its scrolling content. */
-  floatingFadeHeight?: number | '100%';
+  floatingFadeHeight?: number;
 };
 
 /**
@@ -31,7 +31,7 @@ export function ChromeBackdrop({
   const edge = scrollbarOcclusion;
   const headerFallback = edge === 'top' && !canBlur;
   const extension = edge === 'top' && canBlur ? spacing.sm : 0;
-  const fadeHeight = floatingFadeHeight === '100%' ? '100%' : (floatingFadeHeight ?? 0) + extension;
+  const fadeHeight = (floatingFadeHeight ?? 0) + extension;
   const electronOcclusionProps =
     IS_ELECTRON && scrollbarOcclusion
       ? {

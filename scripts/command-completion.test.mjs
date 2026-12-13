@@ -21,7 +21,6 @@ const mocks = {
   '@/stores/toast.store': `export const showToast=()=>{};`,
   '@/lib/haptics': `export const impact=()=>{};`,
   '@/lib/perf/chat-open': `export const markChatComposerMounted=()=>{},markChatInputFocus=()=>{},markChatInputPress=()=>{},markChatKeyboardEvent=()=>{},markChatPanelCommit=()=>{},markChatPanelRequest=()=>{};`,
-  '@/components/common/ChromeBackdrop': `export const ChromeBackdrop=()=>null;`,
   'expo-blur': `export const BlurView=()=>null;`,
   './SearchRowLayout': `export const SearchRowLayout=()=>null;`,
   '@/components/emoji/CustomEmojiImage': `export const CustomEmojiImage=()=>null;`,
@@ -44,7 +43,7 @@ const mocks = {
     export const useSurfaceShadow=()=>({});
     export {spacing} from ${JSON.stringify(path.join(root,'src/theme/spacing.ts'))};
     export * from ${JSON.stringify(path.join(root,'src/theme/typography.ts'))};
-    export const uiDensity=density.desktop,bottomBarHeight=density.desktop.bottomBarHeight;
+    export const sheetCornerRadius=28,uiDensity=density.desktop,bottomBarHeight=density.desktop.bottomBarHeight;
     export const radius={xs:4,sm:8,md:12,lg:16,xl:20,'2xl':24,full:9999},emojiSize={composerSuggestionImage:40},shadow={float:{}};`,
 };
 const entry = `
@@ -74,7 +73,7 @@ test('shipping composer supports keyboard, IME, late results, chat switches, tou
       if(args.path.startsWith('@/')){const resolved=['.tsx','.ts','/index.ts'].map(ext=>path.join(root,'src',args.path.slice(2)+ext)).find(existsSync);if(resolved)return {path:resolved};}
     });
     builder.onLoad({filter:/.*/,namespace:'fixture'},args=>({contents:mocks[args.path],loader:'tsx',resolveDir:root}));
-  }}],resolveExtensions:['.web.js','.tsx','.ts','.jsx','.js','.css','.json']});
+  }}],resolveExtensions:['.web.tsx','.web.js','.tsx','.ts','.jsx','.js','.css','.json']});
   const chrome='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
   const browser=await chromium.launch({headless:true,...(existsSync(chrome)?{executablePath:chrome}:{})});
   try {
@@ -88,6 +87,18 @@ test('shipping composer supports keyboard, IME, late results, chat switches, tou
     const input=page.getByRole('textbox');
     await expect(input).toBeVisible();
     const restingField = await page.getByTestId('composer-text-field').boundingBox();
+    const occlusion = page.locator('[data-psstpsst-scrollbar-occlusion="bottom"]');
+    const tint = occlusion.locator('svg');
+    const blur = occlusion.locator('[style*="backdrop-filter"]');
+    const restingFade = await tint.boundingBox();
+    assert.equal(restingFade.y, restingField.y);
+    async function expectFixedFade() {
+      await expect(async () => {
+        assert.ok((await occlusion.boundingBox()).height > restingFade.height);
+        assert.deepEqual(await tint.boundingBox(), restingFade);
+        assert.deepEqual(await blur.boundingBox(), restingFade);
+      }).toPass({ timeout: 2000 });
+    }
     // A static textarea paints below its positioned material even when it still accepts clicks.
     await expect(input).toHaveCSS('position','relative');
     await input.focus();
@@ -95,6 +106,7 @@ test('shipping composer supports keyboard, IME, late results, chat switches, tou
     const echo=page.getByRole('button',{name:'/echo. echo title. Editable echo command',exact:true});
     const help=page.getByRole('button',{name:'/help. help title. Editable help command',exact:true});
     await expect(echo).toBeVisible();
+    await expectFixedFade();
     await expect(input).toBeFocused();
     const send = page.getByRole('button', { name: 'attach.send', exact: true });
     const sendWithSuggestions = await send.boundingBox();
@@ -131,6 +143,7 @@ test('shipping composer supports keyboard, IME, late results, chat switches, tou
     await expect(input).toBeFocused();
     assert.deepEqual(await page.evaluate(() => window.sent), ['/help']);
     await input.fill('/');await input.press('Shift+Enter');await expect(input).toHaveValue('/\n');
+    await expectFixedFade();
     await input.fill('/');await input.press('Tab');await expect(input).toHaveValue('/echo ');
     await input.fill('/');await input.press('Meta+Enter');await expect(input).toHaveValue('/');
     await input.dispatchEvent('keydown',{key:'Enter',code:'Enter',keyCode:229,isComposing:true,bubbles:true});
@@ -218,6 +231,7 @@ test('shipping composer supports keyboard, IME, late results, chat switches, tou
     await expect(help).toHaveCount(0);
     await quoteName.hover();
     await expect(quoteHighlight).toHaveCSS('border-radius', '14px');
+    await expectFixedFade();
     const quoteOnlySurface = await page.getByTestId('composer-input-surface').boundingBox();
     const quoteOnlyHighlight = await quoteHighlight.boundingBox();
     assert.equal(quoteOnlyHighlight.y - quoteOnlySurface.y, quoteOnlyHighlight.x - quoteOnlySurface.x);

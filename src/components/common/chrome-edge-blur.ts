@@ -1,6 +1,6 @@
 export type ChromeEdgeBlurProps = {
   edge: 'top' | 'bottom';
-  height: number | '100%';
+  height: number;
 };
 
 /** Mirror these evenly spaced stops in ProgressiveEdgeBlur.swift. */

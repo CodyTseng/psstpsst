@@ -10,8 +10,7 @@ type VerticalProps = {
    * the surface the scrolling content sits on (e.g. `c.background` on a screen,
    * `c.sheetBackground` inside a sheet) so content dissolves into it. */
   color: string;
-  /** Use the full parent height for rows that grow with their content. */
-  height: number | '100%';
+  height: number;
   /** Curve used for a floating control backdrop or its blur mask. */
   profile?: keyof typeof profileStops;
   /** Scale only the tint, leaving the blur mask at full strength. */

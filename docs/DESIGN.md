@@ -144,8 +144,9 @@ the Chats header and conversation chrome, including the resting composer.
 Mirror the same gradual blur and translucent tint at both edges when blur
 is available. Without blur, keep a stronger tint behind the title to separate
 it from scrolling text.
-Start the composer fade at the top of the input field, even when it grows
-to multiple lines. Exclude the space above the field.
+Anchor the composer fade to the top of the resting single-line field.
+Quotes, command suggestions, and extra lines expand the composer without
+extending the fade.
 On Android, use one live blur layer per floating edge and taper its opacity
 with a gradient mask.
 Sample the opaque page color as well as scrolling content and use a tint that

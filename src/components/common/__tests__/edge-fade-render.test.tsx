@@ -126,14 +126,14 @@ describe('EdgeFade logical positioning', () => {
     }
   });
 
-  it('follows the field bounds without extending the bottom blur above a growing composer', () => {
+  it('pins the fixed fade to the bottom while the scrollbar frame fills its parent', () => {
     act(() => {
-      renderer = create(<ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight="100%" />);
+      renderer = create(<ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight={48} />);
     });
     const fade = renderer!.root.findByType(EdgeFade);
-    expect(fade.findByType(Svg).props.height).toBe('100%');
+    expect(fade.findByType(Svg).props.height).toBe(48);
     const [frame, artwork] = renderer!.root.findAllByType(View);
-    expect(StyleSheet.flatten(artwork.props.style)).toMatchObject({ bottom: 0, height: '100%' });
+    expect(StyleSheet.flatten(artwork.props.style)).toMatchObject({ bottom: 0, height: 48 });
     expect(StyleSheet.flatten(frame.props.style)).toMatchObject({ top: 0, bottom: 0 });
   });
 

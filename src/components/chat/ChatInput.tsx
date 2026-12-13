@@ -1190,11 +1190,14 @@ export function ChatInput({
           gap: spacing.sm,
         }}
       >
-        {/* Follow the field's top edge as it grows, excluding the row's top padding. */}
+        {/* The scrollbar clears the full field, but the fade stays behind the resting row. */}
         <View style={[StyleSheet.absoluteFill, {
           top: uiDensity.composerPaddingTop, bottom: -SAFE, pointerEvents: 'none',
         }]}>
-          <ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight="100%" />
+          <ChromeBackdrop
+            scrollbarOcclusion="bottom"
+            floatingFadeHeight={bottomBarHeight + SAFE - uiDensity.composerPaddingTop}
+          />
         </View>
         {showAttach ? (
           <View ref={attachmentButtonRef} collapsable={false}
