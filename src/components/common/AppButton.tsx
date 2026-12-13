@@ -13,7 +13,7 @@ import { IS_ANDROID, IS_ELECTRON } from '@/lib/platform';
 import { AppText } from './AppText';
 import { FloatingMaterial, GlassSurface } from './FloatingMaterial';
 import { ButtonGroupFeedbackContext, InteractionOverlay } from './InteractionOverlay';
-import { contentWidth, radius, uiDensity, useThemeColors, type FontWeight } from '@/theme';
+import { radius, uiDensity, useThemeColors, type FontWeight } from '@/theme';
 
 type Variant =
   | 'primary'
@@ -116,7 +116,6 @@ export function AppButton({
   const fullWidth = fullWidthProp ?? (!textChrome && !floating);
   const corner = cornerProp ?? 'full';
   const compact = compactProp ?? false;
-  const standalone = fullWidth && !compact && !fillHeight && !textChrome && corner === 'full';
   const compactAxis = compactAxisProp ?? 'all';
   const compactInset = compactInsetProp ?? COMPACT_INSET;
 
@@ -225,10 +224,9 @@ export function AppButton({
         alignItems: stretchContent ? 'stretch' : 'center',
         justifyContent: contentJustify === 'start' ? 'flex-start' : 'center',
         flexDirection: orientation === 'vertical' ? 'column' : 'row',
-        width: standalone ? '100%' : undefined,
-        maxWidth: standalone ? contentWidth.action : '100%',
+        maxWidth: '100%',
         opacity: isDisabled && !floating ? 0.5 : pressed && !iconOpacityFeedback ? (v.pressedOpacity ?? 1) : 1,
-        alignSelf: standalone ? 'center' : fullWidth ? 'stretch' : 'flex-start',
+        alignSelf: fullWidth ? 'stretch' : 'flex-start',
       })}
     >
       {({ pressed }) => (

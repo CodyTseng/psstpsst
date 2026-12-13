@@ -18,7 +18,7 @@ import {
 } from '@/services/preferences/chat-wallpaper.service';
 import { platform } from '@/platform';
 import * as platformFlags from '@/lib/platform';
-import { contentWidth, darkPalette, lightPalette } from '@/theme';
+import { darkPalette, lightPalette } from '@/theme';
 
 const mockTranslate = (key: string) => key;
 let mockScheme: 'light' | 'dark' = 'light';
@@ -169,7 +169,9 @@ it('previews effects locally, retains a failed draft, and reopens the selected p
   const theme = themeButton().props.accessibilityLabel;
   expect(theme).toBe('appearance.dark');
   expect(themeButton().props.icon.type).toBe(Moon);
-  expect(StyleSheet.flatten(slider().props.style)).toMatchObject({ width: '100%', maxWidth: contentWidth.action });
+  const sliderStyle = StyleSheet.flatten(slider().props.style);
+  expect(sliderStyle.width).toBe('100%');
+  expect(sliderStyle.maxWidth).toBeUndefined();
   act(() => { themeButton().props.onPress(); });
   expect(themeButton().props.accessibilityLabel).toBe('appearance.light');
   expect(themeButton().props.icon.type).toBe(Sun);

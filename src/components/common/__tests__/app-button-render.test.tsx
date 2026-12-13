@@ -6,7 +6,7 @@ import { AppText } from '../AppText';
 import { FloatingMaterial, GlassSurface } from '../FloatingMaterial';
 import { InteractionOverlay } from '../InteractionOverlay';
 import { InteractivePressable, resolveInteractiveState } from '../InteractivePressable';
-import { contentWidth, darkPalette, lightPalette, radius, spacing, uiDensity } from '@/theme';
+import { darkPalette, lightPalette, radius, spacing, uiDensity } from '@/theme';
 
 let mockPreference: 'light' | 'dark' = 'light';
 
@@ -24,10 +24,11 @@ describe('AppButton layout', () => {
     mockPreference = 'light';
   });
 
-  it('centres standalone actions at the shared width limit without resizing paired or intrinsic controls', () => {
+  it('fills the available width for standalone and paired actions while keeping intrinsic controls compact', () => {
     act(() => { renderer = create(<AppButton label="Apply" />); });
     const style = () => renderer!.root.findByType(InteractivePressable).props.style({ pressed: false });
-    expect(style()).toMatchObject({ alignSelf: 'center', width: '100%', maxWidth: contentWidth.action });
+    expect(style()).toMatchObject({ alignSelf: 'stretch', maxWidth: '100%' });
+    expect(style().width).toBeUndefined();
     act(() => { renderer!.update(<AppButton label="Apply" fillHeight />); });
     expect(style()).toMatchObject({ alignSelf: 'stretch', maxWidth: '100%' });
     act(() => { renderer!.update(<AppButton label="Apply" fullWidth={false} />); });

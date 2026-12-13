@@ -156,7 +156,7 @@ function BrightnessControl({ value, disabled, onChange }: {
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={({ nativeEvent }) => adjust(nativeEvent.actionName === 'increment' ? 5 : -5)}
         onLayout={(event) => width.set(event.nativeEvent.layout.width)}
-        style={{ width: '100%', maxWidth: contentWidth.action, alignSelf: 'center', height: uiDensity.inputHeight, justifyContent: 'center', direction: 'ltr' }}>
+        style={{ width: '100%', height: uiDensity.inputHeight, justifyContent: 'center', direction: 'ltr' }}>
         <View style={{ height: spacing['2xl'], borderRadius: radius.full, overflow: 'hidden',
           backgroundColor: c.overlayControl, pointerEvents: 'none' }}>
           <Animated.View style={[{ height: '100%', backgroundColor: c.onOverlay, opacity: 0.8, borderRadius: radius.xs }, fill]} />
