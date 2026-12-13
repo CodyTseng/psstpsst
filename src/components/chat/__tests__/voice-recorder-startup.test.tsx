@@ -199,7 +199,7 @@ describe('VoiceRecorderBar startup', () => {
       .find(({ props }) => props.accessibilityLabel === label)!;
     const stop = action('voice.stop');
     expect(stop.props).toMatchObject({ variant: 'accent', tintedGlass: true });
-    expect(stop.props.icon.props.color).toBe('#fff');
+    expect(stop.props.icon('#fff').props).toMatchObject({ color: '#fff', fill: '#fff' });
     await act(async () => { stop.props.onPress(); });
 
     expect(root.findByType(FloatingMaterial).props.cornerRadius).toBe(22);

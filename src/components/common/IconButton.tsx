@@ -18,9 +18,8 @@ type Variant = 'plain' | 'surface' | 'inset' | 'secondary' | 'accent' | 'danger'
 type Shape = 'circle' | 'square' | 'rectangle';
 
 type Props = {
-  /** An icon element. The caller sets its size and color (DESIGN §7) —
-   * IconButton only owns the container. */
-  icon: React.ReactNode;
+  /** Use the render function to follow the button's foreground across states. */
+  icon: React.ReactNode | ((color: string) => React.ReactNode);
   onPress?: (e: GestureResponderEvent) => void;
   /** Long-press handler (e.g. composer send → insert a line break when
    * Enter-to-send is on). When set, a press that's held fires this instead. */
@@ -56,8 +55,8 @@ type Props = {
  * - `secondary` the one and only secondary icon action (profile action rows):
  *               the elevated list-row surface plus a hairline border. Matches
  *               AppButton `secondary`, so icon and text buttons read as one set.
- * - `accent`    filled accent (primary icon action, e.g. send). Disabled →
- *               surfaceMuted; pass a dimmed icon color for the disabled glyph.
+ * - `accent`    filled accent (primary icon action, e.g. send). Tinted glass
+ *               retains its paired glyph colour. Other disabled fills use surfaceMuted.
  * - `danger`    filled danger (destructive icon action); pair with a background-
  *               coloured glyph so the action reads as one solid control.
  * - `dangerSoft` quiet destructive action: a soft danger fill with a danger glyph.
@@ -96,9 +95,10 @@ export function IconButton({
     dangerSoft: c.danger,
     warningSoft: c.warning,
   };
-  const outlineColor = IS_ANDROID || IS_ELECTRON ? coloredOutlines[variant] : undefined;
+  const opaqueMaterial = IS_ANDROID || IS_ELECTRON;
+  const outlineColor = opaqueMaterial ? coloredOutlines[variant] : undefined;
   const visuallyDisabled = disabled && !keepEnabledAppearance;
-  const tintedSurface = tintedGlass && variant === 'accent' && !visuallyDisabled && outlineColor === undefined;
+  const tintedSurface = tintedGlass && variant === 'accent' && !opaqueMaterial;
   const materialRadius = floating || tintedSurface || outlineColor !== undefined ? cornerRadius : undefined;
 
   function bg(pressed: boolean): string {
@@ -130,9 +130,12 @@ export function IconButton({
   // carries a 1px border hairline.
   const borderColor = variant === 'overlay' ? c.overlayControlBorder : variant === 'secondary' ? c.border : undefined;
 
-  // The accent variant signals its disabled state through bg + icon color, so
-  // it shouldn't also dim; other variants dim via opacity.
-  const dim = visuallyDisabled && variant !== 'accent' && variant !== 'danger';
+  const foreground = variant === 'accent' && visuallyDisabled && !tintedSurface
+    ? c.textMuted
+    : coloredOutlines[variant] ?? (variant === 'overlay' ? c.onOverlay : c.text);
+  const glyph = typeof icon === 'function' ? icon(foreground) : icon;
+  const dimIconOnly = visuallyDisabled && (tintedSurface || (floating && !opaqueMaterial));
+  const dim = visuallyDisabled && !dimIconOnly && variant !== 'accent' && variant !== 'danger';
 
   return (
     <Pressable
@@ -166,7 +169,7 @@ export function IconButton({
           {tintedSurface ? (
             <GlassSurface color={c.accent} tintColor={c.accent} cornerRadius={cornerRadius} />
           ) : materialRadius !== undefined ? (
-            <FloatingMaterial cornerRadius={materialRadius} solid={visuallyDisabled}
+            <FloatingMaterial cornerRadius={materialRadius} solid={visuallyDisabled && !dimIconOnly}
               fillColor={outlineColor === undefined ? undefined : bg(false)} outlineColor={outlineColor} />
           ) : null}
           {!disabled && pressed && (variant !== 'overlay' || insetMediaFeedback) ? (
@@ -177,9 +180,9 @@ export function IconButton({
               restingColor={insetMediaFeedback ? c.overlayControl : undefined}
             />
           ) : null}
-          {materialRadius === undefined ? icon : (
+          {materialRadius === undefined ? glyph : (
             // Keep SVG glyphs above the absolutely positioned surface on web.
-            <View style={{ zIndex: 1, pointerEvents: 'none' }}>{icon}</View>
+            <View style={{ zIndex: 1, pointerEvents: 'none', opacity: dimIconOnly ? 0.5 : 1 }}>{glyph}</View>
           )}
         </>
       )}

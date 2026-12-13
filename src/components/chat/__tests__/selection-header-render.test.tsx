@@ -1,19 +1,23 @@
+import { GlassView } from 'expo-glass-effect';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { View } from 'react-native';
 
 import { AppButton } from '@/components/common/AppButton';
 import { ChromeBackdrop } from '@/components/common/ChromeBackdrop';
-import { FloatingMaterial } from '@/components/common/FloatingMaterial';
-import { IconButton } from '@/components/common/IconButton';
+import { FloatingMaterial, GlassSurface } from '@/components/common/FloatingMaterial';
 import { InteractivePressable } from '@/components/common/InteractivePressable';
 import { AppText } from '@/components/common/AppText';
 import { getComposerBottomInset } from '@/lib/layout/bottom-chrome';
 import { bottomBarHeight, darkPalette, lightPalette, uiDensity } from '@/theme';
+import { accentTextOnSurface } from '@/theme/accents';
 import { ChatComposerGate } from '../ChatComposerGate';
 import { SelectionHeader } from '../SelectionHeader';
 import { SelectionActionBar } from '../SelectionActionBar';
 
 let mockPreference: 'light' | 'dark' = 'light';
+
+let mockNativeGlass = false;
+jest.mock('@/components/common/useNativeGlass', () => ({ useNativeGlass: () => mockNativeGlass }));
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -74,36 +78,67 @@ describe('SelectionHeader', () => {
 });
 
 describe('SelectionActionBar', () => {
+  let renderer: ReactTestRenderer | undefined;
+
+  afterEach(() => {
+    act(() => renderer?.unmount());
+    renderer = undefined;
+    mockPreference = 'light';
+    mockNativeGlass = false;
+  });
+
   it.each([
-    ['light', lightPalette.danger],
-    ['dark', darkPalette.danger],
-  ] as const)('places a danger-colored Delete beside Forward in %s mode', (preference, color) => {
+    ['light', lightPalette],
+    ['dark', darkPalette],
+  ] as const)('pairs each icon with a visible action label in %s mode', (preference, palette) => {
     mockPreference = preference;
+    const onForward = jest.fn();
     const onDelete = jest.fn();
-    let renderer: ReactTestRenderer;
     act(() => {
-      renderer = create(<SelectionActionBar count={2} onForward={jest.fn()} onDelete={onDelete} />);
+      renderer = create(<SelectionActionBar count={2} onForward={onForward} onDelete={onDelete} />);
     });
     expect(renderer!.root.findByType(ChromeBackdrop).props).toMatchObject({
       scrollbarOcclusion: 'bottom',
       floatingFadeHeight: uiDensity.composerActionSize + uiDensity.composerPaddingBottom + getComposerBottomInset(0),
     });
-    const [forward, remove] = renderer!.root.findAllByType(IconButton);
-    expect(forward.props.accessibilityLabel).toBe('chat.actions.forward');
-    expect(remove.props).toMatchObject({
-      accessibilityLabel: 'common.delete',
-      variant: 'dangerSoft',
-      disabled: false,
-      icon: { props: { color } },
-    });
-    act(() => { remove.props.onPress(); });
+    const [forward, remove] = renderer!.root.findAllByType(AppButton);
+    for (const [button, label, color] of [
+      [forward, 'chat.actions.forward', palette.text],
+      [remove, 'common.delete', accentTextOnSurface(palette.danger, palette.dangerSoft)],
+    ] as const) {
+      expect(button.props).toMatchObject({
+        accessibilityLabel: label,
+        disabled: false,
+        iconLeft: { props: { color } },
+      });
+      expect(button.findByType(AppText).props).toMatchObject({ children: label, style: { color } });
+      act(() => { button.props.onPress(); });
+    }
+    expect(onForward).toHaveBeenCalledTimes(1);
     expect(onDelete).toHaveBeenCalledTimes(1);
-    act(() => {
-      renderer!.update(<SelectionActionBar count={2} onForward={jest.fn()} onDelete={onDelete} deleteDisabled />);
-    });
-    expect(renderer!.root.findAllByType(IconButton)[1].props.disabled).toBe(true);
-    act(() => renderer!.unmount());
-    mockPreference = 'light';
+  });
+
+  it.each([true, false])('retains the disabled selection surfaces with native glass set to %s', nativeGlass => {
+    mockNativeGlass = nativeGlass;
+    act(() => { renderer = create(<SelectionActionBar count={0} onForward={jest.fn()} onDelete={jest.fn()} />); });
+    const root = renderer!.root;
+    expect(root.findAllByType(GlassView)).toHaveLength(nativeGlass ? 2 : 0);
+    expect(root.findByType(GlassSurface).props.color).toBe(lightPalette.dangerSoft);
+    if (nativeGlass) {
+      expect(root.findByType(GlassSurface).findByType(GlassView).props.tintColor).toBe(lightPalette.dangerSoft);
+    }
+  });
+
+  it('keeps selection restrictions and omits Delete in nearby chats', () => {
+    const props = { onForward: jest.fn(), onDelete: jest.fn() };
+    const disabled = () => renderer!.root.findAllByType(AppButton).map(button => button.props.disabled);
+    act(() => { renderer = create(<SelectionActionBar {...props} count={0} />); });
+    expect(disabled()).toEqual([true, true]);
+    act(() => { renderer!.update(<SelectionActionBar {...props} count={1} deleteDisabled />); });
+    expect(disabled()).toEqual([false, true]);
+    act(() => { renderer!.update(<SelectionActionBar count={1} onForward={props.onForward} forwardDisabled />); });
+    expect(renderer!.root.findByType(AppText).props.children).toBe('chat.actions.forward');
+    expect(disabled()).toEqual([true]);
   });
 });
 

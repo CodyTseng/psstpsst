@@ -422,13 +422,7 @@ export function VoiceRecorderBar({ onSendVoice, onCancel, aboveInput, composerOc
             size={uiDensity.composerActionSize}
             disabled={!ready}
             onPress={() => void finishRecording()}
-            icon={
-              <Square
-                size={16}
-                color={ready ? c.accentForeground : c.textMuted}
-                fill={ready ? c.accentForeground : c.textMuted}
-              />
-            }
+            icon={color => <Square size={16} color={color} fill={color} />}
             accessibilityLabel={t("voice.stop")}
           />
         ) : (

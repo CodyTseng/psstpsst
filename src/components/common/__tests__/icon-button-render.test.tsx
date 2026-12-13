@@ -177,11 +177,12 @@ describe('Button feedback', () => {
     expect(renderer!.root.findAllByType(GlassSurface)).toHaveLength(0);
   });
 
-  it('tints an enabled accent icon on iOS and keeps a disabled button muted', () => {
+  it('keeps iOS glass at full opacity and dims only the disabled icon', async () => {
     const electron = jest.replaceProperty(platformFlags, 'IS_ELECTRON', false);
-    const button = (disabled = false) => <IconButton icon={<View />} variant="accent" tintedGlass size={44} disabled={disabled} />;
+    const icon = jest.fn(() => <View />);
+    const button = (disabled = false) => <IconButton icon={icon} variant="accent" tintedGlass size={44} disabled={disabled} />;
     try {
-      act(() => { renderer = create(button()); });
+      await act(async () => { renderer = create(button()); });
       const pressable = renderer!.root.findByType(InteractivePressable);
       expect(StyleSheet.flatten(pressable.props.style({ pressed: false })).backgroundColor).toBe('transparent');
       expect(renderer!.root.findByType(GlassSurface).props).toMatchObject({
@@ -189,13 +190,29 @@ describe('Button feedback', () => {
       });
       expect(pressable.props.children({ pressed: true }).props.children[1].props.borderRadius).toBe(22);
 
-      act(() => { renderer!.update(button(true)); });
+      await act(async () => { renderer!.update(button(true)); });
       expect(pressable.props.disabled).toBe(true);
-      expect(StyleSheet.flatten(pressable.props.style({ pressed: false })).backgroundColor).toBe(lightPalette.surfaceMuted);
-      expect(renderer!.root.findAllByType(GlassSurface)).toHaveLength(0);
+      expect(StyleSheet.flatten(pressable.props.style({ pressed: false }))).toMatchObject({
+        backgroundColor: 'transparent', opacity: 1,
+      });
+      expect(renderer!.root.findByType(GlassSurface).props.tintColor).toBe(lightPalette.accent);
+      expect(icon).toHaveBeenLastCalledWith(lightPalette.accentForeground);
+      expect(pressable.props.children({ pressed: false }).props.children[2].props.style.opacity).toBe(0.5);
+
+      await act(async () => { renderer!.update(<IconButton icon={<View />} variant="floating" disabled />); });
+      expect(renderer!.root.findByType(FloatingMaterial).props.solid).toBeFalsy();
+      expect(StyleSheet.flatten(pressable.props.style({ pressed: false })).opacity).toBe(1);
+      expect(pressable.props.children({ pressed: false }).props.children[2].props.style.opacity).toBe(0.5);
     } finally {
       electron.restore();
     }
+  });
+
+  it('pairs the muted Electron fill with its disabled icon colour', () => {
+    const icon = jest.fn(() => <View />);
+    act(() => { renderer = create(<IconButton icon={icon} variant="accent" tintedGlass disabled />); });
+    expect(renderer!.root.findByType(FloatingMaterial).props.fillColor).toBe(lightPalette.surfaceMuted);
+    expect(icon).toHaveBeenLastCalledWith(lightPalette.textMuted);
   });
 
   it('preserves the colored material and outline on Electron when tint is requested', () => {
