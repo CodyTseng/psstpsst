@@ -1,4 +1,4 @@
-import { forwardRef, type ReactNode, useState } from 'react';
+import { forwardRef, type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   Pressable,
   type PressableProps,
@@ -56,6 +56,48 @@ export function supportsHoverPointer(pointerType: string | undefined): boolean {
   return pointerType === 'mouse' || pointerType === 'pen';
 }
 
+// Native press delay also postpones the long-press movement origin and can
+// leave a pressed row behind after consecutive scroll cancellations. Start
+// recognition immediately and delay only the row's visual feedback.
+const NativeListPressable = forwardRef<View, PressableProps>(function NativeListPressable(
+  { children, style, onPressIn, onPressOut, ...props },
+  ref,
+) {
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [highlighted, setHighlighted] = useState(false);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  return (
+    <Pressable
+      {...props}
+      ref={ref}
+      onPressIn={(event) => {
+        clearTimeout(timer.current);
+        setHighlighted(false);
+        // Search and Nearby paint their highlight outside this press target.
+        if (onPressIn) event.persist();
+        timer.current = setTimeout(() => {
+          timer.current = undefined;
+          setHighlighted(true);
+          onPressIn?.(event);
+        }, LIST_PRESS_DELAY_MS);
+      }}
+      onPressOut={(event) => {
+        if (timer.current !== undefined) {
+          clearTimeout(timer.current);
+          timer.current = undefined;
+          return;
+        }
+        setHighlighted(false);
+        onPressOut?.(event);
+      }}
+      style={typeof style === 'function' ? style({ pressed: highlighted }) : style}
+    >
+      {typeof children === 'function' ? children({ pressed: highlighted }) : children}
+    </Pressable>
+  );
+});
+
 /**
  * Internal Pressable foundation for specialist interactive surfaces.
  *
@@ -99,17 +141,19 @@ export const InteractivePressable = forwardRef<View, Props>(function Interactive
       : pressFeedback !== 'none' || !state.pressed
         ? state
         : { ...state, pressed: false };
-  const pressDelay = resolvePressDelay(pressFeedback, unstable_pressDelay);
+  const Surface = Platform.OS !== 'web' && pressFeedback === 'delayed' && unstable_pressDelay == null
+    ? NativeListPressable
+    : Pressable;
   const platformDelayProps =
     Platform.OS === 'web'
-      ? ({ delayPressIn: pressDelay } as unknown as PressableProps)
-      : { unstable_pressDelay: pressDelay };
+      ? ({ delayPressIn: resolvePressDelay(pressFeedback, unstable_pressDelay) } as unknown as PressableProps)
+      : { unstable_pressDelay };
 
   const resolvedChildren: ReactNode | ((state: PressableStateCallbackType) => ReactNode) =
     typeof children === 'function' ? (state) => children(resolveState(state)) : children;
 
   return (
-    <Pressable
+    <Surface
       {...props}
       {...platformDelayProps}
       ref={ref}
@@ -147,7 +191,7 @@ export const InteractivePressable = forwardRef<View, Props>(function Interactive
       }}
     >
       {resolvedChildren}
-    </Pressable>
+    </Surface>
   );
 });
 

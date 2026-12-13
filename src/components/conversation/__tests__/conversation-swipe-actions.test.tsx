@@ -113,7 +113,11 @@ describe('conversation swipe actions', () => {
   });
 
   describe('mobile row feedback', () => {
-    const touch = { currentTarget: { measure: jest.fn() }, persist: jest.fn(), nativeEvent: { pageX: 40, pageY: 50 } };
+    const touch = {
+      currentTarget: { measure: (done: (...args: number[]) => void) => done(0, 0, 320, 72, 0, 0) },
+      persist: jest.fn(),
+      nativeEvent: { pageX: 40, pageY: 50 },
+    };
     const responder = () => renderer!.root.findAllByType(View)
       .find(node => node.props.accessibilityState?.selected === false && node.props.onResponderGrant)!.props;
     const overlays = () => renderer!.root.findAllByType(InteractionOverlay);
@@ -139,10 +143,39 @@ describe('conversation swipe actions', () => {
       expect(onOpen).not.toHaveBeenCalled();
     });
 
+    it('clears the highlight as soon as scrolling takes over a held row', () => {
+      act(() => { responder().onResponderGrant(touch); });
+      act(() => { jest.advanceTimersByTime(160); });
+      expect(overlays()).toHaveLength(1);
+      act(() => { responder().onResponderTerminate(touch); });
+      expect(overlays()).toHaveLength(0);
+    });
+
+    it('does not leave a highlight after consecutive scrolls on the same row', () => {
+      for (const duration of [160, 60]) {
+        act(() => { responder().onResponderGrant(touch); });
+        act(() => { jest.advanceTimersByTime(duration); });
+        act(() => { responder().onResponderTerminate(touch); });
+        act(() => { jest.advanceTimersByTime(80); });
+      }
+      act(() => { jest.advanceTimersByTime(3000); });
+      expect(overlays()).toHaveLength(0);
+    });
+
+    it('cancels long press when the finger moves before the highlight', () => {
+      act(() => { responder().onResponderGrant(touch); });
+      act(() => { jest.advanceTimersByTime(100); });
+      act(() => { responder().onResponderMove({ ...touch, nativeEvent: { pageX: 58, pageY: 50 } }); });
+      act(() => { jest.advanceTimersByTime(400); });
+      expect(renderer!.root.findAllByType(ContextMenu).length).toBe(0);
+    });
+
     it('opens on quick release without waiting for the highlight', () => {
       act(() => { responder().onResponderGrant(touch); });
       act(() => { responder().onResponderRelease(touch); });
       expect(onOpen).toHaveBeenCalledTimes(1);
+      act(() => { jest.advanceTimersByTime(200); });
+      expect(overlays()).toHaveLength(0);
     });
 
     it('highlights a held touch and opens the long-press menu on time', () => {
