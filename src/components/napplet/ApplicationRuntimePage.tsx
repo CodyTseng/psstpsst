@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { DesktopTitlebarButton } from '@/components/common/DesktopTitlebarButton';
 import { useDesktopWindowTitlebar } from '@/components/common/DesktopWindowFrame';
 import { AppScreen } from '@/components/common/AppScreen';
-import { ScreenHeader,useScreenHeaderClearance } from '@/components/common/ScreenHeader';
+import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { IconButton } from '@/components/common/IconButton';
 import { AppText } from '@/components/common/AppText';
 import { AppButton } from '@/components/common/AppButton';
@@ -39,7 +39,7 @@ export function ApplicationRuntimePage({title,application,containerId,active=tru
   canReturnToParent?:boolean;navigationBlocked?:boolean;onBack?():void|Promise<void>;
   onClose():void;onMore():void;onOpenWindow?():void;onRetry():void;children?:ReactNode;overlay?:ReactNode;
 }) {
-  const {t}=useTranslation(),c=useThemeColors(),clearance=useScreenHeaderClearance();
+  const {t}=useTranslation(),c=useThemeColors();
   useApplicationUpdates(update, active && !loading && !error && !hidden);
   const history = useApplicationNavigation(containerId);
   const taskId = useContext(ApplicationTaskContext);
@@ -63,7 +63,6 @@ export function ApplicationRuntimePage({title,application,containerId,active=tru
   const nativeWindow = windowed || !!platform.napplet.windows?.isHost;
   const androidTask = IS_ANDROID && taskId !== null;
   const showHeader = !nativeWindow && !androidTask;
-  const contentTop = showHeader ? clearance : 0;
   const isWebPage = application?.kind === 'website' || application?.kind === 'nsite';
   const showBack = IS_ELECTRON || (IS_ANDROID && isWebPage) || canGoBack;
   const more = (variant: 'plain' | 'floating') => <IconButton variant={variant} size={uiDensity.headerActionSize}
@@ -96,7 +95,7 @@ export function ApplicationRuntimePage({title,application,containerId,active=tru
     windowOverlay={taskControls}
     statusBarActive={active}>
     <View style={{flex:1,display:hidden?'none':'flex'}}>
-      {showHeader ? <ThemeColorsContext.Provider value={chromeColors}><ScreenHeader title={title} back={false}
+      {showHeader ? <ThemeColorsContext.Provider value={chromeColors}><ScreenHeader inFlow title={title} back={false}
         left={showBack ? <HeaderActionGroup>
           {closeButton('plain')}
           <ApplicationNavigation variant="plain" enabled={backEnabled} onBack={goBack} />
@@ -104,7 +103,7 @@ export function ApplicationRuntimePage({title,application,containerId,active=tru
         titleSideInset={uiDensity.headerActionSize * (showBack ? 2 : 1) + spacing.lg}
         right={headerActions}/></ThemeColorsContext.Provider> : null}
 
-      <View style={{flex:1,marginTop:contentTop,overflow:'hidden'}}>
+      <View style={{flex:1,overflow:'hidden'}}>
         {children}
         {loading || error ? <View style={[StyleSheet.absoluteFill, { backgroundColor: c.background }]}>
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>

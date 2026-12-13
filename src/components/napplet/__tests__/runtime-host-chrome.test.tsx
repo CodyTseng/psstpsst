@@ -42,7 +42,7 @@ jest.mock('@/platform', () => ({ platform: { napplet: {
 jest.mock('@/platform/napplet-appearance', () => ({ useNappletAppearance: () => undefined }));
 jest.mock('@/components/common/DesktopWindowFrame', () => ({ useDesktopWindowTitlebar: jest.fn() }));
 jest.mock('@/components/common/AppScreen', () => ({ AppScreen: ({ children, windowOverlay }: { children: React.ReactNode; windowOverlay?: React.ReactNode }) => <>{children}{windowOverlay}</> }));
-jest.mock('@/components/common/ScreenHeader', () => ({ ScreenHeader: () => null, useScreenHeaderClearance: () => 56 }));
+jest.mock('@/components/common/ScreenHeader', () => ({ ScreenHeader: () => null }));
 jest.mock('@/components/common/IconButton', () => ({ IconButton: () => null }));
 jest.mock('@/components/common/HeaderActionGroup', () => ({ HeaderActionGroup: () => null }));
 jest.mock('@/components/common/AppText', () => ({ AppText: () => null }));
@@ -58,11 +58,15 @@ it.each<[string | null, ExploreKind, boolean]>([[null, 'website', true], [null, 
     let renderer!: ReactTestRenderer;
     act(() => { renderer = create(<ApplicationTaskContext.Provider value={task}>
       <ApplicationRuntimePage application={{ title: 'Page', description: '', required: [], servers: [], kind }}
-        menuEnabled onClose={() => {}} onMore={() => {}} onRetry={() => {}} />
+        menuEnabled onClose={() => {}} onMore={() => {}} onRetry={() => {}}>
+        <View testID="document" />
+      </ApplicationRuntimePage>
     </ApplicationTaskContext.Provider>); });
     expect(renderer.root.findAllByType(ScreenHeader)).toHaveLength(header ? 1 : 0);
     expect(renderer.root.findByType(AppScreen).props.edges).toEqual(task ? ['top', 'bottom'] : ['bottom']);
-    expect(renderer.root.findAllByType(View).some(view => view.props.style?.marginTop === (header ? 56 : 0))).toBe(true);
+    if (header) expect(renderer.root.findByType(ScreenHeader).props.inFlow).toBe(true);
+    const viewport = renderer.root.findByProps({ testID: 'document' }).parent!;
+    expect(viewport.props.style.marginTop ?? 0).toBe(0);
     act(() => renderer.unmount());
   },
 );
