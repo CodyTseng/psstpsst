@@ -957,6 +957,28 @@ test.each(['relay.publish', 'outbox.publish'])('%s requests only ordinary signer
   } finally { await runtime.close(); }
 });
 
+test.each(['relay.publish', 'outbox.publish'])('%s succeeds if any relay accepts the event', async type => {
+  const config = options();
+  const runtime = new NappletRuntime(config);
+  const event = { kind: 1, content: 'note', tags: [], created_at: 1 };
+  const signed = { ...event, id: 'signed', pubkey: config.accountPubkey, sig: 'signature' };
+  const relays = ['wss://first.example/', 'wss://second.example/'];
+  runtime.network.routes = jest.fn(async () => relays);
+  jest.mocked(runtime.network.sign).mockResolvedValue(signed);
+  await runtime.open();
+  try {
+    for (const accepted of [false, true]) {
+      const outcomes = { [relays[0]]: false, [relays[1]]: accepted };
+      jest.mocked(runtime.network.publish).mockResolvedValueOnce(outcomes);
+      const id = accepted ? 'mixed' : 'failed';
+      await runtime.receive(JSON.stringify({ type, id, event }));
+      const result = messages().at(-1);
+      expect(result).toMatchObject({ type: `${type}.result`, id, ok: accepted, eventId: signed.id, relays: outcomes });
+      expect(result.error).toBe(accepted ? undefined : 'partial-publication');
+    }
+  } finally { await runtime.close(); }
+});
+
 test('direct signing and publication reuse legacy remembered event decisions', async () => {
   const config = options();
   jest.mocked(config.confirm).mockResolvedValue('allow-always');

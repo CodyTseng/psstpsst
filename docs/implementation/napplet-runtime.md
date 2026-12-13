@@ -4,6 +4,13 @@ This note covers host lifecycle, storage compatibility, and platform caveats for
 napplets and Explore. Use the [application contracts](../protocols/README.md#embedded-applications)
 for observable bridge and authorization behaviour.
 
+## Napplet publication
+
+For relay, outbox and common actions that publish an event, the host returns
+`ok: true` without an error if at least one relay accepts it. The response
+keeps each relay's result in `relays`. If all relays fail, the host returns
+`ok: false` with the existing `partial-publication` error.
+
 ## Runtime lifetime
 
 Navigation first commits an account-bound container. That container owns

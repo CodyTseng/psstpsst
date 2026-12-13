@@ -135,7 +135,7 @@ export class CommonActions {
         if (op === 'follow') for (const target of targets) if (!existing.has(target)) tags.push(['p', target]);
         current();
         const published = await this.options.publish({ kind: 3, content: previous?.content ?? '', tags, created_at: Math.max(Math.floor(Date.now() / 1000), (previous?.created_at ?? 0) + 1) }, current);
-        if (published.event && (published.ok || Object.values(published.relays ?? {}).some(Boolean))) {
+        if (published.event && published.ok) {
           this.state.latest = newerPublicEvent(this.state.latest, published.event) ?? undefined;
           rememberPublishedIdentity(this.options.network, published.event);
         }

@@ -1018,8 +1018,8 @@ export class NappletRuntime {
     const event = signed.event;
     const outcomes = await this.network.publish(event, relays, (e) => this.signAuth(e));
     current();
-    if (domain !== 'common' && Object.values(outcomes).some(Boolean)) rememberPublishedIdentity(this.network, event);
-    const ok = Object.values(outcomes).every(Boolean);
+    const ok = Object.values(outcomes).some(Boolean);
+    if (domain !== 'common' && ok) rememberPublishedIdentity(this.network, event);
     const result = {
       ok,
       event,
