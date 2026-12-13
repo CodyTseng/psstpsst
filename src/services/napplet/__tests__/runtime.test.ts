@@ -1247,3 +1247,143 @@ it.each([undefined, 42000])('delegates napplet subscription deadlines (%s)', asy
     expect(jest.mocked(runtime.network.subscribe).mock.calls[0][0].timeoutMs).toBe(timeoutMs);
   } finally { await runtime.close(); }
 });
+
+describe('napplet outbox reads', () => {
+  test.each([8000, 42000])('uses the shared outbox plan and reserves delivery time (%s)', async timeoutMs => {
+    jest.useFakeTimers();
+    const runtime = new NappletRuntime(options());
+    const authors = Array.from({ length: 167 }, (_, i) => i.toString(16).padStart(64, '0'));
+    const relays = ['wss://popular.example/', 'wss://sparse.example/'];
+    runtime.network.outboxRoutes = jest.fn(async () => {
+      await new Promise(resolve => setTimeout(resolve, 5697));
+      return new Map([[relays[0], authors], [relays[1], authors.slice(0, 2)]]);
+    });
+    runtime.network.query = jest.fn(async () => ({ events: [], incomplete: true }));
+    runtime.network.subscribe = jest.fn(() => () => {});
+    await runtime.open();
+    try {
+      const start = Date.now(), effective = Math.max(25000, timeoutMs);
+      const request = { filters: { kinds: [1989], authors }, options: { timeoutMs, authors } };
+      const pending = Promise.all([
+        runtime.receive(JSON.stringify({ type: 'outbox.query', id: 'history', ...request })),
+        runtime.receive(JSON.stringify({ type: 'outbox.subscribe', subId: 'live', ...request })),
+      ]);
+      await jest.advanceTimersByTimeAsync(5697);
+      await pending;
+      expect(runtime.network.outboxRoutes).toHaveBeenCalledTimes(2);
+      const query = jest.mocked(runtime.network.query).mock.calls[0];
+      expect(query[0]).toEqual(relays);
+      expect(query[4]).toBe(effective);
+      expect(query[6]).toBe(start + effective - 200);
+      expect(jest.mocked(runtime.network.subscribe).mock.calls[0][0]).toMatchObject({ relays, timeoutMs: effective });
+      expect(messages().at(-1)).toMatchObject({ id: 'history', incomplete: true });
+    } finally { await runtime.close(); jest.useRealTimers(); }
+  });
+
+  test.each(['query', 'getEvent'])('reserves time for %s even when discovery stalls', async op => {
+    jest.useFakeTimers();
+    const author = 'a'.repeat(64), relay = 'wss://one.example/';
+    const runtime = new NappletRuntime(options(author));
+    const event = { id: 'b'.repeat(64), pubkey: author, kind: 1989, tags: [], content: '' } as unknown as Event;
+    const discover = (cutoff?: AbortSignal) => new Promise<void>(resolve => {
+      const timer = setTimeout(resolve, 26000);
+      cutoff?.addEventListener('abort', () => { clearTimeout(timer); resolve(); });
+    });
+    runtime.network.outboxRoutes = jest.fn(async (_, signal, cutoff) => {
+      await discover(cutoff);
+      expect(signal.aborted).toBe(false);
+      return new Map([[relay, [author]]]);
+    });
+    runtime.network.routes = jest.fn(async (_, direction, required, signal, cutoff) => {
+      await discover(cutoff);
+      return [relay];
+    });
+    runtime.network.query = jest.fn(async () => ({ events: [event], incomplete: false }));
+    runtime.network.subscribe = jest.fn(() => () => {});
+    await runtime.open();
+    try {
+      const request = { filters: { kinds: [1989] }, eventId: event.id };
+      const read = runtime.receive(JSON.stringify({ type: 'outbox.' + op, id: 'slow', ...request }));
+      const live = runtime.receive(JSON.stringify({ type: 'outbox.subscribe', subId: 'live', ...request }));
+      await jest.advanceTimersByTimeAsync(12500);
+      expect(runtime.network.query).toHaveBeenCalledTimes(1);
+      expect(jest.mocked(runtime.network.query).mock.calls[0][0]).toEqual([relay]);
+      await read;
+      const data = op === 'query' ? { events: [{ event }] } : { result: { event } };
+      expect(messages().at(-1)).toMatchObject({ id: 'slow', incomplete: true, ...data });
+      expect(runtime.network.subscribe).not.toHaveBeenCalled();
+      await jest.advanceTimersByTimeAsync(13500);
+      await live;
+      expect(runtime.network.subscribe).toHaveBeenCalledTimes(1);
+    } finally { await runtime.close(); jest.useRealTimers(); }
+  });
+
+  test('keeps the replacement live when closing the old relay synchronously reports closed', async () => {
+    jest.useFakeTimers();
+    const author = 'a'.repeat(64);
+    const runtime = new NappletRuntime(options(author));
+    runtime.network.outboxRoutes = jest.fn()
+      .mockResolvedValueOnce(new Map([['wss://one.example/', [author]]]))
+      .mockResolvedValueOnce(new Map([['wss://two.example/', [author]]]));
+    const stops: jest.Mock[] = [];
+    runtime.network.subscribe = jest.fn(input => {
+      const stop = jest.fn(() => input.onEnd?.([{ url: input.relays[0], status: 'closed', received: 0 }]));
+      stops.push(stop);
+      return stop;
+    });
+    await runtime.open();
+    try {
+      await runtime.receive(JSON.stringify({ type: 'outbox.subscribe', subId: 'live', filters: { kinds: [1989] }, options: { timeoutMs: 90000 } }));
+      await jest.advanceTimersByTimeAsync(60000);
+      expect(stops).toHaveLength(2);
+      expect(stops[0]).toHaveBeenCalledTimes(1);
+      const [old, current] = jest.mocked(runtime.network.subscribe).mock.calls.map(([input]) => input);
+      old.onEnd?.([{ url: old.relays[0], status: 'closed', received: 0 }]);
+      const event = { id: 'post', pubkey: author, kind: 1989, tags: [], content: '' } as unknown as Event;
+      current.onEvent(event, current.relays[0]);
+      await jest.advanceTimersByTimeAsync(1000);
+      expect(messages().some(m => m.type === 'outbox.closed')).toBe(false);
+      expect(messages().at(-1)).toMatchObject({ type: 'outbox.event', subId: 'live', result: { event } });
+      await runtime.receive(JSON.stringify({ type: 'outbox.close', id: 'stop', subId: 'live' }));
+      expect(stops[1]).toHaveBeenCalledTimes(1);
+    } finally { await runtime.close(); jest.useRealTimers(); }
+  });
+
+  test('uses explicit outbox destinations without automatic selection', async () => {
+    const runtime = new NappletRuntime(options());
+    runtime.network.outboxRoutes = jest.fn();
+    runtime.network.query = jest.fn(async () => ({ events: [], incomplete: false }));
+    runtime.network.subscribe = jest.fn(() => () => {});
+    await runtime.open();
+    try {
+      const request = { filters: { kinds: [1989] }, options: { relays: ['wss://relay.example/'] } };
+      await runtime.receive(JSON.stringify({ type: 'outbox.query', id: 'direct', ...request }));
+      await runtime.receive(JSON.stringify({ type: 'outbox.subscribe', subId: 'direct', ...request }));
+      expect(runtime.network.outboxRoutes).not.toHaveBeenCalled();
+      expect(jest.mocked(runtime.network.query).mock.calls[0][0]).toEqual(request.options.relays);
+      expect(jest.mocked(runtime.network.subscribe).mock.calls[0][0].relays).toEqual(request.options.relays);
+    } finally { await runtime.close(); }
+  });
+
+  test('refreshes the shared plan and keeps the last subscription when discovery fails', async () => {
+    jest.useFakeTimers();
+    const runtime = new NappletRuntime(options('a'.repeat(64)));
+    runtime.network.outboxRoutes = jest.fn()
+      .mockResolvedValueOnce(new Map([['wss://one.example/', []]]))
+      .mockResolvedValueOnce(new Map([['wss://two.example/', []]]))
+      .mockRejectedValueOnce(new Error('network-error'));
+    const first = jest.fn(), second = jest.fn();
+    runtime.network.subscribe = jest.fn().mockReturnValueOnce(first).mockReturnValueOnce(second);
+    await runtime.open();
+    try {
+      await runtime.receive(JSON.stringify({ type: 'outbox.subscribe', subId: 'live', filters: { kinds: [1989] } }));
+      await jest.advanceTimersByTimeAsync(120000);
+      expect(runtime.network.outboxRoutes).toHaveBeenCalledTimes(3);
+      expect(jest.mocked(runtime.network.subscribe).mock.calls.map(([input]) => input.relays))
+        .toEqual([['wss://one.example/'], ['wss://two.example/']]);
+      expect(first).toHaveBeenCalledTimes(1);
+      expect(second).not.toHaveBeenCalled();
+    } finally { await runtime.close(); jest.useRealTimers(); }
+    expect(second).toHaveBeenCalledTimes(1);
+  });
+});

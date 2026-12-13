@@ -35,9 +35,10 @@ it('loads all author routes before opening outbox subscriptions and preserves ea
  const subscribe=jest.fn((_options:any,_auth:any)=>()=>{});
  const streams=new ExploreStreams({outboxRoutes,subscribe} as unknown as ApplicationNetwork),signal=new AbortController();
  const first={authors,kinds:[1],limit:100000},second={authors:[authors[0]],kinds:[30023],'#d':['x'.repeat(5000)]};
- const pending=streams.open('outboxSubscribe',['outbox',[],[first,second],{}],signal.signal,jest.fn(async()=>{}),jest.fn());
+ const pending=streams.open('outboxSubscribe',['outbox',[],[first,second],{maxEoseTimeout:8000}],signal.signal,jest.fn(async()=>{}),jest.fn());
  expect(outboxRoutes).toHaveBeenCalledWith(authors,signal.signal);expect(subscribe).not.toHaveBeenCalled();
  resolve(new Map([['wss://shared.example/',authors],['wss://other.example/',[authors[0]]]]));await pending;
+ expect(subscribe.mock.calls[0][0].timeoutMs).toBe(25000);
  expect(subscribe.mock.calls[0][0].filters).toEqual([first,second]);
  expect(subscribe.mock.calls[1][0].filters).toEqual([{...first,authors:[authors[0]]},second]);
  streams.clear();

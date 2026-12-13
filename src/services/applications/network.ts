@@ -21,10 +21,12 @@ import { RelayBudget } from '@/services/napplet/relay-budget';
 import { metadataFilters } from '@/services/napplet/metadata-batch';
 import { groupOutboxAuthors, outboxWriteRelays } from '@/services/napplet/outbox-routing';
 export { relayUrls } from './relay-urls';
+const METADATA_BATCH_SIZE = 32;
+const METADATA_CONCURRENCY = 4;
 const livePools = new Set<ManagedRelayPool>();
 type MetadataWaiter = { resolve(event: Event | null): void; reject(error: unknown): void; cleanup(): void };
 type PendingMetadata = { key: string; pubkey: string; kind: number; waiters: Set<MetadataWaiter>; batch?: MetadataBatch };
-type MetadataBatch = { requests: PendingMetadata[]; controller: AbortController };
+type MetadataBatch = { requests: PendingMetadata[]; controller: AbortController; events: Map<string, Event> };
 type NetworkRead = { events: Event[]; eventRelays?: Map<string, string[]>; incomplete: boolean; error?: string };
 let observing = false;
 function observePools() {
@@ -118,14 +120,29 @@ export class ApplicationNetwork {
     auth?: (event: EventTemplate) => Promise<Event>,
     timeoutMs = DEFAULT_EOSE_TIMEOUT_MS,
     onEvent?: (event: Event) => void,
+    returnBy?: number,
   ): Promise<NetworkRead> {
     assertNotAborted(this.lifetime.signal); assertNotAborted(signal);
-    const linked = linkAbort(signal ? [this.lifetime.signal, signal] : [this.lifetime.signal]);
+    if (returnBy !== undefined && returnBy <= Date.now()) {
+      return Promise.resolve({ events: [], incomplete: true, error: 'network-error' });
+    }
+    const signals = signal ? [this.lifetime.signal, signal] : [this.lifetime.signal];
+    const cutoff = returnBy !== undefined ? new AbortController() : undefined;
+    if (cutoff) signals.push(cutoff.signal);
+    const linked = linkAbort(signals);
     let release: (() => void) | undefined;
     try {
       release = this.destinations.retain(relays);
+      // Closing just this pool read settles outstanding relays with their partial results.
+      const timer = cutoff && returnBy !== undefined
+        ? setTimeout(() => cutoff.abort(), Math.max(0, returnBy - Date.now())) : undefined;
       return this.readQuery(relays, filters, linked.signal, auth, timeoutMs, onEvent)
-        .finally(() => { linked.dispose(); release?.(); });
+        .then(result => {
+          assertNotAborted(this.lifetime.signal);
+          assertNotAborted(signal);
+          return result;
+        })
+        .finally(() => { clearTimeout(timer); linked.dispose(); release?.(); });
     } catch (error) { linked.dispose(); release?.(); throw error; }
   }
   private async readQuery(relays: string[], filters: Filter[], abort: AbortSignal,
@@ -142,17 +159,17 @@ export class ApplicationNetwork {
         onEvent?.(event);
       },
     });
-    assertNotAborted(abort);
     return { events: [...events.values()], eventRelays,
       // Strict consumers still need to distinguish wire EOSE from a deadline or rejection.
       incomplete: !result.relays.length || result.relays.some(relay => relay.status !== 'eose' || relay.reason !== undefined),
       error: !events.size && result.status === 'failed' ? 'network-error' : undefined };
   }
-  async replaceable(pubkey: string, kind: number, signal?: AbortSignal): Promise<Event | null> {
+  async replaceable(pubkey: string, kind: number, signal?: AbortSignal, cutoff?: AbortSignal): Promise<Event | null> {
     assertNotAborted(signal); assertNotAborted(this.lifetime.signal);
     const key = `${pubkey}:${kind}`, cached = this.metadata.get(key);
     if (cached && cached.expires > Date.now()) return cached.event;
     let request = this.pendingMetadata.get(key);
+    if (cutoff?.aborted) return request?.batch?.events.get(key) ?? null;
     if (!request || request.batch?.controller.signal.aborted) {
       request = { key, pubkey, kind, waiters: new Set() };
       this.pendingMetadata.set(key, request); this.metadataQueue.add(request);
@@ -160,10 +177,16 @@ export class ApplicationNetwork {
     }
     const pending = request;
     return new Promise((resolve, reject) => {
-      const linked = linkAbort(signal ? [this.lifetime.signal, signal] : [this.lifetime.signal]);
+      const signals = signal ? [this.lifetime.signal, signal] : [this.lifetime.signal];
+      if (cutoff) signals.push(cutoff);
+      const linked = linkAbort(signals);
       const cancel = () => {
-        pending.waiters.delete(waiter); waiter.cleanup(); reject(new Error('session-closed'));
+        pending.waiters.delete(waiter);
+        waiter.cleanup();
         const batch = pending.batch;
+        // A discovery cutoff snapshots this waiter's verified data without finalizing the batch.
+        if (cutoff?.aborted && !signal?.aborted && !this.lifetime.signal.aborted) resolve(batch?.events.get(key) ?? null);
+        else reject(new Error('session-closed'));
         if (batch && batch.requests.every(request => !request.waiters.size)) batch.controller.abort();
         if (!batch && !pending.waiters.size) { this.metadataQueue.delete(pending); if (this.pendingMetadata.get(key) === pending) this.pendingMetadata.delete(key); }
       };
@@ -176,27 +199,30 @@ export class ApplicationNetwork {
     const queued = [...this.metadataQueue]; this.metadataQueue.clear();
     const requests = queued.filter(request => request.waiters.size);
     const jobs: PendingMetadata[][] = [];
-    for (let offset = 0; offset < requests.length; offset += 32) jobs.push(requests.slice(offset, offset + 32));
-    await Promise.all(Array.from({ length: Math.min(jobs.length, 4) }, async () => {
+    for (let offset = 0; offset < requests.length; offset += METADATA_BATCH_SIZE) {
+      jobs.push(requests.slice(offset, offset + METADATA_BATCH_SIZE));
+    }
+    await Promise.all(Array.from({ length: Math.min(jobs.length, METADATA_CONCURRENCY) }, async () => {
       for (let job = jobs.shift(); job; job = jobs.shift()) await this.fetchMetadataBatch(job);
     }));
   }
   private async fetchMetadataBatch(requests: PendingMetadata[]) {
     requests = requests.filter(request => request.waiters.size);
     if (!requests.length) return;
-    const batch: MetadataBatch = { requests, controller: new AbortController() };
-    for (const request of requests) request.batch = batch;
     const events = new Map<string, Event>(), completed = new Set<string>(), failures = new Map<string, unknown>();
+    const batch: MetadataBatch = { requests, controller: new AbortController(), events };
+    for (const request of requests) request.batch = batch;
+    const remember = (event: Event) => {
+      const key = `${event.pubkey}:${event.kind}`, previous = events.get(key);
+      if (!previous || event.created_at > previous.created_at || event.created_at === previous.created_at && event.id < previous.id) events.set(key, event);
+    };
     const relays = DISCOVERY_RELAYS;
     try {
       for (const filters of metadataFilters(requests)) {
         const affected = requests.filter(request => filters.some(filter => filter.kinds!.includes(request.kind) && filter.authors!.includes(request.pubkey)));
         try {
-          const result = await this.query(relays, filters, batch.controller.signal);
-          for (const event of result.events) {
-            const key = `${event.pubkey}:${event.kind}`, previous = events.get(key);
-            if (!previous || event.created_at > previous.created_at || event.created_at === previous.created_at && event.id < previous.id) events.set(key, event);
-          }
+          const result = await this.query(relays, filters, batch.controller.signal, undefined, undefined, remember);
+          for (const event of result.events) remember(event);
           for (const request of affected) {
             if (!result.incomplete && !result.error) completed.add(request.key);
             else failures.set(request.key, new Error(result.error ?? 'network-error'));
@@ -246,17 +272,18 @@ export class ApplicationNetwork {
         catch { return []; }
       }) ?? [])];
   }
-  async outboxRoutes(authors: string[], signal: AbortSignal): Promise<Map<string, string[]>> {
+  async outboxRoutes(authors: string[], signal: AbortSignal, cutoff?: AbortSignal): Promise<Map<string, string[]>> {
     const lists = new Map<string, string[]>();
-    // Bound concurrent metadata work without limiting the total author count.
-    for (let offset = 0; offset < authors.length; offset += 64) {
+    const width = METADATA_BATCH_SIZE * METADATA_CONCURRENCY;
+    for (let offset = 0; offset < authors.length; offset += width) {
       assertNotAborted(signal); assertNotAborted(this.lifetime.signal);
-      const batch = authors.slice(offset, offset + 64);
-      const events = await Promise.all(batch.map(author => this.replaceable(author, 10002, signal).catch(() => {
-        assertNotAborted(signal); assertNotAborted(this.lifetime.signal); return null;
+      const batch = authors.slice(offset, offset + width);
+      const events = await Promise.all(batch.map(author => this.replaceable(author, 10002, signal, cutoff).catch(() => {
+        assertNotAborted(signal); assertNotAborted(this.lifetime.signal);
+        return null;
       })));
       for (let index = 0; index < batch.length; index++) lists.set(batch[index], outboxWriteRelays(events[index]));
-      await new Promise<void>(resolve => setTimeout(resolve, 0));
+      if (!cutoff?.aborted && offset + width < authors.length) await new Promise<void>(resolve => setTimeout(resolve, 0));
     }
     assertNotAborted(signal); assertNotAborted(this.lifetime.signal);
     return groupOutboxAuthors(lists);
@@ -266,14 +293,17 @@ export class ApplicationNetwork {
     direction: 'read' | 'write',
     required = false,
     signal?: AbortSignal,
+    cutoff?: AbortSignal,
   ): Promise<string[]> {
     if (pubkeys.some((p) => !/^[a-f0-9]{64}$/.test(p)))
       throw new Error('invalid-authors');
     const urls = new Set<string>();
-    for (let offset = 0; offset < pubkeys.length; offset += 4) {
+    // Fill one wave of metadata queries for outbox reads. Keep required recipient lookups fail-fast.
+    const width = direction === 'write' && !required ? METADATA_BATCH_SIZE * METADATA_CONCURRENCY : 4;
+    for (let offset = 0; offset < pubkeys.length; offset += width) {
       await Promise.all(
-        pubkeys.slice(offset, offset + 4).map(async (pubkey) => {
-          const event = await this.replaceable(pubkey, 10002, signal).catch(() => {
+        pubkeys.slice(offset, offset + width).map(async (pubkey) => {
+          const event = await this.replaceable(pubkey, 10002, signal, cutoff).catch(() => {
             assertNotAborted(signal);
             assertNotAborted(this.lifetime.signal);
             return null;

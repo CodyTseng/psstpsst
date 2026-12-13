@@ -1,3 +1,4 @@
+import { outboxReadTimeout } from '@/services/relay/relay-read';
 import type { Event, EventTemplate, Filter } from 'nostr-tools';
 import { assertNotAborted } from '@/platform/abort';
 import { localRelay } from '@/services/local-relay';
@@ -70,7 +71,8 @@ export class ExploreStreams {
         let received = 0, delivered = 0;
         const cleanup = this.network.subscribe({ relays: [url], filters: routed, abort: signal,
           label: typeof options?.label === 'string' ? options.label : undefined,
-          timeoutMs: Number.isFinite(options?.maxEoseTimeout) && options.maxEoseTimeout > 0 ? options.maxEoseTimeout : undefined,
+          timeoutMs: method === 'outboxSubscribe' ? outboxReadTimeout(options?.maxEoseTimeout)
+            : Number.isFinite(options?.maxEoseTimeout) && options.maxEoseTimeout > 0 ? options.maxEoseTimeout : undefined,
           onEvent: event => {
             if (closed || seen.has(event.id)) return;
             if (++received === 1) this.diagnostic('received', { streamId: id, relay: url, kind: event.kind });

@@ -4,6 +4,23 @@ This note covers host lifecycle, storage compatibility, and platform caveats for
 napplets and Explore. Use the [application contracts](../protocols/README.md#embedded-applications)
 for observable bridge and authorization behaviour.
 
+## Outbox reads
+
+Automatic napplet `outbox.query` and `outbox.subscribe` use the same relay
+selection as [Napp outbox](../protocols/napp-bridge.md). Selection prefers
+shared relays. Requests to selected relays can run concurrently. Napplets
+keep their original filters and can supply an explicit relay list to bypass
+selection. Exact event lookup and relay-list inspection retain all destinations.
+
+The shared history timeout is the minimum for outbox reads. The injected SDK
+and host honor longer requests. For a one-shot read, route discovery counts
+against that time. After reserving time for the reply, the host gives discovery
+up to half the remaining time. If discovery stalls, the host uses verified
+relay lists received so far and default relays for missing authors. A cutoff
+during discovery or the event read marks the result `incomplete: true` and
+detaches only this read's waiters. Live subscriptions continue after their
+initial history window and across relay changes.
+
 ## Napplet publication
 
 For relay, outbox and common actions that publish an event, the host returns

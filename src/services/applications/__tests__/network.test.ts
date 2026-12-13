@@ -174,3 +174,140 @@ it('coalesces publisher relay-list lookups before resolving author routes', asyn
     expect(query.mock.calls[0][1]).toEqual([{ kinds: [10002], authors: [author, other], limit: 2 }]);
   } finally { network.destroy(); }
 });
+
+it('shares batched NIP-65 discovery between concurrent outbox query and subscription', async () => {
+  jest.useFakeTimers();
+  const network = new ApplicationNetwork(author);
+  const authors = Array.from({ length: 167 }, (_, i) => i.toString(16).padStart(64, '0'));
+  const query = jest.spyOn(network, 'query').mockImplementation(async (_, filters) => {
+    await new Promise(resolve => setTimeout(resolve, 200));
+    const events = filters.flatMap(filter => filter.authors!.map(pubkey => ({
+      pubkey, kind: 10002, content: '', tags: [['r', relay, 'write']],
+    } as Event)));
+    return { events, incomplete: false };
+  });
+  try {
+    const start = Date.now();
+    const reads = Promise.all([network.outboxRoutes(authors, new AbortController().signal),
+      network.outboxRoutes(authors, new AbortController().signal)])
+      .then(routes => ({ routes, elapsed: Date.now() - start }));
+    await jest.advanceTimersByTimeAsync(9000);
+    const { routes, elapsed } = await reads;
+    expect(routes).toEqual([new Map([[relay, authors]]), new Map([[relay, authors]])]);
+    expect(elapsed).toBeLessThan(8000);
+    expect(query).toHaveBeenCalledTimes(6);
+    const filters = query.mock.calls.flatMap(([, filters]) => filters);
+    expect(filters.flatMap(filter => filter.authors)).toEqual(authors);
+    expect(filters.every(filter => filter.kinds?.[0] === 10002 && filter.limit === filter.authors?.length)).toBe(true);
+  } finally { network.destroy(); jest.useRealTimers(); }
+});
+
+it('settles a slow outbox query with verified matches while leaving the live subscription open', async () => {
+  jest.useFakeTimers();
+  const network = new ApplicationNetwork(author);
+  const caller = new AbortController();
+  const urls = Array.from({ length: 241 }, (_, index) => `wss://relay-${index}.example/`);
+  const filters = [{ kinds: [1989], authors: [author], limit: 100 }];
+  const event = { id: 'post', pubkey: author, kind: 1989, tags: [], content: '' } as unknown as Event;
+  const subscribe = jest.spyOn(network.pool, 'subscribe').mockImplementation(options => {
+    const url = options.relays[0];
+    if (options.relays.length === 1) {
+      options.abort?.addEventListener('abort', () => options.onEnd?.([{ url, status: 'closed', received: 0 }]));
+      if (url === urls[0]) options.onEvent(event, url);
+    }
+    return () => {};
+  });
+  try {
+    const stop = network.subscribe({ relays: urls, filters, abort: caller.signal, onEvent: jest.fn() });
+    const cutoff = Date.now() + 7800;
+    await jest.advanceTimersByTimeAsync(5697);
+    const settled = jest.fn();
+    const pending = network.query(urls, filters, caller.signal, undefined, 8000, undefined, cutoff).then(settled, settled);
+    await jest.advanceTimersByTimeAsync(2102);
+    expect(settled).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(1);
+    expect(settled).toHaveBeenCalledWith(expect.objectContaining({ events: [event], incomplete: true, error: undefined }));
+    await pending;
+    expect(subscribe.mock.calls[0][0].abort?.aborted).toBe(false);
+    expect(caller.signal.aborted).toBe(false);
+    stop();
+  } finally { network.destroy(); jest.useRealTimers(); }
+});
+
+it('does not open late relay connections when discovery consumed the budget', async () => {
+  const network = new ApplicationNetwork(author);
+  const query = jest.spyOn(network.pool, 'query');
+  try {
+    await expect(network.query([relay], [{}], undefined, undefined, 8000, undefined, Date.now() - 1))
+      .resolves.toMatchObject({ events: [], incomplete: true, error: 'network-error' });
+    expect(query).not.toHaveBeenCalled();
+  } finally { network.destroy(); }
+});
+
+it('isolates cancellation of 167 outbox authors and drops redundant routes without losing sparse authors', async () => {
+  jest.useFakeTimers();
+  const network = new ApplicationNetwork(author);
+  const authors = Array.from({ length: 167 }, (_, i) => i.toString(16).padStart(64, '0'));
+  const slow = new AbortController(), live = new AbortController();
+  const query = jest.spyOn(network, 'query').mockImplementation(async (_, filters, signal) => {
+    await new Promise(resolve => setTimeout(resolve, 100));
+    expect(signal?.aborted).toBe(false);
+    const events = filters.flatMap(f => f.authors!.map(pubkey => ({
+      pubkey, kind: 10002, content: '', tags: pubkey === authors[166]
+        ? [['r', 'wss://sparse.example/']]
+        : [['r', relay], ['r', 'wss://shared.example/'], ['r', `wss://r-${pubkey.slice(-4)}.example/`]],
+    } as Event)));
+    return { events, incomplete: false };
+  });
+  try {
+    const read = network.outboxRoutes(authors, slow.signal);
+    const subscription = network.outboxRoutes(authors, live.signal);
+    await jest.advanceTimersByTimeAsync(20);
+    const cancelled = expect(read).rejects.toThrow('session-closed');
+    slow.abort();
+    await cancelled;
+    await jest.advanceTimersByTimeAsync(250);
+    const routes = await subscription;
+    expect([...routes.keys()]).toEqual([relay, 'wss://shared.example/', 'wss://sparse.example/']);
+    expect(routes.get(relay)).toEqual(authors.slice(0, 166));
+    expect(routes.get('wss://sparse.example/')).toEqual([authors[166]]);
+    expect(query).toHaveBeenCalledTimes(6);
+  } finally { network.destroy(); jest.useRealTimers(); }
+});
+
+it('uses verified relay lists at the discovery cutoff without caching partial data or stopping live discovery', async () => {
+  jest.useFakeTimers();
+  const network = new ApplicationNetwork(author);
+  const caller = new AbortController(), cutoff = new AbortController();
+  const other = 'b'.repeat(64);
+  const subscriptions: ManagedSubscribeOptions[] = [];
+  jest.spyOn(network.pool, 'subscribe').mockImplementation(input => {
+    subscriptions.push(input);
+    return () => {};
+  });
+  try {
+    const grouped = network.outboxRoutes([author, other], caller.signal, cutoff.signal);
+    const exact = network.routes([author], 'write', false, caller.signal, cutoff.signal);
+    const live = network.outboxRoutes([author], caller.signal);
+    await jest.advanceTimersByTimeAsync(10);
+    expect(subscriptions).toHaveLength(DISCOVERY_RELAYS.length);
+    const event = { id: 'a'.repeat(64), pubkey: author, kind: 10002, created_at: 2, tags: [['r', relay]], content: '', sig: '' } as Event;
+    const last = subscriptions.at(-1)!;
+    for (const input of subscriptions.slice(0, -1)) {
+      input.onEvent(event, input.relays[0]);
+      input.onEnd?.([{ url: input.relays[0], status: 'eose', received: 1 }]);
+    }
+    last.onEvent({ ...event, id: 'b'.repeat(64), created_at: 1, tags: [['r', 'wss://older.example/']] }, last.relays[0]);
+    cutoff.abort();
+    const plan = await grouped;
+    expect(plan.get(relay)).toEqual([author]);
+    for (const url of DISCOVERY_RELAYS) expect(plan.get(url)).toEqual([other]);
+    await expect(exact).resolves.toEqual([relay]);
+    expect(last.abort?.aborted).toBe(false);
+    const newer = 'wss://newer.example/';
+    last.onEvent({ ...event, id: 'c'.repeat(64), created_at: 3, tags: [['r', newer]] }, last.relays[0]);
+    last.onEnd?.([{ url: last.relays[0], status: 'eose', received: 3 }]);
+    await expect(live).resolves.toEqual(new Map([[newer, [author]]]));
+    await expect(network.publisherRelays(author)).resolves.toEqual([newer]);
+  } finally { network.destroy(); jest.useRealTimers(); }
+});

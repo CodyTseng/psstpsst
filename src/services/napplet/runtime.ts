@@ -17,6 +17,7 @@ import { reconcileConfig, validateSchema, validateValues, type ConfigSchema } fr
 import { buildDocument } from './document';
 import { ApplicationNetwork, relayUrls } from '@/services/applications/network';
 import { relayFilters } from './filters';
+import { outboxReadTimeout } from '@/services/relay/relay-read';
 import { SigningPermissions, appSigningScope, type SigningRequest } from './signing-permissions';
 import { subscribeSigning } from '@/services/signing/changes';
 import {
@@ -393,6 +394,10 @@ export class NappletRuntime {
     const resourceRequest = domain === 'resource' && (operation === 'bytes' || operation === 'bytesMany')
       ? new AbortController() : undefined;
     if (resourceRequest) this.resources.set(message.id, resourceRequest);
+    const timedRead = message.type === 'outbox.query' || message.type === 'outbox.getEvent';
+    const timeout = timedRead ? outboxReadTimeout(message.options?.timeoutMs) : undefined;
+    // Allow a short window for the response to cross the bridge before the SDK expires.
+    const returnBy = timeout === undefined ? undefined : Date.now() + timeout - 200;
     try {
       await this.authorizeDomain(domain);
       if (resourceRequest) assertNotAborted(resourceRequest.signal);
@@ -400,7 +405,7 @@ export class NappletRuntime {
         this.uploads.transfer(message);
         return;
       }
-      await this.dispatch(message, domain, operation);
+      await this.dispatch(message, domain, operation, returnBy);
     } catch (error) {
       if (!this.signal.aborted) {
         const reason = error instanceof Error ? error.message : 'request-failed';
@@ -445,7 +450,7 @@ export class NappletRuntime {
       this.send({ type: `${message.type}.error`, id: message.id, error });
     else this.result(message, { ok: false, error });
   }
-  private async dispatch(m: Message, domain: string, op: string): Promise<void> {
+  private async dispatch(m: Message, domain: string, op: string, returnBy?: number): Promise<void> {
     if (domain === 'common') {
       this.commonActions ??= new CommonActions({
         account: this.options.accountPubkey,
@@ -595,7 +600,7 @@ export class NappletRuntime {
       return;
     }
     if (domain === 'relay' || domain === 'outbox') {
-      await this.events(m, domain, op);
+      await this.events(m, domain, op, returnBy);
       return;
     }
     if (domain === 'intent') {
@@ -803,7 +808,7 @@ export class NappletRuntime {
       this.resourceActive--;
     }
   }
-  private async events(m: Message, domain: string, op: string) {
+  private async events(m: Message, domain: string, op: string, returnBy?: number) {
     const signal = this.signal;
     if (op === 'close') {
       this.streams.get(m.subId)?.();
@@ -816,34 +821,46 @@ export class NappletRuntime {
       return;
     }
     const options = m.options ?? {};
-    const timeoutMs = Number.isFinite(options.timeoutMs) && options.timeoutMs > 0 ? options.timeoutMs : undefined;
+    const timeoutMs = domain === 'outbox' ? outboxReadTimeout(options.timeoutMs)
+      : Number.isFinite(options.timeoutMs) && options.timeoutMs > 0 ? options.timeoutMs : undefined;
+    const resolveRoutes = async (keys: string[], cutoff?: AbortSignal) => {
+      if (!Array.isArray(keys) || keys.some(key => !/^[a-f0-9]{64}$/.test(key))) throw new Error('invalid-authors');
+      if (!keys.length || op === 'getEvent' || op === 'resolveRelays') {
+        return this.network.routes(keys, 'write', false, signal, cutoff);
+      }
+      const groups = await this.network.outboxRoutes([...new Set(keys)], signal, cutoff);
+      return [...groups.keys()];
+    };
     if (op === 'resolveRelays') {
       const target = m.target ?? {};
       const authors = target.authors ?? [target.pubkey ?? this.options.accountPubkey];
-      this.result(m, {
-        plan: {
-          relays: await this.network.routes(authors, 'write', false, signal),
-          source: 'nip65',
-        },
-      });
+      const relays = await resolveRoutes(authors);
+      this.result(m, { plan: { relays, source: 'nip65' } });
       return;
     }
     const filters = relayFilters(
       op === 'getEvent' ? { ids: [text(m.eventId)], limit: 1 } : m.filters,
     );
     const authors = [...new Set(filters.flatMap((filter) => filter.authors ?? []))];
-    const relays =
-      domain === 'relay'
-        ? relayUrls(m.relay ? [m.relay] : undefined)
-        : options.relays
-          ? relayUrls(options.relays)
-          : await this.network.routes(
-              options.authors ??
-                (authors.length ? authors : [options.author ?? this.options.accountPubkey]),
-              'write',
-              false,
-              signal,
-            );
+    const routeAuthors = options.authors ?? (authors.length ? authors : [options.author ?? this.options.accountPubkey]);
+    let relays: string[];
+    let partialRoutes = false;
+    if (domain === 'relay') relays = relayUrls(m.relay ? [m.relay] : undefined);
+    else if (options.relays) relays = relayUrls(options.relays);
+    else if (returnBy === undefined) relays = await resolveRoutes(routeAuthors);
+    else {
+      // Reserve at least half the remaining budget for reading events from the selected relays.
+      const cutoff = new AbortController();
+      const remaining = returnBy - Date.now();
+      if (remaining <= 0) cutoff.abort();
+      const timer = setTimeout(() => cutoff.abort(), Math.max(0, Math.floor(remaining / 2)));
+      try {
+        relays = await resolveRoutes(routeAuthors, cutoff.signal);
+        partialRoutes = cutoff.signal.aborted;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
     this.check();
     if (op === 'subscribe') {
       const id = text(m.subId, 128);
@@ -873,15 +890,16 @@ export class NappletRuntime {
         queue.push({ message, bytes });
         if (!flushTimer) flushTimer = setTimeout(flush, 0);
       };
-      const attach = () =>
-        this.network.subscribe(
+      const attach = () => {
+        let active = true;
+        const stop = this.network.subscribe(
           {
             relays: currentRoutes,
             filters,
             timeoutMs,
             abort: this.signal,
             onEvent: (event) => {
-              if (stopped || seen.has(event.id) || !matchFilters(filters, event)) return;
+              if (!active || stopped || seen.has(event.id) || !matchFilters(filters, event)) return;
               if (seen.size >= 8192) seen.delete(seen.values().next().value!);
               seen.add(event.id);
               enqueue(
@@ -890,10 +908,10 @@ export class NappletRuntime {
               );
             },
             onEose: () => {
-              if (domain === 'relay') enqueue({ type: 'relay.eose', subId: id }, 128);
+              if (active && !stopped && domain === 'relay') enqueue({ type: 'relay.eose', subId: id }, 128);
             },
             onEnd: (results) => {
-              if (!stopped && results.every((result) => result.status !== 'eose')) {
+              if (active && !stopped && results.every((result) => result.status !== 'eose')) {
                 this.streams.get(id)?.();
                 this.streams.delete(id);
                 this.send({ type: `${domain}.closed`, subId: id, reason: 'network-error' });
@@ -902,18 +920,19 @@ export class NappletRuntime {
           },
           (event) => this.signAuth(event),
         );
+        return () => {
+          // Closing a pending history read can synchronously report onEnd(closed).
+          active = false;
+          stop();
+        };
+      };
       let stopSubscription = attach();
       const timer =
         domain === 'outbox' && !options.relays
           ? setInterval(() => {
               if (refreshing || stopped) return;
               refreshing = true;
-              void this.network
-                .routes(
-                  options.authors ??
-                    (authors.length ? authors : [options.author ?? this.options.accountPubkey]),
-                  'write',
-                )
+              void resolveRoutes(routeAuthors)
                 .then((next) => {
                   if (
                     stopped ||
@@ -922,6 +941,7 @@ export class NappletRuntime {
                   )
                     return;
                   stopSubscription();
+                  if (stopped || this.signal.aborted) return;
                   currentRoutes = next;
                   stopSubscription = attach();
                 })
@@ -954,18 +974,20 @@ export class NappletRuntime {
         return signed;
       },
       timeoutMs,
+      undefined,
+      returnBy,
     );
     this.result(
       m,
       op === 'getEvent'
         ? {
             result: result.events[0] ? { event: result.events[0] } : undefined,
-            incomplete: result.incomplete,
+            incomplete: partialRoutes || result.incomplete,
             error: result.error,
           }
         : {
             events: result.events.map((event) => ({ event })),
-            incomplete: result.incomplete,
+            incomplete: partialRoutes || result.incomplete,
             error: result.error,
           },
     );

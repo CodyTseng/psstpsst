@@ -84,6 +84,8 @@ after navigation or restart.
 
 `napp.outbox(filter, options)` requires authors without imposing an author-count
 limit. It fetches all authors' relay lists before grouping requests by relay.
+Sync requests use the shared 25-second history timeout. Outbox subscriptions
+use at least that interval for initial history and honor longer requests.
 Missing write lists or lists exceeding eight destinations use default relays;
 up to four candidates per author participate in greedy grouping. Groups with
 more authors take priority. When there are more than ten candidates, a group

@@ -28,3 +28,22 @@ it('keeps OUTBOX publication promises alive while consent waits behind other req
     expect(jest.getTimerCount()).toBe(0);
   } finally { jest.clearAllTimers(); jest.useRealTimers(); }
 });
+
+it.each([8000, 42000])('keeps the injected outbox read alive for the effective timeout (%s)', async timeoutMs => {
+  jest.useFakeTimers();
+  try {
+    const parent = { postMessage: jest.fn() };
+    const window = { parent, addEventListener: jest.fn(), napplet: undefined as any };
+    const context = { window, TextDecoder, TextEncoder, setTimeout, clearTimeout, crypto: { randomUUID: () => 'read' },
+      NappletShimPrelude: undefined as unknown as { install: (options: object) => void } };
+    runInNewContext(nappletPrelude, context);
+    context.NappletShimPrelude.install({ domains: ['outbox'] });
+    const settled = jest.fn();
+    const pending = window.napplet.outbox.query([{ kinds: [1989] }], { timeoutMs }).then(settled, settled);
+    await jest.advanceTimersByTimeAsync(Math.max(25000, timeoutMs) - 1);
+    expect(settled).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(1);
+    await pending;
+    expect(settled.mock.calls[0][0].message).toBe('outbox.query timed out');
+  } finally { jest.clearAllTimers(); jest.useRealTimers(); }
+});

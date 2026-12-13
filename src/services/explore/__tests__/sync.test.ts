@@ -50,6 +50,7 @@ it('groups all 163 authors and seven kinds per relay instead of issuing 1141 que
   outboxRoutes.mockResolvedValue(new Map([['wss://a.example/', authors], ['wss://b.example/', authors]]));
   await expect(sync.run(authors, kinds, { since: 100, until: 200 })).resolves.toEqual({ success: true, newEvents: 0 });
   expect(query).toHaveBeenCalledTimes(2);
+  expect(query.mock.calls.map(call => call[2])).toEqual([25000, 25000]);
   for (const [, filters] of query.mock.calls) expect(filters).toEqual([{ authors, kinds: [...kinds].sort((a,b)=>a-b), since: 100, until: 200, limit: 200 }]);
   await sync.run(authors, kinds, { since: 100, until: 200 });
   expect(query).toHaveBeenCalledTimes(2);

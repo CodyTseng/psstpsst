@@ -1,3 +1,4 @@
+import { DEFAULT_EOSE_TIMEOUT_MS } from '@/services/relay/relay-read';
 import { assertNotAborted } from '@/platform/abort';
 import { localRelay } from '@/services/local-relay';
 import type { NappData } from './data';
@@ -76,7 +77,7 @@ export class NappSync {
               const pageSize = Math.min(200, limit === undefined ? 200 : limit - found);
               const pages = await Promise.allSettled(relays.map(relay => withSlot(this.data.signal, async () => {
                 try { return await this.data.query([relay],
-                  [{ authors: [author], kinds: [kind], since: lo, until: cursor, limit: pageSize }], 6000, collect); }
+                  [{ authors: [author], kinds: [kind], since: lo, until: cursor, limit: pageSize }], DEFAULT_EOSE_TIMEOUT_MS, collect); }
                 finally { await saving; }
               })));
               const mergedEvents = new Map<string, Event>();
@@ -176,7 +177,7 @@ export class NappSync {
           while (cursor >= lo) {
             this.data.check();
             const result = await withSlot(this.data.signal, async () => {
-              try { return await this.data.query([job.relay], [{ authors: job.authors, kinds: job.kinds, since: lo, until: cursor, limit: 200 }], 6000, collect); }
+              try { return await this.data.query([job.relay], [{ authors: job.authors, kinds: job.kinds, since: lo, until: cursor, limit: 200 }], DEFAULT_EOSE_TIMEOUT_MS, collect); }
               finally { await saving; }
             });
             for (const event of result.events) collect(event);
