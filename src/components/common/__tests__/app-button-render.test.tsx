@@ -85,18 +85,22 @@ describe('AppButton layout', () => {
     expect(renderer!.root.findByType(AppText).props.style.color).toBe(palette.onOverlay);
   });
 
-  it.each(['primary', 'danger'] as const)('passes the %s fill to glass as a tint and opaque fallback', (variant) => {
+  it.each(['primary', 'danger'] as const)('retains the %s glass and tint while disabled or loading', async variant => {
     const fill = variant === 'primary' ? lightPalette.accent : lightPalette.dangerSoft;
-    const button = (loading: boolean) => <AppButton label="Continue" variant={variant} tintedGlass loading={loading} />;
-    act(() => { renderer = create(button(false)); });
-    expect(renderer!.root.findByType(GlassSurface).props).toMatchObject({
-      tintColor: fill, color: fill, cornerRadius: radius.full,
-    });
-    act(() => { renderer!.update(button(true)); });
-    const pressable = renderer!.root.findByType(InteractivePressable);
-    expect(pressable.props.style({ pressed: false }).backgroundColor).toBe(fill);
-    expect(pressable.props.disabled).toBe(true);
-    expect(renderer!.root.findAllByType(GlassSurface)).toHaveLength(0);
+    const button = (state: 'enabled' | 'disabled' | 'loading') => (
+      <AppButton label="Continue" variant={variant} tintedGlass disabled={state === 'disabled'} loading={state === 'loading'} />
+    );
+    await act(async () => { renderer = create(button('enabled')); });
+    const surface = renderer!.root.findByType(GlassSurface);
+    for (const state of ['disabled', 'loading'] as const) {
+      await act(async () => { renderer!.update(button(state)); });
+      const pressable = renderer!.root.findByType(InteractivePressable);
+      expect(pressable.props.disabled).toBe(true);
+      expect(pressable.props.style({ pressed: false })).toMatchObject({ backgroundColor: 'transparent', opacity: 1 });
+      expect(renderer!.root.findByType(GlassSurface)).toBe(surface);
+      expect(surface.props).toMatchObject({ tintColor: fill, color: fill, cornerRadius: radius.full });
+      expect(renderer!.root.findByType(AppText).parent!.props.style.opacity).toBe(state === 'loading' ? 0 : 0.5);
+    }
   });
 
   it.each(['primary', 'secondary', 'danger'] as const)('matches the %s button to the shared single-line field height', variant => {

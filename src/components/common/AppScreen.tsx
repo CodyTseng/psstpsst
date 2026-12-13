@@ -14,6 +14,7 @@ type Props = {
   children: ReactNode;
   /** Floating chrome drawn above the screen body, outside its blur target. */
   floatingHeader?: ReactNode;
+  floatingFooter?: ReactNode;
   /** Keep Android tab chrome next to the scene it samples. */
   floatingTabBar?: boolean;
   /** Window-edge chrome bypasses horizontal padding while retaining vertical safe areas. */
@@ -60,6 +61,7 @@ export function AppScreenHorizontalSafeArea({
 export function AppScreen({
   children,
   floatingHeader,
+  floatingFooter,
   floatingTabBar = false,
   windowOverlay,
   edges = ['top', 'bottom'],
@@ -73,7 +75,7 @@ export function AppScreen({
   const horizontalEdges = useAppScreenHorizontalEdges();
   const blurTarget = useRef<View>(null);
   const blurFloatingTabBar = supportsChromeBlurTarget && floatingTabBar;
-  const useBlurTarget = supportsChromeBlurTarget && (!!floatingHeader || blurFloatingTabBar);
+  const useBlurTarget = supportsChromeBlurTarget && (!!floatingHeader || !!floatingFooter || blurFloatingTabBar);
   const dark = statusBarFollowsAppearance && appearance ? appearance.dark : scheme === 'dark';
   const backgroundColor = transparent ? 'transparent' : appearance?.background ?? c.background;
   return (
@@ -89,6 +91,7 @@ export function AppScreen({
         ) : children}
         <ChromeBlurTarget.Provider value={useBlurTarget ? blurTarget : undefined}>
           {floatingHeader}
+          {floatingFooter}
         </ChromeBlurTarget.Provider>
       </SafeAreaView>
       {blurFloatingTabBar ? <TabEdgeBlur target={blurTarget} /> : null}

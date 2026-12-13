@@ -3,14 +3,15 @@ import { UsersGroupTwoRounded as UsersRound } from '@solar-icons/react-native/ca
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
 
 import { Avatar } from '@/components/common/Avatar';
 import { AppButton } from '@/components/common/AppButton';
-import { AppScreen } from '@/components/common/AppScreen';
+import { AppScreen, useAppScreenHorizontalEdges } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
-import { EdgeFade } from '@/components/common/EdgeFade';
+import { ChromeBackdrop } from '@/components/common/ChromeBackdrop';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
 import { SelectionDot } from '@/components/common/SelectionDot';
 import { useProfilesMap } from '@/hooks/use-profile';
@@ -26,8 +27,6 @@ import { useActiveAccount } from '@/stores/active-account.store';
 import { radius, spacing, uiDensity, useThemeColors } from '@/theme';
 
 type LoadState = 'loading' | 'ready' | 'error';
-
-const FADE_H = 24;
 
 function npubAbbrev(pubkey: string): string {
   try {
@@ -103,6 +102,11 @@ export default function ImportNostrContacts() {
   const { t } = useTranslation();
   const c = useThemeColors();
   const titleClearance = useScreenHeaderClearance();
+  const { bottom } = useSafeAreaInsets();
+  const horizontalEdges = useAppScreenHorizontalEdges();
+  const actionBottom = Math.max(bottom, spacing.lg);
+  const [buttonHeight, setButtonHeight] = useState<number>(uiDensity.button.md.height);
+  const footerHeight = buttonHeight + spacing.lg + actionBottom;
   const accountPubkey = useActiveAccount((s) => s.activePubkey);
   const [state, setState] = useState<LoadState>('loading');
   const [candidates, setCandidates] = useState<NostrFollowContactCandidate[]>([]);
@@ -185,15 +189,17 @@ export default function ImportNostrContacts() {
   }
 
   const empty = state === 'ready' && candidates.length === 0;
-  const allAdded = state === 'ready' && candidates.length > 0 && importableCount === 0;
+  const showList = state === 'ready' && !empty;
+  const allAdded = showList && importableCount === 0;
 
   return (
-    <AppScreen edges={['bottom']}
+    <AppScreen
+      edges={showList ? [] : ['bottom']}
       floatingHeader={
         <ScreenHeader
           title={t('import_contacts.title')}
           right={
-            state === 'ready' && !empty && !allAdded ? (
+            showList && !allAdded ? (
               <AppButton
                 label={
                   allImportableSelected
@@ -212,6 +218,31 @@ export default function ImportNostrContacts() {
           }
         />
       }
+      floatingFooter={showList ? (
+        <SafeAreaView
+          edges={horizontalEdges}
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            paddingHorizontal: spacing.lg,
+            paddingTop: spacing.lg,
+            paddingBottom: actionBottom,
+          }}
+        >
+          <ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight={footerHeight} />
+          <AppButton
+            label={t('import_contacts.import_selected', { count: selectedCount })}
+            variant="primary"
+            tintedGlass
+            loading={importing}
+            disabled={selectedCount === 0 || allAdded}
+            onLayout={(event) => setButtonHeight(event.nativeEvent.layout.height)}
+            onPress={() => void importSelected()}
+          />
+        </SafeAreaView>
+      ) : null}
     >
       {state === 'loading' ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: titleClearance }}>
@@ -284,46 +315,32 @@ export default function ImportNostrContacts() {
           </AppText>
         </View>
       ) : (
-        <>
-          <View style={{ flex: 1, position: 'relative' }}>
-            <FlatList
-              ListHeaderComponent={
-                <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg }}>
-                  <AppText variant="body" tone="muted">
-                    {allAdded
-                      ? t('import_contacts.all_added_hint')
-                      : t('import_contacts.subtitle')}
-                  </AppText>
-                </View>
-              }
-              data={rows}
-              keyExtractor={(item) => item.pubkey}
-              renderItem={({ item }) => (
-                <ImportCandidateRow
-                  pubkey={item.pubkey}
-                  displayName={item.displayName}
-                  secondaryName={item.secondaryName}
-                  picture={item.picture}
-                  selected={selected.has(item.pubkey)}
-                  alreadyContact={item.alreadyContact}
-                  onPress={() => toggle(item.pubkey)}
-                />
-              )}
-              contentContainerStyle={{ paddingTop: titleClearance, paddingBottom: FADE_H }}
-              showsVerticalScrollIndicator={false}
+        <FlatList
+          ListHeaderComponent={
+            <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg }}>
+              <AppText variant="body" tone="muted">
+                {allAdded
+                  ? t('import_contacts.all_added_hint')
+                  : t('import_contacts.subtitle')}
+              </AppText>
+            </View>
+          }
+          data={rows}
+          keyExtractor={(item) => item.pubkey}
+          renderItem={({ item }) => (
+            <ImportCandidateRow
+              pubkey={item.pubkey}
+              displayName={item.displayName}
+              secondaryName={item.secondaryName}
+              picture={item.picture}
+              selected={selected.has(item.pubkey)}
+              alreadyContact={item.alreadyContact}
+              onPress={() => toggle(item.pubkey)}
             />
-            <EdgeFade edge="bottom" color={c.background} height={FADE_H} />
-          </View>
-          <View style={{ padding: spacing.lg }}>
-            <AppButton
-              label={t('import_contacts.import_selected', { count: selectedCount })}
-              variant="primary"
-              loading={importing}
-              disabled={selectedCount === 0 || allAdded}
-              onPress={() => void importSelected()}
-            />
-          </View>
-        </>
+          )}
+          contentContainerStyle={{ paddingTop: titleClearance, paddingBottom: footerHeight }}
+          showsVerticalScrollIndicator={false}
+        />
       )}
     </AppScreen>
   );

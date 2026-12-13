@@ -252,8 +252,8 @@ Use the page tint where blur is unavailable or transparency is reduced.
   auxiliary actions, and the semantic tint for confirmation. On Android and
   Electron, keep the opaque semantic fill on colored
   controls and add the shared thin border. Keep neutral floating material
-  visible while loading or disabled. Dim the content of
-  disabled floating buttons.
+  visible while loading or disabled. On iOS, retain Liquid Glass and its tint
+  in both states. Dim only the button content over glass.
   Give standard page, sheet, and dialog actions the single-line input height
   and shared vertical padding for their runtime. Allow long or enlarged text
   to grow, and match side-by-side actions to the tallest control. Let

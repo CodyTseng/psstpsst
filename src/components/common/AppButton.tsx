@@ -171,7 +171,8 @@ export function AppButton({
   const isDisabled = disabled || loading;
   const emphasis = !selected && (variant === 'primary' || variant === 'danger');
   const coloredMaterial = emphasis && (IS_ANDROID || IS_ELECTRON);
-  const tintedSurface = tintedGlass && emphasis && !isDisabled && !coloredMaterial;
+  const tintedSurface = tintedGlass && emphasis && !coloredMaterial;
+  const dimContentOnly = floating || tintedSurface;
   const buttonRadius = corner === 'none' ? 0 : corner === 'full' ? radius.full : corner === 'sm' ? radius.sm : radius.lg;
   const materialRadius = floating || coloredMaterial ? buttonRadius : undefined;
   const mediaChrome = variant === 'overlay';
@@ -225,7 +226,7 @@ export function AppButton({
         justifyContent: contentJustify === 'start' ? 'flex-start' : 'center',
         flexDirection: orientation === 'vertical' ? 'column' : 'row',
         maxWidth: '100%',
-        opacity: isDisabled && !floating ? 0.5 : pressed && !iconOpacityFeedback ? (v.pressedOpacity ?? 1) : 1,
+        opacity: isDisabled && !dimContentOnly ? 0.5 : pressed && !iconOpacityFeedback ? (v.pressedOpacity ?? 1) : 1,
         alignSelf: fullWidth ? 'stretch' : 'flex-start',
       })}
     >
@@ -275,7 +276,7 @@ export function AppButton({
               maxWidth: '100%',
               width: stretchContent ? '100%' : undefined,
               alignSelf: stretchContent ? 'stretch' : undefined,
-              opacity: loading ? 0 : disabled && floating ? 0.5 : 1,
+              opacity: loading ? 0 : disabled && dimContentOnly ? 0.5 : 1,
             }}
           >
             {iconLeft ? <View style={{ flexShrink: 0, maxWidth: '100%', opacity: !isDisabled && pressed && iconOpacityFeedback ? 0.7 : 1 }}>{iconLeft}</View> : null}
@@ -319,7 +320,7 @@ export function AppButton({
           </View>
           {loading ? (
             <View
-              style={[StyleSheet.absoluteFill, styles.loadingIndicator, { opacity: floating ? 0.5 : 1, pointerEvents: 'none' }]}
+              style={[StyleSheet.absoluteFill, styles.loadingIndicator, { opacity: dimContentOnly ? 0.5 : 1, pointerEvents: 'none' }]}
             >
               <ActivityIndicator size="small" color={textColor} />
             </View>
