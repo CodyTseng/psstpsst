@@ -1433,6 +1433,11 @@
   },
   "wallpaper": {
     "title": "Chat-Hintergrund",
+    "blur": "Weichzeichnen",
+    "apply": "Hintergrund anwenden",
+    "apply_global": "Globalen Hintergrund aktualisieren",
+    "preview_question": "Wie sieht das aus?",
+    "preview_reply": "Sieht toll aus!",
     "choose_photo": "Hintergrund hinzufügen",
     "delete": "Hintergrund löschen",
     "delete_confirm": "Diesen Hintergrund löschen? Chats, die ihn verwenden, kehren zum Standardhintergrund zurück.",

@@ -1433,6 +1433,11 @@
   },
   "wallpaper": {
     "title": "Csevegés háttere",
+    "blur": "Elmosás",
+    "apply": "Háttérkép beállítása",
+    "apply_global": "Általános háttérkép frissítése",
+    "preview_question": "Hogy tetszik?",
+    "preview_reply": "Nagyon szép!",
     "choose_photo": "Háttérkép hozzáadása",
     "delete": "Háttérkép törlése",
     "delete_confirm": "Törlöd ezt a háttérképet? Az ezt használó beszélgetések visszaállnak az alapértelmezett háttérképre.",

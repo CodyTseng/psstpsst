@@ -18,7 +18,7 @@ describe('ActionRow layout', () => {
     renderer = undefined;
   });
 
-  it('stretches a lone confirm action across the row', () => {
+  it('lets a lone confirm use the standalone width limit', () => {
     act(() => {
       renderer = create(
         <ActionRow layout="horizontal" confirm={{ label: 'Save', onPress: jest.fn() }} />,
@@ -28,6 +28,7 @@ describe('ActionRow layout', () => {
     const confirmButton = renderer!.root.findByType(AppButton);
     expect(confirmButton.parent?.props.style).toEqual({ flex: 1 });
     expect(confirmButton.props.corner).toBe('full');
+    expect(confirmButton.props.fillHeight).toBe(false);
     expect(confirmButton.props).toMatchObject({ size: 'md', tintedGlass: true });
   });
 

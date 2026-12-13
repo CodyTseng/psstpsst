@@ -1433,6 +1433,11 @@
   },
   "wallpaper": {
     "title": "Sohbet duvar kağıdı",
+    "blur": "Bulanıklaştır",
+    "apply": "Duvar kâğıdını uygula",
+    "apply_global": "Genel duvar kâğıdını güncelle",
+    "preview_question": "Nasıl görünüyor?",
+    "preview_reply": "Harika!",
     "choose_photo": "Duvar kağıdı ekle",
     "delete": "Duvar kağıdını sil",
     "delete_confirm": "Bu duvar kağıdı silinsin mi? Bunu kullanan sohbetler varsayılan duvar kağıdına dönecek.",

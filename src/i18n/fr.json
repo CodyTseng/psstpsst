@@ -1438,6 +1438,11 @@
   },
   "wallpaper": {
     "title": "Fond de discussion",
+    "blur": "Flou",
+    "apply": "Appliquer le fond",
+    "apply_global": "Mettre à jour le fond global",
+    "preview_question": "Tu en penses quoi ?",
+    "preview_reply": "J’adore !",
     "choose_photo": "Ajouter un fond",
     "delete": "Supprimer le fond",
     "delete_confirm": "Supprimer ce fond ? Les discussions qui l’utilisent reprendront le fond par défaut.",

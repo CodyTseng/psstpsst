@@ -1438,6 +1438,11 @@
   },
   "wallpaper": {
     "title": "Sfondo della chat",
+    "blur": "Sfocatura",
+    "apply": "Applica sfondo",
+    "apply_global": "Aggiorna lo sfondo globale",
+    "preview_question": "Come ti sembra?",
+    "preview_reply": "Bellissimo!",
     "choose_photo": "Aggiungi sfondo",
     "delete": "Elimina sfondo",
     "delete_confirm": "Eliminare questo sfondo? Le conversazioni che lo usano torneranno allo sfondo predefinito.",

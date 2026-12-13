@@ -48,7 +48,7 @@ export function ActionRow({
   layout,
 }: Props) {
   const stacked = layout === 'vertical';
-  const fillHeight = !stacked && !compact;
+  const fillHeight = !stacked && !compact && !!(dismiss || auxiliary);
   const corner = compact ? 'sm' : 'full';
   const dismissButton = dismiss ? (
     <View style={stacked || compact ? undefined : { flex: 1 }}>

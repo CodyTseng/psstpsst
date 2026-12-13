@@ -1438,6 +1438,11 @@
   },
   "wallpaper": {
     "title": "Fondo del chat",
+    "blur": "Desenfocar",
+    "apply": "Aplicar fondo",
+    "apply_global": "Actualizar el fondo global",
+    "preview_question": "¿Qué te parece?",
+    "preview_reply": "¡Me encanta!",
     "choose_photo": "Añadir fondo",
     "delete": "Eliminar fondo",
     "delete_confirm": "¿Eliminar este fondo? Las conversaciones que lo usan volverán al fondo predeterminado.",

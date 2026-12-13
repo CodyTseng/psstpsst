@@ -1433,6 +1433,11 @@
   },
   "wallpaper": {
     "title": "聊天桌布",
+    "blur": "模糊",
+    "apply": "套用桌布",
+    "apply_global": "更新全域桌布",
+    "preview_question": "這張桌布怎麼樣？",
+    "preview_reply": "很好看！",
     "choose_photo": "新增桌布",
     "delete": "刪除桌布",
     "delete_confirm": "刪除這張桌布？使用它的對話將恢復預設桌布。",

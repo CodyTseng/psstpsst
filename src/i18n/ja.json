@@ -1433,6 +1433,11 @@
   },
   "wallpaper": {
     "title": "チャットの壁紙",
+    "blur": "ぼかし",
+    "apply": "壁紙を適用",
+    "apply_global": "全体の壁紙を更新",
+    "preview_question": "この壁紙はどう？",
+    "preview_reply": "いいね！",
     "choose_photo": "壁紙を追加",
     "delete": "壁紙を削除",
     "delete_confirm": "この壁紙を削除しますか？使用中のチャットはデフォルトの壁紙に戻ります。",

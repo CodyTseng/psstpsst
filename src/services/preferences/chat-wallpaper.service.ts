@@ -8,7 +8,10 @@ import { platform } from '@/platform';
 import { getDevicePreference, setDevicePreference } from './device-preferences.service';
 
 export type WallpaperScope = { accountPubkey: string; conversationKey: string };
-export type ChatWallpaper = { kind: 'none' } | { kind: 'image'; fileName: string; library?: true };
+export type WallpaperEffects = { brightness?: number; blurred?: boolean };
+export type WallpaperChoice = { fileName: string } & WallpaperEffects;
+export type WallpaperSelection = 'inherit' | 'none' | WallpaperChoice | { global: WallpaperChoice };
+export type ChatWallpaper = { kind: 'none' } | ({ kind: 'image'; library?: true } & WallpaperChoice);
 export type WallpaperImage = { fileName: string; uri: string };
 export type WallpaperState = {
   value: ChatWallpaper | null;
@@ -62,6 +65,15 @@ async function directory(scope?: WallpaperScope): Promise<string> {
   return `${root}chat-wallpapers/${scope?.accountPubkey ?? 'default'}/`;
 }
 
+function readEffects(value: object): WallpaperEffects {
+  const effects: WallpaperEffects = {};
+  if ('brightness' in value && typeof value.brightness === 'number' && Number.isFinite(value.brightness)) {
+    effects.brightness = Math.min(100, Math.max(0, Math.round(value.brightness)));
+  }
+  if ('blurred' in value && value.blurred === true) effects.blurred = true;
+  return effects;
+}
+
 function decode(value: string | null): ChatWallpaper | null {
   if (!value) return null;
   try {
@@ -70,7 +82,8 @@ function decode(value: string | null): ChatWallpaper | null {
       if (parsed.kind === 'none') return { kind: 'none' };
       if (parsed.kind === 'image' && 'fileName' in parsed &&
           typeof parsed.fileName === 'string' && IMAGE_NAME.test(parsed.fileName)) {
-        return { kind: 'image', fileName: parsed.fileName, ...('library' in parsed && parsed.library === true ? { library: true as const } : {}) };
+        return { kind: 'image', fileName: parsed.fileName, ...readEffects(parsed),
+          ...('library' in parsed && parsed.library === true ? { library: true as const } : {}) };
       }
     }
   } catch { /* An invalid preference behaves like an unset preference. */ }
@@ -96,7 +109,7 @@ export async function loadWallpaper(scope?: WallpaperScope): Promise<void> {
           return;
         }
         const migrated = await copyIntoLibrary(uri);
-        const next: ChatWallpaper = { kind: 'image', fileName: migrated.fileName, library: true };
+        const next: ChatWallpaper = { ...value, fileName: migrated.fileName, library: true };
         try {
           await setDevicePreference(key, JSON.stringify(next));
         } catch (error) {
@@ -187,7 +200,7 @@ async function importImage(sourceUri: string): Promise<WallpaperImage> {
 }
 
 /** Adding to the device library does not change any conversation's selection. */
-export async function addWallpaperImage(sourceUri: string): Promise<void> {
+export async function addWallpaperImage(sourceUri: string): Promise<WallpaperImage> {
   await loadWallpaperLibrary();
   const state = wallpaperLibraryStore.getState();
   if (!state.loaded || state.adding) throw new Error('Wallpaper library is not ready');
@@ -195,6 +208,7 @@ export async function addWallpaperImage(sourceUri: string): Promise<void> {
   try {
     const image = await importImage(sourceUri);
     wallpaperLibraryStore.setState((current) => ({ images: [image, ...current.images] }));
+    return image;
   } finally {
     wallpaperLibraryStore.setState({ adding: false });
   }
@@ -203,11 +217,17 @@ export async function addWallpaperImage(sourceUri: string): Promise<void> {
 /** Apply an existing image without decoding or copying it again. Roll back failed writes. */
 export async function saveWallpaper(
   scope: WallpaperScope | undefined,
-  choice: 'inherit' | 'none' | { fileName: string },
+  selection: WallpaperSelection,
 ): Promise<void> {
+  const editGlobal = typeof selection === 'object' && 'global' in selection;
+  const choice = editGlobal ? selection.global : selection;
+  const target = editGlobal ? undefined : scope;
   await loadWallpaper(scope);
+  if (editGlobal) await loadWallpaper();
   return mutateWallpaper(async () => {
-    const store = wallpaperStore(scope);
+    const store = wallpaperStore(target);
+    const follower = editGlobal && scope ? wallpaperStore(scope) : null;
+    if (follower && !follower.getState().loaded) throw new Error('Conversation wallpaper is not ready');
     const previous = store.getState();
     if (!previous.loaded || previous.saving) throw new Error('Wallpaper storage is not ready');
     store.setState({ saving: true });
@@ -218,11 +238,22 @@ export async function saveWallpaper(
         if (!IMAGE_NAME.test(choice.fileName)) throw new Error('Invalid wallpaper image');
         if (await getDevicePreference(`${REMOVED_PREFIX}${choice.fileName}`)) throw new Error('Wallpaper was deleted');
         uri = `${await libraryDirectory()}${choice.fileName}`;
-        value = { kind: 'image', fileName: choice.fileName, library: true };
+        value = { kind: 'image', fileName: choice.fileName, library: true, ...readEffects(choice) };
       }
-      store.setState({ value, uri });
-      await setDevicePreference(preferenceKey(scope), JSON.stringify(value));
-      store.setState({ saving: false });
+      if (follower && follower.getState().value !== null) {
+        // Apply the global edit and clear only this chat's override in one SQLite statement.
+        const updatedAt = Math.floor(Date.now() / 1000);
+        await db.insert(devicePreferences).values([
+          { key: preferenceKey(), value: JSON.stringify(value), updatedAt },
+          { key: preferenceKey(scope), value: 'null', updatedAt },
+        ]).onConflictDoUpdate({ target: devicePreferences.key, set: { value: sql`excluded.value`, updatedAt } });
+        store.setState({ value, uri, saving: false });
+        follower.setState({ value: null, uri: null });
+      } else {
+        store.setState({ value, uri });
+        await setDevicePreference(preferenceKey(target), JSON.stringify(value));
+        store.setState({ saving: false });
+      }
     } catch (error) {
       store.setState({ value: previous.value, uri: previous.uri, saving: false });
       throw error;

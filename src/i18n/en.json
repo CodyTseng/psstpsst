@@ -1433,6 +1433,11 @@
   },
   "wallpaper": {
     "title": "Chat wallpaper",
+    "blur": "Blur",
+    "apply": "Apply wallpaper",
+    "apply_global": "Update global wallpaper",
+    "preview_question": "How does this look?",
+    "preview_reply": "Looks great!",
     "choose_photo": "Add wallpaper",
     "delete": "Delete wallpaper",
     "delete_confirm": "Delete this wallpaper? Conversations using it will return to the default wallpaper.",

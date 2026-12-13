@@ -1443,6 +1443,11 @@
   },
   "wallpaper": {
     "title": "Tapeta czatu",
+    "blur": "Rozmycie",
+    "apply": "Ustaw tapetę",
+    "apply_global": "Zaktualizuj tapetę globalną",
+    "preview_question": "Jak wygląda?",
+    "preview_reply": "Świetnie!",
     "choose_photo": "Dodaj tapetę",
     "delete": "Usuń tapetę",
     "delete_confirm": "Usunąć tę tapetę? Rozmowy, które jej używają, powrócą do domyślnej tapety.",

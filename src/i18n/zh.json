@@ -1433,6 +1433,11 @@
   },
   "wallpaper": {
     "title": "聊天壁纸",
+    "blur": "模糊",
+    "apply": "应用壁纸",
+    "apply_global": "更新全局壁纸",
+    "preview_question": "这张壁纸怎么样？",
+    "preview_reply": "很好看！",
     "choose_photo": "添加壁纸",
     "delete": "删除壁纸",
     "delete_confirm": "删除这张壁纸？使用它的会话将恢复默认壁纸。",

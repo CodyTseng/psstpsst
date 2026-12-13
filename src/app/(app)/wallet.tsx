@@ -244,6 +244,7 @@ export default function WalletScreen() {
                 <View style={{ flex: 1 }}>
                   <AppButton
                     label={t('wallet.receive')}
+                    fillHeight
                     variant="secondary"
                     onPress={() => router.push('/wallet-receive')}
                   />
@@ -251,6 +252,7 @@ export default function WalletScreen() {
                 <View style={{ flex: 1 }}>
                   <AppButton
                     label={t('wallet.send')}
+                    fillHeight
                     variant="secondary"
                     onPress={() => router.push('/wallet-send')}
                   />

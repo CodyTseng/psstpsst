@@ -60,6 +60,30 @@ it('restores relative library names against the current application directory', 
   });
 });
 
+it('restores effects per selection without changing other uses of the same photo', async () => {
+  const target = scope();
+  const photo = { fileName: 'shared.jpg' };
+  await saveWallpaper(undefined, { ...photo, brightness: 80 });
+  await saveWallpaper(target, { ...photo, brightness: 24, blurred: true });
+  const saved = jest.mocked(setDevicePreference).mock.calls.at(-1)![1];
+  wallpaperStore(target).setState({ loaded: false, uri: null, value: null });
+  jest.mocked(getDevicePreference).mockResolvedValueOnce(saved);
+  await loadWallpaper(target);
+  expect(wallpaperStore(target).getState().value).toMatchObject({ ...photo, brightness: 24, blurred: true });
+  expect(wallpaperStore().getState().value).toEqual({ kind: 'image', library: true, ...photo, brightness: 80 });
+});
+
+it('bounds brightness and ignores invalid blur flags in saved choices', async () => {
+  const target = scope();
+  jest.mocked(getDevicePreference).mockResolvedValueOnce(JSON.stringify({
+    kind: 'image', fileName: 'shared.jpg', library: true, brightness: 150, blurred: 'false',
+  }));
+  await loadWallpaper(target);
+  expect(wallpaperStore(target).getState().value).toEqual({
+    kind: 'image', fileName: 'shared.jpg', library: true, brightness: 100,
+  });
+});
+
 it('adds a resized image without changing the selection and cleans up its temporary file', async () => {
   await addWallpaperImage('file:///picker/original.heic');
   expect(platform.imageManipulator.renderAndSave).toHaveBeenCalledWith('file:///picker/original.heic', {

@@ -1438,6 +1438,11 @@
   },
   "wallpaper": {
     "title": "Papel de parede da conversa",
+    "blur": "Desfocar",
+    "apply": "Aplicar papel de parede",
+    "apply_global": "Atualizar papel de parede global",
+    "preview_question": "O que achas?",
+    "preview_reply": "Ficou ótimo!",
     "choose_photo": "Adicionar papel de parede",
     "delete": "Eliminar papel de parede",
     "delete_confirm": "Eliminar este papel de parede? As conversas que o usam voltarão ao papel de parede predefinido.",

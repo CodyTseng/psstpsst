@@ -161,6 +161,7 @@ export function CustomEmojiDetailSheet() {
                 <AppButton
                   variant="secondary"
                   size="md"
+                  fillHeight
                   corner="full"
                   label={t('emoji.share_in_chat')}
                   onPress={sharePack}
@@ -177,6 +178,7 @@ export function CustomEmojiDetailSheet() {
                 <AppButton
                   variant="primary"
                   size="md"
+                  fillHeight
                   corner="full"
                   label={packCollected ? t('emoji.remove_pack') : t('emoji.add_pack')}
                   onPress={togglePack}

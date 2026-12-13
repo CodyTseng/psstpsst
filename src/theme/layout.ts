@@ -27,6 +27,7 @@ export const wideLayout = {
 
 /** Maximum widths for surfaces that should not stretch with the window. */
 export const contentWidth = {
+  action: 384,
   messageCard: 320,
   focused: 480,
   compactSheet: 480,
@@ -50,7 +51,7 @@ export const floatingTabBar = {
   desktopSurfaceHeight: 48,
   mobileBottomGap: spacing.xs,
   desktopBottomGap: spacing.md / 2,
-  maxWidth: 384,
+  maxWidth: contentWidth.action,
   iconLabelGap: 2,
 } as const;
 

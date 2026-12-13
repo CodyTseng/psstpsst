@@ -1433,6 +1433,11 @@
   },
   "wallpaper": {
     "title": "채팅 배경화면",
+    "blur": "흐림 효과",
+    "apply": "배경화면 적용",
+    "apply_global": "전체 배경화면 업데이트",
+    "preview_question": "이 배경화면 어때요?",
+    "preview_reply": "멋져요!",
     "choose_photo": "배경화면 추가",
     "delete": "배경화면 삭제",
     "delete_confirm": "이 배경화면을 삭제할까요? 사용 중인 대화는 기본 배경화면으로 돌아갑니다.",

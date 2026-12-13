@@ -186,6 +186,7 @@ export default function EmojiPackDetailScreen() {
                   label={t('emoji.share_in_chat')}
                   variant="secondary"
                   size="md"
+                  fillHeight
                   corner="full"
                   onPress={shareInChat}
                 />
@@ -202,6 +203,7 @@ export default function EmojiPackDetailScreen() {
                   label={collected ? t('emoji.remove_pack') : t('emoji.add_pack')}
                   variant="primary"
                   size="md"
+                  fillHeight
                   corner="full"
                   loading={!collection.loaded}
                   onPress={toggleCollection}

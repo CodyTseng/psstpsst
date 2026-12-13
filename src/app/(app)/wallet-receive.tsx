@@ -426,6 +426,7 @@ export default function WalletReceiveScreen() {
               <AppButton
                 label={copied ? t('wallet.copied') : t('profile.qr_copy')}
                 variant="secondary"
+                fillHeight
                 onPress={copyInvoice}
               />
             </View>

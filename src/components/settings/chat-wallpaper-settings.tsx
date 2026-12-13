@@ -1,4 +1,5 @@
-import { Image } from 'expo-image';
+import { GalleryRemove } from '@solar-icons/react-native/category/video/Linear/GalleryRemove';
+import { GalleryWide } from '@solar-icons/react-native/category/video/Linear/GalleryWide';
 import * as ImagePicker from 'expo-image-picker';
 import Check from 'lucide-react-native/icons/check';
 import Plus from 'lucide-react-native/icons/plus';
@@ -8,6 +9,8 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { useStore } from 'zustand';
 
+import { WallpaperCanvas } from '@/components/chat/chat-wallpaper';
+import { WallpaperEditor } from './WallpaperEditor';
 import { AppButton } from '@/components/common/AppButton';
 import { AppScreen } from '@/components/common/AppScreen';
 import { IconButton } from '@/components/common/IconButton';
@@ -18,11 +21,13 @@ import { IS_ELECTRON } from '@/lib/platform';
 import { platform } from '@/platform';
 import {
   addWallpaperImage, deleteWallpaperImage, loadWallpaper, loadWallpaperLibrary, saveWallpaper,
-  wallpaperLibraryStore, type WallpaperScope,
+  wallpaperLibraryStore, type WallpaperSelection, type WallpaperEffects, type WallpaperImage, type WallpaperScope,
 } from '@/services/preferences/chat-wallpaper.service';
-import { radius, spacing, useThemeColors } from '@/theme';
-import { iconStrokeWidth } from '@/theme/icons';
+import { radius, spacing, typography, useThemeColors } from '@/theme';
+import { iconSize, iconStrokeWidth } from '@/theme/icons';
 
+const originalPhoto = { brightness: 50 };
+type Preview = WallpaperImage & { inherited?: WallpaperEffects };
 type Tile = { id: string; label: string; uri: string | null };
 
 export function ChatWallpaperSettings({ scope }: { scope?: WallpaperScope }) {
@@ -36,6 +41,7 @@ export function ChatWallpaperSettings({ scope }: { scope?: WallpaperScope }) {
   const [picking, setPicking] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
   const [editing, setEditing] = useState(false);
   const operation = useRef(false);
   const preferencesReady = state.loaded && global.loaded;
@@ -43,13 +49,13 @@ export function ChatWallpaperSettings({ scope }: { scope?: WallpaperScope }) {
     if (preferencesReady) void loadWallpaperLibrary();
   }, [preferencesReady]);
   const ready = preferencesReady && library.loaded;
-  const busy = picking || library.adding || state.saving || pending !== null || library.deleting !== null;
+  const busy = picking || library.adding || state.saving || global.saving || pending !== null || library.deleting !== null;
   const selected = state.value?.kind === 'image' ? state.value.fileName
     : state.value?.kind === 'none' || !scope ? 'none' : 'inherit';
   const conversation = scope !== undefined;
   const tiles = useMemo<Tile[]>(() => [
-    ...(conversation ? [{ id: 'inherit', label: t('wallpaper.inherit'), uri: global.uri }] : []),
     { id: 'none', label: t('wallpaper.none'), uri: null },
+    ...(conversation ? [{ id: 'inherit', label: t('wallpaper.inherit'), uri: global.uri }] : []),
     ...library.images.map((image, index) => ({
       id: image.fileName, label: `${t('wallpaper.custom_photo')} ${index + 1}`, uri: image.uri,
     })),
@@ -75,7 +81,7 @@ export function ChatWallpaperSettings({ scope }: { scope?: WallpaperScope }) {
         });
         if (!result.canceled) uri = result.assets[0]?.uri;
       }
-      if (uri) await addWallpaperImage(uri);
+      if (uri) setPreview(await addWallpaperImage(uri));
     } catch { setFailed('wallpaper.save_failed'); }
     finally {
       if (stagedUri) {
@@ -87,16 +93,30 @@ export function ChatWallpaperSettings({ scope }: { scope?: WallpaperScope }) {
     }
   }
 
-  const select = useCallback(async (id: string) => {
+  const select = useCallback(async (choice: WallpaperSelection) => {
     if (operation.current) return;
     operation.current = true;
-    setPending(id);
+    setPending(typeof choice === 'string' ? choice : 'global' in choice ? 'inherit' : choice.fileName);
     setFailed(null);
     try {
-      await saveWallpaper(scope, id === 'none' || id === 'inherit' ? id : { fileName: id });
+      await saveWallpaper(scope, choice);
+      setEditing(false);
+      setPreview(null);
     } catch { setFailed('wallpaper.save_failed'); }
     finally { setPending(null); operation.current = false; }
   }, [scope]);
+
+  const openTile = useCallback((item: Tile) => {
+    if (operation.current) return;
+    setFailed(null);
+    if (item.id === 'inherit' && item.uri && global.value?.kind === 'image') {
+      setPreview({ fileName: global.value.fileName, uri: item.uri, inherited: global.value });
+    } else if (item.id === 'inherit' || item.id === 'none') {
+      void select(item.id);
+    } else if (item.uri) {
+      setPreview({ fileName: item.id, uri: item.uri });
+    }
+  }, [global.value, select]);
 
   const remove = useCallback(async (fileName: string) => {
     if (operation.current) return;
@@ -137,7 +157,7 @@ export function ChatWallpaperSettings({ scope }: { scope?: WallpaperScope }) {
             columnWrapperStyle={{ gap: spacing.sm }}
             contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingTop: clearance + spacing.sm,
               paddingBottom: spacing.lg, gap: spacing.sm }}
-            ListFooterComponent={failed ? <AppText tone="danger">{t(failed)}</AppText> : null}
+            ListFooterComponent={failed && !preview ? <AppText tone="danger">{t(failed)}</AppText> : null}
             renderItem={({ item }) => {
               if (item.id === 'add') {
                 return <WallpaperAddTile width={tileWidth} label={item.label} disabled={picking || library.adding}
@@ -145,7 +165,9 @@ export function ChatWallpaperSettings({ scope }: { scope?: WallpaperScope }) {
               }
               return <WallpaperTile item={item} width={tileWidth} checked={(pending ?? selected) === item.id}
                 editing={editing} deleting={library.deleting === item.id}
-                onSelect={select} onDelete={remove} />;
+                effects={item.id === 'inherit' && global.value?.kind === 'image' ? global.value
+                  : state.value?.kind === 'image' && state.value.fileName === item.id ? state.value : originalPhoto}
+                onSelect={openTile} onDelete={remove} />;
             }}
           />
         ) : (
@@ -157,34 +179,47 @@ export function ChatWallpaperSettings({ scope }: { scope?: WallpaperScope }) {
           </View>
         )}
       </View>
+      {preview ? <WallpaperEditor image={preview}
+        initial={preview.inherited ?? (state.value?.kind === 'image' && state.value.fileName === preview.fileName ? state.value : originalPhoto)}
+        busy={busy} error={failed} onClose={() => { setPreview(null); setFailed(null); }}
+        inherited={!!preview.inherited} onApply={select} /> : null}
     </AppScreen>
   );
 }
 
 /** Stable artwork stays mounted while only the old and new selection marks update. */
-const WallpaperTile = memo(function WallpaperTile({ item, width, checked, editing, deleting, onSelect, onDelete }: {
+const WallpaperTile = memo(function WallpaperTile({ item, width, effects, checked, editing, deleting, onSelect, onDelete }: {
   item: Tile; width: number; checked: boolean; editing: boolean; deleting: boolean;
-  onSelect: (id: string) => void; onDelete: (id: string) => void;
+  effects: WallpaperEffects;
+  onSelect: (item: Tile) => void; onDelete: (id: string) => void;
 }) {
   const c = useThemeColors();
   const { t } = useTranslation();
-  const source = useMemo(() => item.uri ? { uri: item.uri } : undefined, [item.uri]);
+  const PlaceholderIcon = item.id === 'inherit' ? GalleryWide : GalleryRemove;
   const photo = item.id !== 'none' && item.id !== 'inherit';
   return (
     <View style={{ width, height: width * 1.5 }}>
       <AppButton accessibilityRole="radio" accessibilityLabel={item.label}
-        accessibilityState={{ checked, disabled: editing }}
-        variant="ghost" compact compactInset={0} fullWidth={false}
-        onPress={() => { if (!editing && !checked) onSelect(item.id); }}
+        accessibilityState={{ checked, disabled: editing && !item.uri }}
+        variant="ghost" corner="lg" compact compactInset={0} fullWidth={false}
+        onPress={() => { if (item.uri || (!editing && !checked)) onSelect(item); }}
         iconLeft={
           <View style={{ width, height: width * 1.5, overflow: 'hidden', borderRadius: radius.lg,
-            backgroundColor: c.background, borderWidth: StyleSheet.hairlineWidth,
-            borderColor: checked ? c.accent : c.border }}>
-            {source ? <Image source={source} contentFit="cover" style={StyleSheet.absoluteFill} recyclingKey={item.uri} /> : null}
-            {!photo ? <View style={{ position: 'absolute', bottom: 0, start: 0, end: 0,
-              backgroundColor: c.surface, padding: spacing.sm }}>
-              <AppText variant="caption">{item.label}</AppText>
-            </View> : null}
+            backgroundColor: item.uri ? c.background : c.surface }}>
+            {item.uri ? <WallpaperCanvas uri={item.uri} effects={effects} /> : null}
+            {!photo && (item.uri ? (
+              <View style={{ position: 'absolute', bottom: 0, start: 0, end: 0,
+                backgroundColor: c.surface, padding: spacing.sm }}>
+                <AppText variant="caption" align="center">{item.label}</AppText>
+              </View>
+            ) : (
+              <View style={styles.placeholder}>
+                <PlaceholderIcon size={iconSize.standard} color={c.textMuted} />
+                <AppText variant="caption" align="center" style={styles.label}>{item.label}</AppText>
+              </View>
+            ))}
+            <View style={[StyleSheet.absoluteFill, { borderRadius: radius.lg,
+              borderColor: checked ? c.accent : c.border, borderWidth: checked ? 2 : StyleSheet.hairlineWidth }]} />
             {checked && !editing ? <View style={{ position: 'absolute', top: spacing.sm, end: spacing.sm,
               borderRadius: radius.full, padding: spacing.xs, backgroundColor: c.accent }}>
               <Check size={18} strokeWidth={iconStrokeWidth.default} color={c.accentForeground} />
@@ -212,21 +247,30 @@ function WallpaperAddTile({ width, label, disabled, loading, onPress }: {
   const active = hovered && !disabled;
   const foreground = active ? c.text : c.textMuted;
   return (
-    <AppButton accessibilityRole="button" accessibilityLabel={label} variant="ghost" compact compactInset={0} fullWidth={false}
+    <AppButton accessibilityRole="button" accessibilityLabel={label}
+      variant="ghost" corner="lg" compact compactInset={0} fullWidth={false}
       disabled={disabled} onPress={onPress}
       onHoverIn={() => setHovered(true)} onHoverOut={() => setHovered(false)}
       iconLeft={
         <View style={{ width, height: width * 1.5, borderRadius: radius.lg,
           backgroundColor: c.background, borderStyle: 'dashed', borderWidth: 1,
-          borderColor: active ? c.text : c.border, alignItems: 'center', justifyContent: 'center',
-          padding: spacing.sm, gap: spacing.sm }}>
-          <View style={{ width: spacing.xl, height: spacing.xl, alignItems: 'center', justifyContent: 'center' }}>
-            {loading ? <ActivityIndicator size="small" color={foreground} />
-              : <Plus size={spacing.xl} strokeWidth={iconStrokeWidth.default} color={foreground} />}
+          borderColor: active ? c.text : c.border }}>
+          <View style={styles.placeholder}>
+            <View style={{ width: iconSize.standard, height: iconSize.standard, alignItems: 'center', justifyContent: 'center' }}>
+              {loading ? <ActivityIndicator size="small" color={foreground} />
+                : <Plus size={iconSize.standard} strokeWidth={iconStrokeWidth.default} color={foreground} />}
+            </View>
+            <AppText variant="caption" align="center" style={[styles.label, { color: foreground }]}>{label}</AppText>
           </View>
-          <AppText variant="caption" align="center" style={{ color: foreground }}>{label}</AppText>
         </View>
       }
     />
   );
 }
+
+const styles = StyleSheet.create({
+  placeholder: {
+    flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.sm, gap: spacing.sm,
+  },
+  label: { minHeight: typography.caption.lineHeight * 2, flexShrink: 1 },
+});

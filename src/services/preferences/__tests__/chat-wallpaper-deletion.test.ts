@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 
 import { platform } from '@/platform';
-import { deleteWallpaperImage, wallpaperLibraryStore } from '../chat-wallpaper.service';
+import { deleteWallpaperImage, saveWallpaper, wallpaperLibraryStore, wallpaperStore } from '../chat-wallpaper.service';
 
 jest.mock('@/db/client', () => {
   const { DatabaseSync } = jest.requireActual('node:sqlite');
@@ -71,4 +71,28 @@ it('rolls back the removal marker and retains image bytes if clearing references
   expect(stored('chat.wallpaper.removed.shared.jpg')).toBeUndefined();
   expect(wallpaperLibraryStore.getState().images).toHaveLength(1);
   expect(platform.fileSystem.delete).not.toHaveBeenCalled();
+});
+
+it('edits the global image and switches only the requesting chat to inheritance atomically', async () => {
+  const scope = { accountPubkey: 'alice', conversationKey: 'peer' };
+  const change = { global: { fileName: 'shared.jpg', brightness: 21, blurred: true } };
+  insert('chat.wallpaper.default', image);
+  insert('chat.wallpaper.alice.peer', '{"kind":"none"}');
+  insert('chat.wallpaper.alice.other', image);
+  sqlite.exec(`CREATE TRIGGER reject_wallpaper_update BEFORE UPDATE ON device_preferences
+    WHEN NEW.key = 'chat.wallpaper.alice.peer' BEGIN SELECT RAISE(ABORT, 'write failed'); END`);
+  await expect(saveWallpaper(scope, change)).rejects.toThrow();
+  expect(stored('chat.wallpaper.default')).toBe(image);
+  expect(wallpaperStore(scope).getState().value).toEqual({ kind: 'none' });
+  expect(wallpaperStore().getState().saving).toBe(false);
+  sqlite.exec('DROP TRIGGER reject_wallpaper_update');
+  await saveWallpaper(scope, change);
+  expect(stored('chat.wallpaper.alice.peer')).toBe('null');
+  expect(wallpaperStore(scope).getState().value).toBeNull();
+  expect(JSON.parse(String(stored('chat.wallpaper.default')))).toMatchObject(change.global);
+  expect(wallpaperStore().getState().value).toMatchObject(change.global);
+  expect(stored('chat.wallpaper.alice.other')).toBe(image);
+  await saveWallpaper(scope, { global: { ...change.global, brightness: 65 } });
+  expect(JSON.parse(String(stored('chat.wallpaper.default')))).toMatchObject({ brightness: 65 });
+  expect(stored('chat.wallpaper.alice.peer')).toBe('null');
 });

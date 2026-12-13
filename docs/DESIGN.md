@@ -255,7 +255,9 @@ Use the page tint where blur is unavailable or transparency is reduced.
   disabled floating buttons.
   Give standard page, sheet, and dialog actions the single-line input height
   and shared vertical padding for their runtime. Allow long or enlarged text
-  to grow, and match side-by-side actions to the tallest control. Standard
+  to grow, and match side-by-side actions to the tallest control. Centre
+  standalone full-width buttons and cap them at the bottom tab bar's maximum
+  width. Keep paired actions in their equal-width slots. Standard
   framed buttons, toolbar actions, single-line fields, search fields, segmented
   controls, and resting composer actions use 44 logical units on iOS and
   Android and 36 on Electron. The desktop conversation list uses 56-unit rows

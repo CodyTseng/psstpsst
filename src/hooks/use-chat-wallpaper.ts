@@ -14,10 +14,11 @@ export function useWallpaperPreference(scope?: WallpaperScope) {
   return state;
 }
 
-export function useChatWallpaper(scope: WallpaperScope): string | null {
+export function useChatWallpaper(scope: WallpaperScope) {
   const global = useWallpaperPreference();
   const local = useWallpaperPreference(scope);
   // Never briefly reveal the global image while a local override is loading.
   if (!local.loaded) return null;
-  return local.value === null ? global.uri : local.uri;
+  const active = local.value === null ? global : local;
+  return active.value?.kind === 'image' && active.uri ? { uri: active.uri, effects: active.value } : null;
 }
