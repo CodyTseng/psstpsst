@@ -27,7 +27,7 @@ type Props = PressableProps & {
 type HoverEvent = Parameters<NonNullable<PressableProps['onHoverIn']>>[0];
 
 const FALLBACK_HOVER_OPACITY = 0.85;
-export const LIST_PRESS_DELAY_MS = 80;
+export const LIST_PRESS_DELAY_MS = Platform.OS === 'web' ? 80 : 150;
 
 export function resolvePressDelay(
   pressFeedback: PressFeedbackMode,

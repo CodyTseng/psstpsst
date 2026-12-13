@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { Swipeable } from 'react-native-gesture-handler';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { conversationRowTextInset, spacing } from '@/theme';
@@ -8,6 +8,7 @@ import { ContextMenu } from '@/components/common/ContextMenu';
 import { AppText } from '@/components/common/AppText';
 import { Avatar } from '@/components/common/Avatar';
 import { InteractivePressable } from '@/components/common/InteractivePressable';
+import { InteractionOverlay } from '@/components/common/InteractionOverlay';
 import { NearbyBadge } from '@/components/common/NearbyBadge';
 import { NoteToSelfAvatar } from '@/components/common/NoteToSelfAvatar';
 import { SelfBadge } from '@/components/common/SelfBadge';
@@ -109,6 +110,50 @@ describe('conversation swipe actions', () => {
     act(() => renderer?.unmount());
     mockContact = undefined;
     jest.clearAllMocks();
+  });
+
+  describe('mobile row feedback', () => {
+    const touch = { currentTarget: { measure: jest.fn() }, persist: jest.fn(), nativeEvent: { pageX: 40, pageY: 50 } };
+    const responder = () => renderer!.root.findAllByType(View)
+      .find(node => node.props.accessibilityState?.selected === false && node.props.onResponderGrant)!.props;
+    const overlays = () => renderer!.root.findAllByType(InteractionOverlay);
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      jest.replaceProperty(jest.requireMock('@/lib/platform'), 'IS_ELECTRON', false);
+      act(() => { renderer = create(row()); });
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+      jest.useRealTimers();
+    });
+
+    it('never highlights or opens when scrolling takes over the touch', () => {
+      act(() => { responder().onResponderGrant(touch); });
+      act(() => { jest.advanceTimersByTime(120); });
+      expect(overlays()).toHaveLength(0);
+      act(() => { responder().onResponderTerminate(touch); });
+      act(() => { jest.advanceTimersByTime(500); });
+      expect(overlays()).toHaveLength(0);
+      expect(onOpen).not.toHaveBeenCalled();
+    });
+
+    it('opens on quick release without waiting for the highlight', () => {
+      act(() => { responder().onResponderGrant(touch); });
+      act(() => { responder().onResponderRelease(touch); });
+      expect(onOpen).toHaveBeenCalledTimes(1);
+    });
+
+    it('highlights a held touch and opens the long-press menu on time', () => {
+      act(() => { responder().onResponderGrant(touch); });
+      act(() => { jest.advanceTimersByTime(150); });
+      expect(overlays()).toHaveLength(1);
+      act(() => { jest.advanceTimersByTime(350); });
+      expect(renderer!.root.findByType(ContextMenu)).toBeDefined();
+      act(() => { responder().onResponderRelease(touch); });
+      expect(onOpen).not.toHaveBeenCalled();
+    });
   });
 
   it('shows the local name and picture before row subscriptions resolve', () => {

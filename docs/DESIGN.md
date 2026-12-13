@@ -169,7 +169,9 @@ Use the page tint where blur is unavailable or transparency is reduced.
 
 ## 6. Motion and feedback
 
-- Give immediate press feedback. Use shared motion tokens for short,
+- Give controls immediate press feedback. On mobile, briefly delay the pressed
+  fill of scrollable rows so a scroll can take over without flashing a highlight.
+  Keep tap actions immediate on release. Use shared motion tokens for short,
   interruptible state transitions. Keep gesture-driven animation on the UI
   thread. With Reduce Motion, remove displacement while preserving clarity.
 - Fade and collapse deleted messages that are visible in the timeline. With

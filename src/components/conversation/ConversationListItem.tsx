@@ -575,6 +575,8 @@ function ConversationListItemBase({
     );
   }
 
+  // Measure from touch-down even when the native pressed fill is delayed.
+  const startOpenTrace = () => beginChatOpenTrace(conversationKey);
   const startSwipeDrag = () => {
     setSwipe((current) => current.active ? current : { ...current, key: swipeActionsKey, active: true });
     if (IS_ELECTRON) suppressDesktopSwipeReleaseRef.current = true;
@@ -632,15 +634,14 @@ function ConversationListItemBase({
       <DesktopPressable
         ref={fileDropTargetRef}
         fallbackHoverOpacity={false}
-        pressFeedback="immediate"
+        pressFeedback={Platform.OS === 'web' ? 'immediate' : 'delayed'}
         onContextMenu={IS_ELECTRON && rowActionsEnabled ? handleContextMenu : undefined}
         onLongPress={!IS_ELECTRON && rowActionsEnabled ? handleLongPress : undefined}
         // Visible-row warming already owns database I/O. Starting a cold read
         // under the finger cannot reliably finish before release and can return
         // decoding work exactly when navigation needs the JS thread.
-        onPressIn={() => {
-          beginChatOpenTrace(conversationKey);
-        }}
+        onTouchStart={Platform.OS === 'web' ? undefined : startOpenTrace}
+        onPressIn={Platform.OS === 'web' ? startOpenTrace : undefined}
         onPress={() => {
           // React Native Web can still dispatch a click when a mouse drag ends.
           // Consume that release so it cannot immediately close the menu that
