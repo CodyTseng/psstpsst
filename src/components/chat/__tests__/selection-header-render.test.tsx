@@ -3,7 +3,9 @@ import { View } from 'react-native';
 
 import { AppButton } from '@/components/common/AppButton';
 import { ChromeBackdrop } from '@/components/common/ChromeBackdrop';
+import { FloatingMaterial } from '@/components/common/FloatingMaterial';
 import { IconButton } from '@/components/common/IconButton';
+import { InteractivePressable } from '@/components/common/InteractivePressable';
 import { AppText } from '@/components/common/AppText';
 import { getComposerBottomInset } from '@/lib/layout/bottom-chrome';
 import { bottomBarHeight, darkPalette, lightPalette, uiDensity } from '@/theme';
@@ -104,6 +106,26 @@ describe('SelectionActionBar', () => {
     mockPreference = 'light';
   });
 });
+
+it.each(['unsupported', 'proximity_identity_changed', 'group_read_only'] as const)(
+  'uses floating material for the %s composer notice',
+  status => {
+    const onPressDetails = jest.fn();
+    let renderer!: ReactTestRenderer;
+    try {
+      act(() => { renderer = create(<ChatComposerGate status={status} onPressDetails={onPressDetails} />); });
+      expect(renderer.root.findByType(FloatingMaterial).props.solid).toBeFalsy();
+      if (status === 'unsupported') {
+        act(() => { renderer.root.findByType(InteractivePressable).props.onPress(); });
+        expect(onPressDetails).toHaveBeenCalledTimes(1);
+      } else {
+        expect(renderer.root.findAllByType(InteractivePressable)).toHaveLength(0);
+      }
+    } finally {
+      act(() => renderer?.unmount());
+    }
+  },
+);
 
 it('lets read-only notices wrap above the resting composer clearance', () => {
   const onPressDetails = jest.fn();

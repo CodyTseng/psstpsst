@@ -1475,7 +1475,7 @@ export function ChatInput({
         ) : null}
         {checking ? (
           <View style={styles.checking}>
-            <FloatingMaterial solid cornerRadius={COMPOSER_RADIUS} />
+            <FloatingMaterial cornerRadius={COMPOSER_RADIUS} />
             <ActivityIndicator size="small" color={c.textMuted} />
             <AppText variant="body" tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
               {t('composer.checking')}

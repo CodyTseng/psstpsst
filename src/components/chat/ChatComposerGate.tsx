@@ -68,7 +68,7 @@ function ChatComposerFrame({ children, aboveInput, composerOcclusionExtra, onPre
         >
           {({ pressed }) => (
             <>
-              <FloatingMaterial solid cornerRadius={cornerRadius} />
+              <FloatingMaterial cornerRadius={cornerRadius} />
               {pressed ? <InteractionOverlay /> : null}
               {children}
             </>
@@ -76,7 +76,7 @@ function ChatComposerFrame({ children, aboveInput, composerOcclusionExtra, onPre
         </Pressable>
       ) : (
         <View style={bar}>
-          <FloatingMaterial solid cornerRadius={cornerRadius} />
+          <FloatingMaterial cornerRadius={cornerRadius} />
           {children}
         </View>
       )}
