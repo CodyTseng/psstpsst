@@ -1,8 +1,21 @@
 {
-  "reviewed": "2026-12-12",
-  "lockfileSha256": "722d609f8ecddf6df8b1f0dbf83da8b971a5d6647ea20bc5c61f6aa022d435d0",
+  "reviewed": "2026-12-13",
+  "lockfileSha256": "be93f485b801b417430c726832cce5e8fc3614c38ed5fe403e418f43ef31b7db",
   "scope": "All locked non-development npm packages on all platforms, plus the shipped Electron runtime. Includes build utilities; not an exact binary inventory.",
   "packages": [
+    {
+      "name": "2g",
+      "version": "1.0.1",
+      "license": "MIT",
+      "integrity": "sha512-+uViadKOS/wwR4pFu5g8TPn3QHpKqoX19JHCnp8k/3cLpImdcXozwvZA6Q/5PeW3AcU8neL8faaMidBcv7o8CA==",
+      "repository": "https://github.com/kitten/2g",
+      "licenseFiles": [
+        {
+          "source": "LICENSE.md",
+          "sha256": "479b48ab7acdf844b2f44d6a3ce806f932ad009d84d2c71651355b372a2ad0ad"
+        }
+      ]
+    },
     {
       "name": "@babel/code-frame",
       "version": "7.29.7",
@@ -1258,9 +1271,9 @@
     },
     {
       "name": "@expo/cli",
-      "version": "57.0.25",
+      "version": "57.0.35",
       "license": "MIT",
-      "integrity": "sha512-G2FJfwClIPNPhH2sJlIFAkhQLYaKNGzSarIQUl6sVA8oGdrmBnhRvbtTzxDzjS6WzO2aDX8DY7y1aNbCFILodg==",
+      "integrity": "sha512-Vn2HjwHPMq0JSqaRm/67GbPpYzecfTZ/dz/O3ghpmPodpgqmCed7ubq8LWmtKEzVObKqeqOm5e+RbVpBste36w==",
       "repository": "https://github.com/expo/expo.git",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/cli",
       "licenseFiles": [
@@ -1285,9 +1298,9 @@
     },
     {
       "name": "@expo/config-plugins",
-      "version": "57.0.9",
+      "version": "57.0.13",
       "license": "MIT",
-      "integrity": "sha512-hHgfL1avkCdEvDSw7IwlKwRYYNgcxzbNNMIk6W6lTkJpY0MajinAfeJUS0J+wPCsjUfGbVqOJM+XhPaO5ulUxg==",
+      "integrity": "sha512-L/xRrE9kr5bzHGiRmaYliRvfc5OjUt5AdCYmeyRISpn7OGdE6S3W9Dv4wmacR3jX93LaaL7Yg+5pvuDRxEIKVw==",
       "repository": "https://github.com/expo/expo.git",
       "homepage": "https://docs.expo.dev/guides/config-plugins/",
       "licenseFiles": [
@@ -1313,9 +1326,9 @@
     },
     {
       "name": "@expo/config",
-      "version": "57.0.9",
+      "version": "57.0.12",
       "license": "MIT",
-      "integrity": "sha512-dmzlKraIFxa7wLwV6K7WzI8jp6QZpW6Mc5mGjLimJUFjzh4uQdYaT3m3plEutM5yxBoBEwqzks7l+I/ljCbxAQ==",
+      "integrity": "sha512-sijQd/XbfVTAp4T0ZhmOtsbOlIx202vAJ7kbmLIE/LUOWodXVkBjcyzAM0hwbVB2cEEALLkWIjFjgNDmAYabXQ==",
       "repository": "https://github.com/expo/expo.git",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/config#readme",
       "licenseFiles": [
@@ -1368,9 +1381,9 @@
     },
     {
       "name": "@expo/env",
-      "version": "2.4.3",
+      "version": "2.4.4",
       "license": "MIT",
-      "integrity": "sha512-M1NXeZCA1mkMkYOyIe7PlyRX0/jqFtMoJgyblnlq/vpCRfmueFT7RnGSQG8uEFDF5WHOFGijAQ3fogPh3/n5Ng==",
+      "integrity": "sha512-4hUpMaBzPaCNgxCBl3QBRlftcW+CPJ335kY7pTaBC5t3NLifWt1+lqd9fudCw7rtaATZ6s5/+OKNYuIZLzzNpg==",
       "repository": "https://github.com/expo/expo.git",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/env#readme",
       "licenseFiles": [
@@ -1410,9 +1423,9 @@
     },
     {
       "name": "@expo/image-utils",
-      "version": "0.11.5",
+      "version": "0.11.7",
       "license": "MIT",
-      "integrity": "sha512-KPQBTpmpAfy/Vu9y4wPW808/qtZxjYmyJg8cm2QCPAupp+qEWA3b5zmk0ulOwQ9OgeHxuCPgUqWgkwHFo7UsrQ==",
+      "integrity": "sha512-3tkOvjo9N6XXcvpTmw7GnesLZrfnEuaVS4vMU+7AOf7vtxBwSiuknFvLyuyHIZ/Hzw0WojbMIMFc0qW3e11ciQ==",
       "repository": "https://github.com/expo/expo.git",
       "homepage": "https://github.com/expo/expo/tree/main/packages/%40expo/image-utils#readme",
       "licenseFiles": [
@@ -1424,9 +1437,9 @@
     },
     {
       "name": "@expo/inline-modules",
-      "version": "0.1.7",
+      "version": "0.1.10",
       "license": "MIT",
-      "integrity": "sha512-Bz/khd1gIJqDkje7t5ejD5e9jFbm4xEJzWSwRKadRo6gruepbw1xJ3Eb+e58OS8fY1ZNQYjzZbspnuph67sN0g==",
+      "integrity": "sha512-+dPK+7urA9q+xQMmJ5jco5dXA8TT6v3ek0Suzj3YKLHBOuN2f8iNt09+yinfLvNW2Trm+3cFcPDJzqpc04Alaw==",
       "repository": "https://github.com/expo/expo.git",
       "licenseFiles": [
         {
@@ -1464,9 +1477,9 @@
     },
     {
       "name": "@expo/log-box",
-      "version": "57.0.4",
+      "version": "57.0.5",
       "license": "MIT",
-      "integrity": "sha512-IxwS9s1L2muj8mj8AQSuiy7u8OFJdc02NRFo2me/Tj6DiaeG5SREqmpBE4rQpR2cadqSg5jl8Qab8Cjie616dg==",
+      "integrity": "sha512-tXg/remL9gGMr7ZWVbvXBjNfif3rb2l2mNpU4j5XmDPKa9HRbontRGGOy32aErSKq2KLrDyKZkc2iKVVSWo0ow==",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/log-box",
       "licenseFiles": [
         {
@@ -1477,9 +1490,9 @@
     },
     {
       "name": "@expo/metro-config",
-      "version": "57.0.12",
+      "version": "57.0.14",
       "license": "MIT",
-      "integrity": "sha512-S62Lrq35HZqBFD55423pmWb8PjaiR/W02zQC1uECBmw1vTN8WZaFz4TJ0i21EeJzwfebMb9MLxL8JZ102Z6VbA==",
+      "integrity": "sha512-kKC1A1W0Xwmdp7VwWxTvKchyPQM5+IZoYjy9iFa0ftq920MYSsPnCONGolOlrIKImfgJH2UIMXvAFmC6HnT+aw==",
       "repository": "https://github.com/expo/expo.git",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/metro-config#readme",
       "licenseFiles": [
@@ -1491,9 +1504,9 @@
     },
     {
       "name": "@expo/metro-file-map",
-      "version": "57.0.3",
+      "version": "57.0.5",
       "license": "MIT",
-      "integrity": "sha512-1OXy+uPYY5uc7Tm4VBsd2NRn+3wHhqeqNuEO/Xo4kmYgv8FjYgUAc+bUXON9FpC2ikcLn4EVlGM9ce2exx9Mlg==",
+      "integrity": "sha512-sGsRG52M+B2e15piSth6YDmnJMnR6r9Z9CRFTCyuyRPFfY8InxD7ILWzi+r0erWDwzgqWj2lWnadfHENnGh25Q==",
       "repository": "https://github.com/expo/expo.git",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/metro-file-map#readme",
       "licenseFiles": [
@@ -1505,9 +1518,9 @@
     },
     {
       "name": "@expo/metro-runtime",
-      "version": "57.0.15",
+      "version": "57.0.19",
       "license": "MIT",
-      "integrity": "sha512-9RaFkqIzRud6ol9fc5ZKHgNDYeDjQVBdAQC+rjSQ6RiKV0pY+SjDqGmKY5a4M9TaV0qLMCNNrp5R88BqC2xbuQ==",
+      "integrity": "sha512-Rewu9lOzFAb05GLd7kvaqKgywUbGNTkJa4XSm5o1LY59pIZjWw6uC1aiLVBBvogHfIZ5sqX/ThmZKZarwAzxHg==",
       "repository": "https://github.com/expo/expo.git",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/metro-runtime",
       "licenseFiles": [
@@ -1558,9 +1571,9 @@
     },
     {
       "name": "@expo/plist",
-      "version": "0.8.1",
+      "version": "0.8.2",
       "license": "MIT",
-      "integrity": "sha512-3gTReGIUm0oRaMClsAJYxBnVPCl6fVpsl8HS+DTVxDhW4GyVyxg9E/Znm3BvcHtUJ51RJJI14pC1wvrNilCRHw==",
+      "integrity": "sha512-KZtnreoUoSMm03FtRem9T0DHy9/a0jfTZIjuRTUu6nL19marlc/1yNXsl66F83vieXw+/9140EXJRZbRbM7I5g==",
       "repository": "https://github.com/expo/expo.git",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/plist#readme",
       "licenseFiles": [
@@ -1572,9 +1585,9 @@
     },
     {
       "name": "@expo/prebuild-config",
-      "version": "57.0.16",
+      "version": "57.0.21",
       "license": "MIT",
-      "integrity": "sha512-QA8oMZ7y70kjOzw+abhRl9uYC8Nu/abeUTHr0YVxb3pgIC14gc7w543bYtI+5gEDI3q55jKUViIauC76QvZN1w==",
+      "integrity": "sha512-B4ACUoqx8TEduKXkANdS6ZdSVtHMItc2LQXGRXJHHKKYaY+2xF5sodbEwZvTJIps/e3tGT0bOA9H195YmTws5g==",
       "repository": "https://github.com/expo/expo.git",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/prebuild-config#readme",
       "licenseFiles": [
@@ -1586,9 +1599,9 @@
     },
     {
       "name": "@expo/require-utils",
-      "version": "57.0.5",
+      "version": "57.0.7",
       "license": "MIT",
-      "integrity": "sha512-kTAXj9lDFEIPMsbAOGCGbjBbMF0oi7CqkYM79KOX0DDD9wSwXmlKL1z2h8OwsrBf7mbOo2DjlRvZu4BEjrIxGw==",
+      "integrity": "sha512-mZGG9A81/i+vuJbinvVCOmEA4KI3yekUnsQvcSKx2hRPHqbCuNA/kp+y6j1tp1wlW1EBydft5/NqAUVMpO9J9A==",
       "repository": "https://github.com/expo/expo.git",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/require-utils#readme",
       "licenseFiles": [
@@ -1600,9 +1613,9 @@
     },
     {
       "name": "@expo/router-server",
-      "version": "57.0.10",
+      "version": "57.0.16",
       "license": "MIT",
-      "integrity": "sha512-8rGh6N5di7jzu7UC1SuIA1TWmVd+vBwOHwC7/1ww+FA6CcxcWyQlcPl39h2+Jpnul78CVzWpIjOcdKsZsp2zXw==",
+      "integrity": "sha512-+BRIkrtPouN8gkmxVHXJ3TES8nJ6vPCZNB2RNwdo0WXsIw3rAbTpBD1lKygyJrAcVICPZzJAePzRp8Yc8dVlpQ==",
       "repository": "https://github.com/expo/expo.git",
       "homepage": "https://docs.expo.dev/routing/introduction/",
       "licenseFiles": [
@@ -1614,9 +1627,9 @@
     },
     {
       "name": "@expo/schema-utils",
-      "version": "57.0.2",
+      "version": "57.0.3",
       "license": "MIT",
-      "integrity": "sha512-fMu/jyN0l1Wzv7XkeWR4IYCx1M8ryui3FdBNGrWwbRgJ7EhxXxK8E2jxP2W3pbgUwUY0V3hG8+GyfCZwny+Lxw==",
+      "integrity": "sha512-HcxLkgZbutEjhMVqOPw+MsSjQSqLLG6KtdjbNltms5AN7LibbGe32ae8TRnjeRcelE0+dGOdjdby8seGAO01IQ==",
       "repository": "https://github.com/expo/expo.git",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/schema-utils#readme",
       "licenseFiles": [
@@ -1680,13 +1693,13 @@
     },
     {
       "name": "@expo/ws-tunnel",
-      "version": "2.0.0",
+      "version": "2.1.2",
       "license": "MIT",
-      "integrity": "sha512-j+JfTRdCk820J9dU0sA2SqshQIKFOMo7ED84w9MJFcebfbNQgsLztEY/SABDkGnjatrW4xGqnUhVRxSBVyCkXw==",
+      "integrity": "sha512-rL1m6Foo2nsgjT2FTXGJv29ctNopCfNxiP1TRntI4ZJt2+CVAi4S91+9eRHyoBdp/0sAM9XGFEt5poVaiHPziQ==",
       "licenseFiles": [
         {
-          "source": "Published npm package @expo/ws-tunnel@2.0.0: package.json; SPDX MIT standard terms",
-          "sha256": "4197f69f2e81a99bcccabbb2aef59785ecf6c2528475498331c7b43a520a929d"
+          "source": "LICENSE",
+          "sha256": "49c5f9c7097c9a940ff663a54c27a4c60e379df6cc2b3052df0d37a09a85df93"
         }
       ]
     },
@@ -1743,9 +1756,9 @@
     },
     {
       "name": "@img/sharp-darwin-arm64",
-      "version": "0.35.4",
+      "version": "0.35.6",
       "license": "Apache-2.0",
-      "integrity": "sha512-Uhfl4V4lhP2nbUVF9+hyH1+luj86f1gUFeo8ALYxFoULoU+G87D43BfeMP8XHsk9boxAnCY/bf2EHwhA7MuGsA==",
+      "integrity": "sha512-KYADSb7k/uEBsH4qROTt7d3Kyw/6EhJ7U3cfAnS3lNLahelMWpLkCNkkYQEcC0fvo2B5v4zbRS+iNvcARKS57A==",
       "repository": "git+https://github.com/lovell/sharp.git",
       "homepage": "https://sharp.pixelplumbing.com",
       "licenseFiles": [
@@ -1757,9 +1770,9 @@
     },
     {
       "name": "@img/sharp-darwin-x64",
-      "version": "0.35.4",
+      "version": "0.35.6",
       "license": "Apache-2.0",
-      "integrity": "sha512-hWniXY3bG5qKpkKrAwPe4y+VTPmf086YQAnkxWh7uA1YrlRouWGa0M0Mxj3ZjnXFkv7/TD1bTy9lGUK26vRvWw==",
+      "integrity": "sha512-JmPryNzWaIMVgJp0wtGH9Cnzg2y9iZBCh0ZpydpjX81GrrJ6TV5fdZ2iqY/41dzXZNi7zUfNCrOEO/gyxb9WzA==",
       "repository": "git+https://github.com/lovell/sharp.git",
       "homepage": "https://sharp.pixelplumbing.com",
       "licenseFiles": [
@@ -1771,9 +1784,9 @@
     },
     {
       "name": "@img/sharp-freebsd-wasm32",
-      "version": "0.35.4",
+      "version": "0.35.6",
       "license": "Apache-2.0",
-      "integrity": "sha512-lIsKw/BU+kjB4eZjxrYrZmwOJYi3Ajrv66iAlBmUPyKc3HpnloevB1g3wxGD9P/5BbQ1brBGl65VRRrCvQDEqA==",
+      "integrity": "sha512-LJKJXPzEEodPm/sxojGM3Hyw+ZRLEyiGWb7kbFSKp45Myu5z6Nz8AtXvPxRPYLqrovf57fVx2vMJjp8QpyK1kw==",
       "repository": "git+https://github.com/lovell/sharp.git",
       "homepage": "https://sharp.pixelplumbing.com",
       "licenseFiles": [
@@ -1785,139 +1798,139 @@
     },
     {
       "name": "@img/sharp-libvips-darwin-arm64",
-      "version": "1.3.3",
+      "version": "1.3.5",
       "license": "LGPL-3.0-or-later",
-      "integrity": "sha512-suTBPTDGrI9WodccaDdwZItTSaBYASlBk1NSfElSHrUfzu3szG6lvIF58+WiFvnfzuK8ZBFS5zE00PxqxnRiPg==",
+      "integrity": "sha512-MJiGpG6czDeMzK6UdnrrCLYJEouGtLtsqiZZK8MOk0i+GPuKQ+lcpt7Hdi28h5Q0PLGpgTSm1AdWtAxSn6CD+A==",
       "repository": "https://github.com/lovell/sharp-libvips",
       "licenseFiles": [
         {
           "source": "Reviewed distribution notices: licenses/third-party/desktop/sharp-libvips-posix.txt",
-          "sha256": "4c39e39eef3a3b2de2dc0bf51e27dc9c40d09a7fb16c3b5f2783a3fa7bca3c4e"
+          "sha256": "f93e1ff23fdde5ecd6dd6be4265733e87141c8541358f72fbbe2f9ee51d1cfef"
         }
       ]
     },
     {
       "name": "@img/sharp-libvips-darwin-x64",
-      "version": "1.3.3",
+      "version": "1.3.5",
       "license": "LGPL-3.0-or-later",
-      "integrity": "sha512-FVJZ5mITMobmXIz/hPDTw0EintTW5H3WfrxwLqEqjiIihlu+hVRyGrFQ60xl0Lxn7Bt3zdpevPaQi0HEzqz9fw==",
+      "integrity": "sha512-jFJxbGYWkY2heVwjNBMGq0C3p/iXO185mnTXXHmMsSU++/gUJRKRaeyEkNXAMq4/G5S+0wgI9cgJi6uPI+N1xw==",
       "repository": "https://github.com/lovell/sharp-libvips",
       "licenseFiles": [
         {
           "source": "Reviewed distribution notices: licenses/third-party/desktop/sharp-libvips-posix.txt",
-          "sha256": "4c39e39eef3a3b2de2dc0bf51e27dc9c40d09a7fb16c3b5f2783a3fa7bca3c4e"
+          "sha256": "f93e1ff23fdde5ecd6dd6be4265733e87141c8541358f72fbbe2f9ee51d1cfef"
         }
       ]
     },
     {
       "name": "@img/sharp-libvips-linux-arm64",
-      "version": "1.3.3",
+      "version": "1.3.5",
       "license": "LGPL-3.0-or-later",
-      "integrity": "sha512-0DaL0A6Xu6sQSQFwe4iVCrKWU2cCTItnRsYsCdxAMm9NF6twAA9BKnoqy4hqz4+azQ0JHuA26qiUKsf1XJ/v5A==",
+      "integrity": "sha512-uobFASVW42cKPBb+Vzk/ISzq9POzJ2BurZFvZqamTctzBxcAHc8mOBg3m+kxywHoDaOFziZeTg6uCcMv3s3vkA==",
       "repository": "https://github.com/lovell/sharp-libvips",
       "licenseFiles": [
         {
           "source": "Reviewed distribution notices: licenses/third-party/desktop/sharp-libvips-posix.txt",
-          "sha256": "4c39e39eef3a3b2de2dc0bf51e27dc9c40d09a7fb16c3b5f2783a3fa7bca3c4e"
+          "sha256": "f93e1ff23fdde5ecd6dd6be4265733e87141c8541358f72fbbe2f9ee51d1cfef"
         }
       ]
     },
     {
       "name": "@img/sharp-libvips-linux-arm",
-      "version": "1.3.3",
+      "version": "1.3.5",
       "license": "LGPL-3.0-or-later",
-      "integrity": "sha512-3rbU4vqXXc3hY/OiXdl52xZvT0F1yEngWfvqudtPJg/KkyiaQw2DRsFrNzpmLvfavbwOq3qXn36GP8obHRULQA==",
+      "integrity": "sha512-rxz62CIW3nu8nVQtjNzLsxU3I590vF3KyD5WIlGAxkFRAF8SRgCxuwJDxMUDFoRXDohHFuBO9l3KNOBY4FfPzQ==",
       "repository": "https://github.com/lovell/sharp-libvips",
       "licenseFiles": [
         {
           "source": "Reviewed distribution notices: licenses/third-party/desktop/sharp-libvips-posix.txt",
-          "sha256": "4c39e39eef3a3b2de2dc0bf51e27dc9c40d09a7fb16c3b5f2783a3fa7bca3c4e"
+          "sha256": "f93e1ff23fdde5ecd6dd6be4265733e87141c8541358f72fbbe2f9ee51d1cfef"
         }
       ]
     },
     {
       "name": "@img/sharp-libvips-linux-ppc64",
-      "version": "1.3.3",
+      "version": "1.3.5",
       "license": "LGPL-3.0-or-later",
-      "integrity": "sha512-cdn1OvUBwsXhbC0zSzJnNzf5MZ/mTrobawDvNXBTxe8VtqKAm0sRuEY2Evzovb/w9JMk4TvRxqt1mekSuJz64w==",
+      "integrity": "sha512-GGNQrxW1GlzSrAYU1s0e6Uf8w24xefGnqxdeC5nebMq/3vG5zhn1nejvUOEmCP97K2W8OnE3jkz+mJiYZonR9g==",
       "repository": "https://github.com/lovell/sharp-libvips",
       "licenseFiles": [
         {
           "source": "Reviewed distribution notices: licenses/third-party/desktop/sharp-libvips-posix.txt",
-          "sha256": "4c39e39eef3a3b2de2dc0bf51e27dc9c40d09a7fb16c3b5f2783a3fa7bca3c4e"
+          "sha256": "f93e1ff23fdde5ecd6dd6be4265733e87141c8541358f72fbbe2f9ee51d1cfef"
         }
       ]
     },
     {
       "name": "@img/sharp-libvips-linux-riscv64",
-      "version": "1.3.3",
+      "version": "1.3.5",
       "license": "LGPL-3.0-or-later",
-      "integrity": "sha512-HjPVx7yKz+0lqdhDlTw1tt90wamBoxhiXpvl1XZpJLiHH4RCJ5yDTqH+VlYPv2fwFs89JFw4c1IexYOcQUi4IQ==",
+      "integrity": "sha512-GPkVkpYZ0SUIntq4rVW5rdw9MDYCMHnRk4rk7jUb9kyBHaK4hZIyzaco5c4scbcOrihrx00ju2moYIVwaQb76g==",
       "repository": "https://github.com/lovell/sharp-libvips",
       "licenseFiles": [
         {
           "source": "Reviewed distribution notices: licenses/third-party/desktop/sharp-libvips-posix.txt",
-          "sha256": "4c39e39eef3a3b2de2dc0bf51e27dc9c40d09a7fb16c3b5f2783a3fa7bca3c4e"
+          "sha256": "f93e1ff23fdde5ecd6dd6be4265733e87141c8541358f72fbbe2f9ee51d1cfef"
         }
       ]
     },
     {
       "name": "@img/sharp-libvips-linux-s390x",
-      "version": "1.3.3",
+      "version": "1.3.5",
       "license": "LGPL-3.0-or-later",
-      "integrity": "sha512-neWLh+3yCNThxnfy3c4BbVBeGgt9aftno+XbT56iK28RgeDs3UOFWviLWlUu0bArYVYJaFDK+RRohbicUNCm8Q==",
+      "integrity": "sha512-euEyiYAiYzQsQaMiD2ozdHIhv6z7zpQAQ/+DF4U+rK+WX5O/HOtoUG4gzE9RDG3SnH14fjmb0doIETOmSXIXnQ==",
       "repository": "https://github.com/lovell/sharp-libvips",
       "licenseFiles": [
         {
           "source": "Reviewed distribution notices: licenses/third-party/desktop/sharp-libvips-posix.txt",
-          "sha256": "4c39e39eef3a3b2de2dc0bf51e27dc9c40d09a7fb16c3b5f2783a3fa7bca3c4e"
+          "sha256": "f93e1ff23fdde5ecd6dd6be4265733e87141c8541358f72fbbe2f9ee51d1cfef"
         }
       ]
     },
     {
       "name": "@img/sharp-libvips-linux-x64",
-      "version": "1.3.3",
+      "version": "1.3.5",
       "license": "LGPL-3.0-or-later",
-      "integrity": "sha512-4vKmvAst9nrowcqquKFAyZJUDolUaIp8uRiN0mWFguJ1IplC9/pitXtlnnlU4aa/eJw3J7i67V+pwUL+wZGdsA==",
+      "integrity": "sha512-3VGDsRGFGVidz6AIeLWYxNlo6yZizVkEr0O3dgex6rsNHtCm6jgIj6bseSfOamn8Nq/Hcw6JZ9TxTT5ASjy+Sg==",
       "repository": "https://github.com/lovell/sharp-libvips",
       "licenseFiles": [
         {
           "source": "Reviewed distribution notices: licenses/third-party/desktop/sharp-libvips-posix.txt",
-          "sha256": "4c39e39eef3a3b2de2dc0bf51e27dc9c40d09a7fb16c3b5f2783a3fa7bca3c4e"
+          "sha256": "f93e1ff23fdde5ecd6dd6be4265733e87141c8541358f72fbbe2f9ee51d1cfef"
         }
       ]
     },
     {
       "name": "@img/sharp-libvips-linuxmusl-arm64",
-      "version": "1.3.3",
+      "version": "1.3.5",
       "license": "LGPL-3.0-or-later",
-      "integrity": "sha512-Y9kQaLMuNoB0bPYOOdcZMaseNrFpPodIWWMrx+CZyydf2xn68j9WYc6sWWRrDwNkzCQjKYfc68L7jKjGlHMibw==",
+      "integrity": "sha512-9HL8D3phclHet2O7tYDc2iCvXWwK53K2Aq8vAhyRP0sGlaaPkNrjPSIHB0Zv70OV/k2XEOfM/R/TOQZf5YqTuA==",
       "repository": "https://github.com/lovell/sharp-libvips",
       "licenseFiles": [
         {
           "source": "Reviewed distribution notices: licenses/third-party/desktop/sharp-libvips-posix.txt",
-          "sha256": "4c39e39eef3a3b2de2dc0bf51e27dc9c40d09a7fb16c3b5f2783a3fa7bca3c4e"
+          "sha256": "f93e1ff23fdde5ecd6dd6be4265733e87141c8541358f72fbbe2f9ee51d1cfef"
         }
       ]
     },
     {
       "name": "@img/sharp-libvips-linuxmusl-x64",
-      "version": "1.3.3",
+      "version": "1.3.5",
       "license": "LGPL-3.0-or-later",
-      "integrity": "sha512-fj8Mv0HHfD1Rr+4I68+3agJynxDWtBFgicTbSOb9Bke6pIwzGcJ+RX/yHjmiEGFMCavY/dxvem7MyNaJF+wDiw==",
+      "integrity": "sha512-jqKulDPZucLJvnGhItA8h48eIiV8NbN5pPhYfv2KOYAA7JhuKSLIyrkhXcSoOpeTGpp6M9ALEPWR3WSD1lWTFg==",
       "repository": "https://github.com/lovell/sharp-libvips",
       "licenseFiles": [
         {
           "source": "Reviewed distribution notices: licenses/third-party/desktop/sharp-libvips-posix.txt",
-          "sha256": "4c39e39eef3a3b2de2dc0bf51e27dc9c40d09a7fb16c3b5f2783a3fa7bca3c4e"
+          "sha256": "f93e1ff23fdde5ecd6dd6be4265733e87141c8541358f72fbbe2f9ee51d1cfef"
         }
       ]
     },
     {
       "name": "@img/sharp-linux-arm64",
-      "version": "0.35.4",
+      "version": "0.35.6",
       "license": "Apache-2.0",
-      "integrity": "sha512-De4jpEnAU8Hd5oT0j1G3uL4ZvTuipVMn7YC6vPaJhy6/7EwEae0SVAoBrUMYQbkLGDm85taVWwuPc1a44LTzCQ==",
+      "integrity": "sha512-XcdFuf3VFqBnbe6GzK2HJVrm4qxZFjvVt7MUO3+kIY2vVVt92/6RgnFlyYPr2jIMMYh2L0u3y6Cu51W+vlDeXg==",
       "repository": "git+https://github.com/lovell/sharp.git",
       "homepage": "https://sharp.pixelplumbing.com",
       "licenseFiles": [
@@ -1929,9 +1942,9 @@
     },
     {
       "name": "@img/sharp-linux-arm",
-      "version": "0.35.4",
+      "version": "0.35.6",
       "license": "Apache-2.0",
-      "integrity": "sha512-7OAS8gI0EReKGVN2HssHlM6umJgxF5VI3xN0p9FA91p/YO+ou5hiNghLdZ5BEHztwaaK5+bLKRf8x/o2L2nk9A==",
+      "integrity": "sha512-Bt+upJ9wz8U77LRFAX+Js8m4YV77rSJzQaproiujWp+iuGixrb5K7fiB45r4z6Ggr2bNKtwOTAAYz/QwfLtGjw==",
       "repository": "git+https://github.com/lovell/sharp.git",
       "homepage": "https://sharp.pixelplumbing.com",
       "licenseFiles": [
@@ -1943,9 +1956,9 @@
     },
     {
       "name": "@img/sharp-linux-ppc64",
-      "version": "0.35.4",
+      "version": "0.35.6",
       "license": "Apache-2.0",
-      "integrity": "sha512-2oYZJeIl4kCcMGk4ouZVjnkCtFrpQFlNEtJ6GbxzhHQchwH0NH/qEb9ykmOl29dqwMq+JhFdZn+1ak2FKhI9fQ==",
+      "integrity": "sha512-kjOL3DyNNtMZp/yMMNjak5F0LrAB0tdkI23mq5vLBqKBbT/z4+Xm3BIt588j/1OIuj2/zT37B6HuuL65KLDUJQ==",
       "repository": "git+https://github.com/lovell/sharp.git",
       "homepage": "https://sharp.pixelplumbing.com",
       "licenseFiles": [
@@ -1957,9 +1970,9 @@
     },
     {
       "name": "@img/sharp-linux-riscv64",
-      "version": "0.35.4",
+      "version": "0.35.6",
       "license": "Apache-2.0",
-      "integrity": "sha512-cPbNChoRURAWdebDIHSenxRpgEdy7JkPydSnUxRm9VvKD7m0/xVaR/8Fzlu81pk5nHEvHH87UZUA7cTtwnbJSA==",
+      "integrity": "sha512-Py3xmzx9Kdfon125Y8mhUxty+8HT002EZvXpO/5ChlBUssL7/wTsdioqe90ssgcKUacBIY6XPWDCNy3ga3vO7g==",
       "repository": "git+https://github.com/lovell/sharp.git",
       "homepage": "https://sharp.pixelplumbing.com",
       "licenseFiles": [
@@ -1971,9 +1984,9 @@
     },
     {
       "name": "@img/sharp-linux-s390x",
-      "version": "0.35.4",
+      "version": "0.35.6",
       "license": "Apache-2.0",
-      "integrity": "sha512-RY0JFY8Fd6RonCBtHz+DvadaPkXDSI1AUn6yWL9TipqkZ1vY8w8evqdgyDFnkm4/K1ve1TvZiaePP5oSd4+WVQ==",
+      "integrity": "sha512-zaUowlVkx7BNhLh4FwTiR3rPK24BzgdS31V2FBdYZPVPqCjevlWj+UyoEvAjUEsaVAIBBWvJ3ykExLgMAIz/rQ==",
       "repository": "git+https://github.com/lovell/sharp.git",
       "homepage": "https://sharp.pixelplumbing.com",
       "licenseFiles": [
@@ -1985,9 +1998,9 @@
     },
     {
       "name": "@img/sharp-linux-x64",
-      "version": "0.35.4",
+      "version": "0.35.6",
       "license": "Apache-2.0",
-      "integrity": "sha512-9qvvEAuk8k89TfWUoX2htWjbAMX8p+NxCppjpcg5k6xMsjhBQPTsoIh36h9Qde4WRuGpJeYnOjdosDn/cnv+OA==",
+      "integrity": "sha512-z3/TzV7HWy04uyYKJwZPoUIbiKeFhDZCfDbnSs8QidcXNT+EIWm5TqveYCRqcpN3prdZsG4rp58ImdPZXmeKQQ==",
       "repository": "git+https://github.com/lovell/sharp.git",
       "homepage": "https://sharp.pixelplumbing.com",
       "licenseFiles": [
@@ -1999,9 +2012,9 @@
     },
     {
       "name": "@img/sharp-linuxmusl-arm64",
-      "version": "0.35.4",
+      "version": "0.35.6",
       "license": "Apache-2.0",
-      "integrity": "sha512-KB5jxpfWQTr0nc3xdHtWChdbifHrBGsd2SM62Eyxrl8afikm+f5qGBU75SJIZBT/S1MC8XyacdlXBMSWq6OURA==",
+      "integrity": "sha512-1Zm1Fls7MArY5PYUDb9NXjm12oKCmhMoT0gd2u+gIzzXURtEe00Z7iBOYmgHmeSOk2vnQt1mQ73wvnRoWLT5Ag==",
       "repository": "git+https://github.com/lovell/sharp.git",
       "homepage": "https://sharp.pixelplumbing.com",
       "licenseFiles": [
@@ -2013,9 +2026,9 @@
     },
     {
       "name": "@img/sharp-linuxmusl-x64",
-      "version": "0.35.4",
+      "version": "0.35.6",
       "license": "Apache-2.0",
-      "integrity": "sha512-f+eZJZIQNEEd26RPSW+76chwOf1XtA2Y/O+5ocVyLliHkeih3e+jhLVBdNTd2rS3IbNXK8+ug93Vf5ZXtF5Lxg==",
+      "integrity": "sha512-PW4giS1EckJ9xRssMaqByoapbipIlHqeisneFxzyMfe6DzWm7l0n7P/6pYXisNKVG0YCLpGi2O7SHlap0qn7Fg==",
       "repository": "git+https://github.com/lovell/sharp.git",
       "homepage": "https://sharp.pixelplumbing.com",
       "licenseFiles": [
@@ -2027,9 +2040,9 @@
     },
     {
       "name": "@img/sharp-wasm32",
-      "version": "0.35.4",
+      "version": "0.35.6",
       "license": "Apache-2.0 AND LGPL-3.0-or-later AND MIT",
-      "integrity": "sha512-zQnl4Kwp7Q6NHsENtU2T/00Zi+w3AQNwz3+UaTyVBy2FpXrzXzGjndpK61onhZjRtRpQXxCTeqw19bVyXOh7jA==",
+      "integrity": "sha512-rHnklXQRJbyqcbSXK6mKSep9M9XM70xtiYQfwmlgzlWDgXutzvDXRL8Si2lYleuypW1VENqZoupsiKJEaS0kjg==",
       "repository": "git+https://github.com/lovell/sharp.git",
       "homepage": "https://sharp.pixelplumbing.com",
       "licenseFiles": [
@@ -2041,9 +2054,9 @@
     },
     {
       "name": "@img/sharp-webcontainers-wasm32",
-      "version": "0.35.4",
+      "version": "0.35.6",
       "license": "Apache-2.0",
-      "integrity": "sha512-ESfNkywmCfPNyaZjxooddJQiQ+l/nTpGEOGthxiLnIHXC/CmcBixnfwUleX9mCz9ovrUUvKMap/pm8RYbzfwaA==",
+      "integrity": "sha512-N7Bw58M1wpNGLdW7i0PQ79Mrp9btFePJEee68kD1ucxBcMbEwbQHGrzClqDZ1S7eNDK5LuSqs661VwW9LilAlA==",
       "repository": "git+https://github.com/lovell/sharp.git",
       "homepage": "https://sharp.pixelplumbing.com",
       "licenseFiles": [
@@ -2055,9 +2068,9 @@
     },
     {
       "name": "@img/sharp-win32-arm64",
-      "version": "0.35.4",
+      "version": "0.35.6",
       "license": "Apache-2.0 AND LGPL-3.0-or-later",
-      "integrity": "sha512-iNdlBX9gLVvqe2I3uIJSIKTq6wckP/DYxZtcqxm09x5Gi24DnFBmPAWZmr60ZyYMG0xlzo6goG3670ar+RXvRw==",
+      "integrity": "sha512-KpzGhqW+gri4DQI2qWNSWFluXyX6Ads+9I+zAvfTzBJGPV77M8fx7pNSrt/U9LiYpgQwLFxINl0QpKckYD5h3A==",
       "repository": "git+https://github.com/lovell/sharp.git",
       "homepage": "https://sharp.pixelplumbing.com",
       "licenseFiles": [
@@ -2069,9 +2082,9 @@
     },
     {
       "name": "@img/sharp-win32-ia32",
-      "version": "0.35.4",
+      "version": "0.35.6",
       "license": "Apache-2.0 AND LGPL-3.0-or-later",
-      "integrity": "sha512-kqRsbaa5CS6KHlpxnN7WhE6vAAugXyZButpRdvDWetlv6Qv4N9WTcrWzF7tXfB9T7MsoadqdI8hmwLq6UlLvtw==",
+      "integrity": "sha512-c/6yly6sQDY0C4f95WJ798K6pkzVETMrxCoWeaZAS7G/GKdQAgJXZZ410KhTle0xsmVYn1APJgiuSERRIgX4FQ==",
       "repository": "git+https://github.com/lovell/sharp.git",
       "homepage": "https://sharp.pixelplumbing.com",
       "licenseFiles": [
@@ -2083,15 +2096,27 @@
     },
     {
       "name": "@img/sharp-win32-x64",
-      "version": "0.35.4",
+      "version": "0.35.6",
       "license": "Apache-2.0 AND LGPL-3.0-or-later",
-      "integrity": "sha512-XtmnYhBcrORsJ4XJngyzr/EWP0hRZLAZRFaApdKuviyqF78+ylxh2y06ZmtULAMOnObJ3ucpN0AcwSWnMowTRg==",
+      "integrity": "sha512-EUgDbmorr4LYwGXHxhioVad3HkCu3kFVuuDzIQqEKrk6XwOCxXEIgqQchMdZpzfb1rnWLa/jDlC2ZLU5hz6zNQ==",
       "repository": "git+https://github.com/lovell/sharp.git",
       "homepage": "https://sharp.pixelplumbing.com",
       "licenseFiles": [
         {
           "source": "LICENSE",
           "sha256": "dc1f5d2d43c5531dfe0acaf4e950ea5dbe3e61e1850cf0e983bda7efc10d6693"
+        }
+      ]
+    },
+    {
+      "name": "@isaacs/nonrecursive-glob-match",
+      "version": "1.1.0",
+      "license": "BlueOak-1.0.0",
+      "integrity": "sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==",
+      "licenseFiles": [
+        {
+          "source": "LICENSE.md",
+          "sha256": "8a1af140fdfbf5afd3df27f7e662f989c5b963a300020dfafce42033cae9e004"
         }
       ]
     },
@@ -3674,9 +3699,9 @@
     },
     {
       "name": "accepts",
-      "version": "1.3.8",
+      "version": "1.3.9",
       "license": "MIT",
-      "integrity": "sha512-PYAthTa2m2VKxuvSD3DPC/Gy+U+sOA1LAuT8mkmRuvw+NACSaeXEQ+NHcVF7rONl6qcaxV3Uuemwawk+7+SJLw==",
+      "integrity": "sha512-rE953YTErUDjIGLSJLf0OXT8AsdAFY8mI6ghNtJxWLNz5LqNYWCIJ8QfIZlDQI+QtmVUOGB59UrxMVdZ1Kni9Q==",
       "repository": "jshttp/accepts",
       "licenseFiles": [
         {
@@ -3726,9 +3751,9 @@
     },
     {
       "name": "agent-cli-detector",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "license": "MIT",
-      "integrity": "sha512-d8OWDVdZMgjhLUT9ZPgSv/BdFFF9pVuscC0JdUSz3bjwE15gcp6u/o0/JooM2yyAWC49KThFhXlgTXRa9B7yng==",
+      "integrity": "sha512-o9iM2eTePg7zrZQNoC80Dgljvz53u6MT0EPeBshRKipEl2K3825mthxQCGsYkHob7pFZ/VCwKXMJJ5qa8Z44EA==",
       "repository": "git+https://github.com/expo/agent-cli-detector.git",
       "homepage": "https://github.com/expo/agent-cli-detector#readme",
       "licenseFiles": [
@@ -4373,10 +4398,11 @@
     },
     {
       "name": "brace-expansion",
-      "version": "1.1.18",
+      "version": "1.1.22",
       "license": "MIT",
-      "integrity": "sha512-Edep/X9fGqVNmzKBVsDYIOtD+z1tuezV70LBjdCst9Tqu76lsnvRiZ6oTic1n+/BIwX6QDGAO94PN4N2SADvtw==",
+      "integrity": "sha512-CKLDTuSsN0+r1ThM0WkzzBI7dnPI6xEGfa/JnVYIK9JNBA1N1NyPwXVHor//NKD/y3sDxp764sZdLhFK7pH8XQ==",
       "repository": "git://github.com/juliangruber/brace-expansion.git",
+      "homepage": "https://github.com/juliangruber/brace-expansion",
       "licenseFiles": [
         {
           "source": "LICENSE",
@@ -4386,9 +4412,9 @@
     },
     {
       "name": "brace-expansion",
-      "version": "5.0.9",
+      "version": "5.1.4",
       "license": "MIT",
-      "integrity": "sha512-ScQ4IuvIEF1TMlP7Zt+vjJ//9zlPb2SDcxWxM3bk8s6t6GGdJ7KO1dCcTidOPJKePW30LE/2cT7wCyPho9/Wxg==",
+      "integrity": "sha512-67xbBmHsLUybwUsV3GakzDq/IcaE7bdwqj3BVasf47RkxthHS8jWUTDVydoODGiIUJbsgqDlII9SAIA83YlfHQ==",
       "repository": "git+https://github.com/juliangruber/brace-expansion.git",
       "licenseFiles": [
         {
@@ -4970,10 +4996,11 @@
     },
     {
       "name": "cross-spawn",
-      "version": "7.0.6",
+      "version": "7.1.2",
       "license": "MIT",
-      "integrity": "sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==",
+      "integrity": "sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==",
       "repository": "git@github.com:moxystudio/node-cross-spawn.git",
+      "homepage": "https://github.com/moxystudio/node-cross-spawn",
       "licenseFiles": [
         {
           "source": "LICENSE",
@@ -5139,27 +5166,14 @@
     },
     {
       "name": "decode-uri-component",
-      "version": "0.2.2",
+      "version": "0.5.1",
       "license": "MIT",
-      "integrity": "sha512-FqUYQ+8o158GyGTrMFJms9qh3CqTKvAqgqsTnkLI8sKu0028orqBhxNMFkFen0zGyg6epACD32pjVk58ngIErQ==",
+      "integrity": "sha512-vWHQkXgg2cE3BB4rR0c+PYw9BCQzLoNIRMI7AunIkZst74tw/vpPp7VLoYtsR/cy1f55g3XDWUslfeCZjiZJyA==",
       "repository": "SamVerschueren/decode-uri-component",
       "licenseFiles": [
         {
           "source": "license",
           "sha256": "ed7a9a0f74e43951b2520efe1a4349cb9ed5f3dff0b0f268e2e51a4d38df7ea4"
-        }
-      ]
-    },
-    {
-      "name": "deepmerge",
-      "version": "4.3.1",
-      "license": "MIT",
-      "integrity": "sha512-3sUqbMEc77XqpdNO7FRyRog+eW3ph+GYCbj+rK+uYyRMuwsVy0rMiVtPn+QJlKFvWP/1PYpapqYn0Me2knFn+A==",
-      "repository": "git://github.com/TehShrike/deepmerge.git",
-      "licenseFiles": [
-        {
-          "source": "license.txt",
-          "sha256": "6cfc4687cb2f2d86f4a77e6b526290d3878e5e512f3fec2f4cb36a9cb36f798b"
         }
       ]
     },
@@ -5373,9 +5387,9 @@
     },
     {
       "name": "electron",
-      "version": "43.4.0",
+      "version": "43.9.2",
       "license": "MIT",
-      "integrity": "sha512-3qxGF0CeQbiox5oWV1JlbWGQ1VerbmDhTFqW4sJ8h7uqTHniFYPObXJcDna0DMh32et0fFyKzz0YY8lJv3t5jg==",
+      "integrity": "sha512-0s0xoFMXRjMxIxNauEzpkuViNI5OdFYXBcaEI1pEJ/nDWRIuFafs8ZNBdNcRZYhAo2CCvvVeW6JkKGWsGul2RQ==",
       "repository": "https://github.com/electron/electron",
       "licenseFiles": [
         {
@@ -5732,9 +5746,9 @@
     },
     {
       "name": "expo-constants",
-      "version": "57.0.18",
+      "version": "57.0.25",
       "license": "MIT",
-      "integrity": "sha512-cLDwDOniPfuCZPHNY++cAY2ZkK97u5aobbBvilPK2LLmaWxR4ZpD31LWUIzUDLrwMPxLjmh1uURnbeYEf0Mivw==",
+      "integrity": "sha512-guFeTSjBaOSQpmuEhveWfC9aAPQp8M8F9gbIoOju/FZbhwULTDymS/l0ZfqxR16KuaDf1y090jJ5TUbOYkNo5w==",
       "repository": "https://github.com/expo/expo.git",
       "homepage": "https://docs.expo.dev/versions/latest/sdk/constants/",
       "licenseFiles": [
@@ -5970,9 +5984,9 @@
     },
     {
       "name": "expo-modules-autolinking",
-      "version": "57.0.13",
+      "version": "57.0.18",
       "license": "MIT",
-      "integrity": "sha512-Hj5NjZRlfccazhKab+wK19leRVUr1Y/PUERaRvegIbUSkq4GVxKq6lU9QHlKQyC16MdD/VS4iwsiLivB4o7lvQ==",
+      "integrity": "sha512-relV8hky6gX6/7FoGYuAYmnTeq8OZlT1QjfgZzFVGoJ9KnGqOzMsojYaV39hTUAwWF6NCrEkISEZM0lNGdXgdw==",
       "repository": "https://github.com/expo/expo.git",
       "homepage": "https://github.com/expo/expo/tree/main/packages/expo-modules-autolinking#readme",
       "licenseFiles": [
@@ -6369,9 +6383,9 @@
     },
     {
       "name": "fetch-nodeshim",
-      "version": "0.4.10",
+      "version": "0.4.12",
       "license": "MIT",
-      "integrity": "sha512-m6I8ALe4L4XpdETy7MJZWs6L1IVMbjs99bwbpIKphxX+0CTns4IKDWJY0LWfr4YsFjfg+z1TjzTMU8lKl8rG0w==",
+      "integrity": "sha512-DxrjbMfYLxVX6jxRDewznK5LqRftGWVt+BWCmz/07iQZ4YswOOiIclmyWfzACC9/f/lShnBqVky+HBMSrVvy0g==",
       "repository": "https://github.com/kitten/fetch-nodeshim",
       "licenseFiles": [
         {
@@ -6594,6 +6608,19 @@
       "version": "13.0.6",
       "license": "BlueOak-1.0.0",
       "integrity": "sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==",
+      "repository": "git@github.com:isaacs/node-glob.git",
+      "licenseFiles": [
+        {
+          "source": "LICENSE.md",
+          "sha256": "a49c9ba464796f65b59fca3f1e6ca40912df1e859f575383223f7ec6c5baae09"
+        }
+      ]
+    },
+    {
+      "name": "glob",
+      "version": "14.0.9",
+      "license": "BlueOak-1.0.0",
+      "integrity": "sha512-b/6Wnp44YaDWEjgsUduPeOq2X/1/ZvhRpSOwKI5+QpCtLKGpCydMXuQDcmiqFOVosTOoI+g7vXwZrmpz9bU9Lw==",
       "repository": "git@github.com:isaacs/node-glob.git",
       "licenseFiles": [
         {
@@ -6863,10 +6890,11 @@
     },
     {
       "name": "i18next",
-      "version": "26.3.0",
+      "version": "26.7.2",
       "license": "MIT",
-      "integrity": "sha512-gHSgGpUXVmuqE2El1W61DmxeyeTlFfZgdJRWMo9jScAn5pu7TuTuiccb1zh3E2J9hEBVGJ23+96x0ieBhfuIHA==",
+      "integrity": "sha512-RsOY3BeaCDdkk52NeJSFAXELQ2rQXBO/tOub6L8ue2ICPfR/FRDWDOfEDg4xMPd1SqO5goVYQ6i72qWEUB/PPw==",
       "repository": "https://github.com/i18next/i18next.git",
+      "homepage": "https://www.i18next.com",
       "licenseFiles": [
         {
           "source": "LICENSE",
@@ -8197,6 +8225,19 @@
     },
     {
       "name": "lru-cache",
+      "version": "11.6.0",
+      "license": "BlueOak-1.0.0",
+      "integrity": "sha512-YkzBl7mf6lJnQyG73hQg/cP4ScPVne3glI5MWlBRdHawpugolNHSQE6hQQ98JhSLldiMpC0JC38DUgZsKqXrDQ==",
+      "repository": "git+ssh://git@github.com/isaacs/node-lru-cache.git",
+      "licenseFiles": [
+        {
+          "source": "LICENSE.md",
+          "sha256": "8a1af140fdfbf5afd3df27f7e662f989c5b963a300020dfafce42033cae9e004"
+        }
+      ]
+    },
+    {
+      "name": "lru-cache",
       "version": "5.1.1",
       "license": "ISC",
       "integrity": "sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==",
@@ -8785,6 +8826,19 @@
     },
     {
       "name": "minimatch",
+      "version": "11.0.13",
+      "license": "BlueOak-1.0.0",
+      "integrity": "sha512-TWcAlkmh2ownNpGJH476QHAIPg4OOf/tp1RsGS6xsvdc9xmrhRvImOZamqTrcW6z22e/DAuMnGwGPS0loIE88w==",
+      "repository": "git+ssh://git@github.com/isaacs/minimatch.git",
+      "licenseFiles": [
+        {
+          "source": "LICENSE.md",
+          "sha256": "2c7c5d22ed5a8ee968c64757710979afcd77438c48b4a265b94e615babd8a901"
+        }
+      ]
+    },
+    {
+      "name": "minimatch",
       "version": "3.1.5",
       "license": "ISC",
       "integrity": "sha512-VgjWUsnnT6n+NUk6eZq77zeFdpW2LWDzP6zFGrCbHXiYNul5Dzqk2HHQ5uFH2DNW5Xbp8+jVzaeNt94ssEEl4w==",
@@ -8915,9 +8969,9 @@
     },
     {
       "name": "negotiator",
-      "version": "0.6.3",
+      "version": "0.6.4",
       "license": "MIT",
-      "integrity": "sha512-+EUsqGPLsM+j/zdChZjsnX51g4XrHFOIXwfnCVPGlQk/k5giakcKsuxCObBRu6DSm9opw/O6slWbJdghQM4bBg==",
+      "integrity": "sha512-myRT3DiWPHqho5PrJaIRyaMv2kgYf0mUVgBNOYMuCH5Ki1yEiQaf/ZJuQ62nvpc44wL5WDbTX7yGJi1Neevw8w==",
       "repository": "jshttp/negotiator",
       "licenseFiles": [
         {
@@ -8928,9 +8982,9 @@
     },
     {
       "name": "negotiator",
-      "version": "0.6.4",
+      "version": "0.6.5",
       "license": "MIT",
-      "integrity": "sha512-myRT3DiWPHqho5PrJaIRyaMv2kgYf0mUVgBNOYMuCH5Ki1yEiQaf/ZJuQ62nvpc44wL5WDbTX7yGJi1Neevw8w==",
+      "integrity": "sha512-vW9jHoEh5h9LhFq1ty5UHkTKj41A4KXFxNhGt9NjLgftg+90zM0JztED16gRa9p+b/8R36ACwBTomlsQVgXnFQ==",
       "repository": "jshttp/negotiator",
       "licenseFiles": [
         {
@@ -8993,10 +9047,11 @@
     },
     {
       "name": "node-forge",
-      "version": "1.4.0",
+      "version": "1.4.4",
       "license": "(BSD-3-Clause OR GPL-2.0)",
-      "integrity": "sha512-LarFH0+6VfriEhqMMcLX2F7SwSXeWwnEAJEsYm5QKWchiVYVvJyV9v7UDvUv+w5HO23ZpQTXDv/GxdDdMyOuoQ==",
+      "integrity": "sha512-T6VRRpF3+czIGcXW/LOeoD7Ej28d8CF1UMEAbJyJRUtYMvyXAgxUPW2kbUibumvV9LiUQAznJOFyeYclzSJMMg==",
       "repository": "https://github.com/digitalbazaar/forge",
+      "homepage": "https://github.com/digitalbazaar/forge",
       "licenseFiles": [
         {
           "source": "LICENSE",
@@ -9410,6 +9465,19 @@
       "version": "2.0.2",
       "license": "BlueOak-1.0.0",
       "integrity": "sha512-3O/iVVsJAPsOnpwWIeD+d6z/7PmqApyQePUtCndjatj/9I5LylHvt5qluFaBT3I5h3r1ejfR056c+FCv+NnNXg==",
+      "repository": "git+https://github.com/isaacs/path-scurry",
+      "licenseFiles": [
+        {
+          "source": "LICENSE.md",
+          "sha256": "8a1af140fdfbf5afd3df27f7e662f989c5b963a300020dfafce42033cae9e004"
+        }
+      ]
+    },
+    {
+      "name": "path-scurry",
+      "version": "3.0.3",
+      "license": "BlueOak-1.0.0",
+      "integrity": "sha512-Ie3c3F+7WJOUCr0r8V8uEunY5Sj4PGFDoBZvFw7JmHJs/+H5GZK+GsIM8tHMcZy7c27Zj+U1NOcVzqlC7tBJpg==",
       "repository": "git+https://github.com/isaacs/path-scurry",
       "licenseFiles": [
         {
@@ -10482,6 +10550,19 @@
       ]
     },
     {
+      "name": "semver",
+      "version": "7.8.6",
+      "license": "ISC",
+      "integrity": "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==",
+      "repository": "git+https://github.com/npm/node-semver.git",
+      "licenseFiles": [
+        {
+          "source": "LICENSE",
+          "sha256": "4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b"
+        }
+      ]
+    },
+    {
       "name": "send",
       "version": "0.19.2",
       "license": "MIT",
@@ -10599,9 +10680,9 @@
     },
     {
       "name": "sharp",
-      "version": "0.35.4",
+      "version": "0.35.6",
       "license": "Apache-2.0",
-      "integrity": "sha512-n++8XWcj+jCOr2IOl7h8LbKnGBDY4aPbmprMONBNFdn0ImXqpGVv5zliDs0V9HbmbCQLpbuo2ej9rAoOQTvMDA==",
+      "integrity": "sha512-6MTx2/BiKtKIqmYG49Rovjaw9pSk/CM8w4Dy6gMCPFKw+ZpK/icwIJQnEGlkIzCR+HS4arUBzxNM6sE9CgNyeA==",
       "repository": "git+https://github.com/lovell/sharp.git",
       "homepage": "https://sharp.pixelplumbing.com",
       "licenseFiles": [
@@ -10639,10 +10720,11 @@
     },
     {
       "name": "shell-quote",
-      "version": "1.9.0",
+      "version": "1.12.0",
       "license": "MIT",
-      "integrity": "sha512-Iov+JwFv/2HcTpcwNMKd8+IWNb8tboQJNQTkAY/LLVK7gGH9jy+LGkVqPxfekHl+yMmiqXszdGWXgkfml7hjqA==",
+      "integrity": "sha512-PcByqNyT/38F2kDNi006HAMRJaULuBzq/FOsw3qdZvX/GA9W/jamDaRskgHjubHiftXK5sIFxLNkvrXUwcof6Q==",
       "repository": "http://github.com/ljharb/shell-quote.git",
+      "homepage": "https://github.com/ljharb/shell-quote",
       "licenseFiles": [
         {
           "source": "LICENSE",
@@ -10743,10 +10825,11 @@
     },
     {
       "name": "source-map-js",
-      "version": "1.2.1",
+      "version": "1.3.0",
       "license": "BSD-3-Clause",
-      "integrity": "sha512-UXWMKhLOwVKb728IUtQPXxfYU+usdybtUrK/8uGE8CQMvrhOpwvzDBwj0QhSL7MQc7vIsISBG8VQ8+IDQxpfQA==",
+      "integrity": "sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==",
       "repository": "7rulnik/source-map-js",
+      "homepage": "https://github.com/7rulnik/source-map-js",
       "licenseFiles": [
         {
           "source": "LICENSE",
@@ -11833,19 +11916,6 @@
       ]
     },
     {
-      "name": "uuid",
-      "version": "7.0.3",
-      "license": "MIT",
-      "integrity": "sha512-DPSke0pXhTZgoF/d+WSt2QaKMCFSfx7QegxEWT+JOuHF5aWrKEn0G+ztjuJg/gG8/ItK+rbPCD/yNv8yyih6Cg==",
-      "repository": "https://github.com/uuidjs/uuid.git",
-      "licenseFiles": [
-        {
-          "source": "LICENSE.md",
-          "sha256": "3df5f9a382da026c813ce3fc95c6c07815eb3ba39f009f482df64eb6af1a3b39"
-        }
-      ]
-    },
-    {
       "name": "validate-npm-package-name",
       "version": "5.0.1",
       "license": "ISC",
@@ -12124,10 +12194,11 @@
     },
     {
       "name": "ws",
-      "version": "7.5.11",
+      "version": "7.5.15",
       "license": "MIT",
-      "integrity": "sha512-zS54Oen9bITtp7kp2XM3AydrCIq1D+HwJOuH+c+e4LfpL/lotP5osijd+UoMnxwAam1GN8R4KtLAyIrIcBNpiA==",
+      "integrity": "sha512-BJnqpJuX9+Jc4vWQXoqKT7rjr5k5kc6PfFjtc8MeMgZGRaEBVcMwOpXqh5JIfSnm27PDlllxHggyUvB8CSMM1g==",
       "repository": "websockets/ws",
+      "homepage": "https://github.com/websockets/ws",
       "licenseFiles": [
         {
           "source": "LICENSE",
@@ -12137,10 +12208,11 @@
     },
     {
       "name": "ws",
-      "version": "8.21.3",
+      "version": "8.23.2",
       "license": "MIT",
-      "integrity": "sha512-201TZ/kPWxoPr/OKWjquZR1SWKXcvxdH+e1xrx89b3YbmzLMFCLfnaG1HFIgWzJOEWZ7MvpK++odZufgYR50Rw==",
+      "integrity": "sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==",
       "repository": "git+https://github.com/websockets/ws.git",
+      "homepage": "https://github.com/websockets/ws",
       "licenseFiles": [
         {
           "source": "LICENSE",
@@ -12150,11 +12222,15 @@
     },
     {
       "name": "xcode",
-      "version": "3.0.1",
+      "version": "4.0.0",
       "license": "Apache-2.0",
-      "integrity": "sha512-kCz5k7J7XbJtjABOvkc5lJmkiDh8VhjVCGNiqdKCscmVpdVUpEAyXv1xmCLkQJ5dsHqx3IPO4XW+NTDhU/fatA==",
+      "integrity": "sha512-dDaoWzc9EP2fp9FS9PVZUkyvFxY4y1TOV9pcKaKLk++Ei/qb97XDFEVP7GnW7Osii/TzVABJ0jq2F+9/lq0TVA==",
       "repository": "github:apache/cordova-node-xcode",
       "licenseFiles": [
+        {
+          "source": "AUTHORS",
+          "sha256": "a0136d347a4a688fe9f65b964d72867c7c0d619634968371e844bf7f7a156691"
+        },
         {
           "source": "LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
@@ -12331,19 +12407,6 @@
         {
           "source": "LICENSE",
           "sha256": "79bad9f51738814f83251ae89460326b2ff2ea19ff5f71ab8f7636b2e17bb231"
-        }
-      ]
-    },
-    {
-      "name": "zod",
-      "version": "3.25.76",
-      "license": "MIT",
-      "integrity": "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==",
-      "repository": "git+https://github.com/colinhacks/zod.git",
-      "licenseFiles": [
-        {
-          "source": "LICENSE",
-          "sha256": "3f1189b28e3866e0d979968d466b78f813f76827cfdca1fbb124cc0a5c8841f8"
         }
       ]
     },

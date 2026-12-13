@@ -50,7 +50,7 @@
   {
     "id": "libvips-posix",
     "name": "sharp-libvips and dependencies (macOS / Linux)",
-    "version": "1.3.3",
+    "version": "1.3.5",
     "license": "LGPL-3.0-or-later and bundled notices",
     "repository": "https://github.com/lovell/sharp-libvips",
     "files": [
@@ -60,7 +60,7 @@
   {
     "id": "libvips-windows",
     "name": "sharp and libvips dependencies (Windows)",
-    "version": "0.35.4",
+    "version": "0.35.6",
     "license": "LGPL-3.0-or-later and bundled notices",
     "repository": "https://github.com/lovell/sharp-libvips",
     "files": [

@@ -109,7 +109,7 @@
     "@types/yauzl": "^3.4.0",
     "babel-plugin-inline-import": "^3.0.0",
     "drizzle-kit": "^0.31.10",
-    "electron": "43.4.0",
+    "electron": "43.9.2",
     "electron-builder": "^26.15.3",
     "esbuild": "^0.28.2",
     "eslint": "^9.0.0",
@@ -186,8 +186,19 @@
       "^uint8arrays/(.*)$": "<rootDir>/node_modules/uint8arrays/dist/src/$1.js"
     },
     "transformIgnorePatterns": [
-      "node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@libp2p/noise|@noble/.*|@scure/.*|nostr-tools|react-navigation|@react-navigation/.*|react-native-svg|lucide-react-native|uint8arraylist|uint8arrays))"
+      "node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|decode-uri-component|@libp2p/noise|@noble/.*|@scure/.*|nostr-tools|react-navigation|@react-navigation/.*|react-native-svg|lucide-react-native|uint8arraylist|uint8arrays))"
     ]
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "query-string@7.1.3": {
+      "decode-uri-component": "0.5.1"
+    },
+    "@electron/rebuild": {
+      "node-gyp": "13.2.0"
+    },
+    "app-builder-lib": {
+      "tar@7": "^8.1.8"
+    }
+  }
 }

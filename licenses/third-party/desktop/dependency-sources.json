@@ -1,6 +1,6 @@
 {
-  "description": "Sources, patches, and build recipes for sharp-libvips 1.3.3 POSIX and sharp 0.35.4 Windows x64/arm64 builds. Includes the complete upstream librsvg Cargo.lock, before platform feature exclusions.",
-  "packagingRevision": "6e5971d333377743163edc3ad9e5d0b897abcbc9",
+  "description": "Sources, patches, and build recipes for sharp-libvips 1.3.5 POSIX and sharp 0.35.6 Windows x64/arm64 builds. Includes the complete upstream librsvg Cargo.lock, before platform feature exclusions.",
+  "packagingRevision": "2f980c03e4bdb18da89c4761bfd9828d6b4dd158",
   "sources": [
     {
       "url": "https://github.com/frida/proxy-libintl/archive/0.5.tar.gz",
@@ -13,14 +13,14 @@
       "size": 2447397
     },
     {
-      "url": "https://github.com/libffi/libffi/releases/download/v3.8.0/libffi-3.8.0.tar.gz",
-      "sha256": "7da3e2d9a171eb0a038f592ecad3ff2bb2550f3496d87b3b29ad0cf4430c0db4",
-      "size": 1581626
+      "url": "https://github.com/libffi/libffi/releases/download/v3.8.2/libffi-3.8.2.tar.gz",
+      "sha256": "a699fda2b090c4b46cb79cf60c4dacfce480eb05742c0de66acf3af174a47f92",
+      "size": 1676680
     },
     {
-      "url": "https://download.gnome.org/sources/glib/2.89/glib-2.89.4.tar.xz",
-      "sha256": "1cdbb799f558832e6f14b8337b5fd599c6918ab144977b55e05e00a5e2e84a2c",
-      "size": 5830980
+      "url": "https://download.gnome.org/sources/glib/2.91/glib-2.91.0.tar.xz",
+      "sha256": "f1bd54b70a58aabd408adf9bb48c5e9e2dfa7894c4c5be26ba508f088a704dcf",
+      "size": 5935904
     },
     {
       "url": "https://gist.github.com/kleisauke/284d685efa00908da99ea6afbaaf39ae/raw/bdad5489a61c217850631571caf57f5db6ea8b2c/glib-without-gregex.patch",
@@ -28,9 +28,9 @@
       "size": 7759
     },
     {
-      "url": "https://download.gnome.org/sources/libxml2/2.15/libxml2-2.15.3.tar.xz",
-      "sha256": "78262a6e7ac170d6528ebfe2efccdf220191a5af6a6cd61ea4a9a9a5042c7a07",
-      "size": 3152452
+      "url": "https://download.gnome.org/sources/libxml2/2.15/libxml2-2.15.4.tar.xz",
+      "sha256": "98087fd181d9070724f3fbc65c7377db03038eb92bd882374daff44940138821",
+      "size": 3177444
     },
     {
       "url": "https://github.com/libexif/libexif/releases/download/v0.6.26/libexif-0.6.26.tar.xz",
@@ -38,19 +38,19 @@
       "size": 1335488
     },
     {
-      "url": "https://github.com/mm2/Little-CMS/releases/download/lcms2.19.1/lcms2-2.19.1.tar.gz",
-      "sha256": "bfc54f7bab59fbc921012014a8032e4cba4abd46db47d46b76416a8c0b2815c8",
-      "size": 5728743
+      "url": "https://github.com/mm2/Little-CMS/releases/download/lcms2.20/lcms2-2.20.tar.gz",
+      "sha256": "18ff5504fa9cc8a2b1f3591180d90ead16c8a2ea78e530523b46eab70e1ca6b9",
+      "size": 5477898
     },
     {
-      "url": "https://storage.googleapis.com/aom-releases/libaom-3.15.0.tar.gz",
-      "sha256": "ea08c38ecc078bc85bb1b691020e52b06250f1a81fe7ca5b624629225081af96",
-      "size": 6622801
+      "url": "https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz",
+      "sha256": "12c01dc731ed7b5a999e28120b45bf58a002ba3435a4ba2cfbc1e084a27c9c04",
+      "size": 6632070
     },
     {
-      "url": "https://github.com/strukturag/libheif/releases/download/v1.23.2/libheif-1.23.2.tar.gz",
-      "sha256": "8bd5d41d19dc84536d118b04774709f244df6104ef66d623dad5fa4650143405",
-      "size": 2111195
+      "url": "https://github.com/strukturag/libheif/releases/download/v1.23.7/libheif-1.23.7.tar.gz",
+      "sha256": "f7483e818503ea6224c8863e4a56ac02c7089021a98472c811c12aa19faf2475",
+      "size": 2439383
     },
     {
       "url": "https://github.com/mozilla/mozjpeg/archive/0826579.tar.gz",
@@ -63,9 +63,9 @@
       "size": 8103
     },
     {
-      "url": "https://github.com/pnggroup/libpng/archive/v1.6.58.tar.gz",
-      "sha256": "a9d4df463d36a6e5f9c29bd6f4967312d17e996c1854f3511f833924eb1993cf",
-      "size": 1592190
+      "url": "https://github.com/pnggroup/libpng/archive/v1.6.59.tar.gz",
+      "sha256": "2540302a1844ad2b2b501977abecfa850f265f97b78f065a712ab4074a89f5b5",
+      "size": 1600400
     },
     {
       "url": "https://github.com/lovell/libimagequant/archive/v2.4.1.tar.gz",
@@ -88,29 +88,29 @@
       "size": 3691240
     },
     {
-      "url": "https://github.com/freetype/freetype/archive/VER-2-14-3.tar.gz",
-      "sha256": "dc49de6b01a266eef4876a4dd34d9842c475d3e28ff2eff63bd2fb760ab56261",
-      "size": 2515533
+      "url": "https://github.com/freetype/freetype/archive/VER-2-15-0.tar.gz",
+      "sha256": "87c7f1f8699b91e89f773f7dcfa505b044e1dae67f62a55d4e29c3afdcac4fb8",
+      "size": 2591768
     },
     {
-      "url": "https://github.com/libexpat/libexpat/releases/download/R_2_8_3/expat-2.8.3.tar.xz",
-      "sha256": "f6256df90c906773d344da084402b7d3e4f22ed41b1a59c989098a83d3ea0c85",
-      "size": 517264
+      "url": "https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.xz",
+      "sha256": "61e7614b602201c28a189dafee78f5bceaee192bbde46a930752ff09cf5542fa",
+      "size": 559812
     },
     {
-      "url": "https://github.com/libarchive/libarchive/releases/download/v3.8.9/libarchive-3.8.9.tar.xz",
-      "sha256": "888c934f9d95648ecb9163dc8e23ab80a476ecb81a8f1154704a227b5b676dde",
-      "size": 6617696
+      "url": "https://github.com/libarchive/libarchive/releases/download/v3.8.11/libarchive-3.8.11.tar.xz",
+      "sha256": "a3dc0872b1b39da34dc18ef1b944f0f11ffd37425d70ae04be679279f1cf43d2",
+      "size": 6754236
     },
     {
-      "url": "https://gitlab.freedesktop.org/fontconfig/fontconfig/-/archive/2.18.3/fontconfig-2.18.3.tar.gz",
-      "sha256": "9ae01e1d53acdef56010c5451cd34aa41d325b2faccd8606448d8fa01b2496b3",
-      "size": 666753
+      "url": "https://gitlab.freedesktop.org/fontconfig/fontconfig/-/archive/2.18.4/fontconfig-2.18.4.tar.gz",
+      "sha256": "cecf4125622ed674d5630b6deaeff43e3695afe197bdcc560363a1820d858112",
+      "size": 676378
     },
     {
-      "url": "https://github.com/harfbuzz/harfbuzz/archive/14.3.1.tar.gz",
-      "sha256": "05e602daf0846d7497d842807766ea32ca270f3e2c9284ce03811a2a1ed669c9",
-      "size": 37889473
+      "url": "https://github.com/harfbuzz/harfbuzz/archive/15.2.0.tar.gz",
+      "sha256": "4e0a74d85b38a5ade5e4556e00d07fbfb9fa6b0ef24816949d46518fea89e2df",
+      "size": 39627971
     },
     {
       "url": "https://cairographics.org/releases/pixman-0.46.4.tar.gz",
@@ -118,14 +118,14 @@
       "size": 827198
     },
     {
-      "url": "https://cairographics.org/releases/cairo-1.18.4.tar.xz",
-      "sha256": "445ed8208a6e4823de1226a74ca319d3600e83f6369f99b14265006599c32ccb",
-      "size": 32578804
+      "url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+      "sha256": "1c767308174337a74694da0f3ec069c271452163a1ef4540964c50c301f157d4",
+      "size": 32725456
     },
     {
-      "url": "https://github.com/fribidi/fribidi/releases/download/v1.0.16/fribidi-1.0.16.tar.xz",
-      "sha256": "1b1cde5b235d40479e91be2f0e88a309e3214c8ab470ec8a2744d82a5a9ea05c",
-      "size": 1098260
+      "url": "https://github.com/fribidi/fribidi/releases/download/v1.0.18/fribidi-1.0.18.tar.xz",
+      "sha256": "1de5e8073d035388b71d0b2d452b1da1f8caeea8a7702997b401fe1b6250727f",
+      "size": 1222656
     },
     {
       "url": "https://download.gnome.org/sources/pango/1.58/pango-1.58.2.tar.xz",
@@ -133,14 +133,14 @@
       "size": 1918112
     },
     {
-      "url": "https://download.gnome.org/sources/librsvg/2.62/librsvg-2.62.91.tar.xz",
-      "sha256": "6caeae129d40dd88f8ec49436fd89bfe4ada716a125187a7fa0def8fcaa0b250",
-      "size": 6766696
+      "url": "https://download.gnome.org/sources/librsvg/2.63/librsvg-2.63.4.tar.xz",
+      "sha256": "31f07d9350dad3f8964fd613c31309ac160fdef13dfac59df6fd082de78d6e8f",
+      "size": 6823168
     },
     {
-      "url": "https://github.com/dloebl/cgif/archive/v0.5.3.tar.gz",
-      "sha256": "dcc7731e974ee77db75df26c99aca4d95f11ca2d267d870d42bce1e0d1e1e75f",
-      "size": 40021
+      "url": "https://github.com/dloebl/cgif/archive/v0.5.4.tar.gz",
+      "sha256": "83a70a15bc2da41f081a44ebc58ee48e2e1d524a6d3fdb4a24064afa08d5ad4d",
+      "size": 40028
     },
     {
       "url": "https://github.com/google/libultrahdr/archive/v2.0.2.tar.gz",
@@ -148,14 +148,14 @@
       "size": 1518872
     },
     {
-      "url": "https://patch-diff.githubusercontent.com/raw/google/libultrahdr/pull/383.patch",
-      "sha256": "e0106f9458626f6745a9a9a3841478b7a42f6905f67373d19f6f9b897c33ada5",
+      "url": "https://github.com/google/libultrahdr/commit/7ffee24f286b40109f73fb32c17d9d8775d6c90b.patch",
+      "sha256": "03b30a16e5fc48152ef14110e04c01f34ae9cc87c66de0f60e0c5bd7b3a21cf2",
       "size": 6305
     },
     {
-      "url": "https://github.com/libvips/libvips/releases/download/v8.18.6/vips-8.18.6.tar.xz",
-      "sha256": "3c41e1d5458081bfa4a5bc54e116c46259c75c6760a18027764555632b9dda3e",
-      "size": 25431000
+      "url": "https://github.com/libvips/libvips/releases/download/v8.18.8/vips-8.18.8.tar.xz",
+      "sha256": "7871fc98498d90879d866b7de46cb52209dc859de7662dd6f596e7b0ff95014b",
+      "size": 25432484
     },
     {
       "url": "https://gist.githubusercontent.com/lovell/313a6901e9db1bf285f2a1f1180499e4/raw/3988223c7dfa4d22745d9392034b0117abef1446/libvips-cpp-soversion.patch",
@@ -163,32 +163,24 @@
       "size": 514
     },
     {
-      "url": "https://storage.googleapis.com/aom-releases/libaom-3.14.1.tar.gz",
-      "sha256": "44bf90dbd23e734d50e70a8c41c285193922938bd0d3bc2ee56764d181d55ef5",
-      "size": 6368868
+      "url": "https://codeload.github.com/lovell/sharp-libvips/tar.gz/2f980c03e4bdb18da89c4761bfd9828d6b4dd158",
+      "sha256": "7671249371a1fb1519a53d3661ef4ebc114fa4d0fa8b16e5a3cb74bd16f1aab9",
+      "size": 25219
     },
     {
-      "url": "https://codeload.github.com/lovell/sharp-libvips/tar.gz/6e5971d333377743163edc3ad9e5d0b897abcbc9",
-      "sha256": "aea60d36644f88b47a3998564f12264fd7638dc4559f083e9ff3fb25c9caa87b",
-      "size": 24041
+      "url": "https://codeload.github.com/libvips/build-win64-mxe/tar.gz/0b873b8e526fafc41840a4007c123213febf04ea",
+      "sha256": "8cfb3aecc6e4d8c601e35cfb193a79fce9c4a34b467f03ebecc3832571c578fe",
+      "size": 66075
     },
     {
-      "url": "https://codeload.github.com/libvips/build-win64-mxe/tar.gz/09cfccf20b91b441fbe97fa7a7ed8a597e55e830",
-      "sha256": "4a12e22fe03198300a5b55fe66cc0123b4b05fed968aa2059cfc37747a8ae3b5",
-      "size": 64592
+      "url": "https://codeload.github.com/kleisauke/mxe/tar.gz/ed10e008aa5926ab4aa9fb1226aee9e889f1aa1f",
+      "sha256": "15c4e040a0250175f6dce9cd4213dcea789789eb60956e75a2ab5a88820182a8",
+      "size": 2671528
     },
     {
-      "url": "https://github.com/harfbuzz/harfbuzz/releases/download/14.3.1/harfbuzz-14.3.1.tar.xz",
-      "sha256": "9dae9538aae2ffdf70cec31f2c27bf68e2aaeeae3112688467697d5faf6194f7",
-      "size": 19826476
-    },
-    {
-      "url": "https://codeload.github.com/kleisauke/mxe/tar.gz/d973945bb92c7783d5afa41bb2b8d2e1a04eaba3",
-      "sha256": "1ac248d1411407b1bbef0a91297c620a1486bdda67cd5913505290d72495338d",
-      "size": 2645560,
-      "platforms": [
-        "win32"
-      ]
+      "url": "https://github.com/harfbuzz/harfbuzz/releases/download/15.2.0/harfbuzz-15.2.0.tar.xz",
+      "sha256": "e2ec49090744383cdbe7df808c1cedaafba06a97be8dc4211fe546ba585f12cb",
+      "size": 20761992
     },
     {
       "url": "https://static.crates.io/crates/adler2/adler2-2.0.1.crate",
@@ -197,10 +189,10 @@
       "size": 13366
     },
     {
-      "url": "https://static.crates.io/crates/aes/aes-0.9.2.crate",
-      "sha256": "f8eb277bec05f56a0e0591f155a484cbd0f4f07ff2905051a48c72f004f7ed58",
-      "component": "librsvg Rust dependency aes 0.9.2",
-      "size": 112494
+      "url": "https://static.crates.io/crates/aes/aes-0.9.3.crate",
+      "sha256": "35f0f96ce78e38c3dc6d8948aa8163d06385be74000f3c7a95bf1eef35d3ea32",
+      "component": "librsvg Rust dependency aes 0.9.3",
+      "size": 112408
     },
     {
       "url": "https://static.crates.io/crates/ahash/ahash-0.8.12.crate",
@@ -269,10 +261,10 @@
       "size": 15100
     },
     {
-      "url": "https://static.crates.io/crates/arbitrary/arbitrary-1.4.2.crate",
-      "sha256": "c3d036a3c4ab069c7b410a2ce876bd74808d2d0888a82667669f8e783a898bf1",
-      "component": "librsvg Rust dependency arbitrary 1.4.2",
-      "size": 38307
+      "url": "https://static.crates.io/crates/arbitrary/arbitrary-1.5.0.crate",
+      "sha256": "3bc62ac97cc33321f50863d514c3bc38a453947a8f9e781137e47c7401020aed",
+      "component": "librsvg Rust dependency arbitrary 1.5.0",
+      "size": 38686
     },
     {
       "url": "https://static.crates.io/crates/assert_cmd/assert_cmd-2.2.2.crate",
@@ -293,16 +285,16 @@
       "size": 17576
     },
     {
-      "url": "https://static.crates.io/crates/bit-set/bit-set-0.8.0.crate",
-      "sha256": "08807e080ed7f9d5433fa9b275196cfc35414f66a0c79d864dc51a0d825231a3",
-      "component": "librsvg Rust dependency bit-set 0.8.0",
-      "size": 16289
+      "url": "https://static.crates.io/crates/bit-set/bit-set-0.11.1.crate",
+      "sha256": "56d87354e4229f54a44f7bf2435906a4656dba36026ab6eaca629a2c436a691c",
+      "component": "librsvg Rust dependency bit-set 0.11.1",
+      "size": 19997
     },
     {
-      "url": "https://static.crates.io/crates/bit-vec/bit-vec-0.8.0.crate",
-      "sha256": "5e764a1d40d510daf35e07be9eb06e75770908c27d411ee6c92109c9840eaaf7",
-      "component": "librsvg Rust dependency bit-vec 0.8.0",
-      "size": 24132
+      "url": "https://static.crates.io/crates/bit-vec/bit-vec-0.10.1.crate",
+      "sha256": "5727b15fa97d4f4fee0a3b7c3d550ed0269f54329207b86388de918604e31269",
+      "component": "librsvg Rust dependency bit-vec 0.10.1",
+      "size": 30095
     },
     {
       "url": "https://static.crates.io/crates/bitflags/bitflags-1.3.2.crate",
@@ -311,10 +303,10 @@
       "size": 23021
     },
     {
-      "url": "https://static.crates.io/crates/bitflags/bitflags-2.13.1.crate",
-      "sha256": "b588b76d00fde79687d7646a9b5bdf3cc0f655e0bbd080335a95d7e96f3587da",
-      "component": "librsvg Rust dependency bitflags 2.13.1",
-      "size": 51395
+      "url": "https://static.crates.io/crates/bitflags/bitflags-2.13.2.crate",
+      "sha256": "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06",
+      "component": "librsvg Rust dependency bitflags 2.13.2",
+      "size": 51678
     },
     {
       "url": "https://static.crates.io/crates/bitreader/bitreader-0.3.11.crate",
@@ -339,6 +331,18 @@
       "sha256": "710f1dd022ef4e93f8a438b4ba958de7f64308434fa6a87104481645cc30068b",
       "component": "librsvg Rust dependency block-padding 0.4.2",
       "size": 9764
+    },
+    {
+      "url": "https://static.crates.io/crates/borsh/borsh-1.8.1.crate",
+      "sha256": "553c5d846a6ba5150c65e3b1b8ec073bcf1abc20f9b7220de384a4443ea4e20a",
+      "component": "librsvg Rust dependency borsh 1.8.1",
+      "size": 85266
+    },
+    {
+      "url": "https://static.crates.io/crates/borsh-derive/borsh-derive-1.8.1.crate",
+      "sha256": "12cdfe656708a01f89b451a7d36466e6fe6c414de0aa18fc54f864f6f9ca9f56",
+      "component": "librsvg Rust dependency borsh-derive 1.8.1",
+      "size": 33529
     },
     {
       "url": "https://static.crates.io/crates/bstr/bstr-1.13.1.crate",
@@ -383,16 +387,16 @@
       "size": 75667
     },
     {
-      "url": "https://static.crates.io/crates/cairo-rs/cairo-rs-0.22.0.crate",
-      "sha256": "5cc8d9aa793480744cd9a0524fef1a2e197d9eaa0f739cde19d16aba530dcb95",
-      "component": "librsvg Rust dependency cairo-rs 0.22.0",
-      "size": 58860
+      "url": "https://static.crates.io/crates/cairo-rs/cairo-rs-0.22.9.crate",
+      "sha256": "df683f1d30b457964673a5541a4603208ef95ab6873d2a55871895cf310f3b56",
+      "component": "librsvg Rust dependency cairo-rs 0.22.9",
+      "size": 57302
     },
     {
-      "url": "https://static.crates.io/crates/cairo-sys-rs/cairo-sys-rs-0.22.0.crate",
-      "sha256": "f8b4985713047f5faee02b8db6a6ef32bbb50269ff53c1aee716d1d195b76d54",
-      "component": "librsvg Rust dependency cairo-sys-rs 0.22.0",
-      "size": 14532
+      "url": "https://static.crates.io/crates/cairo-sys-rs/cairo-sys-rs-0.22.9.crate",
+      "sha256": "ee548131103ad8f698c6725669647b9c757b3b66992dd6a026037596417bee21",
+      "component": "librsvg Rust dependency cairo-sys-rs 0.22.9",
+      "size": 14533
     },
     {
       "url": "https://static.crates.io/crates/cast/cast-0.3.0.crate",
@@ -407,28 +411,34 @@
       "size": 25642
     },
     {
-      "url": "https://static.crates.io/crates/cc/cc-1.4.2.crate",
-      "sha256": "5d262e149917187838d5b42777c8253bcb64500067342904e7d429499a6f277e",
-      "component": "librsvg Rust dependency cc 1.4.2",
-      "size": 98392
+      "url": "https://static.crates.io/crates/cc/cc-1.10.0.crate",
+      "sha256": "86e055fa6e3e40ad6187ba25b6855eeb635d5271f8e0f0e1e9a5826b8d75bea0",
+      "component": "librsvg Rust dependency cc 1.10.0",
+      "size": 148443
     },
     {
-      "url": "https://static.crates.io/crates/cfg-expr/cfg-expr-0.20.8.crate",
-      "sha256": "fb693542bcafa528e198be0ebd9d3632ca5b7c93dbe7237460e199910835997c",
-      "component": "librsvg Rust dependency cfg-expr 0.20.8",
-      "size": 45531
+      "url": "https://static.crates.io/crates/cfg-expr/cfg-expr-0.20.10.crate",
+      "sha256": "9ba9e9ec16c447027685b1f897b720e18e9a8afd00bd7332c483537e38086c9f",
+      "component": "librsvg Rust dependency cfg-expr 0.20.10",
+      "size": 45790
     },
     {
-      "url": "https://static.crates.io/crates/cfg-if/cfg-if-1.0.4.crate",
-      "sha256": "9330f8b2ff13f34540b44e946ef35111825727b38d33286ef986142615121801",
-      "component": "librsvg Rust dependency cfg-if 1.0.4",
-      "size": 9360
+      "url": "https://static.crates.io/crates/cfg-if/cfg-if-1.0.5.crate",
+      "sha256": "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600",
+      "component": "librsvg Rust dependency cfg-if 1.0.5",
+      "size": 9578
     },
     {
-      "url": "https://static.crates.io/crates/chacha20/chacha20-0.10.1.crate",
-      "sha256": "d524456ba66e72eb8b115ff89e01e497f8e6d11d78b70b1aa13c0fbd97540a81",
-      "component": "librsvg Rust dependency chacha20 0.10.1",
-      "size": 38187
+      "url": "https://static.crates.io/crates/cfg_aliases/cfg_aliases-0.2.2.crate",
+      "sha256": "f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527",
+      "component": "librsvg Rust dependency cfg_aliases 0.2.2",
+      "size": 6527
+    },
+    {
+      "url": "https://static.crates.io/crates/chacha20/chacha20-0.10.2.crate",
+      "sha256": "65c35e4b699c7e15ccbe7ee35c005e4fc0a278d22238a2857e6ce2dadeda1b06",
+      "component": "librsvg Rust dependency chacha20 0.10.2",
+      "size": 38197
     },
     {
       "url": "https://static.crates.io/crates/chrono/chrono-0.4.45.crate",
@@ -461,34 +471,34 @@
       "size": 28177
     },
     {
-      "url": "https://static.crates.io/crates/clap/clap-4.6.6.crate",
-      "sha256": "473c7e07f409a8d772161724aa8db6a765a2532a70f9667eeb7b49d3d02fbdca",
-      "component": "librsvg Rust dependency clap 4.6.6",
-      "size": 64815
+      "url": "https://static.crates.io/crates/clap/clap-4.6.7.crate",
+      "sha256": "aa8876b300ab35ba921adea3dfd70157a46249b33f95c9084ae5709785478946",
+      "component": "librsvg Rust dependency clap 4.6.7",
+      "size": 65831
     },
     {
-      "url": "https://static.crates.io/crates/clap_builder/clap_builder-4.6.6.crate",
-      "sha256": "7b48fea5a88e9ae728a2dcbedbfc0e730f7d60da42e1cb049a83c9fb8b789889",
-      "component": "librsvg Rust dependency clap_builder 4.6.6",
-      "size": 171756
+      "url": "https://static.crates.io/crates/clap_builder/clap_builder-4.6.7.crate",
+      "sha256": "ec0797fb7aeb1406c84efac526901f7ec3ead2124f946b494e72879d4b54704d",
+      "component": "librsvg Rust dependency clap_builder 4.6.7",
+      "size": 171709
     },
     {
-      "url": "https://static.crates.io/crates/clap_complete/clap_complete-4.6.9.crate",
-      "sha256": "3be2ad0423bdbbb0e25bc89add796f3559706d4a95e1bc98e4d9662a957b6a19",
-      "component": "librsvg Rust dependency clap_complete 4.6.9",
-      "size": 51920
+      "url": "https://static.crates.io/crates/clap_complete/clap_complete-4.6.11.crate",
+      "sha256": "037e2a1a92236d0aff7e845093f64661d6df4c02c9fcc61a60e9e1d736fa392f",
+      "component": "librsvg Rust dependency clap_complete 4.6.11",
+      "size": 52569
     },
     {
-      "url": "https://static.crates.io/crates/clap_derive/clap_derive-4.6.4.crate",
-      "sha256": "d012d2b9d65aca7f18f4d9878a045bc17899bba951561ba5ec3c2ba1eed9a061",
-      "component": "librsvg Rust dependency clap_derive 4.6.4",
-      "size": 33533
+      "url": "https://static.crates.io/crates/clap_derive/clap_derive-4.6.7.crate",
+      "sha256": "f9c751b79415d4e559e3d1fcf128e09e720eb673a06d26cf6f392d37d75b66e0",
+      "component": "librsvg Rust dependency clap_derive 4.6.7",
+      "size": 33942
     },
     {
-      "url": "https://static.crates.io/crates/clap_lex/clap_lex-1.1.0.crate",
-      "sha256": "c8d4a3bb8b1e0c1050499d1815f5ab16d04f0959b233085fb31653fbfc9d98f9",
-      "component": "librsvg Rust dependency clap_lex 1.1.0",
-      "size": 13470
+      "url": "https://static.crates.io/crates/clap_lex/clap_lex-1.1.1.crate",
+      "sha256": "1c133bc6a41be0d194c306b5506d15e6feeea7b1d6604bd3f8310dfb2ca96486",
+      "component": "librsvg Rust dependency clap_lex 1.1.1",
+      "size": 13572
     },
     {
       "url": "https://static.crates.io/crates/color_quant/color_quant-1.1.0.crate",
@@ -515,22 +525,28 @@
       "size": 37712
     },
     {
+      "url": "https://static.crates.io/crates/core_detect/core_detect-1.0.0.crate",
+      "sha256": "7f8f80099a98041a3d1622845c271458a2d73e688351bf3cb999266764b81d48",
+      "component": "librsvg Rust dependency core_detect 1.0.0",
+      "size": 17758
+    },
+    {
       "url": "https://static.crates.io/crates/cpubits/cpubits-0.1.1.crate",
       "sha256": "15b85f9c39137c3a891689859392b1bd49812121d0d61c9caf00d46ed5ce06ae",
       "component": "librsvg Rust dependency cpubits 0.1.1",
       "size": 10261
     },
     {
-      "url": "https://static.crates.io/crates/cpufeatures/cpufeatures-0.3.0.crate",
-      "sha256": "8b2a41393f66f16b0823bb79094d54ac5fbd34ab292ddafb9a0456ac9f87d201",
-      "component": "librsvg Rust dependency cpufeatures 0.3.0",
-      "size": 14156
+      "url": "https://static.crates.io/crates/cpufeatures/cpufeatures-0.3.1.crate",
+      "sha256": "5ca28b0ae3115b884660db4118d803791fd6756b6e88f39c0f3f7859060d7566",
+      "component": "librsvg Rust dependency cpufeatures 0.3.1",
+      "size": 14272
     },
     {
-      "url": "https://static.crates.io/crates/crc32fast/crc32fast-1.5.0.crate",
-      "sha256": "9481c1c90cbf2ac953f07c8d4a58aa3945c425b7185c9154d67a65e4230da511",
-      "component": "librsvg Rust dependency crc32fast 1.5.0",
-      "size": 40723
+      "url": "https://static.crates.io/crates/crc32fast/crc32fast-1.5.3.crate",
+      "sha256": "0ba106e844045ddc02c20768ac4b0b7cb45f2cc2ecbd833ac9f5dacb183c2055",
+      "component": "librsvg Rust dependency crc32fast 1.5.3",
+      "size": 52272
     },
     {
       "url": "https://static.crates.io/crates/criterion/criterion-0.8.2.crate",
@@ -545,22 +561,22 @@
       "size": 24800
     },
     {
-      "url": "https://static.crates.io/crates/crossbeam-deque/crossbeam-deque-0.8.7.crate",
-      "sha256": "5181e0de7b61eb03a81e347d6dd8797bae9da5146707b51077e2d71a54ec0ceb",
-      "component": "librsvg Rust dependency crossbeam-deque 0.8.7",
-      "size": 24141
+      "url": "https://static.crates.io/crates/crossbeam-deque/crossbeam-deque-0.8.8.crate",
+      "sha256": "622f3fc73690be383c7214310406f28a90e6edeadc3cea882f9d71e495b9711a",
+      "component": "librsvg Rust dependency crossbeam-deque 0.8.8",
+      "size": 24634
     },
     {
-      "url": "https://static.crates.io/crates/crossbeam-epoch/crossbeam-epoch-0.9.20.crate",
-      "sha256": "2d6914041f254d6e9176c01941b21115dcfb7089e55135a35411081bd106ef3f",
-      "component": "librsvg Rust dependency crossbeam-epoch 0.9.20",
-      "size": 47545
+      "url": "https://static.crates.io/crates/crossbeam-epoch/crossbeam-epoch-0.9.21.crate",
+      "sha256": "dc74980687109a3b14c72fd458107bf0baa1da1a1a805e178d15501ba9b86d9d",
+      "component": "librsvg Rust dependency crossbeam-epoch 0.9.21",
+      "size": 47936
     },
     {
-      "url": "https://static.crates.io/crates/crossbeam-utils/crossbeam-utils-0.8.22.crate",
-      "sha256": "61803da095bee82a81bb1a452ecc25d3b2f1416d1897eb86430c6159ef717c17",
-      "component": "librsvg Rust dependency crossbeam-utils 0.8.22",
-      "size": 46874
+      "url": "https://static.crates.io/crates/crossbeam-utils/crossbeam-utils-0.8.23.crate",
+      "sha256": "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6",
+      "component": "librsvg Rust dependency crossbeam-utils 0.8.23",
+      "size": 47174
     },
     {
       "url": "https://static.crates.io/crates/crunchy/crunchy-0.2.4.crate",
@@ -587,10 +603,10 @@
       "size": 17846
     },
     {
-      "url": "https://static.crates.io/crates/cssparser-macros/cssparser-macros-0.7.0.crate",
-      "sha256": "10a2a99df6e410a8ff4245aa2006499ea662245f967cc7c0a38c83ef8eb44dbf",
-      "component": "librsvg Rust dependency cssparser-macros 0.7.0",
-      "size": 8167
+      "url": "https://static.crates.io/crates/cssparser-macros/cssparser-macros-0.7.1.crate",
+      "sha256": "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a",
+      "component": "librsvg Rust dependency cssparser-macros 0.7.1",
+      "size": 8197
     },
     {
       "url": "https://static.crates.io/crates/data-url/data-url-0.3.2.crate",
@@ -611,28 +627,28 @@
       "size": 9530
     },
     {
-      "url": "https://static.crates.io/crates/defmt/defmt-1.1.1.crate",
-      "sha256": "e2953bfe4f93bbd20cc71198842756f77d161884c99ebbabc41d80231ded88d1",
-      "component": "librsvg Rust dependency defmt 1.1.1",
-      "size": 34207
+      "url": "https://static.crates.io/crates/defmt/defmt-1.2.0.crate",
+      "sha256": "e4a0795ac740cb54d7b3775c9c17345f6aaecf884c01733b39d6017738e0e3e1",
+      "component": "librsvg Rust dependency defmt 1.2.0",
+      "size": 34942
     },
     {
-      "url": "https://static.crates.io/crates/defmt-macros/defmt-macros-1.1.1.crate",
-      "sha256": "bad9c72e7ca2137e0dc3813245a0d282fd6daad32fd800af018306a9169b5fe8",
-      "component": "librsvg Rust dependency defmt-macros 1.1.1",
-      "size": 27937
+      "url": "https://static.crates.io/crates/defmt-macros/defmt-macros-1.2.0.crate",
+      "sha256": "840bb056bd99c495c9188198a258ab787c79f306d864db3e6e8451442d6d8366",
+      "component": "librsvg Rust dependency defmt-macros 1.2.0",
+      "size": 28589
     },
     {
-      "url": "https://static.crates.io/crates/defmt-parser/defmt-parser-1.0.0.crate",
-      "sha256": "10d60334b3b2e7c9d91ef8150abfb6fa4c1c39ebbcf4a81c2e346aad939fee3e",
-      "component": "librsvg Rust dependency defmt-parser 1.0.0",
-      "size": 10881
+      "url": "https://static.crates.io/crates/defmt-parser/defmt-parser-1.1.0.crate",
+      "sha256": "71958f69fb2de856c5dd51ac9377e986ca1aa5919f931bf5395a807277f889a0",
+      "component": "librsvg Rust dependency defmt-parser 1.1.0",
+      "size": 16337
     },
     {
-      "url": "https://static.crates.io/crates/deranged/deranged-0.5.8.crate",
-      "sha256": "7cd812cc2bc1d69d4764bd80df88b4317eaef9e773c75226407d9bc0876b211c",
-      "component": "librsvg Rust dependency deranged 0.5.8",
-      "size": 26885
+      "url": "https://static.crates.io/crates/deranged/deranged-0.5.9.crate",
+      "sha256": "9e9de72ce2ad1f90dc62fa25f0f430ef85eb4b0d8fa0be4f30373bc40a21d28e",
+      "component": "librsvg Rust dependency deranged 0.5.9",
+      "size": 27842
     },
     {
       "url": "https://static.crates.io/crates/derive_more/derive_more-2.1.1.crate",
@@ -689,28 +705,28 @@
       "size": 8287
     },
     {
-      "url": "https://static.crates.io/crates/ecb/ecb-0.2.0.crate",
-      "sha256": "fbfbf3db731928d6912bc3beda911d55b834cee3df6131ba79b337a1298a3fa9",
-      "component": "librsvg Rust dependency ecb 0.2.0",
-      "size": 7533
+      "url": "https://static.crates.io/crates/ecb/ecb-0.2.1.crate",
+      "sha256": "26f2a8b3e564eba0877223dc343703ad0385794e882e6d13f3a4dd5c6b1f41ac",
+      "component": "librsvg Rust dependency ecb 0.2.1",
+      "size": 24661
     },
     {
-      "url": "https://static.crates.io/crates/either/either-1.17.0.crate",
-      "sha256": "9e5e8f6c15a24b9a3ee5efec809ccd006d3b30e8b3bb63c39af737c7f87daa1d",
-      "component": "librsvg Rust dependency either 1.17.0",
-      "size": 21820
+      "url": "https://static.crates.io/crates/either/either-1.19.0.crate",
+      "sha256": "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be",
+      "component": "librsvg Rust dependency either 1.19.0",
+      "size": 22501
     },
     {
-      "url": "https://static.crates.io/crates/encoding_rs/encoding_rs-0.8.35.crate",
-      "sha256": "75030f3c4f45dafd7586dd6780965a8c7e8e285a5ecb86713e63a79c5b2766f3",
-      "component": "librsvg Rust dependency encoding_rs 0.8.35",
-      "size": 1381050
+      "url": "https://static.crates.io/crates/encoding_rs/encoding_rs-0.8.42.crate",
+      "sha256": "8e985e0451871ad22fb8d2b6b076e2028a502a0d3950998c2c5c0a4f9b5d9679",
+      "component": "librsvg Rust dependency encoding_rs 0.8.42",
+      "size": 552153
     },
     {
-      "url": "https://static.crates.io/crates/equivalent/equivalent-1.0.2.crate",
-      "sha256": "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f",
-      "component": "librsvg Rust dependency equivalent 1.0.2",
-      "size": 7419
+      "url": "https://static.crates.io/crates/equivalent/equivalent-1.0.3.crate",
+      "sha256": "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826",
+      "component": "librsvg Rust dependency equivalent 1.0.3",
+      "size": 7495
     },
     {
       "url": "https://static.crates.io/crates/errno/errno-0.3.14.crate",
@@ -737,16 +753,16 @@
       "size": 27188
     },
     {
-      "url": "https://static.crates.io/crates/find-msvc-tools/find-msvc-tools-0.1.10.crate",
-      "sha256": "26b73573e6edcd2af0cdf47bd6cb58f0b3839491263c314eaad1ccf24430e1de",
-      "component": "librsvg Rust dependency find-msvc-tools 0.1.10",
-      "size": 31454
+      "url": "https://static.crates.io/crates/find-msvc-tools/find-msvc-tools-0.1.15.crate",
+      "sha256": "1c66915cc5391097de7a2b0b972e8505aa33c0df401fd3a6811dbdb32881ba48",
+      "component": "librsvg Rust dependency find-msvc-tools 0.1.15",
+      "size": 31634
     },
     {
-      "url": "https://static.crates.io/crates/flate2/flate2-1.1.9.crate",
-      "sha256": "843fba2746e448b37e26a819579957415c8cef339bf08564fe8b7ddbd959573c",
-      "component": "librsvg Rust dependency flate2 1.1.9",
-      "size": 82745
+      "url": "https://static.crates.io/crates/flate2/flate2-1.1.10.crate",
+      "sha256": "6e634e2e0ebac1ee034020da1ca582e17ffe4e0f5e985823721e168928136dcb",
+      "component": "librsvg Rust dependency flate2 1.1.10",
+      "size": 80244
     },
     {
       "url": "https://static.crates.io/crates/float-cmp/float-cmp-0.10.0.crate",
@@ -815,16 +831,10 @@
       "size": 21521
     },
     {
-      "url": "https://static.crates.io/crates/gdk-pixbuf-sys/gdk-pixbuf-sys-0.22.0.crate",
-      "sha256": "48f31b37b1fc4b48b54f6b91b7ef04c18e00b4585d98359dd7b998774bbd91fb",
-      "component": "librsvg Rust dependency gdk-pixbuf-sys 0.22.0",
-      "size": 14920
-    },
-    {
-      "url": "https://static.crates.io/crates/getrandom/getrandom-0.3.4.crate",
-      "sha256": "899def5c37c4fd7b2664648c28120ecec138e4d395b459e5ca34f9cce2dd77fd",
-      "component": "librsvg Rust dependency getrandom 0.3.4",
-      "size": 50932
+      "url": "https://static.crates.io/crates/gdk-pixbuf-sys/gdk-pixbuf-sys-0.22.9.crate",
+      "sha256": "9d5209294ba3775f9b650bf78bfadeba4332089f2329b3e2f6ce0a4957a45bff",
+      "component": "librsvg Rust dependency gdk-pixbuf-sys 0.22.9",
+      "size": 13298
     },
     {
       "url": "https://static.crates.io/crates/getrandom/getrandom-0.4.3.crate",
@@ -839,16 +849,16 @@
       "size": 38710
     },
     {
-      "url": "https://static.crates.io/crates/gio/gio-0.22.8.crate",
-      "sha256": "8b3e1f669909c326b9413bde5a742097b8c90a7d78f45326db13668984769ded",
-      "component": "librsvg Rust dependency gio 0.22.8",
-      "size": 250781
+      "url": "https://static.crates.io/crates/gio/gio-0.22.10.crate",
+      "sha256": "4620fbafdf19dba814473e19f18e75290cb3338662f6ae35f0402affd3b2b699",
+      "component": "librsvg Rust dependency gio 0.22.10",
+      "size": 251905
     },
     {
-      "url": "https://static.crates.io/crates/gio-sys/gio-sys-0.22.8.crate",
-      "sha256": "353fdc7da7cd16da916104b1e0e4e7de380ec9c8aaa20d4d742d66310ab4b0d5",
-      "component": "librsvg Rust dependency gio-sys 0.22.8",
-      "size": 83519
+      "url": "https://static.crates.io/crates/gio-sys/gio-sys-0.22.9.crate",
+      "sha256": "6c28739f914c15b87a9856000bed9cbd5b3a8afbca5e982d9a299e1601422cb5",
+      "component": "librsvg Rust dependency gio-sys 0.22.9",
+      "size": 83608
     },
     {
       "url": "https://static.crates.io/crates/gio-unix/gio-unix-0.22.8.crate",
@@ -857,10 +867,10 @@
       "size": 14403
     },
     {
-      "url": "https://static.crates.io/crates/gio-unix-sys/gio-unix-sys-0.22.0.crate",
-      "sha256": "44bab97ce39112040216e268f074645f50b31caeb53af708ab5d7e4e67f0dbfd",
-      "component": "librsvg Rust dependency gio-unix-sys 0.22.0",
-      "size": 13482
+      "url": "https://static.crates.io/crates/gio-unix-sys/gio-unix-sys-0.22.9.crate",
+      "sha256": "7c01dbb58f92f67548d85e2209e073acc7ee04e107c7e04ee69b49e38b4933b4",
+      "component": "librsvg Rust dependency gio-unix-sys 0.22.9",
+      "size": 11865
     },
     {
       "url": "https://static.crates.io/crates/gio-win32/gio-win32-0.22.8.crate",
@@ -869,10 +879,10 @@
       "size": 8714
     },
     {
-      "url": "https://static.crates.io/crates/gio-win32-sys/gio-win32-sys-0.22.0.crate",
-      "sha256": "d673cd130fa7b598cf3fa776265a8e4c02634f3283433d441b8fc6f9fe07f327",
-      "component": "librsvg Rust dependency gio-win32-sys 0.22.0",
-      "size": 11344
+      "url": "https://static.crates.io/crates/gio-win32-sys/gio-win32-sys-0.22.9.crate",
+      "sha256": "81b96f21f242e3ee9076561f3ff04e8ac1fed20a56da23acfa69890c9d922170",
+      "component": "librsvg Rust dependency gio-win32-sys 0.22.9",
+      "size": 9711
     },
     {
       "url": "https://static.crates.io/crates/glam/glam-0.30.10.crate",
@@ -893,34 +903,34 @@
       "size": 830817
     },
     {
-      "url": "https://static.crates.io/crates/glam/glam-0.33.3.crate",
-      "sha256": "7360bd2cd76e0cd9032d42cf2922155cecea2685b0cfa4630c3246df030bcfd6",
-      "component": "librsvg Rust dependency glam 0.33.3",
-      "size": 857954
+      "url": "https://static.crates.io/crates/glam/glam-0.33.12.crate",
+      "sha256": "37bfe73dc8ec21f54d181e5a60554327ec3f1c600c455a75ccbfc65d2106a6c4",
+      "component": "librsvg Rust dependency glam 0.33.12",
+      "size": 833998
     },
     {
-      "url": "https://static.crates.io/crates/glib/glib-0.22.8.crate",
-      "sha256": "ddbcf514bd1881fc1b960e4e52b4e82873f4da3bceddbd58d42827b508888100",
-      "component": "librsvg Rust dependency glib 0.22.8",
-      "size": 302887
+      "url": "https://static.crates.io/crates/glib/glib-0.22.10.crate",
+      "sha256": "e4cf9e5bd8713f1990a92c422998826e0fb34824277b46bc59757373483c6694",
+      "component": "librsvg Rust dependency glib 0.22.10",
+      "size": 304373
     },
     {
-      "url": "https://static.crates.io/crates/glib-macros/glib-macros-0.22.6.crate",
-      "sha256": "506d23499707c7142898429757e8d9a3871d965239a2cb66dfa05052be6d6f19",
-      "component": "librsvg Rust dependency glib-macros 0.22.6",
-      "size": 71919
+      "url": "https://static.crates.io/crates/glib-macros/glib-macros-0.22.9.crate",
+      "sha256": "c9597c68fa7bdf4154a3079642cd21c4dccac0b0bdd2897d82861523bf91e7b9",
+      "component": "librsvg Rust dependency glib-macros 0.22.9",
+      "size": 71824
     },
     {
-      "url": "https://static.crates.io/crates/glib-sys/glib-sys-0.22.8.crate",
-      "sha256": "030967459f9f676851872c6304adea7825c6d462ec9b72554c733cf0c5952233",
-      "component": "librsvg Rust dependency glib-sys 0.22.8",
-      "size": 66714
+      "url": "https://static.crates.io/crates/glib-sys/glib-sys-0.22.9.crate",
+      "sha256": "99b38907e67e40dec9b60f858bcada952598719cb512a13eb13d6cdcd16f8295",
+      "component": "librsvg Rust dependency glib-sys 0.22.9",
+      "size": 66967
     },
     {
-      "url": "https://static.crates.io/crates/gobject-sys/gobject-sys-0.22.6.crate",
-      "sha256": "22a861859b887a79cf461359c192c97a57d8fb0229dd291232e57aa11f6fa72c",
-      "component": "librsvg Rust dependency gobject-sys 0.22.6",
-      "size": 23697
+      "url": "https://static.crates.io/crates/gobject-sys/gobject-sys-0.22.9.crate",
+      "sha256": "07595c9ba696bd9819cb6a8df39f08078f3dd679508fe052dd558492c2053834",
+      "component": "librsvg Rust dependency gobject-sys 0.22.9",
+      "size": 22055
     },
     {
       "url": "https://static.crates.io/crates/half/half-2.7.1.crate",
@@ -947,10 +957,10 @@
       "size": 11517
     },
     {
-      "url": "https://static.crates.io/crates/hybrid-array/hybrid-array-0.4.14.crate",
-      "sha256": "707114b52a152fa7bdb290cd7cd5912d9467273b6d74e21b8d81aca1f8533f6b",
-      "component": "librsvg Rust dependency hybrid-array 0.4.14",
-      "size": 36777
+      "url": "https://static.crates.io/crates/hybrid-array/hybrid-array-0.4.15.crate",
+      "sha256": "27f864f10dfb56725ce5ce5472bc52252c8f93a4ab86327122cebf62c5f59a17",
+      "component": "librsvg Rust dependency hybrid-array 0.4.15",
+      "size": 36801
     },
     {
       "url": "https://static.crates.io/crates/iana-time-zone/iana-time-zone-0.1.65.crate",
@@ -965,46 +975,46 @@
       "size": 7185
     },
     {
-      "url": "https://static.crates.io/crates/icu_collections/icu_collections-2.2.0.crate",
-      "sha256": "2984d1cd16c883d7935b9e07e44071dca8d917fd52ecc02c04d5fa0b5a3f191c",
-      "component": "librsvg Rust dependency icu_collections 2.2.0",
-      "size": 88011
+      "url": "https://static.crates.io/crates/icu_collections/icu_collections-2.4.0.crate",
+      "sha256": "fe090a42a0d3140fed8c63263ed1fecc02422cb2f4bfe55cd8de2de1b8e105dd",
+      "component": "librsvg Rust dependency icu_collections 2.4.0",
+      "size": 102334
     },
     {
-      "url": "https://static.crates.io/crates/icu_locale_core/icu_locale_core-2.2.0.crate",
-      "sha256": "92219b62b3e2b4d88ac5119f8904c10f8f61bf7e95b640d25ba3075e6cac2c29",
-      "component": "librsvg Rust dependency icu_locale_core 2.2.0",
-      "size": 78639
+      "url": "https://static.crates.io/crates/icu_locale_core/icu_locale_core-2.4.0.crate",
+      "sha256": "25d29b57c17c6528d0dc4c2141cfa2d08200465acb537a3909c8b9b8a4a984c0",
+      "component": "librsvg Rust dependency icu_locale_core 2.4.0",
+      "size": 80269
     },
     {
-      "url": "https://static.crates.io/crates/icu_normalizer/icu_normalizer-2.2.0.crate",
-      "sha256": "c56e5ee99d6e3d33bd91c5d85458b6005a22140021cc324cea84dd0e72cff3b4",
-      "component": "librsvg Rust dependency icu_normalizer 2.2.0",
-      "size": 78154
+      "url": "https://static.crates.io/crates/icu_normalizer/icu_normalizer-2.4.0.crate",
+      "sha256": "404a3b8c486f205c87fe7f23ab6894d84a4ad76d6e4671ae1981ba7def87c599",
+      "component": "librsvg Rust dependency icu_normalizer 2.4.0",
+      "size": 536741
     },
     {
-      "url": "https://static.crates.io/crates/icu_normalizer_data/icu_normalizer_data-2.2.0.crate",
-      "sha256": "da3be0ae77ea334f4da67c12f149704f19f81d1adf7c51cf482943e84a2bad38",
-      "component": "librsvg Rust dependency icu_normalizer_data 2.2.0",
-      "size": 67134
+      "url": "https://static.crates.io/crates/icu_normalizer_data/icu_normalizer_data-2.4.0.crate",
+      "sha256": "20f0088bfb7441f7a37fa0c9e20cb1e9cba1cac6b9ce8cd2a6dc44294f8e8cbc",
+      "component": "librsvg Rust dependency icu_normalizer_data 2.4.0",
+      "size": 68011
     },
     {
-      "url": "https://static.crates.io/crates/icu_properties/icu_properties-2.2.0.crate",
-      "sha256": "bee3b67d0ea5c2cca5003417989af8996f8604e34fb9ddf96208a033901e70de",
-      "component": "librsvg Rust dependency icu_properties 2.2.0",
-      "size": 63950
+      "url": "https://static.crates.io/crates/icu_properties/icu_properties-2.4.0.crate",
+      "sha256": "2ea83d991c56158f7cf898bf86436c1dfe7c07ee82fe88951f2695c9f37a379f",
+      "component": "librsvg Rust dependency icu_properties 2.4.0",
+      "size": 146217
     },
     {
-      "url": "https://static.crates.io/crates/icu_properties_data/icu_properties_data-2.2.0.crate",
-      "sha256": "8e2bbb201e0c04f7b4b3e14382af113e17ba4f63e2c9d2ee626b720cbce54a14",
-      "component": "librsvg Rust dependency icu_properties_data 2.2.0",
-      "size": 168901
+      "url": "https://static.crates.io/crates/icu_properties_data/icu_properties_data-2.4.0.crate",
+      "sha256": "b98f29af82d02b163fe50161388350e743bb3107cc8e8c2f7314cb505faddfcf",
+      "component": "librsvg Rust dependency icu_properties_data 2.4.0",
+      "size": 186846
     },
     {
-      "url": "https://static.crates.io/crates/icu_provider/icu_provider-2.2.0.crate",
-      "sha256": "139c4cf31c8b5f33d7e199446eff9c1e02decfc2f0eec2c8d71f65befa45b421",
-      "component": "librsvg Rust dependency icu_provider 2.2.0",
-      "size": 51620
+      "url": "https://static.crates.io/crates/icu_provider/icu_provider-2.4.0.crate",
+      "sha256": "413099315636c588ee8f011190b329b971a09a8fae9d157e01dcae8379468514",
+      "component": "librsvg Rust dependency icu_provider 2.4.0",
+      "size": 52461
     },
     {
       "url": "https://static.crates.io/crates/idna/idna-1.1.0.crate",
@@ -1031,16 +1041,16 @@
       "size": 68478
     },
     {
-      "url": "https://static.crates.io/crates/indexmap/indexmap-2.14.0.crate",
-      "sha256": "d466e9454f08e4a911e14806c24e16fba1b4c121d1ea474396f396069cf949d9",
-      "component": "librsvg Rust dependency indexmap 2.14.0",
-      "size": 104085
+      "url": "https://static.crates.io/crates/indexmap/indexmap-2.14.2.crate",
+      "sha256": "cc4e190f5d26ca7051642629da2c52fc03bde85a03197c99408dcd291734c855",
+      "component": "librsvg Rust dependency indexmap 2.14.2",
+      "size": 103014
     },
     {
-      "url": "https://static.crates.io/crates/inout/inout-0.2.2.crate",
-      "sha256": "4250ce6452e92010fdf7268ccc5d14faa80bb12fc741938534c58f16804e03c7",
-      "component": "librsvg Rust dependency inout 0.2.2",
-      "size": 12547
+      "url": "https://static.crates.io/crates/inout/inout-0.2.5.crate",
+      "sha256": "3b5cf4372d022092674a83b8febf5865f7a573cc0c5baec5e49c879b6a20978f",
+      "component": "librsvg Rust dependency inout 0.2.5",
+      "size": 13849
     },
     {
       "url": "https://static.crates.io/crates/is_terminal_polyfill/is_terminal_polyfill-1.70.2.crate",
@@ -1067,28 +1077,28 @@
       "size": 15935
     },
     {
-      "url": "https://static.crates.io/crates/jiff/jiff-0.2.35.crate",
-      "sha256": "668b7183bd07af9a4885f5c35b0cc5c83c4607a913c16b7e17291832910d2dcc",
-      "component": "librsvg Rust dependency jiff 0.2.35",
-      "size": 676554
+      "url": "https://static.crates.io/crates/jiff/jiff-0.2.38.crate",
+      "sha256": "b2b005715dcbeb0089a3c0dab99f2ff1cc3b2525323552703d648585d342a383",
+      "component": "librsvg Rust dependency jiff 0.2.38",
+      "size": 678074
     },
     {
-      "url": "https://static.crates.io/crates/jiff-core/jiff-core-0.1.0.crate",
-      "sha256": "7feca88439efe53da3754500c1851dedf3cb36c524dd5cf8225cc0794de95d09",
-      "component": "librsvg Rust dependency jiff-core 0.1.0",
-      "size": 127943
+      "url": "https://static.crates.io/crates/jiff-core/jiff-core-0.1.1.crate",
+      "sha256": "5e52fe76043ccecc9005d2305ebaadf7d7fc0cc89ca6baa10a94d6bc68c7128c",
+      "component": "librsvg Rust dependency jiff-core 0.1.1",
+      "size": 129192
     },
     {
-      "url": "https://static.crates.io/crates/jiff-static/jiff-static-0.2.35.crate",
-      "sha256": "3a69dcb3a21cfb32ce1cd056169337ca284af0766dd766e7878819b251a49204",
-      "component": "librsvg Rust dependency jiff-static 0.2.35",
-      "size": 7996
+      "url": "https://static.crates.io/crates/jiff-static/jiff-static-0.2.38.crate",
+      "sha256": "2cc9817253cf7c7ee4684451bd327e88d6f3658014e54a29198625590650695c",
+      "component": "librsvg Rust dependency jiff-static 0.2.38",
+      "size": 8064
     },
     {
-      "url": "https://static.crates.io/crates/jiff-tzdb/jiff-tzdb-0.1.8.crate",
-      "sha256": "142bd39932ad231f10513df9ab62661fead8719872150b7ad02a2df79f4e141e",
-      "component": "librsvg Rust dependency jiff-tzdb 0.1.8",
-      "size": 62066
+      "url": "https://static.crates.io/crates/jiff-tzdb/jiff-tzdb-0.1.9.crate",
+      "sha256": "fa8377070c6bae868759445e5a77f66d84f0b72f3a054bfb00e6d038b8282da7",
+      "component": "librsvg Rust dependency jiff-tzdb 0.1.9",
+      "size": 62876
     },
     {
       "url": "https://static.crates.io/crates/jiff-tzdb-platform/jiff-tzdb-platform-0.1.3.crate",
@@ -1103,10 +1113,10 @@
       "size": 28890
     },
     {
-      "url": "https://static.crates.io/crates/js-sys/js-sys-0.3.104.crate",
-      "sha256": "0e0c1080212aad755ea003d18543e8768dd432c48819efd73a7bf1e39b7a5a3a",
-      "component": "librsvg Rust dependency js-sys 0.3.104",
-      "size": 108816
+      "url": "https://static.crates.io/crates/js-sys/js-sys-0.3.106.crate",
+      "sha256": "7883d941dae510fb2d978fc3fe018c71c9e2892fd38854de3e8b92c2e5ad9cc5",
+      "component": "librsvg Rust dependency js-sys 0.3.106",
+      "size": 113772
     },
     {
       "url": "https://static.crates.io/crates/language-tags/language-tags-0.3.2.crate",
@@ -1115,16 +1125,16 @@
       "size": 53420
     },
     {
-      "url": "https://static.crates.io/crates/lazy_static/lazy_static-1.5.0.crate",
-      "sha256": "bbd2bcb4c963f2ddae06a2efc7e9f3591312473c50c6685e1f298068316e66fe",
-      "component": "librsvg Rust dependency lazy_static 1.5.0",
-      "size": 14025
+      "url": "https://static.crates.io/crates/lazy_static/lazy_static-1.5.1.crate",
+      "sha256": "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb",
+      "component": "librsvg Rust dependency lazy_static 1.5.1",
+      "size": 13937
     },
     {
-      "url": "https://static.crates.io/crates/libc/libc-0.2.189.crate",
-      "sha256": "3eaf3ede3fee6db1a4c2ee091bf8a8b4dccdc6d17f656fb07896ee72867612f2",
-      "component": "librsvg Rust dependency libc 0.2.189",
-      "size": 851502
+      "url": "https://static.crates.io/crates/libc/libc-0.2.191.crate",
+      "sha256": "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a",
+      "component": "librsvg Rust dependency libc 0.2.191",
+      "size": 855401
     },
     {
       "url": "https://static.crates.io/crates/libfuzzer-sys/libfuzzer-sys-0.4.13.crate",
@@ -1145,10 +1155,10 @@
       "size": 3006116
     },
     {
-      "url": "https://static.crates.io/crates/litemap/litemap-0.8.2.crate",
-      "sha256": "92daf443525c4cce67b150400bc2316076100ce0b3686209eb8cf3c31612e6f0",
-      "component": "librsvg Rust dependency litemap 0.8.2",
-      "size": 34572
+      "url": "https://static.crates.io/crates/litemap/litemap-0.8.3.crate",
+      "sha256": "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae",
+      "component": "librsvg Rust dependency litemap 0.8.3",
+      "size": 35045
     },
     {
       "url": "https://static.crates.io/crates/locale_config/locale_config-0.3.0.crate",
@@ -1163,10 +1173,10 @@
       "size": 29249
     },
     {
-      "url": "https://static.crates.io/crates/log/log-0.4.33.crate",
-      "sha256": "0ceec5bc11778974d1bcb055b18002eba7f4b3518b6a0081b3af5f21666da9ad",
-      "component": "librsvg Rust dependency log 0.4.33",
-      "size": 52997
+      "url": "https://static.crates.io/crates/log/log-0.4.34.crate",
+      "sha256": "f9f8bd3e56ce4dfc153cf470fffbfa98c7620958b312ca5c3a4b8d5181fd13c6",
+      "component": "librsvg Rust dependency log 0.4.34",
+      "size": 53395
     },
     {
       "url": "https://static.crates.io/crates/lopdf/lopdf-0.44.0.crate",
@@ -1217,6 +1227,12 @@
       "size": 67132
     },
     {
+      "url": "https://static.crates.io/crates/miniz_oxide/miniz_oxide-0.9.1.crate",
+      "sha256": "b63fbc4a50860e98e7b2aa7804ded1db5cbc3aff9193adaff57a6931bf7c4b4c",
+      "component": "librsvg Rust dependency miniz_oxide 0.9.1",
+      "size": 70519
+    },
+    {
       "url": "https://static.crates.io/crates/moxcms/moxcms-0.8.1.crate",
       "sha256": "bb85c154ba489f01b25c0d36ae69a87e4a1c73a72631fc6c0eb6dde34a73e44b",
       "component": "librsvg Rust dependency moxcms 0.8.1",
@@ -1227,6 +1243,12 @@
       "sha256": "63a35203d3c6ce92d5251c77520acb2e57108c88728695aa883f70023624c570",
       "component": "librsvg Rust dependency mp4parse 0.17.0",
       "size": 82408
+    },
+    {
+      "url": "https://static.crates.io/crates/multiversion_no_op/multiversion_no_op-1.0.0.crate",
+      "sha256": "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d",
+      "component": "librsvg Rust dependency multiversion_no_op 1.0.0",
+      "size": 6077
     },
     {
       "url": "https://static.crates.io/crates/mutants/mutants-0.0.4.crate",
@@ -1289,10 +1311,10 @@
       "size": 14709
     },
     {
-      "url": "https://static.crates.io/crates/num-integer/num-integer-0.1.46.crate",
-      "sha256": "7969661fd2958a5cb096e56c8e1ad0444ac2bbcd0061bd28660485a44879858f",
-      "component": "librsvg Rust dependency num-integer 0.1.46",
-      "size": 22331
+      "url": "https://static.crates.io/crates/num-integer/num-integer-0.1.47.crate",
+      "sha256": "7ce2d95d4b3734dc35aa2f45e1aa22cd416814592a4f9d9205e11affd5b8e10b",
+      "component": "librsvg Rust dependency num-integer 0.1.47",
+      "size": 23502
     },
     {
       "url": "https://static.crates.io/crates/num-rational/num-rational-0.4.2.crate",
@@ -1349,28 +1371,28 @@
       "size": 8479
     },
     {
-      "url": "https://static.crates.io/crates/pango/pango-0.22.8.crate",
-      "sha256": "5d800d8d0de2ad5d0fb046f5344dbaba14a003cf3dd27cc21d85893d35ea316c",
-      "component": "librsvg Rust dependency pango 0.22.8",
-      "size": 50089
+      "url": "https://static.crates.io/crates/pango/pango-0.22.9.crate",
+      "sha256": "0b2022dbbd82e1c42bd950a6f1df9b98c796e725dce5ec275e03cbf9772e4efa",
+      "component": "librsvg Rust dependency pango 0.22.9",
+      "size": 50989
     },
     {
-      "url": "https://static.crates.io/crates/pango-sys/pango-sys-0.22.0.crate",
-      "sha256": "bbd111a20ca90fedf03e09c59783c679c00900f1d8491cca5399f5e33609d5d6",
-      "component": "librsvg Rust dependency pango-sys 0.22.0",
-      "size": 29706
+      "url": "https://static.crates.io/crates/pango-sys/pango-sys-0.22.9.crate",
+      "sha256": "ca02d64761b74d56cdd4b437db6d73dc95e6c0d40f27e1c707952c0f09052948",
+      "component": "librsvg Rust dependency pango-sys 0.22.9",
+      "size": 28857
     },
     {
-      "url": "https://static.crates.io/crates/pangocairo/pangocairo-0.22.8.crate",
-      "sha256": "738a2ef690f51487814ff7172e0417c8e4fa2d7567571e5eb299d38b47b543ab",
-      "component": "librsvg Rust dependency pangocairo 0.22.8",
-      "size": 9321
+      "url": "https://static.crates.io/crates/pangocairo/pangocairo-0.22.9.crate",
+      "sha256": "bd199a0fef965b3ebda91a929a1ab5e7729538882c68e8de38e1904d2e094757",
+      "component": "librsvg Rust dependency pangocairo 0.22.9",
+      "size": 9427
     },
     {
-      "url": "https://static.crates.io/crates/pangocairo-sys/pangocairo-sys-0.22.0.crate",
-      "sha256": "d95cb73468373b9e568abb1afbaf5b42fe6ab9128fc41b5f2adbf69451c3c77f",
-      "component": "librsvg Rust dependency pangocairo-sys 0.22.0",
-      "size": 7682
+      "url": "https://static.crates.io/crates/pangocairo-sys/pangocairo-sys-0.22.9.crate",
+      "sha256": "a649a616d67ae68539bc85f00fb45d36fba742ed20fc20e6712a15d8ee52bd3f",
+      "component": "librsvg Rust dependency pangocairo-sys 0.22.9",
+      "size": 6153
     },
     {
       "url": "https://static.crates.io/crates/parking_lot/parking_lot-0.12.5.crate",
@@ -1433,10 +1455,10 @@
       "size": 31034
     },
     {
-      "url": "https://static.crates.io/crates/pkg-config/pkg-config-0.3.33.crate",
-      "sha256": "19f132c84eca552bf34cab8ec81f1c1dcc229b811638f9d283dceabe58c5569e",
-      "component": "librsvg Rust dependency pkg-config 0.3.33",
-      "size": 21590
+      "url": "https://static.crates.io/crates/pkg-config/pkg-config-0.3.34.crate",
+      "sha256": "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548",
+      "component": "librsvg Rust dependency pkg-config 0.3.34",
+      "size": 21370
     },
     {
       "url": "https://static.crates.io/crates/plotters/plotters-0.3.7.crate",
@@ -1469,28 +1491,22 @@
       "size": 202705
     },
     {
-      "url": "https://static.crates.io/crates/portable-atomic-util/portable-atomic-util-0.2.7.crate",
-      "sha256": "c2a106d1259c23fac8e543272398ae0e3c0b8d33c88ed73d0cc71b0f1d902618",
-      "component": "librsvg Rust dependency portable-atomic-util 0.2.7",
-      "size": 53577
+      "url": "https://static.crates.io/crates/portable-atomic-util/portable-atomic-util-0.2.8.crate",
+      "sha256": "10ab3eb7f3becc3a1cbc4f2c6f20267996cfc1a6467a873763411b136a122715",
+      "component": "librsvg Rust dependency portable-atomic-util 0.2.8",
+      "size": 53874
     },
     {
-      "url": "https://static.crates.io/crates/potential_utf/potential_utf-0.1.5.crate",
-      "sha256": "0103b1cef7ec0cf76490e969665504990193874ea05c85ff9bab8b911d0a0564",
-      "component": "librsvg Rust dependency potential_utf 0.1.5",
-      "size": 10189
+      "url": "https://static.crates.io/crates/potential_utf/potential_utf-0.1.6.crate",
+      "sha256": "d83eb9bc6d8e5cf568e7a1101d60ee05e81ed50ea106026f3d18deeb046d7661",
+      "component": "librsvg Rust dependency potential_utf 0.1.6",
+      "size": 10420
     },
     {
-      "url": "https://static.crates.io/crates/powerfmt/powerfmt-0.2.0.crate",
-      "sha256": "439ee305def115ba05938db6eb1644ff94165c5ab5e9420d1c1bcedbba909391",
-      "component": "librsvg Rust dependency powerfmt 0.2.0",
-      "size": 15165
-    },
-    {
-      "url": "https://static.crates.io/crates/ppv-lite86/ppv-lite86-0.2.21.crate",
-      "sha256": "85eae3c4ed2f50dcfe72643da4befc30deadb458a9b590d720cde2f2b1e97da9",
-      "component": "librsvg Rust dependency ppv-lite86 0.2.21",
-      "size": 22522
+      "url": "https://static.crates.io/crates/powerfmt/powerfmt-0.2.1.crate",
+      "sha256": "4a6394b9e965e73d0a289ee54f589087e2c676aedf60885baf52c76b771e4958",
+      "component": "librsvg Rust dependency powerfmt 0.2.1",
+      "size": 16184
     },
     {
       "url": "https://static.crates.io/crates/precomputed-hash/precomputed-hash-0.1.1.crate",
@@ -1523,16 +1539,22 @@
       "size": 78952
     },
     {
+      "url": "https://static.crates.io/crates/proc-macro-crate/proc-macro-crate-3.5.0.crate",
+      "sha256": "e67ba7e9b2b56446f1d419b1d807906278ffa1a658a8a5d8a39dcb1f5a78614f",
+      "component": "librsvg Rust dependency proc-macro-crate 3.5.0",
+      "size": 12709
+    },
+    {
       "url": "https://static.crates.io/crates/proc-macro2/proc-macro2-1.0.107.crate",
       "sha256": "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9",
       "component": "librsvg Rust dependency proc-macro2 1.0.107",
       "size": 59588
     },
     {
-      "url": "https://static.crates.io/crates/proptest/proptest-1.11.0.crate",
-      "sha256": "4b45fcc2344c680f5025fe57779faef368840d0bd1f42f216291f0dc4ace4744",
-      "component": "librsvg Rust dependency proptest 1.11.0",
-      "size": 207859
+      "url": "https://static.crates.io/crates/proptest/proptest-1.12.0.crate",
+      "sha256": "b8530004ccb15eae51c7e40009fbe317f341f804db54dc033eec1c50be28cfa0",
+      "component": "librsvg Rust dependency proptest 1.12.0",
+      "size": 213842
     },
     {
       "url": "https://static.crates.io/crates/pxfm/pxfm-0.1.30.crate",
@@ -1559,40 +1581,16 @@
       "size": 31622
     },
     {
-      "url": "https://static.crates.io/crates/r-efi/r-efi-5.3.0.crate",
-      "sha256": "69cdb34c158ceb288df11e18b4bd39de994f6657d83847bdffdbd7f346754b0f",
-      "component": "librsvg Rust dependency r-efi 5.3.0",
-      "size": 64532
-    },
-    {
       "url": "https://static.crates.io/crates/r-efi/r-efi-6.0.0.crate",
       "sha256": "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf",
       "component": "librsvg Rust dependency r-efi 6.0.0",
       "size": 65303
     },
     {
-      "url": "https://static.crates.io/crates/rand/rand-0.9.5.crate",
-      "sha256": "b9ef1d0d795eb7d84685bca4f72f3649f064e6641543d3a8c415898726a57b41",
-      "component": "librsvg Rust dependency rand 0.9.5",
-      "size": 100216
-    },
-    {
-      "url": "https://static.crates.io/crates/rand/rand-0.10.2.crate",
-      "sha256": "c7f5fa3a058cd35567ef9bfa5e75732bee0f9e4c55fa90477bef2dfcdbc4be80",
-      "component": "librsvg Rust dependency rand 0.10.2",
-      "size": 104493
-    },
-    {
-      "url": "https://static.crates.io/crates/rand_chacha/rand_chacha-0.9.0.crate",
-      "sha256": "d3022b5f1df60f26e1ffddd6c66e8aa15de382ae63b3a0c1bfc0e4d3e3f325cb",
-      "component": "librsvg Rust dependency rand_chacha 0.9.0",
-      "size": 18258
-    },
-    {
-      "url": "https://static.crates.io/crates/rand_core/rand_core-0.9.5.crate",
-      "sha256": "76afc826de14238e6e8c374ddcc1fa19e374fd8dd986b0d2af0d02377261d83c",
-      "component": "librsvg Rust dependency rand_core 0.9.5",
-      "size": 24129
+      "url": "https://static.crates.io/crates/rand/rand-0.10.3.crate",
+      "sha256": "65c9fb96cbc91e3478eaae79a69fcd3f1ae4ad052e471fe6732fff548984b4af",
+      "component": "librsvg Rust dependency rand 0.10.3",
+      "size": 105994
     },
     {
       "url": "https://static.crates.io/crates/rand_core/rand_core-0.10.1.crate",
@@ -1601,16 +1599,16 @@
       "size": 22833
     },
     {
-      "url": "https://static.crates.io/crates/rand_xorshift/rand_xorshift-0.4.0.crate",
-      "sha256": "513962919efc330f829edb2535844d1b912b0fbe2ca165d613e4e8788bb05a5a",
-      "component": "librsvg Rust dependency rand_xorshift 0.4.0",
-      "size": 10262
+      "url": "https://static.crates.io/crates/rand_xorshift/rand_xorshift-0.5.0.crate",
+      "sha256": "60aa6af80be32871323012e02e6e65f8a7cc7890931ae421d217ad8fe0df2ccf",
+      "component": "librsvg Rust dependency rand_xorshift 0.5.0",
+      "size": 10371
     },
     {
-      "url": "https://static.crates.io/crates/rangemap/rangemap-1.7.1.crate",
-      "sha256": "973443cf09a9c8656b574a866ab68dfa19f0867d0340648c7d2f6a71b8a8ea68",
-      "component": "librsvg Rust dependency rangemap 1.7.1",
-      "size": 58127
+      "url": "https://static.crates.io/crates/rangemap/rangemap-1.8.0.crate",
+      "sha256": "a611d15b50743feb4c76b7d03edcb0e64f399c26961e4efe6975bc398be6aa3d",
+      "component": "librsvg Rust dependency rangemap 1.8.0",
+      "size": 62327
     },
     {
       "url": "https://static.crates.io/crates/rawpointer/rawpointer-0.2.1.crate",
@@ -1679,10 +1677,10 @@
       "size": 12245
     },
     {
-      "url": "https://static.crates.io/crates/rustix/rustix-1.1.4.crate",
-      "sha256": "b6fe4565b9518b83ef4f91bb47ce29620ca828bd32cb7e408f0062e9930ba190",
-      "component": "librsvg Rust dependency rustix 1.1.4",
-      "size": 425241
+      "url": "https://static.crates.io/crates/rustix/rustix-1.1.5.crate",
+      "sha256": "891efababe418670775f199f0d233d84843c227a0949a883ce15b37c78d6629d",
+      "component": "librsvg Rust dependency rustix 1.1.5",
+      "size": 425681
     },
     {
       "url": "https://static.crates.io/crates/rustversion/rustversion-1.0.23.crate",
@@ -1697,10 +1695,10 @@
       "size": 21108
     },
     {
-      "url": "https://static.crates.io/crates/safe_arch/safe_arch-1.1.0.crate",
-      "sha256": "3a52ec151f024d703f9fd65abb7cbe81e7cdb39f18917a3a37e3014470dc7c59",
-      "component": "librsvg Rust dependency safe_arch 1.1.0",
-      "size": 90191
+      "url": "https://static.crates.io/crates/safe_arch/safe_arch-1.2.0.crate",
+      "sha256": "42c6efa15875e6ecb39ca61fb0b0c1a40b84fac5a5ffe71eef7d1000c8eb3f5f",
+      "component": "librsvg Rust dependency safe_arch 1.2.0",
+      "size": 92112
     },
     {
       "url": "https://static.crates.io/crates/same-file/same-file-1.0.6.crate",
@@ -1745,16 +1743,16 @@
       "size": 59864
     },
     {
-      "url": "https://static.crates.io/crates/serde_json/serde_json-1.0.151.crate",
-      "sha256": "c841b55ecdae098c80dcae9cf767f6f8a0c2cdb3416bbef72181df4d0fe73f14",
-      "component": "librsvg Rust dependency serde_json 1.0.151",
-      "size": 156556
+      "url": "https://static.crates.io/crates/serde_json/serde_json-1.0.154.crate",
+      "sha256": "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6",
+      "component": "librsvg Rust dependency serde_json 1.0.154",
+      "size": 158079
     },
     {
-      "url": "https://static.crates.io/crates/serde_spanned/serde_spanned-1.1.1.crate",
-      "sha256": "6662b5879511e06e8999a8a235d848113e942c9124f211511b16466ee2995f26",
-      "component": "librsvg Rust dependency serde_spanned 1.1.1",
-      "size": 11025
+      "url": "https://static.crates.io/crates/serde_spanned/serde_spanned-1.1.2.crate",
+      "sha256": "4e7523beb55eece201a2356bee0bbca0d1ab466c14c07703b2e0ee6d42cb0c2c",
+      "component": "librsvg Rust dependency serde_spanned 1.1.2",
+      "size": 11124
     },
     {
       "url": "https://static.crates.io/crates/servo_arc/servo_arc-0.4.3.crate",
@@ -1763,10 +1761,10 @@
       "size": 17887
     },
     {
-      "url": "https://static.crates.io/crates/sha2/sha2-0.11.0.crate",
-      "sha256": "446ba717509524cb3f22f17ecc096f10f4822d76ab5c0b9822c5f9c284e825f4",
-      "component": "librsvg Rust dependency sha2 0.11.0",
-      "size": 33969
+      "url": "https://static.crates.io/crates/sha2/sha2-0.11.1.crate",
+      "sha256": "47d7069beb7d6ac7b9acd1039986e73443f24234f41074da099d6f994ac9ad19",
+      "component": "librsvg Rust dependency sha2 0.11.1",
+      "size": 32748
     },
     {
       "url": "https://static.crates.io/crates/shell-words/shell-words-1.1.1.crate",
@@ -1793,10 +1791,16 @@
       "size": 18760
     },
     {
-      "url": "https://static.crates.io/crates/siphasher/siphasher-1.0.3.crate",
-      "sha256": "8ee5873ec9cce0195efcb7a4e9507a04cd49aec9c83d0389df45b1ef7ba2e649",
-      "component": "librsvg Rust dependency siphasher 1.0.3",
-      "size": 11643
+      "url": "https://static.crates.io/crates/simdutf8/simdutf8-0.1.5.crate",
+      "sha256": "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e",
+      "component": "librsvg Rust dependency simdutf8 0.1.5",
+      "size": 28488
+    },
+    {
+      "url": "https://static.crates.io/crates/siphasher/siphasher-1.0.4.crate",
+      "sha256": "33f4fe9184a62d842c9ef383018f3306d8ba224fd9d836f56d7288308847c256",
+      "component": "librsvg Rust dependency siphasher 1.0.4",
+      "size": 16131
     },
     {
       "url": "https://static.crates.io/crates/slab/slab-0.4.12.crate",
@@ -1805,10 +1809,10 @@
       "size": 19080
     },
     {
-      "url": "https://static.crates.io/crates/smallvec/smallvec-1.15.2.crate",
-      "sha256": "8ed6a63f02c8539c91a8685a86f4099661ba3da017932f6ebbea6de3f0fa7c90",
-      "component": "librsvg Rust dependency smallvec 1.15.2",
-      "size": 34899
+      "url": "https://static.crates.io/crates/smallvec/smallvec-1.16.4.crate",
+      "sha256": "d0d5d4b1981b8bbbb7aed204cae5726d683d5d6ac7e74ec54122ea28f315e7c8",
+      "component": "librsvg Rust dependency smallvec 1.16.4",
+      "size": 34822
     },
     {
       "url": "https://static.crates.io/crates/stable_deref_trait/stable_deref_trait-1.2.1.crate",
@@ -1859,22 +1863,28 @@
       "size": 307407
     },
     {
-      "url": "https://static.crates.io/crates/syn/syn-3.0.3.crate",
-      "sha256": "53e9bae58849f64dfa4f5d5ae372c8341f7305f82a3868709269343628b659a3",
-      "component": "librsvg Rust dependency syn 3.0.3",
-      "size": 312999
+      "url": "https://static.crates.io/crates/syn/syn-3.0.9.crate",
+      "sha256": "d78c8dee4c7bf0e14673097256fed6142ce9d3b85a408189d07482442145823b",
+      "component": "librsvg Rust dependency syn 3.0.9",
+      "size": 313970
     },
     {
-      "url": "https://static.crates.io/crates/synstructure/synstructure-0.13.2.crate",
-      "sha256": "728a70f3dbaf5bab7f0c4b1ac8d7ae5ea60a4b5549c8a5914361c99147a709d2",
-      "component": "librsvg Rust dependency synstructure 0.13.2",
-      "size": 18950
+      "url": "https://static.crates.io/crates/synstructure/synstructure-0.14.0.crate",
+      "sha256": "901704edd0dfe137f1987838ee4f259e4e063c31371bdb423f7ae38ec6f77f02",
+      "component": "librsvg Rust dependency synstructure 0.14.0",
+      "size": 19010
     },
     {
       "url": "https://static.crates.io/crates/system-deps/system-deps-7.0.8.crate",
       "sha256": "396a35feb67335377e0251fcbc1092fc85c484bd4e3a7a54319399da127796e7",
       "component": "librsvg Rust dependency system-deps 7.0.8",
       "size": 30092
+    },
+    {
+      "url": "https://static.crates.io/crates/system-deps/system-deps-9.0.1.crate",
+      "sha256": "db551ad38aac61d5e0343e0eeeb0163be3115c4e23b6a025959570ee0c03c67d",
+      "component": "librsvg Rust dependency system-deps 9.0.1",
+      "size": 67081
     },
     {
       "url": "https://static.crates.io/crates/target-lexicon/target-lexicon-0.13.5.crate",
@@ -1901,16 +1911,16 @@
       "size": 8498
     },
     {
-      "url": "https://static.crates.io/crates/thiserror/thiserror-2.0.20.crate",
-      "sha256": "ec86235f5fcc2a73650310756d2ac5b138a5780bbbdfae3eeccec992c435ba4f",
-      "component": "librsvg Rust dependency thiserror 2.0.20",
-      "size": 28969
+      "url": "https://static.crates.io/crates/thiserror/thiserror-2.0.21.crate",
+      "sha256": "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e",
+      "component": "librsvg Rust dependency thiserror 2.0.21",
+      "size": 29021
     },
     {
-      "url": "https://static.crates.io/crates/thiserror-impl/thiserror-impl-2.0.20.crate",
-      "sha256": "bc04cd3e1236dd4a98afca4569f2deb3f120e5422a4023be2cb683f8486292af",
-      "component": "librsvg Rust dependency thiserror-impl 2.0.20",
-      "size": 21436
+      "url": "https://static.crates.io/crates/thiserror-impl/thiserror-impl-2.0.21.crate",
+      "sha256": "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524",
+      "component": "librsvg Rust dependency thiserror-impl 2.0.21",
+      "size": 21637
     },
     {
       "url": "https://static.crates.io/crates/time/time-0.3.55.crate",
@@ -1931,10 +1941,10 @@
       "size": 33664
     },
     {
-      "url": "https://static.crates.io/crates/tinystr/tinystr-0.8.3.crate",
-      "sha256": "c8323304221c2a851516f22236c5722a72eaa19749016521d6dff0824447d96d",
-      "component": "librsvg Rust dependency tinystr 0.8.3",
-      "size": 24710
+      "url": "https://static.crates.io/crates/tinystr/tinystr-0.8.5.crate",
+      "sha256": "abc840c238154d58f9e86b2792261edfde565a17696e1cda1a449de27979801a",
+      "component": "librsvg Rust dependency tinystr 0.8.5",
+      "size": 25049
     },
     {
       "url": "https://static.crates.io/crates/tinytemplate/tinytemplate-1.2.1.crate",
@@ -1943,40 +1953,40 @@
       "size": 26490
     },
     {
-      "url": "https://static.crates.io/crates/tinyvec/tinyvec-1.12.0.crate",
-      "sha256": "bb4ebadaa0af04fab11ae01eb5f9fdb5f9c5b875506e210e71c07873528baa7f",
-      "component": "librsvg Rust dependency tinyvec 1.12.0",
-      "size": 56568
+      "url": "https://static.crates.io/crates/tinyvec/tinyvec-1.13.3.crate",
+      "sha256": "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee",
+      "component": "librsvg Rust dependency tinyvec 1.13.3",
+      "size": 60306
     },
     {
-      "url": "https://static.crates.io/crates/tinyvec_macros/tinyvec_macros-0.1.1.crate",
-      "sha256": "1f3ccbac311fea05f86f61904b462b55fb3df8837a366dfc601a0161d0532f20",
-      "component": "librsvg Rust dependency tinyvec_macros 0.1.1",
-      "size": 5865
+      "url": "https://static.crates.io/crates/toml/toml-1.1.8+spec-1.1.0.crate",
+      "sha256": "20489e00e4d8741d6be680764cc12e270655e375a20d1011e844a9c3379e678d",
+      "component": "librsvg Rust dependency toml 1.1.8+spec-1.1.0",
+      "size": 56518
     },
     {
-      "url": "https://static.crates.io/crates/toml/toml-1.1.4+spec-1.1.0.crate",
-      "sha256": "3aace63f4bbcdfc2c965b059de67119c89c4017a70d633be6c104910f67056f5",
-      "component": "librsvg Rust dependency toml 1.1.4+spec-1.1.0",
-      "size": 56447
+      "url": "https://static.crates.io/crates/toml_datetime/toml_datetime-1.1.2+spec-1.1.0.crate",
+      "sha256": "2b86d767906c6c42421dcba507eb9d203e779497710a47782a224bb871653053",
+      "component": "librsvg Rust dependency toml_datetime 1.1.2+spec-1.1.0",
+      "size": 18204
     },
     {
-      "url": "https://static.crates.io/crates/toml_datetime/toml_datetime-1.1.1+spec-1.1.0.crate",
-      "sha256": "3165f65f62e28e0115a00b2ebdd37eb6f3b641855f9d636d3cd4103767159ad7",
-      "component": "librsvg Rust dependency toml_datetime 1.1.1+spec-1.1.0",
-      "size": 17982
+      "url": "https://static.crates.io/crates/toml_edit/toml_edit-0.25.17+spec-1.1.0.crate",
+      "sha256": "e3641d5bbb5349a79e1020a242d251efbc546ad8048d133958323ce9c40a9c9c",
+      "component": "librsvg Rust dependency toml_edit 0.25.17+spec-1.1.0",
+      "size": 68812
     },
     {
-      "url": "https://static.crates.io/crates/toml_parser/toml_parser-1.1.3+spec-1.1.0.crate",
-      "sha256": "1d38ac1cf9b95face32296c0a3ede1fdc270627c9d9c02a7274dd6d960dc4d56",
-      "component": "librsvg Rust dependency toml_parser 1.1.3+spec-1.1.0",
-      "size": 35888
+      "url": "https://static.crates.io/crates/toml_parser/toml_parser-1.1.5+spec-1.1.0.crate",
+      "sha256": "baa693a8032d7e1cada7d0041e96126df243179ff061456783ac7f12bda4744c",
+      "component": "librsvg Rust dependency toml_parser 1.1.5+spec-1.1.0",
+      "size": 36159
     },
     {
-      "url": "https://static.crates.io/crates/toml_writer/toml_writer-1.1.2+spec-1.1.0.crate",
-      "sha256": "7d56353a2a665ad0f41a421187180aab746c8c325620617ad883a99a1cbe66d2",
-      "component": "librsvg Rust dependency toml_writer 1.1.2+spec-1.1.0",
-      "size": 18968
+      "url": "https://static.crates.io/crates/toml_writer/toml_writer-1.1.3+spec-1.1.0.crate",
+      "sha256": "06bdbd8cfc056b8d2e2e85f29b56a3bdbecb527cef81eb39e3e7b98af4652770",
+      "component": "librsvg Rust dependency toml_writer 1.1.3+spec-1.1.0",
+      "size": 19114
     },
     {
       "url": "https://static.crates.io/crates/typenum/typenum-1.20.1.crate",
@@ -1997,16 +2007,16 @@
       "size": 58300
     },
     {
-      "url": "https://static.crates.io/crates/unicode-ident/unicode-ident-1.0.24.crate",
-      "sha256": "e6e4313cd5fcd3dad5cafa179702e2b244f760991f45397d14d4ebf38247da75",
-      "component": "librsvg Rust dependency unicode-ident 1.0.24",
-      "size": 49298
+      "url": "https://static.crates.io/crates/unicode-ident/unicode-ident-1.0.27.crate",
+      "sha256": "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563",
+      "component": "librsvg Rust dependency unicode-ident 1.0.27",
+      "size": 48807
     },
     {
-      "url": "https://static.crates.io/crates/unicode-normalization/unicode-normalization-0.1.25.crate",
-      "sha256": "5fd4f6878c9cb28d874b009da9e8d183b5abc80117c40bbd187a1fde336be6e8",
-      "component": "librsvg Rust dependency unicode-normalization 0.1.25",
-      "size": 128462
+      "url": "https://static.crates.io/crates/unicode-normalization/unicode-normalization-0.1.26.crate",
+      "sha256": "75cd3fb03d5288b3ba9a1ee103ac7e9cbb59f0b03d64f8ddfcc04dd42758a85d",
+      "component": "librsvg Rust dependency unicode-normalization 0.1.26",
+      "size": 130122
     },
     {
       "url": "https://static.crates.io/crates/unicode-properties/unicode-properties-0.1.4.crate",
@@ -2057,40 +2067,34 @@
       "size": 23951
     },
     {
-      "url": "https://static.crates.io/crates/wasip2/wasip2-1.0.4+wasi-0.2.12.crate",
-      "sha256": "b67efb37e106e55ce722a510d6b5f9c17f083e5fc79afc2badeb12cc313d9487",
-      "component": "librsvg Rust dependency wasip2 1.0.4+wasi-0.2.12",
-      "size": 135311
+      "url": "https://static.crates.io/crates/wasm-bindgen/wasm-bindgen-0.2.129.crate",
+      "sha256": "9bb54f33acc68fd454578d9820b0bde1a1a3d17aa17bb7b6595806d02886d409",
+      "component": "librsvg Rust dependency wasm-bindgen 0.2.129",
+      "size": 70859
     },
     {
-      "url": "https://static.crates.io/crates/wasm-bindgen/wasm-bindgen-0.2.127.crate",
-      "sha256": "1b70935747edd64d89de3efa29d73789b806c15798f8e7dca4d8ac356b50ce70",
-      "component": "librsvg Rust dependency wasm-bindgen 0.2.127",
-      "size": 68138
+      "url": "https://static.crates.io/crates/wasm-bindgen-macro/wasm-bindgen-macro-0.2.129.crate",
+      "sha256": "2e29d0c35b16e224a7eeb5cd2d25e3e1968fbd65604117b44d3b789d00ee8535",
+      "component": "librsvg Rust dependency wasm-bindgen-macro 0.2.129",
+      "size": 9612
     },
     {
-      "url": "https://static.crates.io/crates/wasm-bindgen-macro/wasm-bindgen-macro-0.2.127.crate",
-      "sha256": "77775f8f3f7217702089053b94958f8f54061a3f663417df76e19cbdcca29bc1",
-      "component": "librsvg Rust dependency wasm-bindgen-macro 0.2.127",
-      "size": 9372
+      "url": "https://static.crates.io/crates/wasm-bindgen-macro-support/wasm-bindgen-macro-support-0.2.129.crate",
+      "sha256": "6f501a8bc3719dba86ef8ae4728879c08001bea749eb1333ac5b91e040e2a6b7",
+      "component": "librsvg Rust dependency wasm-bindgen-macro-support 0.2.129",
+      "size": 120366
     },
     {
-      "url": "https://static.crates.io/crates/wasm-bindgen-macro-support/wasm-bindgen-macro-support-0.2.127.crate",
-      "sha256": "e11d33f857dc2fb11b8bc75aee111aa9cbeb12cd9f25efd3d4c2a3dd4e235284",
-      "component": "librsvg Rust dependency wasm-bindgen-macro-support 0.2.127",
-      "size": 85236
+      "url": "https://static.crates.io/crates/wasm-bindgen-shared/wasm-bindgen-shared-0.2.129.crate",
+      "sha256": "23f0c9c52aa7cd7d77769a4cfe2a9adb1b331f489a41d912ce14513d5ab995c6",
+      "component": "librsvg Rust dependency wasm-bindgen-shared 0.2.129",
+      "size": 13023
     },
     {
-      "url": "https://static.crates.io/crates/wasm-bindgen-shared/wasm-bindgen-shared-0.2.127.crate",
-      "sha256": "7ef64dbcc55df09c7e5a46182d181c2cfa3e925f3da937ea764728b4bbb9dcbf",
-      "component": "librsvg Rust dependency wasm-bindgen-shared 0.2.127",
-      "size": 11291
-    },
-    {
-      "url": "https://static.crates.io/crates/web-sys/web-sys-0.3.104.crate",
-      "sha256": "c435338968042f4f59a557f690a253676d47ce13ceb55d70100e7facf6620a30",
-      "component": "librsvg Rust dependency web-sys 0.3.104",
-      "size": 682013
+      "url": "https://static.crates.io/crates/web-sys/web-sys-0.3.106.crate",
+      "sha256": "88261b9deccee56594c11a3460c462c41f58d148598fe70ad77070126a68aba4",
+      "component": "librsvg Rust dependency web-sys 0.3.106",
+      "size": 682645
     },
     {
       "url": "https://static.crates.io/crates/web_atoms/web_atoms-0.2.6.crate",
@@ -2111,10 +2115,10 @@
       "size": 76689
     },
     {
-      "url": "https://static.crates.io/crates/wide/wide-1.6.1.crate",
-      "sha256": "de2aaf408e58689c2096682331b1f42bb2d9f2ed6b11560407d023cd0a6c634e",
-      "component": "librsvg Rust dependency wide 1.6.1",
-      "size": 189748
+      "url": "https://static.crates.io/crates/wide/wide-1.7.1.crate",
+      "sha256": "d920ac99c3c8edce110cb8d07dbb324d6d026011dce85b1e9355b70f0adacc4f",
+      "component": "librsvg Rust dependency wide 1.7.1",
+      "size": 209737
     },
     {
       "url": "https://static.crates.io/crates/winapi/winapi-0.3.9.crate",
@@ -2189,16 +2193,10 @@
       "size": 188513
     },
     {
-      "url": "https://static.crates.io/crates/wit-bindgen/wit-bindgen-0.57.1.crate",
-      "sha256": "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e",
-      "component": "librsvg Rust dependency wit-bindgen 0.57.1",
-      "size": 71227
-    },
-    {
-      "url": "https://static.crates.io/crates/writeable/writeable-0.6.3.crate",
-      "sha256": "1ffae5123b2d3fc086436f8834ae3ab053a283cfac8fe0a0b8eaae044768a4c4",
-      "component": "librsvg Rust dependency writeable 0.6.3",
-      "size": 26685
+      "url": "https://static.crates.io/crates/writeable/writeable-0.6.4.crate",
+      "sha256": "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc",
+      "component": "librsvg Rust dependency writeable 0.6.4",
+      "size": 31222
     },
     {
       "url": "https://static.crates.io/crates/xml5ever/xml5ever-0.39.0.crate",
@@ -2219,28 +2217,28 @@
       "size": 7821
     },
     {
-      "url": "https://static.crates.io/crates/yoke/yoke-0.8.3.crate",
-      "sha256": "709fe23a0424b6a435d82152b1bd3fdfb0833487d5fa90d05d42762a9891fef5",
-      "component": "librsvg Rust dependency yoke 0.8.3",
-      "size": 33132
+      "url": "https://static.crates.io/crates/yoke/yoke-0.8.4.crate",
+      "sha256": "417ef3fcf6c300b7dbd25c85531a746931c02ad536f3cf4786ed1e88223340b3",
+      "component": "librsvg Rust dependency yoke 0.8.4",
+      "size": 33270
     },
     {
-      "url": "https://static.crates.io/crates/yoke-derive/yoke-derive-0.8.2.crate",
-      "sha256": "de844c262c8848816172cef550288e7dc6c7b7814b4ee56b3e1553f275f1858e",
-      "component": "librsvg Rust dependency yoke-derive 0.8.2",
-      "size": 15077
+      "url": "https://static.crates.io/crates/yoke-derive/yoke-derive-0.8.4.crate",
+      "sha256": "ec8ebde2db3681e8c9980cc27822030e68752690ddfa9473e739aeb4dbde6d71",
+      "component": "librsvg Rust dependency yoke-derive 0.8.4",
+      "size": 15054
     },
     {
-      "url": "https://static.crates.io/crates/zerocopy/zerocopy-0.8.56.crate",
-      "sha256": "556764e583adb45a9f8d413c2a147fa7e8d821e48e12b14fd560b607998b75eb",
-      "component": "librsvg Rust dependency zerocopy 0.8.56",
-      "size": 284907
+      "url": "https://static.crates.io/crates/zerocopy/zerocopy-0.8.63.crate",
+      "sha256": "e5fe1f8f1b06191a00962174c61aa5005e0bb391a6d80d07e24d115c01a92ed8",
+      "component": "librsvg Rust dependency zerocopy 0.8.63",
+      "size": 333272
     },
     {
-      "url": "https://static.crates.io/crates/zerocopy-derive/zerocopy-derive-0.8.56.crate",
-      "sha256": "f2ab42fc20575779bd240faa45f94a74256f755c0fa9e89f0ede20d91d0cdfc1",
-      "component": "librsvg Rust dependency zerocopy-derive 0.8.56",
-      "size": 105007
+      "url": "https://static.crates.io/crates/zerocopy-derive/zerocopy-derive-0.8.63.crate",
+      "sha256": "863ad3ac83293fb4d740aedbfdc9240dd8d1a50c1099acd76ce80ce7c7230c7f",
+      "component": "librsvg Rust dependency zerocopy-derive 0.8.63",
+      "size": 137261
     },
     {
       "url": "https://static.crates.io/crates/zerofrom/zerofrom-0.1.8.crate",
@@ -2249,28 +2247,34 @@
       "size": 6156
     },
     {
-      "url": "https://static.crates.io/crates/zerofrom-derive/zerofrom-derive-0.1.7.crate",
-      "sha256": "11532158c46691caf0f2593ea8358fed6bbf68a0315e80aae9bd41fbade684a1",
-      "component": "librsvg Rust dependency zerofrom-derive 0.1.7",
-      "size": 8853
+      "url": "https://static.crates.io/crates/zerofrom-derive/zerofrom-derive-0.1.8.crate",
+      "sha256": "f75b4683f6c7f45248d4d64056a24298c6281e0993356d7d1b4a1a962ef10d4a",
+      "component": "librsvg Rust dependency zerofrom-derive 0.1.8",
+      "size": 8834
     },
     {
-      "url": "https://static.crates.io/crates/zerotrie/zerotrie-0.2.4.crate",
-      "sha256": "0f9152d31db0792fa83f70fb2f83148effb5c1f5b8c7686c3459e361d9bc20bf",
-      "component": "librsvg Rust dependency zerotrie 0.2.4",
-      "size": 83690
+      "url": "https://static.crates.io/crates/zerotrie/zerotrie-0.2.5.crate",
+      "sha256": "4ea269c3bd32f0a32c321907a2ae912ba6f4649bb0fc764a15627e99a7095a3f",
+      "component": "librsvg Rust dependency zerotrie 0.2.5",
+      "size": 84204
     },
     {
-      "url": "https://static.crates.io/crates/zerovec/zerovec-0.11.6.crate",
-      "sha256": "90f911cbc359ab6af17377d242225f4d75119aec87ea711a880987b18cd7b239",
-      "component": "librsvg Rust dependency zerovec 0.11.6",
-      "size": 128583
+      "url": "https://static.crates.io/crates/zerovec/zerovec-0.11.9.crate",
+      "sha256": "f58a2799cfe9a1670c7ea8edbd52ef8edb93cb37a7f83bf31ba9e35d9dae6a40",
+      "component": "librsvg Rust dependency zerovec 0.11.9",
+      "size": 132005
     },
     {
-      "url": "https://static.crates.io/crates/zerovec-derive/zerovec-derive-0.11.3.crate",
-      "sha256": "625dc425cab0dca6dc3c3319506e6593dcb08a9f387ea3b284dbd52a92c40555",
-      "component": "librsvg Rust dependency zerovec-derive 0.11.3",
-      "size": 22115
+      "url": "https://static.crates.io/crates/zerovec-derive/zerovec-derive-0.11.7.crate",
+      "sha256": "c3743ddbf47738d929cd1ae2e199d40d0162979dfe31aef8ae646d2bf00bf97a",
+      "component": "librsvg Rust dependency zerovec-derive 0.11.7",
+      "size": 23232
+    },
+    {
+      "url": "https://static.crates.io/crates/zlib-rs/zlib-rs-0.6.8.crate",
+      "sha256": "b268e58e7c693d7c271f93ffc4ba3b380412554231c85bf61ca7af91042a4112",
+      "component": "librsvg Rust dependency zlib-rs 0.6.8",
+      "size": 215857
     },
     {
       "url": "https://static.crates.io/crates/zmij/zmij-1.0.23.crate",
@@ -2292,37 +2296,37 @@
     }
   ],
   "windows": {
-    "build": "libvips/build-win64-mxe v8.18.6 web static dependencies (libvips itself is a shared DLL)",
-    "buildRevision": "09cfccf20b91b441fbe97fa7a7ed8a597e55e830",
-    "mxeRevision": "d973945bb92c7783d5afa41bb2b8d2e1a04eaba3",
+    "build": "libvips/build-win64-mxe v8.18.8 web static dependencies (libvips itself is a shared DLL)",
+    "buildRevision": "0b873b8e526fafc41840a4007c123213febf04ea",
+    "mxeRevision": "ed10e008aa5926ab4aa9fb1226aee9e889f1aa1f",
     "versions": {
-      "aom": "3.14.1",
-      "archive": "3.8.9",
-      "cairo": "1.18.4",
-      "cgif": "0.5.3",
+      "aom": "3.15.3",
+      "archive": "3.8.11",
+      "cairo": "1.18.6",
+      "cgif": "0.5.4",
       "exif": "0.6.26",
-      "expat": "2.8.3",
-      "ffi": "3.8.0",
-      "fontconfig": "2.18.3",
-      "freetype": "2.14.3",
-      "fribidi": "1.0.16",
-      "glib": "2.89.4",
-      "harfbuzz": "14.3.1",
-      "heif": "1.23.2",
+      "expat": "2.11.0",
+      "ffi": "3.8.2",
+      "fontconfig": "2.18.4",
+      "freetype": "2.15.0",
+      "fribidi": "1.0.18",
+      "glib": "2.91.0",
+      "harfbuzz": "15.2.0",
+      "heif": "1.23.7",
       "highway": "1.4.0",
       "imagequant": "2.4.1",
-      "lcms": "2.19.1",
+      "lcms": "2.20",
       "mozjpeg": "0826579",
       "pango": "1.58.2",
       "pixman": "0.46.4",
-      "png": "1.6.58",
+      "png": "1.6.59",
       "proxy-libintl": "0.5",
-      "rsvg": "2.62.91",
+      "rsvg": "2.63.4",
       "tiff": "4.7.2",
       "uhdr": "2.0.2",
-      "vips": "8.18.6",
+      "vips": "8.18.8",
       "webp": "1.6.0",
-      "xml2": "2.15.3",
+      "xml2": "2.15.4",
       "zlib-ng": "2.3.3"
     }
   }

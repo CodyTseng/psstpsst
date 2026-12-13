@@ -6,6 +6,14 @@ const MARKER = '// PsstPsst Android ABI outputs';
 const GRADLE = `
 ${MARKER}
 extensions.getByType(com.facebook.react.ReactExtension).getNodeExecutableAndArgs().set([System.getenv('NODE_BINARY') ?: 'node'])
+// Raise the minimum safe versions without downgrading newer transitive dependencies.
+dependencies {
+    constraints {
+        implementation('com.google.code.gson:gson:2.8.9')
+        implementation('com.google.guava:guava:33.7.2-android')
+        implementation('commons-io:commons-io:2.14.0')
+    }
+}
 // Keep ABI digits below the release counter so every new release upgrades all ABIs.
 def psstpsstAbiCodes = ['armeabi-v7a': 1, 'arm64-v8a': 2, 'x86': 3, 'x86_64': 4]
 def psstpsstBuildAbis = (findProperty('reactNativeArchitectures') ?: psstpsstAbiCodes.keySet().join(',')).split(',')

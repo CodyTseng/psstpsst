@@ -1,10 +1,10 @@
 {
-  "reviewed": "2026-09-12",
+  "reviewed": "2026-12-13",
   "versions": {
-    "electron": "43.4.0",
-    "sharp": "0.35.4",
-    "sharp-libvips-posix": "1.3.3",
-    "sharp-win32": "0.35.4",
+    "electron": "43.9.2",
+    "sharp": "0.35.6",
+    "sharp-libvips-posix": "1.3.5",
+    "sharp-win32": "0.35.6",
     "@solar-icons/react-native": "1.1.1",
     "expo-sqlite": "57.0.3",
     "better-sqlite3": "13.0.3"
@@ -48,17 +48,17 @@
     {
       "path": "desktop/sharp-libvips-posix.txt",
       "source": "Upstream source files and URLs are recorded verbatim in this notice collection.",
-      "sha256": "4c39e39eef3a3b2de2dc0bf51e27dc9c40d09a7fb16c3b5f2783a3fa7bca3c4e"
+      "sha256": "f93e1ff23fdde5ecd6dd6be4265733e87141c8541358f72fbbe2f9ee51d1cfef"
     },
     {
       "path": "desktop/sharp-libvips-windows.txt",
       "source": "Upstream source files and URLs are recorded verbatim in this notice collection.",
-      "sha256": "3ea076aad6e38fe7a591c482f238f4484f861a192698f7876f2c28ac62280e20"
+      "sha256": "961f792f95cef4ba0318ece5d57623963ab8ade3696b400434b41aa734ae732a"
     },
     {
       "path": "desktop/librsvg-rust.txt",
       "source": "Upstream source files and URLs are recorded verbatim in this notice collection.",
-      "sha256": "33197033e2136938d37df4065568fb7038055105abcfe761d3c094f5cd1e7d59"
+      "sha256": "339205931155457eb81a045cd96b3883975058290e123619ed8a60caffb05c8b"
     },
     {
       "path": "common/mobile-sources.json",
@@ -68,7 +68,7 @@
     {
       "path": "desktop/dependency-sources.json",
       "source": "Reviewed upstream native library and Rust source locations and checksums.",
-      "sha256": "6c4344bd8cc566aff3011908cb3e1b1c915f34a284f870c681dd2dc963372213"
+      "sha256": "72cfcca210ad68160afca1b3ffe30b331df004c86ab23156a10c2e4253b402cd"
     },
     {
       "path": "common/CC-BY-4.0.txt",

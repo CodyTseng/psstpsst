@@ -5,6 +5,13 @@ Includes optional packages and build utilities; not an exact binary inventory.
 
 ========================================
 
+2g@1.0.1
+License: MIT
+Source: https://github.com/kitten/2g
+LICENSE.md
+  Text: 479b48ab7acdf844b2f44d6a3ce806f932ad009d84d2c71651355b372a2ad0ad
+========================================
+
 @babel/code-frame@7.29.7
 License: MIT
 Source: https://github.com/babel/babel.git
@@ -678,7 +685,7 @@ LICENSE_FONT
   Text: 58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
 ========================================
 
-@expo/cli@57.0.25
+@expo/cli@57.0.35
 License: MIT
 Source: https://github.com/expo/expo.git
 LICENSE
@@ -692,7 +699,7 @@ LICENSE
   Text: 41f2eef190265a6ea435951170947e35461707f91631821b3a67421bea5b2a7c
 ========================================
 
-@expo/config-plugins@57.0.9
+@expo/config-plugins@57.0.13
 License: MIT
 Source: https://github.com/expo/expo.git
 LICENSE
@@ -706,7 +713,7 @@ LICENSE
   Text: 8dacb1e00ec1cf679e7987c87c9953ce6a4d96e7ef361dd04cd453643e9b3351
 ========================================
 
-@expo/config@57.0.9
+@expo/config@57.0.12
 License: MIT
 Source: https://github.com/expo/expo.git
 LICENSE
@@ -734,7 +741,7 @@ LICENSE
   Text: fb3ca4a837f5779e83cef89b78253a8949cfb9429c340309f62d0465ec6610b4
 ========================================
 
-@expo/env@2.4.3
+@expo/env@2.4.4
 License: MIT
 Source: https://github.com/expo/expo.git
 LICENSE
@@ -755,14 +762,14 @@ LICENSE
   Text: 16feb932ce2ba7bc7712657bb28afe409eaa4334f9f05d0e1b7a5f12bf6132f4
 ========================================
 
-@expo/image-utils@0.11.5
+@expo/image-utils@0.11.7
 License: MIT
 Source: https://github.com/expo/expo.git
 LICENSE
   Text: fb3ca4a837f5779e83cef89b78253a8949cfb9429c340309f62d0465ec6610b4
 ========================================
 
-@expo/inline-modules@0.1.7
+@expo/inline-modules@0.1.10
 License: MIT
 Source: https://github.com/expo/expo.git
 LICENSE
@@ -783,28 +790,28 @@ LICENSE
   Text: 16feb932ce2ba7bc7712657bb28afe409eaa4334f9f05d0e1b7a5f12bf6132f4
 ========================================
 
-@expo/log-box@57.0.4
+@expo/log-box@57.0.5
 License: MIT
 Source: https://github.com/expo/expo/tree/main/packages/@expo/log-box
 LICENSE
   Text: fb3ca4a837f5779e83cef89b78253a8949cfb9429c340309f62d0465ec6610b4
 ========================================
 
-@expo/metro-config@57.0.12
+@expo/metro-config@57.0.14
 License: MIT
 Source: https://github.com/expo/expo.git
 LICENSE
   Text: 16feb932ce2ba7bc7712657bb28afe409eaa4334f9f05d0e1b7a5f12bf6132f4
 ========================================
 
-@expo/metro-file-map@57.0.3
+@expo/metro-file-map@57.0.5
 License: MIT
 Source: https://github.com/expo/expo.git
 LICENSE
   Text: fb3ca4a837f5779e83cef89b78253a8949cfb9429c340309f62d0465ec6610b4
 ========================================
 
-@expo/metro-runtime@57.0.15
+@expo/metro-runtime@57.0.19
 License: MIT
 Source: https://github.com/expo/expo.git
 LICENSE
@@ -832,35 +839,35 @@ LICENSE
   Text: 16feb932ce2ba7bc7712657bb28afe409eaa4334f9f05d0e1b7a5f12bf6132f4
 ========================================
 
-@expo/plist@0.8.1
+@expo/plist@0.8.2
 License: MIT
 Source: https://github.com/expo/expo.git
 LICENSE
   Text: fb3ca4a837f5779e83cef89b78253a8949cfb9429c340309f62d0465ec6610b4
 ========================================
 
-@expo/prebuild-config@57.0.16
+@expo/prebuild-config@57.0.21
 License: MIT
 Source: https://github.com/expo/expo.git
 LICENSE
   Text: 16feb932ce2ba7bc7712657bb28afe409eaa4334f9f05d0e1b7a5f12bf6132f4
 ========================================
 
-@expo/require-utils@57.0.5
+@expo/require-utils@57.0.7
 License: MIT
 Source: https://github.com/expo/expo.git
 LICENSE
   Text: 49c5f9c7097c9a940ff663a54c27a4c60e379df6cc2b3052df0d37a09a85df93
 ========================================
 
-@expo/router-server@57.0.10
+@expo/router-server@57.0.16
 License: MIT
 Source: https://github.com/expo/expo.git
 LICENSE
   Text: fb3ca4a837f5779e83cef89b78253a8949cfb9429c340309f62d0465ec6610b4
 ========================================
 
-@expo/schema-utils@57.0.2
+@expo/schema-utils@57.0.3
 License: MIT
 Source: https://github.com/expo/expo.git
 LICENSE
@@ -894,10 +901,10 @@ src/community/segmented-control/vendor/LICENSE
   Text: 22a28f29cff8f5ecf9f463301d9c03b8245a2952ebae0bcab633fd654c0792fb
 ========================================
 
-@expo/ws-tunnel@2.0.0
+@expo/ws-tunnel@2.1.2
 License: MIT
-Published npm package @expo/ws-tunnel@2.0.0: package.json; SPDX MIT standard terms
-  Text: 4197f69f2e81a99bcccabbb2aef59785ecf6c2528475498331c7b43a520a929d
+LICENSE
+  Text: 49c5f9c7097c9a940ff663a54c27a4c60e379df6cc2b3052df0d37a09a85df93
 ========================================
 
 @expo/xcpretty@4.4.5
@@ -927,186 +934,192 @@ LICENSE.md
   Text: e2eaa4603c14cb26f301e88648c12a853fa3f0f5da6d4b0972958c666e7f2ab8
 ========================================
 
-@img/sharp-darwin-arm64@0.35.4
+@img/sharp-darwin-arm64@0.35.6
 License: Apache-2.0
 Source: git+https://github.com/lovell/sharp.git
 LICENSE
   Text: 73ba74dfaa520b49a401b5d21459a8523a146f3b7518a833eea5efa85130bf68
 ========================================
 
-@img/sharp-darwin-x64@0.35.4
+@img/sharp-darwin-x64@0.35.6
 License: Apache-2.0
 Source: git+https://github.com/lovell/sharp.git
 LICENSE
   Text: 73ba74dfaa520b49a401b5d21459a8523a146f3b7518a833eea5efa85130bf68
 ========================================
 
-@img/sharp-freebsd-wasm32@0.35.4
+@img/sharp-freebsd-wasm32@0.35.6
 License: Apache-2.0
 Source: git+https://github.com/lovell/sharp.git
 LICENSE
   Text: 73ba74dfaa520b49a401b5d21459a8523a146f3b7518a833eea5efa85130bf68
 ========================================
 
-@img/sharp-libvips-darwin-arm64@1.3.3
+@img/sharp-libvips-darwin-arm64@1.3.5
 License: LGPL-3.0-or-later
 Source: https://github.com/lovell/sharp-libvips
 Reviewed distribution notices: licenses/third-party/desktop/sharp-libvips-posix.txt
-  Text: 4c39e39eef3a3b2de2dc0bf51e27dc9c40d09a7fb16c3b5f2783a3fa7bca3c4e
+  Text: f93e1ff23fdde5ecd6dd6be4265733e87141c8541358f72fbbe2f9ee51d1cfef
 ========================================
 
-@img/sharp-libvips-darwin-x64@1.3.3
+@img/sharp-libvips-darwin-x64@1.3.5
 License: LGPL-3.0-or-later
 Source: https://github.com/lovell/sharp-libvips
 Reviewed distribution notices: licenses/third-party/desktop/sharp-libvips-posix.txt
-  Text: 4c39e39eef3a3b2de2dc0bf51e27dc9c40d09a7fb16c3b5f2783a3fa7bca3c4e
+  Text: f93e1ff23fdde5ecd6dd6be4265733e87141c8541358f72fbbe2f9ee51d1cfef
 ========================================
 
-@img/sharp-libvips-linux-arm64@1.3.3
+@img/sharp-libvips-linux-arm64@1.3.5
 License: LGPL-3.0-or-later
 Source: https://github.com/lovell/sharp-libvips
 Reviewed distribution notices: licenses/third-party/desktop/sharp-libvips-posix.txt
-  Text: 4c39e39eef3a3b2de2dc0bf51e27dc9c40d09a7fb16c3b5f2783a3fa7bca3c4e
+  Text: f93e1ff23fdde5ecd6dd6be4265733e87141c8541358f72fbbe2f9ee51d1cfef
 ========================================
 
-@img/sharp-libvips-linux-arm@1.3.3
+@img/sharp-libvips-linux-arm@1.3.5
 License: LGPL-3.0-or-later
 Source: https://github.com/lovell/sharp-libvips
 Reviewed distribution notices: licenses/third-party/desktop/sharp-libvips-posix.txt
-  Text: 4c39e39eef3a3b2de2dc0bf51e27dc9c40d09a7fb16c3b5f2783a3fa7bca3c4e
+  Text: f93e1ff23fdde5ecd6dd6be4265733e87141c8541358f72fbbe2f9ee51d1cfef
 ========================================
 
-@img/sharp-libvips-linux-ppc64@1.3.3
+@img/sharp-libvips-linux-ppc64@1.3.5
 License: LGPL-3.0-or-later
 Source: https://github.com/lovell/sharp-libvips
 Reviewed distribution notices: licenses/third-party/desktop/sharp-libvips-posix.txt
-  Text: 4c39e39eef3a3b2de2dc0bf51e27dc9c40d09a7fb16c3b5f2783a3fa7bca3c4e
+  Text: f93e1ff23fdde5ecd6dd6be4265733e87141c8541358f72fbbe2f9ee51d1cfef
 ========================================
 
-@img/sharp-libvips-linux-riscv64@1.3.3
+@img/sharp-libvips-linux-riscv64@1.3.5
 License: LGPL-3.0-or-later
 Source: https://github.com/lovell/sharp-libvips
 Reviewed distribution notices: licenses/third-party/desktop/sharp-libvips-posix.txt
-  Text: 4c39e39eef3a3b2de2dc0bf51e27dc9c40d09a7fb16c3b5f2783a3fa7bca3c4e
+  Text: f93e1ff23fdde5ecd6dd6be4265733e87141c8541358f72fbbe2f9ee51d1cfef
 ========================================
 
-@img/sharp-libvips-linux-s390x@1.3.3
+@img/sharp-libvips-linux-s390x@1.3.5
 License: LGPL-3.0-or-later
 Source: https://github.com/lovell/sharp-libvips
 Reviewed distribution notices: licenses/third-party/desktop/sharp-libvips-posix.txt
-  Text: 4c39e39eef3a3b2de2dc0bf51e27dc9c40d09a7fb16c3b5f2783a3fa7bca3c4e
+  Text: f93e1ff23fdde5ecd6dd6be4265733e87141c8541358f72fbbe2f9ee51d1cfef
 ========================================
 
-@img/sharp-libvips-linux-x64@1.3.3
+@img/sharp-libvips-linux-x64@1.3.5
 License: LGPL-3.0-or-later
 Source: https://github.com/lovell/sharp-libvips
 Reviewed distribution notices: licenses/third-party/desktop/sharp-libvips-posix.txt
-  Text: 4c39e39eef3a3b2de2dc0bf51e27dc9c40d09a7fb16c3b5f2783a3fa7bca3c4e
+  Text: f93e1ff23fdde5ecd6dd6be4265733e87141c8541358f72fbbe2f9ee51d1cfef
 ========================================
 
-@img/sharp-libvips-linuxmusl-arm64@1.3.3
+@img/sharp-libvips-linuxmusl-arm64@1.3.5
 License: LGPL-3.0-or-later
 Source: https://github.com/lovell/sharp-libvips
 Reviewed distribution notices: licenses/third-party/desktop/sharp-libvips-posix.txt
-  Text: 4c39e39eef3a3b2de2dc0bf51e27dc9c40d09a7fb16c3b5f2783a3fa7bca3c4e
+  Text: f93e1ff23fdde5ecd6dd6be4265733e87141c8541358f72fbbe2f9ee51d1cfef
 ========================================
 
-@img/sharp-libvips-linuxmusl-x64@1.3.3
+@img/sharp-libvips-linuxmusl-x64@1.3.5
 License: LGPL-3.0-or-later
 Source: https://github.com/lovell/sharp-libvips
 Reviewed distribution notices: licenses/third-party/desktop/sharp-libvips-posix.txt
-  Text: 4c39e39eef3a3b2de2dc0bf51e27dc9c40d09a7fb16c3b5f2783a3fa7bca3c4e
+  Text: f93e1ff23fdde5ecd6dd6be4265733e87141c8541358f72fbbe2f9ee51d1cfef
 ========================================
 
-@img/sharp-linux-arm64@0.35.4
+@img/sharp-linux-arm64@0.35.6
 License: Apache-2.0
 Source: git+https://github.com/lovell/sharp.git
 LICENSE
   Text: 73ba74dfaa520b49a401b5d21459a8523a146f3b7518a833eea5efa85130bf68
 ========================================
 
-@img/sharp-linux-arm@0.35.4
+@img/sharp-linux-arm@0.35.6
 License: Apache-2.0
 Source: git+https://github.com/lovell/sharp.git
 LICENSE
   Text: 73ba74dfaa520b49a401b5d21459a8523a146f3b7518a833eea5efa85130bf68
 ========================================
 
-@img/sharp-linux-ppc64@0.35.4
+@img/sharp-linux-ppc64@0.35.6
 License: Apache-2.0
 Source: git+https://github.com/lovell/sharp.git
 LICENSE
   Text: 73ba74dfaa520b49a401b5d21459a8523a146f3b7518a833eea5efa85130bf68
 ========================================
 
-@img/sharp-linux-riscv64@0.35.4
+@img/sharp-linux-riscv64@0.35.6
 License: Apache-2.0
 Source: git+https://github.com/lovell/sharp.git
 LICENSE
   Text: 73ba74dfaa520b49a401b5d21459a8523a146f3b7518a833eea5efa85130bf68
 ========================================
 
-@img/sharp-linux-s390x@0.35.4
+@img/sharp-linux-s390x@0.35.6
 License: Apache-2.0
 Source: git+https://github.com/lovell/sharp.git
 LICENSE
   Text: 73ba74dfaa520b49a401b5d21459a8523a146f3b7518a833eea5efa85130bf68
 ========================================
 
-@img/sharp-linux-x64@0.35.4
+@img/sharp-linux-x64@0.35.6
 License: Apache-2.0
 Source: git+https://github.com/lovell/sharp.git
 LICENSE
   Text: 73ba74dfaa520b49a401b5d21459a8523a146f3b7518a833eea5efa85130bf68
 ========================================
 
-@img/sharp-linuxmusl-arm64@0.35.4
+@img/sharp-linuxmusl-arm64@0.35.6
 License: Apache-2.0
 Source: git+https://github.com/lovell/sharp.git
 LICENSE
   Text: 73ba74dfaa520b49a401b5d21459a8523a146f3b7518a833eea5efa85130bf68
 ========================================
 
-@img/sharp-linuxmusl-x64@0.35.4
+@img/sharp-linuxmusl-x64@0.35.6
 License: Apache-2.0
 Source: git+https://github.com/lovell/sharp.git
 LICENSE
   Text: 73ba74dfaa520b49a401b5d21459a8523a146f3b7518a833eea5efa85130bf68
 ========================================
 
-@img/sharp-wasm32@0.35.4
+@img/sharp-wasm32@0.35.6
 License: Apache-2.0 AND LGPL-3.0-or-later AND MIT
 Source: git+https://github.com/lovell/sharp.git
 LICENSE
   Text: 73ba74dfaa520b49a401b5d21459a8523a146f3b7518a833eea5efa85130bf68
 ========================================
 
-@img/sharp-webcontainers-wasm32@0.35.4
+@img/sharp-webcontainers-wasm32@0.35.6
 License: Apache-2.0
 Source: git+https://github.com/lovell/sharp.git
 LICENSE
   Text: 73ba74dfaa520b49a401b5d21459a8523a146f3b7518a833eea5efa85130bf68
 ========================================
 
-@img/sharp-win32-arm64@0.35.4
+@img/sharp-win32-arm64@0.35.6
 License: Apache-2.0 AND LGPL-3.0-or-later
 Source: git+https://github.com/lovell/sharp.git
 LICENSE
   Text: dc1f5d2d43c5531dfe0acaf4e950ea5dbe3e61e1850cf0e983bda7efc10d6693
 ========================================
 
-@img/sharp-win32-ia32@0.35.4
+@img/sharp-win32-ia32@0.35.6
 License: Apache-2.0 AND LGPL-3.0-or-later
 Source: git+https://github.com/lovell/sharp.git
 LICENSE
   Text: dc1f5d2d43c5531dfe0acaf4e950ea5dbe3e61e1850cf0e983bda7efc10d6693
 ========================================
 
-@img/sharp-win32-x64@0.35.4
+@img/sharp-win32-x64@0.35.6
 License: Apache-2.0 AND LGPL-3.0-or-later
 Source: git+https://github.com/lovell/sharp.git
 LICENSE
   Text: dc1f5d2d43c5531dfe0acaf4e950ea5dbe3e61e1850cf0e983bda7efc10d6693
+========================================
+
+@isaacs/nonrecursive-glob-match@1.1.0
+License: BlueOak-1.0.0
+LICENSE.md
+  Text: 8a1af140fdfbf5afd3df27f7e662f989c5b963a300020dfafce42033cae9e004
 ========================================
 
 @isaacs/ttlcache@1.4.1
@@ -1948,7 +1961,7 @@ https://raw.githubusercontent.com/achingbrain/abort-error/1586d68ad7c97be5fd4e05
   Text: 50e6751797c50dedd75ef1b8a0d9e42f5f8472e9fbce91f34718e9f97b0c780a
 ========================================
 
-accepts@1.3.8
+accepts@1.3.9
 License: MIT
 Source: jshttp/accepts
 LICENSE
@@ -1976,7 +1989,7 @@ LICENSE
   Text: 8d8c55319c7729d57be811c747452636688d54f19701ee0752b6b15ad3771d9a
 ========================================
 
-agent-cli-detector@0.1.7
+agent-cli-detector@0.1.8
 License: MIT
 Source: git+https://github.com/expo/agent-cli-detector.git
 LICENSE
@@ -2323,14 +2336,14 @@ README.md
   Text: 4a09c55c64d57abe284e09318763dcd69795ed7a201a84edf1bf8774c3b91a8e
 ========================================
 
-brace-expansion@1.1.18
+brace-expansion@1.1.22
 License: MIT
 Source: git://github.com/juliangruber/brace-expansion.git
 LICENSE
   Text: 68f12f6e2c33688699249c01d8f9623c534da20aa71989c57b061b7bc1676d14
 ========================================
 
-brace-expansion@5.0.9
+brace-expansion@5.1.4
 License: MIT
 Source: git+https://github.com/juliangruber/brace-expansion.git
 LICENSE
@@ -2644,7 +2657,7 @@ LICENSE
   Text: 821a6be45c3fd08815688b30b6210fc97848cf88c7a6ed8afb22ae75b83571b4
 ========================================
 
-cross-spawn@7.0.6
+cross-spawn@7.1.2
 License: MIT
 Source: git@github.com:moxystudio/node-cross-spawn.git
 LICENSE
@@ -2735,18 +2748,11 @@ license
   Text: 6fb9754611c20f6649f68805e8c990e83261f29316e29de9e6cedae607b8634c
 ========================================
 
-decode-uri-component@0.2.2
+decode-uri-component@0.5.1
 License: MIT
 Source: SamVerschueren/decode-uri-component
 license
   Text: ed7a9a0f74e43951b2520efe1a4349cb9ed5f3dff0b0f268e2e51a4d38df7ea4
-========================================
-
-deepmerge@4.3.1
-License: MIT
-Source: git://github.com/TehShrike/deepmerge.git
-license.txt
-  Text: 6cfc4687cb2f2d86f4a77e6b526290d3878e5e512f3fec2f4cb36a9cb36f798b
 ========================================
 
 defaults@1.0.4
@@ -2861,7 +2867,7 @@ LICENSE
   Text: bed8d0ab3e6031817f775a641ff37313b0f5591bc8ba0ed79b978dafbd4231ce
 ========================================
 
-electron@43.4.0
+electron@43.9.2
 License: MIT
 Source: https://github.com/electron/electron
 LICENSE
@@ -3050,7 +3056,7 @@ LICENSE
   Text: fb3ca4a837f5779e83cef89b78253a8949cfb9429c340309f62d0465ec6610b4
 ========================================
 
-expo-constants@57.0.18
+expo-constants@57.0.25
 License: MIT
 Source: https://github.com/expo/expo.git
 LICENSE
@@ -3169,7 +3175,7 @@ LICENSE
   Text: fb3ca4a837f5779e83cef89b78253a8949cfb9429c340309f62d0465ec6610b4
 ========================================
 
-expo-modules-autolinking@57.0.13
+expo-modules-autolinking@57.0.18
 License: MIT
 Source: https://github.com/expo/expo.git
 LICENSE
@@ -3374,7 +3380,7 @@ LICENSE
   Text: 9a39f2aadab11a3697edd668ff2d8ad885b649737b7ab4d3bf12b34e5ada0c86
 ========================================
 
-fetch-nodeshim@0.4.10
+fetch-nodeshim@0.4.12
 License: MIT
 Source: https://github.com/kitten/fetch-nodeshim
 LICENSE.md
@@ -3494,6 +3500,13 @@ LICENSE.md
 ========================================
 
 glob@13.0.6
+License: BlueOak-1.0.0
+Source: git@github.com:isaacs/node-glob.git
+LICENSE.md
+  Text: a49c9ba464796f65b59fca3f1e6ca40912df1e859f575383223f7ec6c5baae09
+========================================
+
+glob@14.0.9
 License: BlueOak-1.0.0
 Source: git@github.com:isaacs/node-glob.git
 LICENSE.md
@@ -3639,7 +3652,7 @@ LICENSE
   Text: b87a4f179468c16de6b7c40e40d5c4fa0f93ac5950a5ca1cec22f55132ab256c
 ========================================
 
-i18next@26.3.0
+i18next@26.7.2
 License: MIT
 Source: https://github.com/i18next/i18next.git
 LICENSE
@@ -4355,6 +4368,13 @@ LICENSE.md
   Text: 8a1af140fdfbf5afd3df27f7e662f989c5b963a300020dfafce42033cae9e004
 ========================================
 
+lru-cache@11.6.0
+License: BlueOak-1.0.0
+Source: git+ssh://git@github.com/isaacs/node-lru-cache.git
+LICENSE.md
+  Text: 8a1af140fdfbf5afd3df27f7e662f989c5b963a300020dfafce42033cae9e004
+========================================
+
 lru-cache@5.1.1
 License: ISC
 Source: git://github.com/isaacs/node-lru-cache.git
@@ -4665,6 +4685,13 @@ LICENSE.md
   Text: 2c7c5d22ed5a8ee968c64757710979afcd77438c48b4a265b94e615babd8a901
 ========================================
 
+minimatch@11.0.13
+License: BlueOak-1.0.0
+Source: git+ssh://git@github.com/isaacs/minimatch.git
+LICENSE.md
+  Text: 2c7c5d22ed5a8ee968c64757710979afcd77438c48b4a265b94e615babd8a901
+========================================
+
 minimatch@3.1.5
 License: ISC
 Source: git://github.com/isaacs/minimatch.git
@@ -4735,14 +4762,14 @@ LICENSE
   Text: da4db1480d9beea3483a2eda5c53b22238d0827d57da162b48f122e04d2d9987
 ========================================
 
-negotiator@0.6.3
+negotiator@0.6.4
 License: MIT
 Source: jshttp/negotiator
 LICENSE
   Text: 553d4d20029a24e315b428a1a54a9e109eaa340f2e958a4f50a92362c2c4070b
 ========================================
 
-negotiator@0.6.4
+negotiator@0.6.5
 License: MIT
 Source: jshttp/negotiator
 LICENSE
@@ -4777,7 +4804,7 @@ LICENSE.md
   Text: 84eaa985e1ef71b8c630e8aba73404c219ff425c6fdb45c62e998b58d4fbdc8e
 ========================================
 
-node-forge@1.4.0
+node-forge@1.4.4
 License: (BSD-3-Clause OR GPL-2.0)
 Source: https://github.com/digitalbazaar/forge
 LICENSE
@@ -5000,6 +5027,13 @@ LICENSE
 ========================================
 
 path-scurry@2.0.2
+License: BlueOak-1.0.0
+Source: git+https://github.com/isaacs/path-scurry
+LICENSE.md
+  Text: 8a1af140fdfbf5afd3df27f7e662f989c5b963a300020dfafce42033cae9e004
+========================================
+
+path-scurry@3.0.3
 License: BlueOak-1.0.0
 Source: git+https://github.com/isaacs/path-scurry
 LICENSE.md
@@ -5574,6 +5608,13 @@ LICENSE
   Text: 4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b
 ========================================
 
+semver@7.8.6
+License: ISC
+Source: git+https://github.com/npm/node-semver.git
+LICENSE
+  Text: 4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b
+========================================
+
 send@0.19.2
 License: MIT
 Source: pillarjs/send
@@ -5636,7 +5677,7 @@ LICENSE
   Text: 709e45bb17277819ce27e9abe5dc8e56fe93081e54adb6e6385517f28aa11ac4
 ========================================
 
-sharp@0.35.4
+sharp@0.35.6
 License: Apache-2.0
 Source: git+https://github.com/lovell/sharp.git
 LICENSE
@@ -5657,7 +5698,7 @@ license
   Text: 48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0
 ========================================
 
-shell-quote@1.9.0
+shell-quote@1.12.0
 License: MIT
 Source: http://github.com/ljharb/shell-quote.git
 LICENSE
@@ -5713,7 +5754,7 @@ LICENSE
   Text: 8df3c23e3dfffa0d3d41c59fae5741ea3e2c50eb19c52a5d8912a68fdba554c2
 ========================================
 
-source-map-js@1.2.1
+source-map-js@1.3.0
 License: BSD-3-Clause
 Source: 7rulnik/source-map-js
 LICENSE
@@ -6299,13 +6340,6 @@ LICENSE
   Text: 8b00952cd8d0f5cbbefb13576778e1185dc963943151353d90c4e14a5a4caf40
 ========================================
 
-uuid@7.0.3
-License: MIT
-Source: https://github.com/uuidjs/uuid.git
-LICENSE.md
-  Text: 3df5f9a382da026c813ce3fc95c6c07815eb3ba39f009f482df64eb6af1a3b39
-========================================
-
 validate-npm-package-name@5.0.1
 License: ISC
 Source: git+https://github.com/npm/validate-npm-package-name.git
@@ -6455,23 +6489,25 @@ LICENSE.md
   Text: ea7f376fe7a1fc28572b83ac8f806d92effb31852b9981bc9ba9d5266caa6b28
 ========================================
 
-ws@7.5.11
+ws@7.5.15
 License: MIT
 Source: websockets/ws
 LICENSE
   Text: 3de284c8e6fa7e8437eff6f53695471e0332129a5b42a79361e17b7637de94b3
 ========================================
 
-ws@8.21.3
+ws@8.23.2
 License: MIT
 Source: git+https://github.com/websockets/ws.git
 LICENSE
   Text: 2b29dcfe0d6471f7e8c92c5fb38c9f93edee10330937055440192f1832b1ecef
 ========================================
 
-xcode@3.0.1
+xcode@4.0.0
 License: Apache-2.0
 Source: github:apache/cordova-node-xcode
+AUTHORS
+  Text: a0136d347a4a688fe9f65b964d72867c7c0d619634968371e844bf7f7a156691
 LICENSE
   Text: cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
 NOTICE
@@ -6569,13 +6605,6 @@ LICENSE
   Text: 79bad9f51738814f83251ae89460326b2ff2ea19ff5f71ab8f7636b2e17bb231
 ========================================
 
-zod@3.25.76
-License: MIT
-Source: git+https://github.com/colinhacks/zod.git
-LICENSE
-  Text: 3f1189b28e3866e0d979968d466b78f813f76827cfdca1fbb124cc0a5c8841f8
-========================================
-
 zustand@5.0.13
 License: MIT
 Source: git+https://github.com/pmndrs/zustand.git
@@ -6588,6 +6617,33 @@ License: MIT
 Source: git+https://github.com/Sec-ant/zxing-wasm.git
 LICENSE
   Text: fb506e4ade12d7a9efa67c9d76a9a28c8e15d347ca49a69e48e29b40b34ad2ab
+========================================
+
+TEXT 479b48ab7acdf844b2f44d6a3ce806f932ad009d84d2c71651355b372a2ad0ad
+
+MIT License
+
+Copyright (c) Phil Pluckthun,
+Copyright (c) 650 Industries, Inc. (aka Expo),
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
 ========================================
 
 TEXT 117da2af0d4ce0fe1c8e19b5cff9dcd806adf973d328d27b11d4448c4ff24f76
@@ -7767,90 +7823,6 @@ SOFTWARE.
 
 ========================================
 
-TEXT 4197f69f2e81a99bcccabbb2aef59785ecf6c2528475498331c7b43a520a929d
-
-@expo/ws-tunnel@2.0.0
-
-The published package declares MIT in package.json but does not include a standalone license file. The standard license terms follow the retained upstream metadata and README. Template copyright placeholders in the standard text are not assertions of authorship.
-
-package.json
-
-{
-  "name": "@expo/ws-tunnel",
-  "version": "2.0.0",
-  "license": "MIT",
-  "main": "./build",
-  "files": [
-    "build"
-  ],
-  "scripts": {
-    "build": "ncc build src/index.ts --out build --minify --external ws",
-    "test": "jest",
-    "lint": "eslint . --ext ts,tsx"
-  },
-  "peerDependencies": {
-    "ws": "^8.0.0"
-  },
-  "devDependencies": {
-    "@tsconfig/node22": "^22.0.0",
-    "@types/debug": "^4.1.12",
-    "@types/jest": "^29.5.14",
-    "@types/node": "^22.10.5",
-    "@types/ws": "^8.5.13",
-    "@vercel/ncc": "^0.38.3",
-    "debug": "^4.4.0",
-    "eslint": "^8.57.1",
-    "eslint-config-universe": "^14.0.0",
-    "fetch-nodeshim": "^0.4.9",
-    "jest": "^29.7.0",
-    "prettier": "^3.4.2",
-    "ts-jest": "^29.2.5",
-    "typescript": "^5.5.2",
-    "ws": "^8.19.0"
-  },
-  "eslintConfig": {
-    "extends": "universe",
-    "ignorePatterns": [
-      "build"
-    ]
-  },
-  "jest": {
-    "testEnvironment": "node",
-    "transform": {
-      "^.+.tsx?$": [
-        "ts-jest"
-      ]
-    }
-  },
-  "prettier": {
-    "printWidth": 100,
-    "tabWidth": 2,
-    "singleQuote": true,
-    "bracketSameLine": true
-  }
-}
-
-MIT License
-
-Copyright (c) <year> <copyright holders>
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
-associated documentation files (the "Software"), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the
-following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial
-portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
-LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO
-EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
-IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
-USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-========================================
-
 TEXT 25a6a103d0f984f8ed3547fba9f86c5fb19c7f9932b9a81eb48f036aaf968ad3
 
 @expo/xcpretty@4.4.5
@@ -8247,9 +8219,9 @@ third-party archives.
 
 ========================================
 
-TEXT 4c39e39eef3a3b2de2dc0bf51e27dc9c40d09a7fb16c3b5f2783a3fa7bca3c4e
+TEXT f93e1ff23fdde5ecd6dd6be4265733e87141c8541358f72fbbe2f9ee51d1cfef
 
-libvips and dependencies bundled by sharp-libvips 1.3.3 (POSIX)
+libvips and dependencies bundled by sharp-libvips 1.3.5 (POSIX)
 
 # `@img/sharp-libvips-darwin-arm64`
 
@@ -8263,7 +8235,7 @@ used under the terms of the following licenses:
 | Library       | Used under the terms of                                                                                   |
 |---------------|-----------------------------------------------------------------------------------------------------------|
 | aom           | BSD 2-Clause + [Alliance for Open Media Patent License 1.0](https://aomedia.org/license/patent-license/)  |
-| cairo         | Mozilla Public License 2.0                                                                                |
+| cairo         | Mozilla Public License 1.1                                                                                |
 | cgif          | MIT License                                                                                               |
 | expat         | MIT License                                                                                               |
 | fontconfig    | [fontconfig License](https://gitlab.freedesktop.org/fontconfig/fontconfig/blob/main/COPYING) (BSD-like)   |
@@ -8301,37 +8273,37 @@ https://github.com/lovell/sharp-libvips/issues/new
 
 Versions:
 {
-  "aom": "3.15.0",
-  "archive": "3.8.9",
-  "cairo": "1.18.4",
-  "cgif": "0.5.3",
+  "aom": "3.15.3",
+  "archive": "3.8.11",
+  "cairo": "1.18.6",
+  "cgif": "0.5.4",
   "exif": "0.6.26",
-  "expat": "2.8.3",
-  "ffi": "3.8.0",
-  "fontconfig": "2.18.3",
-  "freetype": "2.14.3",
-  "fribidi": "1.0.16",
-  "glib": "2.89.4",
-  "harfbuzz": "14.3.1",
-  "heif": "1.23.2",
+  "expat": "2.11.0",
+  "ffi": "3.8.2",
+  "fontconfig": "2.18.4",
+  "freetype": "2.15.0",
+  "fribidi": "1.0.18",
+  "glib": "2.91.0",
+  "harfbuzz": "15.2.0",
+  "heif": "1.23.7",
   "highway": "1.4.0",
   "imagequant": "2.4.1",
-  "lcms": "2.19.1",
+  "lcms": "2.20",
   "mozjpeg": "0826579",
   "pango": "1.58.2",
   "pixman": "0.46.4",
-  "png": "1.6.58",
+  "png": "1.6.59",
   "proxy-libintl": "0.5",
-  "rsvg": "2.62.91",
+  "rsvg": "2.63.4",
   "tiff": "4.7.2",
   "uhdr": "2.0.2",
-  "vips": "8.18.6",
+  "vips": "8.18.8",
   "webp": "1.6.0",
-  "xml2": "2.15.3",
+  "xml2": "2.15.4",
   "zlib-ng": "2.3.3"
 }
 
-Build scripts and patches: https://github.com/lovell/sharp-libvips/tree/6e5971d333377743163edc3ad9e5d0b897abcbc9
+Build scripts and patches: https://github.com/lovell/sharp-libvips/tree/2f980c03e4bdb18da89c4761bfd9828d6b4dd158
 Source archives and SHA-256: licenses/third-party/desktop/dependency-sources.json
 
 Libraries identified as LGPL in the upstream notice are used under LGPLv3 through their or-later grants.
@@ -9013,8 +8985,8 @@ freely, subject to the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 
 
-https://github.com/libffi/libffi/releases/download/v3.8.0/libffi-3.8.0.tar.gz
-libffi-3.8.0/LICENSE-BUILDTOOLS
+https://github.com/libffi/libffi/releases/download/v3.8.2/libffi-3.8.2.tar.gz
+libffi-3.8.2/LICENSE-BUILDTOOLS
 
 The libffi source distribution contains certain code that is not part
 of libffi, and is only used as tooling to assist with the building and
@@ -9370,9 +9342,8 @@ consider it more useful to permit linking proprietary applications with the
 library.  If this is what you want to do, use the GNU Lesser General
 Public License instead of this License.
 
-
-https://github.com/libffi/libffi/releases/download/v3.8.0/libffi-3.8.0.tar.gz
-libffi-3.8.0/LICENSE
+https://github.com/libffi/libffi/releases/download/v3.8.2/libffi-3.8.2.tar.gz
+libffi-3.8.2/LICENSE
 
 libffi - Copyright (c) 1996-2026  Anthony Green, Red Hat, Inc and others.
 See source files for details.
@@ -9396,9 +9367,8 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-
-https://download.gnome.org/sources/glib/2.89/glib-2.89.4.tar.xz
-glib-2.89.4/docs/reference/COPYING
+https://download.gnome.org/sources/glib/2.91/glib-2.91.0.tar.xz
+glib-2.91.0/docs/reference/COPYING
 
 This work may be reproduced and distributed in whole or in part, in
 any medium, physical or electronic, so as long as this copyright
@@ -9431,9 +9401,8 @@ CONSEQUENTIAL DAMAGES ARISING OUT OF THE USE OR INABILITY TO USE THE
 WORK, EVEN IF SUCH HOLDER OR OTHER PARTY HAS BEEN ADVISED OF THE 
 POSSIBILITY OF SUCH DAMAGES.
 
-
-https://download.gnome.org/sources/glib/2.89/glib-2.89.4.tar.xz
-glib-2.89.4/subprojects/gvdb/COPYING
+https://download.gnome.org/sources/glib/2.91/glib-2.91.0.tar.xz
+glib-2.91.0/subprojects/gvdb/COPYING
 
                   GNU LESSER GENERAL PUBLIC LICENSE
                        Version 2.1, February 1999
@@ -9940,9 +9909,8 @@ necessary.  Here is a sample; alter the names:
 
 That's all there is to it!
 
-
-https://download.gnome.org/sources/libxml2/2.15/libxml2-2.15.3.tar.xz
-libxml2-2.15.3/Copyright
+https://download.gnome.org/sources/libxml2/2.15/libxml2-2.15.4.tar.xz
+libxml2-2.15.4/Copyright
 
 Except where otherwise noted in the source code (e.g. the files dict.c and
 list.c, which are covered by a similar licence but with different Copyright
@@ -9969,41 +9937,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
-
-https://download.gnome.org/sources/libxml2/2.15/libxml2-2.15.3.tar.xz
-libxml2-2.15.3/test/html-tokenizer/NOTICE
-
-The test cases in this directory are derived from the html5lib test
-suite available from https://github.com/html5lib/html5lib-tests under
-the following license:
-
----
-
-Copyright (c) 2006-2013 James Graham, Geoffrey Sneddon, and
-other contributors
-
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-"Software"), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
-
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
-LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
-WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-
-https://download.gnome.org/sources/libxml2/2.15/libxml2-2.15.3.tar.xz
-libxml2-2.15.3/result/html-tokenizer/NOTICE
+https://download.gnome.org/sources/libxml2/2.15/libxml2-2.15.4.tar.xz
+libxml2-2.15.4/test/html-tokenizer/NOTICE
 
 The test cases in this directory are derived from the html5lib test
 suite available from https://github.com/html5lib/html5lib-tests under
@@ -10033,6 +9968,36 @@ LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+https://download.gnome.org/sources/libxml2/2.15/libxml2-2.15.4.tar.xz
+libxml2-2.15.4/result/html-tokenizer/NOTICE
+
+The test cases in this directory are derived from the html5lib test
+suite available from https://github.com/html5lib/html5lib-tests under
+the following license:
+
+---
+
+Copyright (c) 2006-2013 James Graham, Geoffrey Sneddon, and
+other contributors
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 https://github.com/libexif/libexif/releases/download/v0.6.26/libexif-0.6.26.tar.xz
 libexif-0.6.26/COPYING
@@ -10543,8 +10508,8 @@ That's all there is to it!
 
 
 
-https://github.com/mm2/Little-CMS/releases/download/lcms2.19.1/lcms2-2.19.1.tar.gz
-lcms2-2.19.1/LICENSE
+https://github.com/mm2/Little-CMS/releases/download/lcms2.20/lcms2-2.20.tar.gz
+lcms2-2.20/LICENSE
 
 MIT License
 
@@ -10569,9 +10534,8 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE 
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-
-https://github.com/mm2/Little-CMS/releases/download/lcms2.19.1/lcms2-2.19.1.tar.gz
-lcms2-2.19.1/plugins/fast_float/COPYING.GPL3
+https://github.com/mm2/Little-CMS/releases/download/lcms2.20/lcms2-2.20.tar.gz
+lcms2-2.20/plugins/fast_float/COPYING.GPL3
 
                     GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
@@ -11248,8 +11212,8 @@ the library.  If this is what you want to do, use the GNU Lesser General
 Public License instead of this License.  But first, please read
 <http://www.gnu.org/philosophy/why-not-lgpl.html>.
 
-https://github.com/mm2/Little-CMS/releases/download/lcms2.19.1/lcms2-2.19.1.tar.gz
-lcms2-2.19.1/plugins/threaded/COPYING.GPL3
+https://github.com/mm2/Little-CMS/releases/download/lcms2.20/lcms2-2.20.tar.gz
+lcms2-2.20/plugins/threaded/COPYING.GPL3
 
                     GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
@@ -11926,8 +11890,8 @@ the library.  If this is what you want to do, use the GNU Lesser General
 Public License instead of this License.  But first, please read
 <http://www.gnu.org/philosophy/why-not-lgpl.html>.
 
-https://github.com/mm2/Little-CMS/releases/download/lcms2.19.1/lcms2-2.19.1.tar.gz
-lcms2-2.19.1/utils/jpgicc/LICENSE_iccjpeg
+https://github.com/mm2/Little-CMS/releases/download/lcms2.20/lcms2-2.20.tar.gz
+lcms2-2.20/utils/jpgicc/LICENSE_iccjpeg
 
 
 THIS LICENSE APPLIES ONLY TO iccjpeg.c file
@@ -11997,9 +11961,8 @@ We are required to state that
     CompuServe Incorporated.  GIF(sm) is a Service Mark property of
     CompuServe Incorporated."
 
-
-https://storage.googleapis.com/aom-releases/libaom-3.15.0.tar.gz
-libaom-3.15.0/LICENSE
+https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz
+libaom-3.15.3/LICENSE
 
 Copyright (c) 2016, Alliance for Open Media. All rights reserved.
 
@@ -12028,10 +11991,8 @@ LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
 ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
 
-
-
-https://storage.googleapis.com/aom-releases/libaom-3.15.0.tar.gz
-libaom-3.15.0/PATENTS
+https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz
+libaom-3.15.3/PATENTS
 
 Alliance for Open Media Patent License 1.0
 
@@ -12141,10 +12102,8 @@ Alliance for Open Media Patent License 1.0
       the Alliance for Open Media as a Final Deliverable for which this
       License was issued.
 
-
-
-https://storage.googleapis.com/aom-releases/libaom-3.15.0.tar.gz
-libaom-3.15.0/third_party/fastfeat/LICENSE
+https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz
+libaom-3.15.3/third_party/fastfeat/LICENSE
 
 Copyright (c) 2006, 2008 Edward Rosten
 All rights reserved.
@@ -12177,9 +12136,8 @@ LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
 NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-
-https://storage.googleapis.com/aom-releases/libaom-3.15.0.tar.gz
-libaom-3.15.0/third_party/googletest/src/LICENSE
+https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz
+libaom-3.15.3/third_party/googletest/src/LICENSE
 
 Copyright 2008, Google Inc.
 All rights reserved.
@@ -12210,9 +12168,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-
-https://storage.googleapis.com/aom-releases/libaom-3.15.0.tar.gz
-libaom-3.15.0/third_party/highway/LICENSE-BSD3
+https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz
+libaom-3.15.3/third_party/highway/LICENSE-BSD3
 
 Copyright (c) The Highway Project Authors. All rights reserved.
 
@@ -12241,8 +12198,8 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-https://storage.googleapis.com/aom-releases/libaom-3.15.0.tar.gz
-libaom-3.15.0/third_party/libwebm/LICENSE.TXT
+https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz
+libaom-3.15.3/third_party/libwebm/LICENSE.TXT
 
 Copyright (c) 2010, Google Inc. All rights reserved.
 
@@ -12274,10 +12231,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-
-
-https://storage.googleapis.com/aom-releases/libaom-3.15.0.tar.gz
-libaom-3.15.0/third_party/libwebm/PATENTS.TXT
+https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz
+libaom-3.15.3/third_party/libwebm/PATENTS.TXT
 
 Additional IP Rights Grant (Patents)
 ------------------------------------
@@ -12303,9 +12258,8 @@ patent infringement, then any patent rights granted to you under this License
 for these implementations of WebM shall terminate as of the date such
 litigation is filed.
 
-
-https://storage.googleapis.com/aom-releases/libaom-3.15.0.tar.gz
-libaom-3.15.0/third_party/libyuv/LICENSE
+https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz
+libaom-3.15.3/third_party/libyuv/LICENSE
 
 Copyright 2011 The LibYuv Project Authors. All rights reserved.
 
@@ -12337,9 +12291,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-
-https://storage.googleapis.com/aom-releases/libaom-3.15.0.tar.gz
-libaom-3.15.0/third_party/vector/LICENSE
+https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz
+libaom-3.15.3/third_party/vector/LICENSE
 
 The MIT License (MIT)
 Copyright (c) 2016 Peter Goldsborough
@@ -12361,9 +12314,8 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-
-https://storage.googleapis.com/aom-releases/libaom-3.15.0.tar.gz
-libaom-3.15.0/third_party/x86inc/LICENSE
+https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz
+libaom-3.15.3/third_party/x86inc/LICENSE
 
 Copyright (C) 2005-2012 x264 project
 
@@ -12384,9 +12336,8 @@ WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
 ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
-
-https://github.com/strukturag/libheif/releases/download/v1.23.2/libheif-1.23.2.tar.gz
-libheif-1.23.2/COPYING
+https://github.com/strukturag/libheif/releases/download/v1.23.7/libheif-1.23.7.tar.gz
+libheif-1.23.7/COPYING
 
 * The library `libheif` is distributed under the terms of the GNU Lesser General Public License.
 * The sample applications and the Go and C++ wrappers are distributed under the terms of the MIT License.
@@ -13260,9 +13211,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-
-https://github.com/strukturag/libheif/releases/download/v1.23.2/libheif-1.23.2.tar.gz
-libheif-1.23.2/examples/COPYING
+https://github.com/strukturag/libheif/releases/download/v1.23.7/libheif-1.23.7.tar.gz
+libheif-1.23.7/examples/COPYING
 
 
                              MIT License
@@ -13284,7 +13234,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
 
 https://github.com/mozilla/mozjpeg/archive/0826579.tar.gz
 mozjpeg-08265790774cd0714832c9e675522acbe5581437/LICENSE.md
@@ -13802,8 +13751,8 @@ mozjpeg-08265790774cd0714832c9e675522acbe5581437/release/License.rtf
 \cf0 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS", AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;  LOSS OF USE, DATA, OR PROFITS;  OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.\
 }
 
-https://github.com/pnggroup/libpng/archive/v1.6.58.tar.gz
-libpng-1.6.58/LICENSE
+https://github.com/pnggroup/libpng/archive/v1.6.59.tar.gz
+libpng-1.6.59/LICENSE
 
 COPYRIGHT NOTICE, DISCLAIMER, and LICENSE
 =========================================
@@ -13940,33 +13889,8 @@ to supporting the PNG file format in commercial products.  If you use
 this source code in a product, acknowledgment is not required but would
 be appreciated.
 
-
-https://github.com/pnggroup/libpng/archive/v1.6.58.tar.gz
-libpng-1.6.58/ci/LICENSE_MIT.txt
-
-MIT License
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-
-https://github.com/pnggroup/libpng/archive/v1.6.58.tar.gz
-libpng-1.6.58/contrib/gregbook/COPYING
+https://github.com/pnggroup/libpng/archive/v1.6.59.tar.gz
+libpng-1.6.59/contrib/gregbook/COPYING
 
                     GNU GENERAL PUBLIC LICENSE
                        Version 2, June 1991
@@ -14309,9 +14233,8 @@ consider it more useful to permit linking proprietary applications with the
 library.  If this is what you want to do, use the GNU Library General
 Public License instead of this License.
 
-
-https://github.com/pnggroup/libpng/archive/v1.6.58.tar.gz
-libpng-1.6.58/contrib/gregbook/LICENSE
+https://github.com/pnggroup/libpng/archive/v1.6.59.tar.gz
+libpng-1.6.59/contrib/gregbook/LICENSE
 
   ---------------------------------------------------------------------------
 
@@ -14364,9 +14287,8 @@ libpng-1.6.58/contrib/gregbook/LICENSE
 
   ---------------------------------------------------------------------------
 
-
-https://github.com/pnggroup/libpng/archive/v1.6.58.tar.gz
-libpng-1.6.58/contrib/pngexif/LICENSE_MIT.txt
+https://github.com/pnggroup/libpng/archive/v1.6.59.tar.gz
+libpng-1.6.59/contrib/pngexif/LICENSE_MIT.txt
 
 MIT License
 
@@ -14388,9 +14310,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-
-https://github.com/pnggroup/libpng/archive/v1.6.58.tar.gz
-libpng-1.6.58/contrib/pngminus/LICENSE.txt
+https://github.com/pnggroup/libpng/archive/v1.6.59.tar.gz
+libpng-1.6.59/contrib/pngminus/LICENSE.txt
 
 pnm2png / png2pnm --- conversion from PBM/PGM/PPM-file to PNG-file
 
@@ -14413,7 +14334,6 @@ authors or copyright holders be liable for any claim, damages or other
 liability, whether in an action of contract, tort or otherwise, arising from,
 out of or in connection with the software or the use or other dealings in the
 software.
-
 
 https://github.com/lovell/libimagequant/archive/v2.4.1.tar.gz
 libimagequant-2.4.1/COPYRIGHT
@@ -15002,8 +14922,8 @@ License: Apache-2.0
  can be found in "/usr/share/common-licenses/Apache-2.0".
 
 
-https://github.com/freetype/freetype/archive/VER-2-14-3.tar.gz
-freetype-VER-2-14-3/LICENSE.TXT
+https://github.com/freetype/freetype/archive/VER-2-15-0.tar.gz
+freetype-VER-2-15-0/LICENSE.TXT
 
 FREETYPE LICENSES
 -----------------
@@ -15053,9 +14973,8 @@ builds) is in the public domain.
 
 --- end of LICENSE.TXT ---
 
-
-https://github.com/freetype/freetype/archive/VER-2-14-3.tar.gz
-freetype-VER-2-14-3/docs/FTL.TXT
+https://github.com/freetype/freetype/archive/VER-2-15-0.tar.gz
+freetype-VER-2-15-0/docs/FTL.TXT
 
                     The FreeType Project LICENSE
                     ----------------------------
@@ -15227,9 +15146,8 @@ Legal Terms
 
 --- end of FTL.TXT ---
 
-
-https://github.com/libexpat/libexpat/releases/download/R_2_8_3/expat-2.8.3.tar.xz
-expat-2.8.3/COPYING
+https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.xz
+expat-2.11.0/COPYING
 
 Copyright (c) 1998-2000 Thai Open Source Software Center Ltd and Clark Cooper
 Copyright (c) 2001-2025 Expat maintainers
@@ -15253,9 +15171,8 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-
-https://github.com/libarchive/libarchive/releases/download/v3.8.9/libarchive-3.8.9.tar.xz
-libarchive-3.8.9/COPYING
+https://github.com/libarchive/libarchive/releases/download/v3.8.11/libarchive-3.8.11.tar.xz
+libarchive-3.8.11/COPYING
 
 The libarchive distribution as a whole is Copyright by Tim Kientzle
 and is subject to the copyright notice reproduced at the bottom of
@@ -15323,9 +15240,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
 THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-
-https://gitlab.freedesktop.org/fontconfig/fontconfig/-/archive/2.18.3/fontconfig-2.18.3.tar.gz
-fontconfig-2.18.3/COPYING
+https://gitlab.freedesktop.org/fontconfig/fontconfig/-/archive/2.18.4/fontconfig-2.18.4.tar.gz
+fontconfig-2.18.4/COPYING
 
 fontconfig/COPYING
 
@@ -15528,9 +15444,8 @@ fontconfig/src/ftglue.[ch]
  * PS: This "glue" code is explicitely put in the public domain
  */
 
-
-https://github.com/harfbuzz/harfbuzz/archive/14.3.1.tar.gz
-harfbuzz-14.3.1/COPYING
+https://github.com/harfbuzz/harfbuzz/archive/15.2.0.tar.gz
+harfbuzz-15.2.0/COPYING
 
 HarfBuzz is licensed under the so-called "Old MIT" license.  Details follow.
 For parts of HarfBuzz that are licensed under different licenses see individual
@@ -15575,9 +15490,43 @@ FITNESS FOR A PARTICULAR PURPOSE.  THE SOFTWARE PROVIDED HEREUNDER IS
 ON AN "AS IS" BASIS, AND THE COPYRIGHT HOLDER HAS NO OBLIGATION TO
 PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 
+https://github.com/harfbuzz/harfbuzz/archive/15.2.0.tar.gz
+harfbuzz-15.2.0/perf/texts/COPYING
 
-https://github.com/harfbuzz/harfbuzz/archive/14.3.1.tar.gz
-harfbuzz-14.3.1/src/ms-use/COPYING
+ja-runs.txt
+===========
+
+Derived from the copyright-expired Japanese novel "Wagahai wa Neko de
+Aru" (吾輩は猫である) by Natsume Soseki (夏目漱石), first published in
+1905 and 1906.  The source text was prepared and distributed by Aozora
+Bunko, which permits free reproduction, redistribution, sharing, and
+adaptation of its copyright-expired files:
+
+  https://www.aozora.gr.jp/guide/kijyunn.html
+
+Work and source-file information:
+
+  https://www.aozora.gr.jp/cards/000148/card789.html
+  https://www.aozora.gr.jp/cards/000148/files/789_ruby_5639.zip
+
+Downloaded source ZIP SHA-256:
+
+  6545750b89ee2c57f215a65079eeab56ee7c997373b7b86e5b00ae74fe69208f
+
+Source edition: "Natsume Soseki Zenshu 1", Chikuma Bunko, Chikuma
+Shobo, first printing dated September 29, 1987.  Text entered by
+柴田卓治.  Proofread by 渡部峰子, おのしげひこ, 田尻幹二,
+高橋真也, しず, and 瀬戸さえ子.
+
+For this performance corpus, the Shift-JIS source was converted to
+UTF-8; its header, footer, ruby readings, and Aozora annotations were
+removed; and a 100,000-character sample of Han, Hiragana, Katakana, or
+Inherited characters was retained from the beginning of the work.  Each
+line is one Unicode-script run.  Common and other scripts are omitted
+and act as run boundaries.
+
+https://github.com/harfbuzz/harfbuzz/archive/15.2.0.tar.gz
+harfbuzz-15.2.0/src/ms-use/COPYING
 
     MIT License
 
@@ -15601,9 +15550,8 @@ harfbuzz-14.3.1/src/ms-use/COPYING
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE
 
-
-https://github.com/harfbuzz/harfbuzz/archive/14.3.1.tar.gz
-harfbuzz-14.3.1/test/COPYING
+https://github.com/harfbuzz/harfbuzz/archive/15.2.0.tar.gz
+harfbuzz-15.2.0/test/COPYING
 
 The following license applies to many of the fonts in this folder.
 
@@ -15701,9 +15649,8 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
-
-https://github.com/harfbuzz/harfbuzz/archive/14.3.1.tar.gz
-harfbuzz-14.3.1/test/shape/data/aots/COPYING
+https://github.com/harfbuzz/harfbuzz/archive/15.2.0.tar.gz
+harfbuzz-15.2.0/test/shape/data/aots/COPYING
 
 Copyright 2000-2016 Adobe Systems Incorporated. All Rights Reserved.
 
@@ -15719,9 +15666,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
-
-https://github.com/harfbuzz/harfbuzz/archive/14.3.1.tar.gz
-harfbuzz-14.3.1/test/shape/data/text-rendering-tests/COPYING
+https://github.com/harfbuzz/harfbuzz/archive/15.2.0.tar.gz
+harfbuzz-15.2.0/test/shape/data/text-rendering-tests/COPYING
 
 Copyright 2016 Unicode Inc. All rights reserved.
 
@@ -15736,7 +15682,6 @@ distributed under the License is distributed on an “AS IS” BASIS,
 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
-
 
 https://cairographics.org/releases/pixman-0.46.4.tar.gz
 pixman-0.46.4/COPYING
@@ -15785,8 +15730,8 @@ possible. They may also add themselves to the list below.
  */
 
 
-https://cairographics.org/releases/cairo-1.18.4.tar.xz
-cairo-1.18.4/COPYING
+https://cairographics.org/releases/cairo-1.18.6.tar.xz
+cairo-1.18.6/COPYING
 
 Cairo is free software.
 
@@ -15822,9 +15767,8 @@ General Public License (GPL), for example. Again, please see the COPYING
 file under each directory and the opening comment of each file for copyright
 and licensing information.
 
-
-https://cairographics.org/releases/cairo-1.18.4.tar.xz
-cairo-1.18.4/COPYING-LGPL-2.1
+https://cairographics.org/releases/cairo-1.18.6.tar.xz
+cairo-1.18.6/COPYING-LGPL-2.1
 
 
                   GNU LESSER GENERAL PUBLIC LICENSE
@@ -16335,11 +16279,8 @@ if necessary.  Here is a sample; alter the names:
 
 That's all there is to it!
 
-
-
-
-https://cairographics.org/releases/cairo-1.18.4.tar.xz
-cairo-1.18.4/COPYING-MPL-1.1
+https://cairographics.org/releases/cairo-1.18.6.tar.xz
+cairo-1.18.6/COPYING-MPL-1.1
 
                           MOZILLA PUBLIC LICENSE
                                 Version 1.1
@@ -16811,10 +16752,8 @@ EXHIBIT A -Mozilla Public License.
      use the text of this Exhibit A rather than the text found in the
      Original Code Source Code for Your Modifications.]
 
-
-
-https://cairographics.org/releases/cairo-1.18.4.tar.xz
-cairo-1.18.4/perf/COPYING
+https://cairographics.org/releases/cairo-1.18.6.tar.xz
+cairo-1.18.6/perf/COPYING
 
 Cairo is free software.
 
@@ -16822,9 +16761,8 @@ These tests are mainly available under a liberal MIT license to simplify
 any use of the code for reference purposes. Please check the opening comment
 of each file for copyright and licensing information.
 
-
-https://cairographics.org/releases/cairo-1.18.4.tar.xz
-cairo-1.18.4/test/COPYING
+https://cairographics.org/releases/cairo-1.18.6.tar.xz
+cairo-1.18.6/test/COPYING
 
 Cairo is free software.
 
@@ -16853,18 +16791,16 @@ are as follows:
 The kind contributors of the bundled files are (in alphabetical order):
 Øyvind Kolås <pippin@freedesktop.org> Author of the original romedalen shot.
 
-
-https://cairographics.org/releases/cairo-1.18.4.tar.xz
-cairo-1.18.4/util/COPYING
+https://cairographics.org/releases/cairo-1.18.6.tar.xz
+cairo-1.18.6/util/COPYING
 
 Cairo is free software.
 
 These utilities are all free software, please see the licensing conditions
 in the opening comments of each file.
 
-
-https://cairographics.org/releases/cairo-1.18.4.tar.xz
-cairo-1.18.4/util/cairo-script/COPYING
+https://cairographics.org/releases/cairo-1.18.6.tar.xz
+cairo-1.18.6/util/cairo-script/COPYING
 
 Cairo is free software.
 
@@ -16884,9 +16820,8 @@ conditions of either license:
 Please see each file in the implementation for copyright and licensing
 information, (in the opening comment of each file).
 
-
-https://cairographics.org/releases/cairo-1.18.4.tar.xz
-cairo-1.18.4/util/cairo-trace/COPYING
+https://cairographics.org/releases/cairo-1.18.6.tar.xz
+cairo-1.18.6/util/cairo-trace/COPYING
 
 Cairo is free software.
 
@@ -16894,9 +16829,8 @@ cairo-trace is released under the terms of the GNU General Public License
 (GPL) version 3. Please see COPYING-GPL-3 for the precise terms and
 conditions.
 
-
-https://cairographics.org/releases/cairo-1.18.4.tar.xz
-cairo-1.18.4/util/cairo-trace/COPYING-GPL-3
+https://cairographics.org/releases/cairo-1.18.6.tar.xz
+cairo-1.18.6/util/cairo-trace/COPYING-GPL-3
 
                     GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
@@ -17573,15 +17507,14 @@ the library.  If this is what you want to do, use the GNU Lesser General
 Public License instead of this License.  But first, please read
 <http://www.gnu.org/philosophy/why-not-lgpl.html>.
 
+https://github.com/fribidi/fribidi/releases/download/v1.0.18/fribidi-1.0.18.tar.xz
+fribidi-1.0.18/COPYING
 
-https://github.com/fribidi/fribidi/releases/download/v1.0.16/fribidi-1.0.16.tar.xz
-fribidi-1.0.16/COPYING
-
-		  GNU LESSER GENERAL PUBLIC LICENSE
-		       Version 2.1, February 1999
+                  GNU LESSER GENERAL PUBLIC LICENSE
+                       Version 2.1, February 1999
 
  Copyright (C) 1991, 1999 Free Software Foundation, Inc.
-     51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ <https://fsf.org/>
  Everyone is permitted to copy and distribute verbatim copies
  of this license document, but changing it is not allowed.
 
@@ -17589,7 +17522,7 @@ fribidi-1.0.16/COPYING
  as the successor of the GNU Library Public License, version 2, hence
  the version number 2.1.]
 
-			    Preamble
+                            Preamble
 
   The licenses for most software are designed to take away your
 freedom to share and change it.  By contrast, the GNU General Public
@@ -17691,7 +17624,7 @@ modification follow.  Pay close attention to the difference between a
 former contains code derived from the library, whereas the latter must
 be combined with the library in order to run.
 
-		  GNU LESSER GENERAL PUBLIC LICENSE
+                  GNU LESSER GENERAL PUBLIC LICENSE
    TERMS AND CONDITIONS FOR COPYING, DISTRIBUTION AND MODIFICATION
 
   0. This License Agreement applies to any software library or other
@@ -17725,7 +17658,7 @@ such a program is covered only if its contents constitute a work based
 on the Library (independent of the use of the Library in a tool for
 writing it).  Whether that is true depends on what the Library does
 and what the program that uses the Library does.
-  
+
   1. You may copy and distribute verbatim copies of the Library's
 complete source code as you receive it, in any medium, provided that
 you conspicuously and appropriately publish on each copy an
@@ -18011,7 +17944,7 @@ decision will be guided by the two goals of preserving the free status
 of all derivatives of our free software and of promoting the sharing
 and reuse of software generally.
 
-			    NO WARRANTY
+                            NO WARRANTY
 
   15. BECAUSE THE LIBRARY IS LICENSED FREE OF CHARGE, THERE IS NO
 WARRANTY FOR THE LIBRARY, TO THE EXTENT PERMITTED BY APPLICABLE LAW.
@@ -18034,7 +17967,7 @@ FAILURE OF THE LIBRARY TO OPERATE WITH ANY OTHER SOFTWARE), EVEN IF
 SUCH HOLDER OR OTHER PARTY HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH
 DAMAGES.
 
-		     END OF TERMS AND CONDITIONS
+                     END OF TERMS AND CONDITIONS
 
            How to Apply These Terms to Your New Libraries
 
@@ -18063,8 +17996,7 @@ convey the exclusion of warranty; and each file should have at least the
     Lesser General Public License for more details.
 
     You should have received a copy of the GNU Lesser General Public
-    License along with this library; if not, write to the Free Software
-    Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+    License along with this library; if not, see <https://www.gnu.org/licenses/>.
 
 Also add information on how to contact you by electronic and paper mail.
 
@@ -18075,13 +18007,10 @@ necessary.  Here is a sample; alter the names:
   Yoyodyne, Inc., hereby disclaims all copyright interest in the
   library `Frob' (a library for tweaking knobs) written by James Random Hacker.
 
-  <signature of Ty Coon>, 1 April 1990
-  Ty Coon, President of Vice
+  <signature of Moe Ghoul>, 1 April 1990
+  Moe Ghoul, President of Vice
 
 That's all there is to it!
-
-
-
 
 https://download.gnome.org/sources/pango/1.58/pango-1.58.2.tar.xz
 pango-1.58.2/COPYING
@@ -18570,8 +18499,8 @@ necessary.  Here is a sample; alter the names:
 That's all there is to it!
 
 
-https://download.gnome.org/sources/librsvg/2.62/librsvg-2.62.91.tar.xz
-librsvg-2.62.91/COPYING.LIB
+https://download.gnome.org/sources/librsvg/2.63/librsvg-2.63.4.tar.xz
+librsvg-2.63.4/COPYING.LIB
 
                   GNU LESSER GENERAL PUBLIC LICENSE
                        Version 2.1, February 1999
@@ -19076,9 +19005,8 @@ necessary.  Here is a sample; alter the names:
 
 That's all there is to it!
 
-
-https://download.gnome.org/sources/librsvg/2.62/librsvg-2.62.91.tar.xz
-librsvg-2.62.91/librsvg-rebind/LICENSE
+https://download.gnome.org/sources/librsvg/2.63/librsvg-2.63.4.tar.xz
+librsvg-2.63.4/librsvg-rebind/LICENSE
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19098,9 +19026,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-
-https://github.com/dloebl/cgif/archive/v0.5.3.tar.gz
-cgif-0.5.3/LICENSE
+https://github.com/dloebl/cgif/archive/v0.5.4.tar.gz
+cgif-0.5.4/LICENSE
 
 MIT License
 
@@ -19123,7 +19050,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
 
 https://github.com/google/libultrahdr/archive/v2.0.2.tar.gz
 libultrahdr-2.0.2/LICENSE
@@ -20258,8 +20184,8 @@ libultrahdr-2.0.2/third_party/image_io/src/modp_b64/LICENSE
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-https://github.com/libvips/libvips/releases/download/v8.18.6/vips-8.18.6.tar.xz
-vips-8.18.6/LICENSE
+https://github.com/libvips/libvips/releases/download/v8.18.8/vips-8.18.8.tar.xz
+vips-8.18.8/LICENSE
 
                   GNU LESSER GENERAL PUBLIC LICENSE
                        Version 2.1, February 1999
@@ -20764,9 +20690,8 @@ necessary.  Here is a sample; alter the names:
 
 That's all there is to it!
 
-
-https://github.com/libvips/libvips/releases/download/v8.18.6/vips-8.18.6.tar.xz
-vips-8.18.6/libvips/foreign/libnsgif/COPYING
+https://github.com/libvips/libvips/releases/download/v8.18.8/vips-8.18.8.tar.xz
+vips-8.18.8/libvips/foreign/libnsgif/COPYING
 
 Copyright (C) 2004 Richard Wilson
 Copyright (C) 2008 Sean Fox
@@ -20985,6 +20910,66 @@ third-party archives.
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
+========================================
+
+TEXT 8a1af140fdfbf5afd3df27f7e662f989c5b963a300020dfafce42033cae9e004
+
+# Blue Oak Model License
+
+Version 1.0.0
+
+## Purpose
+
+This license gives everyone as much permission to work with
+this software as possible, while protecting contributors
+from liability.
+
+## Acceptance
+
+In order to receive this license, you must agree to its
+rules.  The rules of this license are both obligations
+under that agreement and conditions to your license.
+You must not do anything with this software that triggers
+a rule that you cannot or will not follow.
+
+## Copyright
+
+Each contributor licenses you to do everything with this
+software that would otherwise infringe that contributor's
+copyright in it.
+
+## Notices
+
+You must ensure that everyone who gets a copy of
+any part of this software from you, with or without
+changes, also gets the text of this license or a link to
+<https://blueoakcouncil.org/license/1.0.0>.
+
+## Excuse
+
+If anyone notifies you in writing that you have not
+complied with [Notices](#notices), you can keep your
+license by taking all practical steps to comply within 30
+days after the notice.  If you do not do so, your license
+ends immediately.
+
+## Patent
+
+Each contributor licenses you to do everything with this
+software that would otherwise infringe any patent claims
+they can license or become able to license.
+
+## Reliability
+
+No contributor can revoke this license.
+
+## No Liability
+
+***As far as the law allows, this software comes as is,
+without any warranty or condition, and no contributor
+will be liable to anyone for any damages related to this
+software or this license, under any kind of legal claim.***
 
 ========================================
 
@@ -25576,32 +25561,6 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ========================================
 
-TEXT 6cfc4687cb2f2d86f4a77e6b526290d3878e5e512f3fec2f4cb36a9cb36f798b
-
-The MIT License (MIT)
-
-Copyright (c) 2012 James Halliday, Josh Duff, and other contributors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-
-========================================
-
 TEXT fe99d9a94ec7edc64a9767701f830f66e08239b000d653a359d66e640289ed0c
 
 The MIT License (MIT)
@@ -25937,33 +25896,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
-
-========================================
-
-TEXT 479b48ab7acdf844b2f44d6a3ce806f932ad009d84d2c71651355b372a2ad0ad
-
-MIT License
-
-Copyright (c) Phil Pluckthun,
-Copyright (c) 650 Industries, Inc. (aka Expo),
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 
 ========================================
 
@@ -35328,66 +35260,6 @@ IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ========================================
 
-TEXT 8a1af140fdfbf5afd3df27f7e662f989c5b963a300020dfafce42033cae9e004
-
-# Blue Oak Model License
-
-Version 1.0.0
-
-## Purpose
-
-This license gives everyone as much permission to work with
-this software as possible, while protecting contributors
-from liability.
-
-## Acceptance
-
-In order to receive this license, you must agree to its
-rules.  The rules of this license are both obligations
-under that agreement and conditions to your license.
-You must not do anything with this software that triggers
-a rule that you cannot or will not follow.
-
-## Copyright
-
-Each contributor licenses you to do everything with this
-software that would otherwise infringe that contributor's
-copyright in it.
-
-## Notices
-
-You must ensure that everyone who gets a copy of
-any part of this software from you, with or without
-changes, also gets the text of this license or a link to
-<https://blueoakcouncil.org/license/1.0.0>.
-
-## Excuse
-
-If anyone notifies you in writing that you have not
-complied with [Notices](#notices), you can keep your
-license by taking all practical steps to comply within 30
-days after the notice.  If you do not do so, your license
-ends immediately.
-
-## Patent
-
-Each contributor licenses you to do everything with this
-software that would otherwise infringe any patent claims
-they can license or become able to license.
-
-## Reliability
-
-No contributor can revoke this license.
-
-## No Liability
-
-***As far as the law allows, this software comes as is,
-without any warranty or condition, and no contributor
-will be liable to anyone for any damages related to this
-software or this license, under any kind of legal claim.***
-
-========================================
-
 TEXT b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57
 
 ISC License
@@ -40554,32 +40426,6 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ========================================
 
-TEXT 3df5f9a382da026c813ce3fc95c6c07815eb3ba39f009f482df64eb6af1a3b39
-
-The MIT License (MIT)
-
-Copyright (c) 2010-2016 Robert Kieffer and other contributors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-========================================
-
 TEXT f3e1645267f7dd77ee6545283cc1766e5883e8fb3b5088fe2cfb995defbb3dde
 
 Copyright (c) 2015, npm, Inc
@@ -40926,6 +40772,17 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ========================================
 
+TEXT a0136d347a4a688fe9f65b964d72867c7c0d619634968371e844bf7f7a156691
+
+Andrew Lunny (@alunny)
+Anis Kadri (@imhotep)
+Mike Reinstein (@mreinstein)
+Filip Maj (@filmaj)
+Brett Rudd (@goya)
+Bob Easterday (@bobeast)
+
+========================================
+
 TEXT cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
 
 
@@ -41260,32 +41117,6 @@ TEXT b303783d5eb7ca50b853ffa5f145e4e7998fab339831d848f507ca6cd970577a
 The MIT License (MIT)
 
 Copyright (c) 2014 Josh Wolfe
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-========================================
-
-TEXT 3f1189b28e3866e0d979968d466b78f813f76827cfdca1fbb124cc0a5c8841f8
-
-MIT License
-
-Copyright (c) 2025 Colin McDonnell
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

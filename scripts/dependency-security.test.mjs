@@ -3,9 +3,9 @@ import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import decode from 'decode-uri-component';
 
 const require = createRequire(import.meta.url);
-const decode = require('decode-uri-component');
 const queryString = require('query-string');
 const root = fileURLToPath(new URL('../', import.meta.url));
 
@@ -17,7 +17,7 @@ function bounded(source) {
 }
 
 test('URI decoding preserves query-string behavior and valid UTF-8', () => {
-  assert.equal(decode('hello+world'), 'hello world');
+  assert.equal(queryString.parse('q=hello+world%2B').q, 'hello world+');
   assert.equal(decode('%E4%BD%A0%E5%A5%BD%20%F0%9F%98%80'), '你好 😀');
   assert.equal(decode('%25E4'), '%E4');
   assert.equal(decode('%25C2%FF'), '%C2%FF');

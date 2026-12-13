@@ -1,37 +1,36 @@
 # Dependency security
 
-Reviewed against the installed dependency paths on 2026-09-14. Keep Expo SDK 57
-dependencies compatible; `npm audit fix --force` proposes unrelated downgrades
-of Expo, Expo Router, and Drizzle Kit and is not the remediation for these paths.
+Reviewed on 2026-12-13 for Expo SDK 57. Install with `npm ci` so the
+version-specific patches in `patches/` are applied. Run `npm run test:dependencies`
+and audit the whole workspace, including development dependencies. Electron
+ships in desktop releases even though it is a development dependency.
 
-## Local security patches
+## Compatibility fixes
 
-`npm ci` applies the version-specific files in `patches/` through the existing
-`postinstall` command (`patch-package --error-on-fail`). Run
-`npm run test:dependencies` after installing or upgrading dependencies. CI runs
-these tests too. Malformed-input tests execute in child processes with memory
-and time limits so a missing patch cannot hang the test runner.
-
-- `decode-uri-component@0.2.2`, used by Expo Router through `query-string@7.1.3`:
-  [GHSA-vcc3-ghjq-m6fr](https://github.com/advisories/GHSA-vcc3-ghjq-m6fr).
-  Backport the UTF-8 scanner from upstream 0.5.0 while retaining the CommonJS
-  export and plus-to-space behavior expected by the current consumer. The local
-  adaptation scans malformed input once, preserves the legacy BOM/incomplete
-  `%C2` replacements, and avoids constructing regular expressions from input or
-  rescanning decoded escapes. Valid Unicode, repeated query parameters, literal
-  percent escapes, and long malformed inputs are covered by regression tests.
-  Upstream 0.5.0 is ESM, so forcing that version into the existing CommonJS
-  dependency is not a drop-in update.
-These patches mitigate the tested vulnerable paths without changing package
-versions. `npm audit` inspects version ranges, not patched source, and therefore
-continues to report these packages and their dependent chains. Do not suppress
-the audit output or treat the raw count as a count of independently exploitable
-application paths. Installations that skip postinstall do not have these fixes.
-
-Remove each patch when the consuming dependency supports an upstream fix and
-the same regression tests pass without it. Recheck module exports and Metro
-compatibility, regenerate third-party notices, and validate native/desktop
-bundles before accepting the replacement.
+- Expo Router still uses CommonJS `query-string@7.1.3`. Its scoped override
+  selects [decode-uri-component 0.5.1](https://github.com/advisories/GHSA-qr28-fpjm-wq7f)
+  and the one-line patch reads the ESM default export. Query-string handles
+  plus-to-space conversion before decoding. Run the bounded malformed-input
+  tests and verify both native and desktop bundles before removing the patch.
+- Keep the tar 8 override scoped to app-builder-lib. Electron rebuild uses
+  node-gyp 13 because node-gyp 12 expects a writable stream from tar 7.
+  With a cold header cache, that fails before the first native build. Use
+  Node 22.22.2+ on the Node 22 line or Node 24.15+ on the Node 24 line.
+  Test a source rebuild with an empty Electron header cache, then open an
+  in-memory database in Electron. Remove the overrides when both consumers
+  request compatible versions upstream.
+- The iOS image plugin disables the bundled dav1d decoder
+  ([CVE-2024-1580](https://nvd.nist.gov/vuln/detail/CVE-2024-1580)).
+  The expo-image patch uses ImageIO for still AVIF files and registers a
+  sequence coder for `ftypavis` so SDWebImage preserves frames and timing.
+  After regenerating iOS and installing Pods, run
+  `scripts/test-animated-avif.sh [simulator-udid]` with a booted simulator.
+  It checks a two-frame red/blue fixture at 250 ms per frame.
+- Android app dependency constraints set minimum versions for Gson, Guava
+  and Commons IO. Check `releaseRuntimeClasspath` before retiring them.
+- Keep sharp and its native libraries in sync with the
+  [reviewed notice snapshots](OPEN_SOURCE_NOTICES.md). Check the actual
+  librsvg version as well as the [sharp advisory](https://github.com/advisories/GHSA-wq5f-xc86-pv6w).
 
 ## Remaining toolchain findings
 
@@ -43,14 +42,3 @@ bundles before accepting the replacement.
   Track the upstream loader replacement instead of downgrading Drizzle Kit or
   forcing a different esbuild API into its dependency tree. Reassess if this
   toolchain starts using esbuild's `serve` API.
-- `xcode@3.0.1` uses `uuid@7.0.3` in `generateUuid()` through `uuid.v4()` without
-  an output buffer. The
-  [uuid advisory](https://github.com/advisories/GHSA-w5hq-g745-h8pq) affects
-  `v3`/`v5`/`v6` output-buffer bounds, so the inspected call does not exercise
-  that vulnerability. Track the upstream dependency update and reassess if the
-  call changes. The resulting Expo audit entries are transitive findings.
-
-`sharp@0.35.4` and its updated libvips distribution address the earlier
-[sharp advisory](https://github.com/advisories/GHSA-rgj7-g3m4-5g8c). Keep the lockfile
-and reviewed native notice snapshots together. This assessment is scoped to the
-listed advisories and inspected paths, not a guarantee against other defects.

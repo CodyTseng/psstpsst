@@ -160,7 +160,7 @@
           "microphonePermission": "Allow $(PRODUCT_NAME) to record voice messages."
         }
       ],
-      "expo-image",
+      ["expo-image", { "disableLibdav1d": true }],
       [
         "./plugins/with-local-notifications",
         {
