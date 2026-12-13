@@ -8,6 +8,7 @@ import { ContextMenu } from '@/components/common/ContextMenu';
 import { AppText } from '@/components/common/AppText';
 import { Avatar } from '@/components/common/Avatar';
 import { InteractivePressable } from '@/components/common/InteractivePressable';
+import { NearbyBadge } from '@/components/common/NearbyBadge';
 import { NoteToSelfAvatar } from '@/components/common/NoteToSelfAvatar';
 import { SelfBadge } from '@/components/common/SelfBadge';
 import { SwipeAction, SwipeActionSurface } from '@/components/common/swipe-action';
@@ -159,6 +160,14 @@ describe('conversation swipe actions', () => {
     });
     expect(renderer!.root.findByType(Avatar).props.size).toBe(36);
     expect(conversationRowTextInset).toBe(spacing.lg + 36 + spacing.sm);
+  });
+
+  it('places the Nearby badge immediately after the peer name', () => {
+    act(() => { renderer = create(row({ counterpartyPubkey: 'peer', identityKind: 'proximity', muted: true })); });
+    const name = renderer!.root.findByProps({ children: 'Test', weight: 'semibold' });
+    const badge = renderer!.root.findByType(NearbyBadge);
+    const siblings = name.parent!.children;
+    expect(siblings.indexOf(badge)).toBe(siblings.indexOf(name) + 1);
   });
 
   it('uses the note title and fixed avatar with a trailing verification glyph', () => {

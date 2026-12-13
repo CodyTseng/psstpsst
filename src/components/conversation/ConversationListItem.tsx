@@ -719,9 +719,6 @@ function ConversationListItemBase({
                     }}
                   >
                     {blocked && !isSelf ? <BlockedBadge /> : null}
-                    {identityKind === 'proximity' ? (
-                      <NearbyBadge status={proximityConnectionStatus} />
-                    ) : null}
                     <AppText
                       variant="body"
                       weight="semibold"
@@ -730,6 +727,9 @@ function ConversationListItemBase({
                     >
                       {displayName}
                     </AppText>
+                    {identityKind === 'proximity' ? (
+                      <NearbyBadge status={proximityConnectionStatus} />
+                    ) : null}
                     {isSelf ? <SelfBadge iconOnly /> : null}
                     {muted ? (
                       <BellOffBold
