@@ -1,3 +1,8 @@
+import { Camera } from '@solar-icons/react-native/category/video/Bold/Camera';
+import { Gallery } from '@solar-icons/react-native/category/video/Bold/Gallery';
+import { FileSend } from '@solar-icons/react-native/category/files/Bold/FileSend';
+import { BillList } from '@solar-icons/react-native/category/money/Bold/BillList';
+import { UserId } from '@solar-icons/react-native/category/users/Bold/UserId';
 import { StyleSheet, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
@@ -7,9 +12,14 @@ import { FloatingMaterial } from '@/components/common/FloatingMaterial';
 import { IconButton } from '@/components/common/IconButton';
 import * as platformFlags from '@/lib/platform';
 import { ComposerPanelMaterial } from '../ComposerPanelMaterial';
-import { spacing, typography } from '@/theme';
+import { darkPalette, lightPalette, spacing, typography } from '@/theme';
 import { AttachmentPanel, attachmentPanelHeight } from '../AttachmentPanel';
 
+jest.mock('@solar-icons/react-native/category/video/Bold/Camera', () => ({ Camera: () => null }), { virtual: true });
+jest.mock('@solar-icons/react-native/category/video/Bold/Gallery', () => ({ Gallery: () => null }), { virtual: true });
+jest.mock('@solar-icons/react-native/category/files/Bold/FileSend', () => ({ FileSend: () => null }), { virtual: true });
+jest.mock('@solar-icons/react-native/category/money/Bold/BillList', () => ({ BillList: () => null }), { virtual: true });
+jest.mock('@solar-icons/react-native/category/users/Bold/UserId', () => ({ UserId: () => null }), { virtual: true });
 jest.mock('@solar-icons/react-native/category/video/Linear/Camera', () => ({ Camera: () => null }), { virtual: true });
 jest.mock('@solar-icons/react-native/category/video/Linear/Gallery', () => ({ Gallery: () => null }), { virtual: true });
 jest.mock('@solar-icons/react-native/category/files/Linear/FileSend', () => ({ FileSend: () => null }), { virtual: true });
@@ -25,9 +35,15 @@ jest.mock('@/stores/theme.store', () => ({
     selector({ accent: 'blue', preference: mockPreference }),
 }));
 
-it.each(['ios', 'android', 'web'] as const)(
-  'keeps the square attachment buttons and their actions on %s',
-  (platform) => {
+it.each([
+  ['ios', 'light'], ['ios', 'dark'],
+  ['android', 'light'], ['android', 'dark'],
+  ['web', 'light'], ['web', 'dark'],
+] as const)(
+  'keeps the square attachment buttons and their actions on %s in %s mode',
+  (platform, scheme) => {
+    mockPreference = scheme;
+    const palette = scheme === 'dark' ? darkPalette : lightPalette;
     const ios = jest.replaceProperty(platformFlags, 'IS_IOS', platform === 'ios');
     const android = jest.replaceProperty(platformFlags, 'IS_ANDROID', platform === 'android');
     let renderer: ReactTestRenderer | undefined;
@@ -45,9 +61,10 @@ it.each(['ios', 'android', 'web'] as const)(
         paddingTop: spacing.lg, paddingHorizontal: spacing.lg, paddingBottom: 34,
       });
       const buttons = renderer!.root.findAllByType(IconButton);
-      expect(buttons).toHaveLength(5);
+      expect(buttons.map(button => button.props.icon.type)).toEqual([Camera, Gallery, FileSend, BillList, UserId]);
       for (const button of buttons) {
         expect(button.props).toMatchObject({ variant: 'inset', shape: 'square', size: 76.75 });
+        expect(button.props.icon.props).toMatchObject({ color: palette.text, size: 32 });
         act(() => { button.props.onPress(); });
       }
       expect(onPick.mock.calls.flat()).toEqual(['camera', 'library', 'file', 'invoice', 'card']);
@@ -55,6 +72,7 @@ it.each(['ios', 'android', 'web'] as const)(
       expect(renderer!.root.findAllByType(BlurView)).toHaveLength(0);
     } finally {
       act(() => renderer?.unmount());
+      mockPreference = 'light';
       android.restore();
       ios.restore();
     }

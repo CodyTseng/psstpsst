@@ -28,7 +28,7 @@ export function ComposerAttachmentMenu({ anchor, sources, onPick, onClose }: Pro
   const items: ContextMenuItem[] = ATTACHMENT_OPTIONS.filter((option) =>
     sources.includes(option.key),
   ).map((option) => {
-    const Icon = option.icon;
+    const Icon = option.menuIcon;
     return {
       key: option.key,
       title: t(option.labelKey),

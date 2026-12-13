@@ -1,7 +1,12 @@
+import { Camera as CameraBold } from '@solar-icons/react-native/category/video/Bold/Camera';
 import { Camera } from '@solar-icons/react-native/category/video/Linear/Camera';
-import { Gallery as ImageIcon } from '@solar-icons/react-native/category/video/Linear/Gallery';
-import { FileSend as FileUp } from '@solar-icons/react-native/category/files/Linear/FileSend';
-import { BillList as ReceiptText } from '@solar-icons/react-native/category/money/Linear/BillList';
+import { Gallery as GalleryBold } from '@solar-icons/react-native/category/video/Bold/Gallery';
+import { Gallery } from '@solar-icons/react-native/category/video/Linear/Gallery';
+import { FileSend as FileSendBold } from '@solar-icons/react-native/category/files/Bold/FileSend';
+import { FileSend } from '@solar-icons/react-native/category/files/Linear/FileSend';
+import { BillList as BillListBold } from '@solar-icons/react-native/category/money/Bold/BillList';
+import { BillList } from '@solar-icons/react-native/category/money/Linear/BillList';
+import { UserId as UserIdBold } from '@solar-icons/react-native/category/users/Bold/UserId';
 import { UserId } from '@solar-icons/react-native/category/users/Linear/UserId';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -15,14 +20,15 @@ import { spacing, typography, useThemeColors } from '@/theme';
 export type AttachmentSource = 'invoice' | 'camera' | 'library' | 'file' | 'card';
 
 export const ATTACHMENT_OPTIONS = [
-  { key: 'camera', icon: Camera, labelKey: 'attach.camera' },
-  { key: 'library', icon: ImageIcon, labelKey: 'attach.library' },
-  { key: 'file', icon: FileUp, labelKey: 'attach.file' },
-  { key: 'invoice', icon: ReceiptText, labelKey: 'attach.create_invoice' },
-  { key: 'card', icon: UserId, labelKey: 'attach.contact_card' },
+  { key: 'camera', panelIcon: CameraBold, menuIcon: Camera, labelKey: 'attach.camera' },
+  { key: 'library', panelIcon: GalleryBold, menuIcon: Gallery, labelKey: 'attach.library' },
+  { key: 'file', panelIcon: FileSendBold, menuIcon: FileSend, labelKey: 'attach.file' },
+  { key: 'invoice', panelIcon: BillListBold, menuIcon: BillList, labelKey: 'attach.create_invoice' },
+  { key: 'card', panelIcon: UserIdBold, menuIcon: UserId, labelKey: 'attach.contact_card' },
 ] as const satisfies readonly {
   key: AttachmentSource;
-  icon: typeof Camera;
+  panelIcon: typeof CameraBold;
+  menuIcon: typeof Camera;
   labelKey: string;
 }[];
 
@@ -37,7 +43,7 @@ const COL_GAP = spacing.md;
 const COLUMNS = 4;
 const ROW_GAP = spacing.md;
 const LABEL_GAP = spacing.xs;
-const ATTACHMENT_PANEL_ICON_SIZE = 28;
+const ATTACHMENT_PANEL_ICON_SIZE = 32;
 
 const tileSize = (width: number) =>
   (width - PANEL_PADDING * 2 - COL_GAP * (COLUMNS - 1)) / COLUMNS;
@@ -83,7 +89,7 @@ export const AttachmentPanel = memo(function AttachmentPanel({ onPick, sources, 
       }}
     >
       {options.map((o) => {
-        const Icon = o.icon;
+        const Icon = o.panelIcon;
         const label = t(o.labelKey);
         return (
           <View key={o.key} style={{ width: tile, alignItems: 'center', gap: LABEL_GAP }}>
@@ -92,7 +98,7 @@ export const AttachmentPanel = memo(function AttachmentPanel({ onPick, sources, 
               shape="square"
               size={tile}
               onPress={() => onPick(o.key)}
-              icon={<Icon size={ATTACHMENT_PANEL_ICON_SIZE} color={c.textMuted} />}
+              icon={<Icon size={ATTACHMENT_PANEL_ICON_SIZE} color={c.text} />}
               accessibilityLabel={label}
             />
             <AppText variant="caption" tone="muted" numberOfLines={1}>
