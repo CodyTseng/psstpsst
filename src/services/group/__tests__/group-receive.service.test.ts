@@ -1209,7 +1209,8 @@ it('clears group history while keeping its roster available for out-of-order mem
   ]);
   expect((await receive(first)).stored).toBe(true);
   expect((await receive(invite)).stored).toBe(true);
-  await dmService.deleteConversation(ACCOUNT, key);
+  const deletedOrderAt = await dmService.deleteConversation(ACCOUNT, key);
+  expect(deletedOrderAt).toEqual(expect.any(Number));
 
   const stored = sqlite.prepare(
     'SELECT id FROM messages WHERE account_pubkey = ? AND conversation_key = ?',
@@ -1225,7 +1226,7 @@ it('clears group history while keeping its roster available for out-of-order mem
   const fresh = rumor(
     'cleared-new',
     DAVE,
-    now + 1,
+    Math.floor(deletedOrderAt! / 1000) + 1,
     [
       ['p', ACCOUNT],
       ['h', h],
