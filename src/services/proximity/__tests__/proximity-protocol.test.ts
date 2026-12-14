@@ -71,11 +71,7 @@ const responderNoiseSecret = new Uint8Array(32).fill(4);
 const initiatorEphemeral = new Uint8Array(32).fill(5);
 const responderEphemeral = new Uint8Array(32).fill(6);
 
-function profile(
-  secret: Uint8Array,
-  noiseSecret: Uint8Array,
-  name: string,
-): ProximityProfile {
+function profile(secret: Uint8Array, noiseSecret: Uint8Array, name: string): ProximityProfile {
   const publicKey = secp256k1.getPublicKey(secret, true).subarray(1);
   const noisePublicKey = x25519.getPublicKey(noiseSecret);
   return {
@@ -166,26 +162,26 @@ describe('Nearby protocol v1', () => {
 
     const legacyHandshake = encodeClientHello({ message: new Uint8Array(32) });
     legacyHandshake[0] = 2;
-    expect(() => decodeHandshakeEnvelope(legacyHandshake)).toThrow(
-      'Unsupported protocol version',
-    );
+    expect(() => decodeHandshakeEnvelope(legacyHandshake)).toThrow('Unsupported protocol version');
   });
 
   test('round-trips profile updates and enforces the public name bound', () => {
     expect(decodeProfileUpdate(encodeProfileUpdate('Bright Falcon'))).toBe('Bright Falcon');
     expect(() => encodeProfileUpdate('😀'.repeat(17))).toThrow('Nearby name is too long');
-    expect(() => decodeProfileUpdate(Uint8Array.of(2, 65))).toThrow(
-      'Truncated proximity packet',
-    );
+    expect(() => decodeProfileUpdate(Uint8Array.of(2, 65))).toThrow('Truncated proximity packet');
   });
 
   test('completes Noise XX and produces a stable byte fixture', async () => {
     const { initiator, responder, messageA, messageB, messageC } = await completeHandshake();
     const initiatorSession = await createNoiseSecureSession(
-      'initiator', initiator, PROXIMITY_MAX_RECORD_SIZE,
+      'initiator',
+      initiator,
+      PROXIMITY_MAX_RECORD_SIZE,
     );
     const responderSession = await createNoiseSecureSession(
-      'responder', responder, PROXIMITY_MAX_RECORD_SIZE,
+      'responder',
+      responder,
+      PROXIMITY_MAX_RECORD_SIZE,
     );
     expect(initiatorSession.sessionId).toEqual(responderSession.sessionId);
     expect(bytesToHex(messageA)).toMatchSnapshot('noise-message-a');
@@ -291,9 +287,9 @@ describe('Nearby protocol v1', () => {
 
     const chunk = { transferId, offset: 4096, data: new Uint8Array(8 * 1024).fill(5) };
     expect(decodeFileChunk(encodeFileChunk(chunk))).toEqual(chunk);
-    expect(
-      decodeFileProgress(encodeFileProgress({ transferId, receivedThrough: 12_288 })),
-    ).toEqual({ transferId, receivedThrough: 12_288 });
+    expect(decodeFileProgress(encodeFileProgress({ transferId, receivedThrough: 12_288 }))).toEqual(
+      { transferId, receivedThrough: 12_288 },
+    );
     expect(
       decodeFileComplete(
         encodeFileComplete({
@@ -322,9 +318,10 @@ describe('Nearby protocol v1', () => {
       reason: ProximityFileCancelReason.Timeout,
       retryable: true,
     });
-    expect(
-      decodeFileRemoteAvailable(encodeFileRemoteAvailable({ rumorId, x })),
-    ).toEqual({ rumorId, x });
+    expect(decodeFileRemoteAvailable(encodeFileRemoteAvailable({ rumorId, x }))).toEqual({
+      rumorId,
+      x,
+    });
   });
 
   test('advertises file transfer as capability bit two', () => {

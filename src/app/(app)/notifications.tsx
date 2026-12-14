@@ -57,7 +57,8 @@ export default function NotificationsSettings() {
   const [quietRequestDraft, setQuietRequestDraft] = useState<boolean | null>(null);
   const [savingQuietRequests, setSavingQuietRequests] = useState(false);
   const [savingUnreadIndicators, setSavingUnreadIndicators] = useState(false);
-  const { contentPreferences, setContentPreferences, dndWindow, setDndWindow } = useNotificationPreferences();
+  const { contentPreferences, setContentPreferences, dndWindow, setDndWindow } =
+    useNotificationPreferences();
   const [savingContentPreference, setSavingContentPreference] = useState<
     keyof NotificationContentPreferences | null
   >(null);
@@ -173,11 +174,7 @@ export default function NotificationsSettings() {
   }
 
   return (
-    <AppScreen edges={[]}
-      floatingHeader={
-        <ScreenHeader title={t('notifications.title')} />
-      }
-    >
+    <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('notifications.title')} />}>
       <ScrollView
         contentContainerStyle={{
           padding: spacing.lg,
@@ -192,8 +189,12 @@ export default function NotificationsSettings() {
               title={t('notifications.enable_label')}
               titleTone={notificationControlDisabled ? 'muted' : 'default'}
               trailing={
-                <Toggle value={enabled} onValueChange={onToggle} disabled={notificationControlDisabled}
-                  accessibilityLabel={t('notifications.enable_label')} />
+                <Toggle
+                  value={enabled}
+                  onValueChange={onToggle}
+                  disabled={notificationControlDisabled}
+                  accessibilityLabel={t('notifications.enable_label')}
+                />
               }
             />
             {requiresRelaySettings && (
@@ -204,9 +205,12 @@ export default function NotificationsSettings() {
                 subtitleTone="danger"
                 subtitleMultiline
                 trailing={<DirectionalChevron size={18} color={c.textMuted} />}
-                onPress={() => router.push({
-                  pathname: '/relays', params: { addDmRelay: APNS_RELAY_URL },
-                })}
+                onPress={() =>
+                  router.push({
+                    pathname: '/relays',
+                    params: { addDmRelay: APNS_RELAY_URL },
+                  })
+                }
               />
             )}
           </ListGroup>
@@ -287,7 +291,9 @@ export default function NotificationsSettings() {
             <ListRow
               title={t('notifications.dnd_to')}
               value={
-                dndWindow ? formatMinutes(dndWindow.endMinutes, dateTimeFormatPreferences) : undefined
+                dndWindow
+                  ? formatMinutes(dndWindow.endMinutes, dateTimeFormatPreferences)
+                  : undefined
               }
               onPress={dndWindow?.enabled ? () => setEditingDndField('end') : undefined}
               loading={!dndWindow}
@@ -303,14 +309,16 @@ export default function NotificationsSettings() {
             <ListRow
               title={t('notifications.quiet_requests_label')}
               loading={!quietRequests.resolved}
-              trailing={quietRequests.resolved ? (
-                <Toggle
-                  value={quietRequestDraft ?? quietRequests.quiet}
-                  onValueChange={onQuietRequestsToggle}
-                  disabled={savingQuietRequests}
-                  accessibilityLabel={t('notifications.quiet_requests_label')}
-                />
-              ) : undefined}
+              trailing={
+                quietRequests.resolved ? (
+                  <Toggle
+                    value={quietRequestDraft ?? quietRequests.quiet}
+                    onValueChange={onQuietRequestsToggle}
+                    disabled={savingQuietRequests}
+                    accessibilityLabel={t('notifications.quiet_requests_label')}
+                  />
+                ) : undefined
+              }
             />
           </ListGroup>
           <AppText variant="caption" tone="muted" style={{ paddingHorizontal: spacing.xs }}>

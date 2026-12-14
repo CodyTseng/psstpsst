@@ -95,9 +95,7 @@ describe('ChatComposerPanelProvider', () => {
     act(() => setOpen?.(true));
     expect(addEventListener).toHaveBeenCalledWith('hardwareBackPress', expect.any(Function));
 
-    act(() =>
-      expect(backPress({ type: 'hardwareBackPress', timeStamp: 0 })).toBe(true),
-    );
+    act(() => expect(backPress({ type: 'hardwareBackPress', timeStamp: 0 })).toBe(true));
     expect(remove).toHaveBeenCalledTimes(1);
   });
 });

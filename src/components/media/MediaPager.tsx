@@ -3,7 +3,15 @@ import { router } from 'expo-router';
 import { ChatRound as MessageCircle } from '@solar-icons/react-native/category/messages/Linear/ChatRound';
 import { GalleryWide as Images } from '@solar-icons/react-native/category/video/Linear/GalleryWide';
 import DownloadIcon from 'lucide-react-native/icons/download';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Ref,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -36,10 +44,7 @@ import { MediaDismissSurface } from '@/components/media/MediaDismissSurface';
 import { MediaImagePlaceholder } from '@/components/common/MediaImagePlaceholder';
 import { useCachedMediaImages } from '@/hooks/use-cached-media-images';
 import { useAttachment } from '@/hooks/use-attachment';
-import {
-  type ConversationMediaItem,
-  useConversationMedia,
-} from '@/hooks/use-conversation-media';
+import { type ConversationMediaItem, useConversationMedia } from '@/hooks/use-conversation-media';
 import { attachmentFailureCopy, retryOrShowIntegrityFailure } from '@/lib/attachments/failure';
 import type { FileAttachmentMeta } from '@/lib/nostr/file-tags';
 import { IS_ELECTRON } from '@/lib/platform';
@@ -70,11 +75,13 @@ const EDGE = 3;
 // Keep pagingEnabled stable: toggling it replaces the list's child wrappers.
 const DESKTOP_SNAP_DISABLED: ViewStyle & { scrollSnapType: 'none' } = { scrollSnapType: 'none' };
 
-type MediaPageItem = ConversationMediaItem | {
-  source: 'preview';
-  mediaKey: string;
-  isVideo: false;
-};
+type MediaPageItem =
+  | ConversationMediaItem
+  | {
+      source: 'preview';
+      mediaKey: string;
+      isVideo: false;
+    };
 
 /**
  * Swipeable full-screen pager over a conversation's indexed images/videos,
@@ -84,7 +91,11 @@ type MediaPageItem = ConversationMediaItem | {
  * and viewport changes retain the selected surface and playback session.
  */
 export function MediaPager(props: Props) {
-  return <MediaChromeProvider><MediaPagerContent {...props} /></MediaChromeProvider>;
+  return (
+    <MediaChromeProvider>
+      <MediaPagerContent {...props} />
+    </MediaChromeProvider>
+  );
 }
 
 function MediaPagerContent({
@@ -111,9 +122,10 @@ function MediaPagerContent({
   const focusMediaKey = `${focusMessageId}\u0000${focusUrl}`;
   // Give the source image its final list key from the first frame. Loading the
   // surrounding window then inserts neighbours without replacing this bitmap.
-  const initialPages = useMemo<MediaPageItem[]>(() => preview
-    ? [{ source: 'preview', mediaKey: focusMediaKey, isVideo: false }]
-    : [], [preview, focusMediaKey]);
+  const initialPages = useMemo<MediaPageItem[]>(
+    () => (preview ? [{ source: 'preview', mediaKey: focusMediaKey, isVideo: false }] : []),
+    [preview, focusMediaKey],
+  );
   const [currentId, setCurrentId] = useState(focusMediaKey);
   const backdrop = useSharedValue(1);
   const { animatedStyle, contentStyle, isClosing, entered, requestClose } =
@@ -169,7 +181,10 @@ function MediaPagerContent({
     setSaving(true);
     const result =
       item.source === 'attachment'
-        ? await saveAttachmentToLibrary(item.meta, { accountPubkey, senderPubkey: item.senderPubkey })
+        ? await saveAttachmentToLibrary(item.meta, {
+            accountPubkey,
+            senderPubkey: item.senderPubkey,
+          })
         : await saveRemoteMediaToLibrary(item.meta);
     setSaving(false);
     if (result === 'denied')
@@ -192,39 +207,48 @@ function MediaPagerContent({
   function openGrid(item: { messageId: string; orderAt: number; meta: { url: string } }) {
     // `navigate` (not push) so opening the grid from a pager that the grid itself
     // launched returns to it; the anchor params land the album on this item.
-    requestClose(() => router.navigate(
-      `/media/${encodeURIComponent(conversationKey)}?focus=${encodeURIComponent(item.messageId)}&focusOrderAt=${item.orderAt}&focusUrl=${encodeURIComponent(item.meta.url)}`,
-    ));
+    requestClose(() =>
+      router.navigate(
+        `/media/${encodeURIComponent(conversationKey)}?focus=${encodeURIComponent(item.messageId)}&focusOrderAt=${item.orderAt}&focusUrl=${encodeURIComponent(item.meta.url)}`,
+      ),
+    );
   }
 
   function jumpToChat(item: { messageId: string; orderAt: number }) {
     // Jump to this message in the conversation, exactly like tapping a chat-search
     // hit: `navigate` (not push) so it returns to an already-open chat, and the
     // `?focus`/`focusOrderAt` params centre the message list on the bubble.
-    requestClose(() => router.navigate(
-      `/chat/${encodeURIComponent(conversationKey)}?focus=${encodeURIComponent(item.messageId)}&focusOrderAt=${item.orderAt}`,
-    ));
+    requestClose(() =>
+      router.navigate(
+        `/chat/${encodeURIComponent(conversationKey)}?focus=${encodeURIComponent(item.messageId)}&focusOrderAt=${item.orderAt}`,
+      ),
+    );
   }
 
   const ready = loaded && initialIndex !== null && items.length > 0;
   const currentItem = ready ? (items[currentIndex] ?? items[0]) : undefined;
   const pages: MediaPageItem[] = ready ? items : initialPages;
-  const desktopSnappingReady = desktopSnapAnchor?.mediaKey === currentId &&
-    desktopSnapAnchor.index === currentIndex && desktopSnapAnchor.width === width;
+  const desktopSnappingReady =
+    desktopSnapAnchor?.mediaKey === currentId &&
+    desktopSnapAnchor.index === currentIndex &&
+    desktopSnapAnchor.width === width;
 
-  const positionDesktopPage = useCallback((index: number) => {
-    const offset = index * width;
-    const observed = desktopScrollPosition.current;
-    // A no-op scroll emits no event. Do not wait for another event when the
-    // final swipe callback has already reported this page's aligned position.
-    resizing.current = observed
-      ? observed.width !== width || Math.abs(observed.offset - offset) >= 1
-      : index !== 0;
-    dragWidth.current = null;
-    if (!observed || resizing.current) {
-      listRef.current?.scrollToOffset({ offset, animated: false });
-    }
-  }, [width]);
+  const positionDesktopPage = useCallback(
+    (index: number) => {
+      const offset = index * width;
+      const observed = desktopScrollPosition.current;
+      // A no-op scroll emits no event. Do not wait for another event when the
+      // final swipe callback has already reported this page's aligned position.
+      resizing.current = observed
+        ? observed.width !== width || Math.abs(observed.offset - offset) >= 1
+        : index !== 0;
+      dragWidth.current = null;
+      if (!observed || resizing.current) {
+        listRef.current?.scrollToOffset({ offset, animated: false });
+      }
+    },
+    [width],
+  );
 
   const onDesktopPageReady = useCallback(() => {
     if (!IS_ELECTRON || !ready) return;
@@ -232,16 +256,19 @@ function MediaPagerContent({
     // it. Position without snapping first, then enable snapping at that surface.
     positionDesktopPage(currentIndex);
     setDesktopSnapAnchor((previous) =>
-      previous?.mediaKey === currentId && previous.index === currentIndex && previous.width === width
-        ? previous : { mediaKey: currentId, index: currentIndex, width });
+      previous?.mediaKey === currentId &&
+      previous.index === currentIndex &&
+      previous.width === width
+        ? previous
+        : { mediaKey: currentId, index: currentIndex, width },
+    );
   }, [ready, currentId, currentIndex, width, positionDesktopPage]);
 
   useLayoutEffect(() => {
     if (!IS_ELECTRON || !ready) return;
     const previous = desktopPosition.current;
     desktopPosition.current = { mediaKey: currentId, index: currentIndex };
-    if (previous &&
-      !(previous.mediaKey === currentId && previous.index !== currentIndex)) return;
+    if (previous && !(previous.mediaKey === currentId && previous.index !== currentIndex)) return;
     // React Native Web does not implement native visible-position anchoring.
     // Retain selection when the initial window or older neighbours arrive.
     positionDesktopPage(currentIndex);
@@ -260,9 +287,12 @@ function MediaPagerContent({
     if (IS_ELECTRON) return;
     void platform.screenOrientation.setVideoActive(videoActive).catch(() => {});
   }, [videoActive]);
-  useEffect(() => () => {
-    if (!IS_ELECTRON) void platform.screenOrientation.setVideoActive(false).catch(() => {});
-  }, []);
+  useEffect(
+    () => () => {
+      if (!IS_ELECTRON) void platform.screenOrientation.setVideoActive(false).catch(() => {});
+    },
+    [],
+  );
 
   function alignResizedPage() {
     if (resizing.current && ready) {
@@ -294,7 +324,11 @@ function MediaPagerContent({
     if (item.isVideo) {
       if (!active && !IS_ELECTRON) return <MediaPagePreview item={item} />;
       return (
-        <MediaDismissSurface active={active} backdrop={backdrop} onRequestClose={() => requestClose()}>
+        <MediaDismissSurface
+          active={active}
+          backdrop={backdrop}
+          onRequestClose={() => requestClose()}
+        >
           <MediaVideoPage item={item} active={active} />
         </MediaDismissSurface>
       );
@@ -304,7 +338,7 @@ function MediaPagerContent({
       <MediaImagePage
         active={active}
         preview={item.mediaKey === focusMediaKey ? preview : undefined}
-        decodedImage={typeof cachedImage === 'string' ? undefined : cachedImage ?? undefined}
+        decodedImage={typeof cachedImage === 'string' ? undefined : (cachedImage ?? undefined)}
         cachedUri={typeof cachedImage === 'string' ? cachedImage : undefined}
         cachePending={!IS_ELECTRON && !cachedImages.has(item.mediaKey)}
         imageRef={active ? imageRef : undefined}
@@ -312,7 +346,9 @@ function MediaPagerContent({
         item={item}
         onRequestClose={() => requestClose()}
         onZoomedChange={setZoomed}
-        onDragProgress={(p) => { backdrop.value = 1 - p * 0.6; }}
+        onDragProgress={(p) => {
+          backdrop.value = 1 - p * 0.6;
+        }}
       />
     );
   }
@@ -332,21 +368,39 @@ function MediaPagerContent({
   return (
     <MediaViewerContextMenu
       disabled={saving || isClosing || !currentItem}
-      onSave={!currentItem || (currentItem.source === 'embedded' && currentItem.meta.streaming)
-        ? undefined : () => save(currentItem)}
+      onSave={
+        !currentItem || (currentItem.source === 'embedded' && currentItem.meta.streaming)
+          ? undefined
+          : () => save(currentItem)
+      }
       onGoToMessage={!showGrid && currentItem ? () => jumpToChat(currentItem) : undefined}
-      onCopy={!currentItem || currentItem.isVideo ? undefined : () =>
-        currentItem.source === 'attachment'
-          ? copyAttachment(currentItem.meta, { accountPubkey, senderPubkey: currentItem.senderPubkey })
-          : copyImageUri(currentItem.meta.url)}
+      onCopy={
+        !currentItem || currentItem.isVideo
+          ? undefined
+          : () =>
+              currentItem.source === 'attachment'
+                ? copyAttachment(currentItem.meta, {
+                    accountPubkey,
+                    senderPubkey: currentItem.senderPubkey,
+                  })
+                : copyImageUri(currentItem.meta.url)
+      }
       style={[StyleSheet.absoluteFill, { zIndex: 50, elevation: 50, overflow: 'hidden' }]}
     >
       <Animated.View
         style={[StyleSheet.absoluteFill, { backgroundColor: c.lightboxBackdrop }, animatedStyle]}
       />
-      <Animated.View style={[{ flex: 1 }, contentStyle, { pointerEvents: isClosing || (!IS_ELECTRON && !ready) ? 'none' : 'auto' }]}>
+      <Animated.View
+        style={[
+          { flex: 1 },
+          contentStyle,
+          { pointerEvents: isClosing || (!IS_ELECTRON && !ready) ? 'none' : 'auto' },
+        ]}
+      >
         {!ready && !preview ? (
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={c.onOverlay} /></View>
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+            <ActivityIndicator color={c.onOverlay} />
+          </View>
         ) : !IS_ELECTRON && touchPage ? (
           <MediaTouchPager
             width={width}
@@ -356,7 +410,11 @@ function MediaPagerContent({
             previousKey={pages[selectedPage - 1]?.mediaKey}
             nextKey={pages[selectedPage + 1]?.mediaKey}
             previous={selectedPage > 0 ? renderPage(pages[selectedPage - 1], false) : undefined}
-            next={selectedPage < pages.length - 1 ? renderPage(pages[selectedPage + 1], false) : undefined}
+            next={
+              selectedPage < pages.length - 1
+                ? renderPage(pages[selectedPage + 1], false)
+                : undefined
+            }
             onPage={(step) => selectPage(selectedPage + step)}
           >
             {renderPage(touchPage, true)}
@@ -376,7 +434,7 @@ function MediaPagerContent({
             // The small virtualized window bounds memory. Native clipping can
             // detach the retained bitmap before prepend anchoring catches up.
             removeClippedSubviews={false}
-            initialScrollIndex={preview && !ready ? 0 : initialIndex ?? 0}
+            initialScrollIndex={preview && !ready ? 0 : (initialIndex ?? 0)}
             getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
             keyExtractor={(it) => it.mediaKey}
             scrollEnabled={!zoomed}
@@ -389,24 +447,39 @@ function MediaPagerContent({
               if (Math.abs(contentWidth - pages.length * width) < 1) alignResizedPage();
             }}
             scrollEventThrottle={16}
-            onScroll={IS_ELECTRON ? (e) => {
-              desktopScrollPosition.current = {
-                offset: e.nativeEvent.contentOffset.x,
-                width: e.nativeEvent.layoutMeasurement.width,
-              };
-              // Web emits scroll events, not native drag/momentum callbacks.
-              // Commit only snapped pages so passing a neighbour cannot fetch it.
-              if (!ready || zoomed || isClosing || width <= 0 ||
-                Math.abs(e.nativeEvent.layoutMeasurement.width - width) >= 1) return;
-              const offset = e.nativeEvent.contentOffset.x;
-              if (resizing.current) {
-                if (Math.abs(offset - currentIndex * width) < 1) resizing.current = false;
-                return;
-              }
-              const index = Math.round(offset / width);
-              if (index !== currentIndex && index >= 0 && index < pages.length &&
-                Math.abs(offset - index * width) < 1) selectPage(index);
-            } : undefined}
+            onScroll={
+              IS_ELECTRON
+                ? (e) => {
+                    desktopScrollPosition.current = {
+                      offset: e.nativeEvent.contentOffset.x,
+                      width: e.nativeEvent.layoutMeasurement.width,
+                    };
+                    // Web emits scroll events, not native drag/momentum callbacks.
+                    // Commit only snapped pages so passing a neighbour cannot fetch it.
+                    if (
+                      !ready ||
+                      zoomed ||
+                      isClosing ||
+                      width <= 0 ||
+                      Math.abs(e.nativeEvent.layoutMeasurement.width - width) >= 1
+                    )
+                      return;
+                    const offset = e.nativeEvent.contentOffset.x;
+                    if (resizing.current) {
+                      if (Math.abs(offset - currentIndex * width) < 1) resizing.current = false;
+                      return;
+                    }
+                    const index = Math.round(offset / width);
+                    if (
+                      index !== currentIndex &&
+                      index >= 0 &&
+                      index < pages.length &&
+                      Math.abs(offset - index * width) < 1
+                    )
+                      selectPage(index);
+                  }
+                : undefined
+            }
             onScrollBeginDrag={() => {
               resizing.current = false;
               dragWidth.current = width;
@@ -420,11 +493,16 @@ function MediaPagerContent({
             // Retain cached neighbour images without starting remote downloads.
             windowSize={imageWindowRadius * 2 + 1}
             renderItem={({ item, index }) => (
-              <MediaPageFrame width={width} height={pageHeight}
-                onReady={IS_ELECTRON && index === currentIndex ? onDesktopPageReady : undefined}>
-                {Math.abs(index - currentIndex) <= imageWindowRadius
-                  ? renderPage(item, index === currentIndex)
-                  : <MediaPagePreview item={item} />}
+              <MediaPageFrame
+                width={width}
+                height={pageHeight}
+                onReady={IS_ELECTRON && index === currentIndex ? onDesktopPageReady : undefined}
+              >
+                {Math.abs(index - currentIndex) <= imageWindowRadius ? (
+                  renderPage(item, index === currentIndex)
+                ) : (
+                  <MediaPagePreview item={item} />
+                )}
               </MediaPageFrame>
             )}
           />
@@ -439,29 +517,41 @@ function MediaPagerContent({
         />
         <MediaTopChrome>
           <MediaViewerTopBar
-            imageZoom={!currentItem || currentItem.isVideo ? undefined : {
-              scale: imageScale,
-              zoomIn: () => imageRef.current?.zoomIn(),
-              zoomOut: () => imageRef.current?.zoomOut(),
-            }}
-            onClose={() => requestClose()}
-            onSave={() => { if (currentItem) void save(currentItem); }}
-            disabled={saving || !currentItem || (currentItem.source === 'embedded' && !!currentItem.meta.streaming)}
-            extraAction={!currentItem ? undefined : (
-              showGrid
-                ? {
-                    onPress: () => openGrid(currentItem),
-                    icon: <Images size={uiDensity.headerActionIconSize} color={c.onOverlay} />,
-                    accessibilityLabel: t('media.show_all'),
-                  }
+            imageZoom={
+              !currentItem || currentItem.isVideo
+                ? undefined
                 : {
-                    onPress: () => jumpToChat(currentItem),
-                    icon: (
-                      <MessageCircle size={uiDensity.headerActionIconSize} color={c.onOverlay} />
-                    ),
-                    accessibilityLabel: t('media.go_to_message'),
+                    scale: imageScale,
+                    zoomIn: () => imageRef.current?.zoomIn(),
+                    zoomOut: () => imageRef.current?.zoomOut(),
                   }
-            )}
+            }
+            onClose={() => requestClose()}
+            onSave={() => {
+              if (currentItem) void save(currentItem);
+            }}
+            disabled={
+              saving ||
+              !currentItem ||
+              (currentItem.source === 'embedded' && !!currentItem.meta.streaming)
+            }
+            extraAction={
+              !currentItem
+                ? undefined
+                : showGrid
+                  ? {
+                      onPress: () => openGrid(currentItem),
+                      icon: <Images size={uiDensity.headerActionIconSize} color={c.onOverlay} />,
+                      accessibilityLabel: t('media.show_all'),
+                    }
+                  : {
+                      onPress: () => jumpToChat(currentItem),
+                      icon: (
+                        <MessageCircle size={uiDensity.headerActionIconSize} color={c.onOverlay} />
+                      ),
+                      accessibilityLabel: t('media.go_to_message'),
+                    }
+            }
           />
         </MediaTopChrome>
       </AnimatedMediaChromeView>
@@ -470,14 +560,24 @@ function MediaPagerContent({
 }
 
 /** Neighbours never allocate players or fetch full attachments just for paging. */
-function MediaPagePreview({ item, showPlaceholder = true }: { item: MediaPageItem; showPlaceholder?: boolean }) {
+function MediaPagePreview({
+  item,
+  showPlaceholder = true,
+}: {
+  item: MediaPageItem;
+  showPlaceholder?: boolean;
+}) {
   const c = useThemeColors();
   const thumbhash = item.source === 'preview' ? undefined : item.meta.thumbhash;
   const blurhash = item.source === 'preview' ? undefined : item.meta.blurhash;
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: c.lightboxBackdrop }]}>
       {showPlaceholder ? (
-        <MediaImagePlaceholder thumbhash={thumbhash} blurhash={blurhash} aspectRatio={mediaAspectRatio(item)} />
+        <MediaImagePlaceholder
+          thumbhash={thumbhash}
+          blurhash={blurhash}
+          aspectRatio={mediaAspectRatio(item)}
+        />
       ) : null}
     </View>
   );
@@ -494,7 +594,15 @@ type ImagePageProps = {
 };
 
 /** Retain the decoded preview; resolve other attachments only when needed. */
-function MediaImagePage({ item, preview, active, cachePending, imageRef, cachedUri, ...imageProps }: ImagePageProps & {
+function MediaImagePage({
+  item,
+  preview,
+  active,
+  cachePending,
+  imageRef,
+  cachedUri,
+  ...imageProps
+}: ImagePageProps & {
   item: MediaPageItem;
   preview?: MediaViewerPreview;
   cachePending: boolean;
@@ -506,18 +614,47 @@ function MediaImagePage({ item, preview, active, cachePending, imageRef, cachedU
     return <MediaPagePreview item={item} showPlaceholder={!cachePending} />;
   }
   if (!preview && item.source === 'attachment') {
-    return <AttachmentMediaImagePage {...imageProps} cachedUri={cachedUri} active={active} imageRef={imageRef} meta={item.meta} senderPubkey={item.senderPubkey} />;
+    return (
+      <AttachmentMediaImagePage
+        {...imageProps}
+        cachedUri={cachedUri}
+        active={active}
+        imageRef={imageRef}
+        meta={item.meta}
+        senderPubkey={item.senderPubkey}
+      />
+    );
   }
-  const image = preview ?? (item.source === 'embedded' ? {
-    uri: cachedUri ?? item.meta.url,
-    cacheKey: item.meta.sha256 ?? item.meta.url,
-    thumbhash: cachePending ? undefined : item.meta.thumbhash,
-    blurhash: cachePending ? undefined : item.meta.blurhash,
-  } : undefined);
-  return image ? <ZoomableImage interactionEnabled={active} {...imageProps} {...image} aspectRatio={mediaAspectRatio(item)} ref={imageRef} dismissAxis="vertical" /> : null;
+  const image =
+    preview ??
+    (item.source === 'embedded'
+      ? {
+          uri: cachedUri ?? item.meta.url,
+          cacheKey: item.meta.sha256 ?? item.meta.url,
+          thumbhash: cachePending ? undefined : item.meta.thumbhash,
+          blurhash: cachePending ? undefined : item.meta.blurhash,
+        }
+      : undefined);
+  return image ? (
+    <ZoomableImage
+      interactionEnabled={active}
+      {...imageProps}
+      {...image}
+      aspectRatio={mediaAspectRatio(item)}
+      ref={imageRef}
+      dismissAxis="vertical"
+    />
+  ) : null;
 }
 
-function AttachmentMediaImagePage({ meta, senderPubkey, active, imageRef, cachedUri, ...imageProps }: ImagePageProps & {
+function AttachmentMediaImagePage({
+  meta,
+  senderPubkey,
+  active,
+  imageRef,
+  cachedUri,
+  ...imageProps
+}: ImagePageProps & {
   meta: FileAttachmentMeta;
   senderPubkey?: string;
   active: boolean;
@@ -537,7 +674,11 @@ function AttachmentMediaImagePage({ meta, senderPubkey, active, imageRef, cached
         decodedImage={preparedImage}
         thumbhash={meta.thumbhash}
         blurhash={meta.blurhash}
-        uri={preparedImage ? meta.url : cachedUri ?? (state.status === 'ready' ? state.localUri : meta.url)}
+        uri={
+          preparedImage
+            ? meta.url
+            : (cachedUri ?? (state.status === 'ready' ? state.localUri : meta.url))
+        }
         aspectRatio={attachmentAspectRatio(meta)}
         dismissAxis="vertical"
       />
@@ -571,7 +712,11 @@ function AttachmentMediaImagePage({ meta, senderPubkey, active, imageRef, cached
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
       {IS_ELECTRON || state.status !== 'checking' ? (
-        <MediaImagePlaceholder thumbhash={meta.thumbhash} blurhash={meta.blurhash} aspectRatio={attachmentAspectRatio(meta)} />
+        <MediaImagePlaceholder
+          thumbhash={meta.thumbhash}
+          blurhash={meta.blurhash}
+          aspectRatio={attachmentAspectRatio(meta)}
+        />
       ) : null}
       {state.status === 'loading' ? (
         <IconButton
@@ -579,9 +724,18 @@ function AttachmentMediaImagePage({ meta, senderPubkey, active, imageRef, cached
           onPress={pause}
           accessibilityLabel={t('common.pause')}
           size={56}
-          icon={<AttachmentTransferProgress url={meta.url} size="media" tone="media" fallbackPercent={0} />}
+          icon={
+            <AttachmentTransferProgress
+              url={meta.url}
+              size="media"
+              tone="media"
+              fallbackPercent={0}
+            />
+          }
         />
-      ) : <ActivityIndicator color={c.onOverlay} />}
+      ) : (
+        <ActivityIndicator color={c.onOverlay} />
+      )}
     </View>
   );
 }

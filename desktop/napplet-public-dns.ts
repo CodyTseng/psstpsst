@@ -33,53 +33,84 @@ const resolvers: Resolver[] = [
 const MAX_DNS_BYTES = 32 * 1024;
 
 /** Bounded DNS JSON over pinned public bootstrap addresses, with normal hostname TLS. */
-async function queryPublicDns(hostname: string, resolver: Resolver, signal?: AbortSignal): Promise<Answer> {
+async function queryPublicDns(
+  hostname: string,
+  resolver: Resolver,
+  signal?: AbortSignal,
+): Promise<Answer> {
   const url = new URL(resolver.endpoint);
   url.searchParams.set('name', hostname);
   url.searchParams.set('type', 'A');
   const bytes = await new Promise<Buffer>((resolve, reject) => {
-    const req = request(url, {
-      agent: false, signal, headers: { Accept: 'application/dns-json', 'Accept-Encoding': 'identity' },
-      lookup: (host, options, callback) => {
-        if (host !== url.hostname) return callback(new Error('blocked-by-policy'), '', 4);
-        const addresses = resolver.bootstrap.map((address) => ({ address, family: 4 }));
-        if (options.all) callback(null, addresses);
-        else callback(null, addresses[0].address, 4);
+    const req = request(
+      url,
+      {
+        agent: false,
+        signal,
+        headers: { Accept: 'application/dns-json', 'Accept-Encoding': 'identity' },
+        lookup: (host, options, callback) => {
+          if (host !== url.hostname) return callback(new Error('blocked-by-policy'), '', 4);
+          const addresses = resolver.bootstrap.map((address) => ({ address, family: 4 }));
+          if (options.all) callback(null, addresses);
+          else callback(null, addresses[0].address, 4);
+        },
       },
-    }, (response) => {
-      if (response.statusCode !== 200 || Number(response.headers['content-length']) > MAX_DNS_BYTES ||
-          (response.headers['content-encoding'] && response.headers['content-encoding'] !== 'identity')) {
-        response.destroy(); reject(new Error('dns-unavailable')); return;
-      }
-      const chunks: Buffer[] = [];
-      let size = 0;
-      response.on('data', (chunk: Buffer) => {
-        size += chunk.length;
-        if (size > MAX_DNS_BYTES) response.destroy(new Error('dns-response-too-large'));
-        else chunks.push(chunk);
-      });
-      response.on('end', () => resolve(Buffer.concat(chunks, size)));
-      response.on('error', reject);
-    });
+      (response) => {
+        if (
+          response.statusCode !== 200 ||
+          Number(response.headers['content-length']) > MAX_DNS_BYTES ||
+          (response.headers['content-encoding'] &&
+            response.headers['content-encoding'] !== 'identity')
+        ) {
+          response.destroy();
+          reject(new Error('dns-unavailable'));
+          return;
+        }
+        const chunks: Buffer[] = [];
+        let size = 0;
+        response.on('data', (chunk: Buffer) => {
+          size += chunk.length;
+          if (size > MAX_DNS_BYTES) response.destroy(new Error('dns-response-too-large'));
+          else chunks.push(chunk);
+        });
+        response.on('end', () => resolve(Buffer.concat(chunks, size)));
+        response.on('error', reject);
+      },
+    );
     const timer = setTimeout(() => req.destroy(new Error('dns-timeout')), 5000);
     req.once('close', () => clearTimeout(timer));
     req.on('error', reject);
     req.end();
   });
   const json: unknown = JSON.parse(bytes.toString('utf8'));
-  if (!json || typeof json !== 'object' || !('Status' in json) || json.Status !== 0 ||
-      ('TC' in json && json.TC) || !('Answer' in json) || !Array.isArray(json.Answer) || json.Answer.length > 64) {
+  if (
+    !json ||
+    typeof json !== 'object' ||
+    !('Status' in json) ||
+    json.Status !== 0 ||
+    ('TC' in json && json.TC) ||
+    !('Answer' in json) ||
+    !Array.isArray(json.Answer) ||
+    json.Answer.length > 64
+  ) {
     throw new Error('dns-unavailable');
   }
   const unique = new Map<string, LookupAddress>();
   let ttl = 60;
   for (const record of json.Answer) {
     if (!record || record.type !== 1) continue;
-    if (typeof record.data !== 'string' || isIP(record.data) !== 4 || !isPublicAddress(record.data)) {
+    if (
+      typeof record.data !== 'string' ||
+      isIP(record.data) !== 4 ||
+      !isPublicAddress(record.data)
+    ) {
       throw new Error('blocked-by-policy');
     }
     unique.set(record.data, { address: record.data, family: 4 });
-    ttl = Math.min(ttl, typeof record.TTL === 'number' && Number.isFinite(record.TTL) ? Math.max(0, record.TTL) : 0);
+    ttl = Math.min(
+      ttl,
+      typeof record.TTL === 'number' && Number.isFinite(record.TTL) ? Math.max(0, record.TTL) : 0,
+    );
   }
   if (!unique.size) throw new Error('dns-unavailable');
   return { addresses: [...unique.values()], ttl };
@@ -102,22 +133,32 @@ export function createPublicDnsResolver({
     if (cached && cached.expires > now()) return cached.addresses;
     cache.delete(hostname);
     let systemAddresses: LookupAddress[] = [];
-    try { systemAddresses = await system(hostname); }
-    catch { signal?.throwIfAborted(); }
+    try {
+      systemAddresses = await system(hostname);
+    } catch {
+      signal?.throwIfAborted();
+    }
     signal?.throwIfAborted();
-    if (systemAddresses.length && systemAddresses.every((entry) => isPublicAddress(entry.address))) return systemAddresses;
+    if (systemAddresses.length && systemAddresses.every((entry) => isPublicAddress(entry.address)))
+      return systemAddresses;
     for (const resolver of resolvers) {
       try {
         const answer = await query(hostname, resolver, signal);
         signal?.throwIfAborted();
-        if (!answer.addresses.length || !answer.addresses.every((entry) => isPublicAddress(entry.address))) continue;
+        if (
+          !answer.addresses.length ||
+          !answer.addresses.every((entry) => isPublicAddress(entry.address))
+        )
+          continue;
         const ttl = Number.isFinite(answer.ttl) ? Math.min(60, Math.max(0, answer.ttl)) : 0;
         if (ttl > 0) {
           if (cache.size >= 64) cache.delete(cache.keys().next().value!);
           cache.set(hostname, { ...answer, expires: now() + ttl * 1000 });
         }
         return answer.addresses;
-      } catch { signal?.throwIfAborted(); }
+      } catch {
+        signal?.throwIfAborted();
+      }
     }
     throw new Error('blocked-by-policy');
   };

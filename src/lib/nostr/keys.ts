@@ -59,7 +59,8 @@ export function parseNostrProfileInput(input: string): ParsedNostrProfileInput {
   if (/^[0-9a-f]{64}$/i.test(trimmed)) return { pubkey: trimmed.toLowerCase(), relays: [] };
   const decoded = nip19.decode(trimmed);
   if (decoded.type === 'npub') return { pubkey: decoded.data, relays: [] };
-  if (decoded.type === 'nprofile') return { pubkey: decoded.data.pubkey, relays: normalizeRelayUrls(decoded.data.relays ?? []) };
+  if (decoded.type === 'nprofile')
+    return { pubkey: decoded.data.pubkey, relays: normalizeRelayUrls(decoded.data.relays ?? []) };
   throw new Error(`Expected npub or nprofile, got ${decoded.type}`);
 }
 

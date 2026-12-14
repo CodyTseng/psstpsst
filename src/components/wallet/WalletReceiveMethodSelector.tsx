@@ -46,7 +46,11 @@ export function WalletReceiveMethodSelector({ options, selectedId, onSelect }: P
             <Bolt size={22} color={c.text} />
           )
         }
-        trailing={canSelect ? <ChevronDown strokeWidth={iconStrokeWidth.default} size={18} color={c.textMuted} /> : null}
+        trailing={
+          canSelect ? (
+            <ChevronDown strokeWidth={iconStrokeWidth.default} size={18} color={c.textMuted} />
+          ) : null
+        }
         onPress={canSelect ? () => setOpen(true) : undefined}
       />
 
@@ -77,7 +81,11 @@ export function WalletReceiveMethodSelector({ options, selectedId, onSelect }: P
                     <Bolt size={22} color={selected ? c.accent : c.text} />
                   )
                 }
-                trailing={selected ? <Check strokeWidth={iconStrokeWidth.default} size={18} color={c.accent} /> : null}
+                trailing={
+                  selected ? (
+                    <Check strokeWidth={iconStrokeWidth.default} size={18} color={c.accent} />
+                  ) : null
+                }
                 onPress={() => {
                   onSelect(option.id);
                   setOpen(false);

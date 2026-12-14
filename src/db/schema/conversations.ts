@@ -23,7 +23,9 @@ export const conversations = sqliteTable(
     /** The latest eligible reaction remains the cursor after seeing its preview. */
     reactionPreviewEventId: text('reaction_preview_event_id'),
     reactionPreviewOrderAt: integer('reaction_preview_order_at'),
-    reactionPreviewPending: integer('reaction_preview_pending', { mode: 'boolean' }).notNull().default(false),
+    reactionPreviewPending: integer('reaction_preview_pending', { mode: 'boolean' })
+      .notNull()
+      .default(false),
     unreadCount: integer('unread_count').notNull().default(0),
     /** Accepted into the main inbox, not necessarily replied to. Incoming
      * messages from saved contacts set this to true without a reply. */
@@ -32,7 +34,9 @@ export const conversations = sqliteTable(
     deletedAt: integer('deleted_at'),
     deletedOrderAt: integer('deleted_order_at'),
     /** IDs already cleared even though the sender's clock put them after the cutoff. */
-    clearedFutureMessages: text('cleared_future_messages', { mode: 'json' }).$type<Record<string, number>>(),
+    clearedFutureMessages: text('cleared_future_messages', { mode: 'json' }).$type<
+      Record<string, number>
+    >(),
     muted: integer('muted', { mode: 'boolean' }).notNull().default(false),
     /** Device-local default for newly authored direct Relay text. */
     disappearAfterSeconds: integer('disappear_after_seconds'),

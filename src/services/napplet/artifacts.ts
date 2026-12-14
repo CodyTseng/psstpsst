@@ -7,7 +7,10 @@ import type { Event } from 'nostr-tools';
 import { eventKey, eventKeyAddress, normalizeEventKey } from '@/lib/nostr/event-key';
 import { MAX_ARTIFACT_BYTES, publicUrl, resourceMime, type NappletRelease } from './protocol';
 
-export type ArtifactProgress = ResourceProgress & { phase: 'downloading' | 'verifying' | 'preparing'; files?: { ready: number; total: number } };
+export type ArtifactProgress = ResourceProgress & {
+  phase: 'downloading' | 'verifying' | 'preparing';
+  files?: { ready: number; total: number };
+};
 type ArtifactManifest = Pick<Event, 'id' | 'kind' | 'pubkey' | 'tags'>;
 export type ArtifactSource = Pick<NappletRelease, 'servers'> & {
   eventKey?: string;
@@ -36,9 +39,15 @@ async function applicationDirectory(source: ArtifactSource) {
   // Long identifiers can exceed a filesystem's per-component limit.
   // Preserve existing cache directories and encode coordinate punctuation for Windows.
   const encoded = eventKeyAddress(id);
-  const name = encoded.length <= 240 ? encoded : `app-${await platform.deviceCrypto.sha256Hex(new TextEncoder().encode(encoded))}`;
+  const name =
+    encoded.length <= 240
+      ? encoded
+      : `app-${await platform.deviceCrypto.sha256Hex(new TextEncoder().encode(encoded))}`;
   const directory = `${root.replace(/\/$/, '')}/app-artifacts/${name}`;
-  await platform.fileSystem.makeDirectory(`${directory}/files`, { intermediates: true, idempotent: true });
+  await platform.fileSystem.makeDirectory(`${directory}/files`, {
+    intermediates: true,
+    idempotent: true,
+  });
   if (name !== encoded) await platform.fileSystem.writeText(`${directory}/app-id.txt`, id);
   return { id, root, directory };
 }
@@ -48,7 +57,10 @@ async function artifactPaths(source: ArtifactSource, hash: string, extension: 'h
   const { root, directory } = await applicationDirectory(source);
   return {
     path: `${directory}/files/${hash}.${extension}`,
-    legacy: [`${directory}/${hash}.${extension}`, `${root.replace(/\/$/, '')}/napplets/${hash}.${extension}`],
+    legacy: [
+      `${directory}/${hash}.${extension}`,
+      `${root.replace(/\/$/, '')}/napplets/${hash}.${extension}`,
+    ],
   };
 }
 
@@ -59,34 +71,66 @@ function manifestId(source: ArtifactSource): string {
 }
 
 /** Cache metadata never supplies identity, permissions or authoritative runtime files. */
-export async function recordArtifactVersion(source: ArtifactSource, files: string[], complete: boolean): Promise<void> {
-  if (files.length > 513 || files.some(file => !/^files\/[a-f0-9]{64}\.(html|blob)$/.test(file))) throw new Error('invalid-artifact-files');
+export async function recordArtifactVersion(
+  source: ArtifactSource,
+  files: string[],
+  complete: boolean,
+): Promise<void> {
+  if (files.length > 513 || files.some((file) => !/^files\/[a-f0-9]{64}\.(html|blob)$/.test(file)))
+    throw new Error('invalid-artifact-files');
   const version = manifestId(source);
   const { id, directory } = await applicationDirectory(source);
   await platform.fileSystem.updateJson(`${directory}/metadata.json`, {
-    schemaVersion: 1, appId: id,
+    schemaVersion: 1,
+    appId: id,
     // An incomplete attempt must never downgrade a previously completed version.
-    versions: { [version]: { files: [...new Set(files)], ...(complete ? { complete: true } : {}) } },
+    versions: {
+      [version]: { files: [...new Set(files)], ...(complete ? { complete: true } : {}) },
+    },
   });
 }
 
-export async function readArtifactMetadata(source: ArtifactSource): Promise<ArtifactMetadata | undefined> {
+export async function readArtifactMetadata(
+  source: ArtifactSource,
+): Promise<ArtifactMetadata | undefined> {
   const { id, directory } = await applicationDirectory(source);
   const path = `${directory}/metadata.json`;
   const stat = await platform.fileSystem.stat(path);
-  if (!stat.exists || stat.size != null && stat.size > 2 * 1024 * 1024) return undefined;
+  if (!stat.exists || (stat.size != null && stat.size > 2 * 1024 * 1024)) return undefined;
   try {
     const value = JSON.parse(await platform.fileSystem.readText(path)) as ArtifactMetadata;
-    if (value.schemaVersion !== 1 || normalizeEventKey(value.appId) !== id || !value.versions || typeof value.versions !== 'object' || Array.isArray(value.versions)) return undefined;
+    if (
+      value.schemaVersion !== 1 ||
+      normalizeEventKey(value.appId) !== id ||
+      !value.versions ||
+      typeof value.versions !== 'object' ||
+      Array.isArray(value.versions)
+    )
+      return undefined;
     for (const [version, entry] of Object.entries(value.versions)) {
-      if (!/^[a-f0-9]{64}$/.test(version) || !entry || !Array.isArray(entry.files) || entry.files.length > 513 ||
-        entry.files.some(file => typeof file !== 'string' || !/^files\/[a-f0-9]{64}\.(html|blob)$/.test(file)) ||
-        entry.complete !== undefined && entry.complete !== true) return undefined;
+      if (
+        !/^[a-f0-9]{64}$/.test(version) ||
+        !entry ||
+        !Array.isArray(entry.files) ||
+        entry.files.length > 513 ||
+        entry.files.some(
+          (file) => typeof file !== 'string' || !/^files\/[a-f0-9]{64}\.(html|blob)$/.test(file),
+        ) ||
+        (entry.complete !== undefined && entry.complete !== true)
+      )
+        return undefined;
     }
-    if (value.icon && (!/^[a-f0-9]{64}$/.test(value.icon.sourceHash) ||
-      value.icon.path !== `files/${value.icon.sourceHash}.blob` || !/^[a-f0-9]{64}$/.test(value.icon.manifestId))) return undefined;
+    if (
+      value.icon &&
+      (!/^[a-f0-9]{64}$/.test(value.icon.sourceHash) ||
+        value.icon.path !== `files/${value.icon.sourceHash}.blob` ||
+        !/^[a-f0-9]{64}$/.test(value.icon.manifestId))
+    )
+      return undefined;
     return { ...value, appId: id };
-  } catch { return undefined; }
+  } catch {
+    return undefined;
+  }
 }
 
 export async function recordArtifactIcon(source: ArtifactSource, hash: string) {
@@ -94,22 +138,35 @@ export async function recordArtifactIcon(source: ArtifactSource, hash: string) {
   const version = manifestId(source);
   const { id, directory } = await applicationDirectory(source);
   await platform.fileSystem.updateJson(`${directory}/metadata.json`, {
-    schemaVersion: 1, appId: id, versions: {},
+    schemaVersion: 1,
+    appId: id,
+    versions: {},
     icon: { path: `files/${hash}.blob`, sourceHash: hash, manifestId: version },
   });
 }
 
-async function readCachedArtifact(path: string, hash: string, maxBytes: number, signal?: AbortSignal) {
+async function readCachedArtifact(
+  path: string,
+  hash: string,
+  maxBytes: number,
+  signal?: AbortSignal,
+) {
   const stat = await platform.fileSystem.stat(path);
-  if (!stat.exists || stat.size != null && stat.size > maxBytes) return undefined;
+  if (!stat.exists || (stat.size != null && stat.size > maxBytes)) return undefined;
   const bytes = await platform.fileSystem.readBytes(path);
-  await new Promise<void>(resolve => setTimeout(resolve, 0));
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
   assertNotAborted(signal);
-  if (bytes.length <= maxBytes && await platform.deviceCrypto.sha256Hex(bytes) === hash) return bytes;
+  if (bytes.length <= maxBytes && (await platform.deviceCrypto.sha256Hex(bytes)) === hash)
+    return bytes;
   return undefined;
 }
 
-async function cachedArtifact(paths: { path: string; legacy: string[] }, hash: string, maxBytes: number, signal?: AbortSignal) {
+async function cachedArtifact(
+  paths: { path: string; legacy: string[] },
+  hash: string,
+  maxBytes: number,
+  signal?: AbortSignal,
+) {
   const current = await readCachedArtifact(paths.path, hash, maxBytes, signal);
   if (current) return current;
   for (const path of paths.legacy) {
@@ -138,14 +195,15 @@ export async function fetchBlob(
         publicUrl(`${server.replace(/\/$/, '')}/${hash}`),
         maxBytes,
         signal,
-        onProgress ? { onProgress: progress => onProgress({ ...progress, phase: 'downloading' }) } : undefined,
+        onProgress
+          ? { onProgress: (progress) => onProgress({ ...progress, phase: 'downloading' }) }
+          : undefined,
       );
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
       assertNotAborted(signal);
       onProgress?.({ received: bytes.length, total: bytes.length, phase: 'verifying' });
       if (bytes.length > maxBytes) throw new Error('too-large');
-      if ((await platform.deviceCrypto.sha256Hex(bytes)) !== hash)
-        throw new Error('hash-mismatch');
+      if ((await platform.deviceCrypto.sha256Hex(bytes)) !== hash) throw new Error('hash-mismatch');
       return bytes;
     } catch (error) {
       assertNotAborted(signal);
@@ -155,7 +213,12 @@ export async function fetchBlob(
   }
   throw new Error('applications.download_failed', { cause: lastError });
 }
-export async function loadArtifact(release: NappletRelease, signal?: AbortSignal, onDownload?: () => void, onProgress?: (progress: ArtifactProgress) => void): Promise<string> {
+export async function loadArtifact(
+  release: NappletRelease,
+  signal?: AbortSignal,
+  onDownload?: () => void,
+  onProgress?: (progress: ArtifactProgress) => void,
+): Promise<string> {
   assertNotAborted(signal);
   const paths = await artifactPaths(release, release.hash, 'html');
   const cached = await cachedArtifact(paths, release.hash, MAX_ARTIFACT_BYTES, signal);
@@ -167,7 +230,13 @@ export async function loadArtifact(release: NappletRelease, signal?: AbortSignal
   assertNotAborted(signal);
   await recordArtifactVersion(release, [`files/${release.hash}.html`], false);
   onDownload?.();
-  const bytes = await fetchBlob(release, release.hash, MAX_ARTIFACT_BYTES, signal, onProgress).catch((error) => {
+  const bytes = await fetchBlob(
+    release,
+    release.hash,
+    MAX_ARTIFACT_BYTES,
+    signal,
+    onProgress,
+  ).catch((error) => {
     assertNotAborted(signal);
     console.warn(
       '[napplet] Artifact download failed',
@@ -188,7 +257,9 @@ let activeIcons = 0;
 function nextIcon() {
   if (activeIcons < 4) iconJobs.shift()?.();
 }
-export function loadIcon(release: ArtifactSource & Pick<NappletRelease, 'icon'>): Promise<string | undefined> {
+export function loadIcon(
+  release: ArtifactSource & Pick<NappletRelease, 'icon'>,
+): Promise<string | undefined> {
   if (!release.icon) return Promise.resolve(undefined);
   const { hash, mime } = release.icon;
   const key = `${applicationId(release)}:${hash}`;
@@ -225,7 +296,13 @@ export function loadIcon(release: ArtifactSource & Pick<NappletRelease, 'icon'>)
 }
 
 /** Immutable assets are scoped by application identity and shared across accounts. */
-export async function loadSiteBlob(release: ArtifactSource, hash: string, signal?: AbortSignal, maxBytes = MAX_ARTIFACT_BYTES, onProgress?: (progress: ArtifactProgress) => void): Promise<Uint8Array> {
+export async function loadSiteBlob(
+  release: ArtifactSource,
+  hash: string,
+  signal?: AbortSignal,
+  maxBytes = MAX_ARTIFACT_BYTES,
+  onProgress?: (progress: ArtifactProgress) => void,
+): Promise<Uint8Array> {
   assertNotAborted(signal);
   const paths = await artifactPaths(release, hash, 'blob');
   const cached = await cachedArtifact(paths, hash, maxBytes, signal);

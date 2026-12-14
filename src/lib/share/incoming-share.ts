@@ -5,9 +5,9 @@
  * expo-sharing's own values, which
  * are structurally compatible with these shapes.
  */
-export type IncomingShareType = "text" | "url" | "audio" | "image" | "video" | "file";
+export type IncomingShareType = 'text' | 'url' | 'audio' | 'image' | 'video' | 'file';
 
-export type IncomingShareContentType = IncomingShareType | "website";
+export type IncomingShareContentType = IncomingShareType | 'website';
 
 /** Raw payload as handed to the app (expo-sharing's `SharePayload`). */
 export type IncomingSharePayload = {
@@ -28,13 +28,13 @@ export type ResolvedIncomingSharePayload = IncomingSharePayload & {
 export const MAX_INCOMING_SHARE_ITEMS = 10;
 
 export type IncomingShareText = {
-  kind: "text";
+  kind: 'text';
   id: string;
   content: string;
 };
 
 export type IncomingShareFile = {
-  kind: "file";
+  kind: 'file';
   id: string;
   localUri: string;
   mime: string;
@@ -47,15 +47,15 @@ export type IncomingShareFile = {
 export type IncomingShareItem = IncomingShareText | IncomingShareFile;
 
 function fallbackMime(type: IncomingShareType | undefined): string {
-  if (type === "image") return "image/*";
-  if (type === "video") return "video/*";
-  if (type === "audio") return "audio/*";
-  return "application/octet-stream";
+  if (type === 'image') return 'image/*';
+  if (type === 'video') return 'video/*';
+  if (type === 'audio') return 'audio/*';
+  return 'application/octet-stream';
 }
 
 function fallbackName(uri: string): string | undefined {
   const withoutQuery = uri.split(/[?#]/, 1)[0];
-  const segment = withoutQuery.split("/").pop();
+  const segment = withoutQuery.split('/').pop();
   if (!segment) return undefined;
   try {
     return decodeURIComponent(segment);
@@ -67,7 +67,7 @@ function fallbackName(uri: string): string | undefined {
 function isResolvedPayload(
   payload: IncomingSharePayload | ResolvedIncomingSharePayload,
 ): payload is ResolvedIncomingSharePayload {
-  return "contentUri" in payload;
+  return 'contentUri' in payload;
 }
 
 /**
@@ -85,34 +85,33 @@ export function normalizeIncomingShare(
   sharedPayloads.forEach((raw, index) => {
     const payload = resolvedSharedPayloads[index] ?? raw;
     const resolved = isResolvedPayload(payload) ? payload : null;
-    const shareType = payload.shareType ?? "text";
+    const shareType = payload.shareType ?? 'text';
     const contentType = resolved?.contentType;
 
     if (
-      shareType === "text" ||
-      shareType === "url" ||
-      contentType === "text" ||
-      contentType === "website"
+      shareType === 'text' ||
+      shareType === 'url' ||
+      contentType === 'text' ||
+      contentType === 'website'
     ) {
-      const content = (payload.value || resolved?.contentUri || "").trim();
+      const content = (payload.value || resolved?.contentUri || '').trim();
       if (!content) return;
       const key = `text\n${content}`;
       if (seen.has(key)) return;
       seen.add(key);
-      items.push({ kind: "text", id: `incoming-${index}`, content });
+      items.push({ kind: 'text', id: `incoming-${index}`, content });
       return;
     }
 
-    const localUri = resolved?.contentUri || payload.value || "";
+    const localUri = resolved?.contentUri || payload.value || '';
     if (!localUri) return;
-    const mime =
-      resolved?.contentMimeType || payload.mimeType || fallbackMime(shareType);
+    const mime = resolved?.contentMimeType || payload.mimeType || fallbackMime(shareType);
     const name = resolved?.originalName || fallbackName(localUri);
     const key = `file\n${localUri}`;
     if (seen.has(key)) return;
     seen.add(key);
     items.push({
-      kind: "file",
+      kind: 'file',
       id: `incoming-${index}`,
       localUri,
       mime,

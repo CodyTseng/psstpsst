@@ -16,15 +16,22 @@ export function useExploreHistory(account: string | null) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const refresh = () => {
       if (timer) clearTimeout(timer);
-      timer = setTimeout(() => { history.reset(); void history.open(); }, 40);
+      timer = setTimeout(() => {
+        history.reset();
+        void history.open();
+      }, 40);
     };
-    const stopVisits = subscribeExploreVisits(visit => { if (visit.accountPubkey === account) refresh(); });
-    const stopDatabase = platform.database?.addChangeListener?.(event => {
+    const stopVisits = subscribeExploreVisits((visit) => {
+      if (visit.accountPubkey === account) refresh();
+    });
+    const stopDatabase = platform.database?.addChangeListener?.((event) => {
       if (event.external && event.tableName === 'explore_history') refresh();
     });
     return () => {
       if (timer) clearTimeout(timer);
-      stopVisits(); stopDatabase?.(); history.reset();
+      stopVisits();
+      stopDatabase?.();
+      history.reset();
     };
   }, [account, focused, history]);
   const loadMore = useCallback(() => history.loadMore(), [history]);

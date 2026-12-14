@@ -7,20 +7,49 @@ import type { Signer } from '../signer/signer.interface';
 import { enqueueConfigurationEvent } from './configuration-publish.service';
 import { getReplaceableEvent } from './replaceable-events.service';
 
-export async function readPrivateListState(accountPubkey: string, dTag: string, tx: Database, kind = 30000) {
-  return (await tx.select().from(privateListSyncState).where(and(
-    eq(privateListSyncState.accountPubkey, accountPubkey),
-    eq(privateListSyncState.kind, kind),
-    eq(privateListSyncState.dTag, dTag),
-  )).limit(1))[0];
+export async function readPrivateListState(
+  accountPubkey: string,
+  dTag: string,
+  tx: Database,
+  kind = 30000,
+) {
+  return (
+    await tx
+      .select()
+      .from(privateListSyncState)
+      .where(
+        and(
+          eq(privateListSyncState.accountPubkey, accountPubkey),
+          eq(privateListSyncState.kind, kind),
+          eq(privateListSyncState.dTag, dTag),
+        ),
+      )
+      .limit(1)
+  )[0];
 }
 
 /** Commit this revision in the same transaction as the plaintext edit. */
-export async function markPrivateListDirty(accountPubkey: string, dTag: string, tx: Database, kind = 30000, draft?: string[][]): Promise<void> {
-  await tx.insert(privateListSyncState).values({ accountPubkey, kind, dTag, revision: 1, dirty: true, draft })
+export async function markPrivateListDirty(
+  accountPubkey: string,
+  dTag: string,
+  tx: Database,
+  kind = 30000,
+  draft?: string[][],
+): Promise<void> {
+  await tx
+    .insert(privateListSyncState)
+    .values({ accountPubkey, kind, dTag, revision: 1, dirty: true, draft })
     .onConflictDoUpdate({
-      target: [privateListSyncState.accountPubkey, privateListSyncState.kind, privateListSyncState.dTag],
-      set: { revision: sql`${privateListSyncState.revision} + 1`, dirty: true, ...(draft !== undefined ? { draft } : {}) },
+      target: [
+        privateListSyncState.accountPubkey,
+        privateListSyncState.kind,
+        privateListSyncState.dTag,
+      ],
+      set: {
+        revision: sql`${privateListSyncState.revision} + 1`,
+        dirty: true,
+        ...(draft !== undefined ? { draft } : {}),
+      },
     });
 }
 
@@ -46,7 +75,11 @@ const jobs = new Map<string, Job>();
 /** Local writes never await crypto. Each queued attempt reads fresh plaintext;
  * failure leaves its revision dirty and does not request another attempt. */
 export function queuePrivateListPublication(publication: Publication): void {
-  const key = JSON.stringify([publication.accountPubkey, publication.kind ?? 30000, publication.dTag]);
+  const key = JSON.stringify([
+    publication.accountPubkey,
+    publication.kind ?? 30000,
+    publication.dTag,
+  ]);
   const existing = jobs.get(key);
   if (existing) {
     existing.requested = true;
@@ -60,12 +93,16 @@ export function queuePrivateListPublication(publication: Publication): void {
       try {
         while (job.requested) {
           job.requested = false;
-          try { await publish(job.publication); } catch {
+          try {
+            await publish(job.publication);
+          } catch {
             // Dirty plaintext remains authoritative until the next local edit.
           }
           if (job.requested) await new Promise((resolve) => setTimeout(resolve, 0));
         }
-      } finally { jobs.delete(key); }
+      } finally {
+        jobs.delete(key);
+      }
     })();
   }, 0);
 }
@@ -74,22 +111,28 @@ async function publish(publication: Publication): Promise<void> {
   const { accountPubkey, dTag, kind = 30000 } = publication;
   let signer = publication.signer;
   if (!signer) {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- the account service also initializes config consumers
-    const { buildSigner } = require('../account/account.service') as typeof import('../account/account.service');
+    const { buildSigner } =
+      // eslint-disable-next-line @typescript-eslint/no-require-imports -- the account service also initializes config consumers
+      require('../account/account.service') as typeof import('../account/account.service');
     signer = await buildSigner(accountPubkey);
   }
   if (!signer.nip44Encrypt) return;
-  const readSnapshot = () => db.transaction(async (tx) => {
-    const state = await readPrivateListState(accountPubkey, dTag, tx, kind);
-    const seed = !state && publication.seedWhenAbsent;
-    if (!state?.dirty && !seed) return null;
-    const tags = state?.draft ?? await publication.readTags?.(tx);
-    if (seed && !tags?.length) return null;
-    return tags ? { state, tags: publication.validateTags?.(tags) ?? tags } : null;
-  });
+  const readSnapshot = () =>
+    db.transaction(async (tx) => {
+      const state = await readPrivateListState(accountPubkey, dTag, tx, kind);
+      const seed = !state && publication.seedWhenAbsent;
+      if (!state?.dirty && !seed) return null;
+      const tags = state?.draft ?? (await publication.readTags?.(tx));
+      if (seed && !tags?.length) return null;
+      return tags ? { state, tags: publication.validateTags?.(tags) ?? tags } : null;
+    });
   let snapshot = await readSnapshot();
   if (!snapshot) return;
-  for (let write = publication.pendingCacheWrite?.(); write; write = publication.pendingCacheWrite?.()) {
+  for (
+    let write = publication.pendingCacheWrite?.();
+    write;
+    write = publication.pendingCacheWrite?.()
+  ) {
     await write;
   }
   const previous = await getReplaceableEvent({ pubkey: accountPubkey, kind, dTag });
@@ -105,23 +148,44 @@ async function publish(publication: Publication): Promise<void> {
   const content = await signer.nip44Encrypt(accountPubkey, JSON.stringify(tags));
   const event = await signer.signEvent({
     kind,
-    tags: publication.eventTags ?? [['d', dTag], ...(publication.title ? [['title', publication.title]] : [])],
+    tags: publication.eventTags ?? [
+      ['d', dTag],
+      ...(publication.title ? [['title', publication.title]] : []),
+    ],
     content,
     created_at: Math.max(Math.floor(Date.now() / 1000), (previous?.created_at ?? 0) + 1),
   });
-  if (event.pubkey !== accountPubkey) throw new Error('Private-list signer does not match the account.');
-  const committed = await enqueueConfigurationEvent(event, async (_event, tx) => {
-    if ((await readPrivateListState(accountPubkey, dTag, tx, kind))?.revision !== state?.revision) {
-      throw new Error('Private-list revision changed while signing.');
-    }
-    const result = { dirty: false, eventId: event.id, draft: null,
-      ...(state?.draft ? { snapshot: { eventId: event.id, tags } } : {}) };
-    await tx.insert(privateListSyncState).values({ accountPubkey, kind, dTag, ...result })
-      .onConflictDoUpdate({
-        target: [privateListSyncState.accountPubkey, privateListSyncState.kind, privateListSyncState.dTag],
-        set: result,
-      });
-    if (publication.pendingCacheWrite?.()) throw new Error('Private-list cache changed while signing.');
-  }, previous?.id ?? null);
+  if (event.pubkey !== accountPubkey)
+    throw new Error('Private-list signer does not match the account.');
+  const committed = await enqueueConfigurationEvent(
+    event,
+    async (_event, tx) => {
+      if (
+        (await readPrivateListState(accountPubkey, dTag, tx, kind))?.revision !== state?.revision
+      ) {
+        throw new Error('Private-list revision changed while signing.');
+      }
+      const result = {
+        dirty: false,
+        eventId: event.id,
+        draft: null,
+        ...(state?.draft ? { snapshot: { eventId: event.id, tags } } : {}),
+      };
+      await tx
+        .insert(privateListSyncState)
+        .values({ accountPubkey, kind, dTag, ...result })
+        .onConflictDoUpdate({
+          target: [
+            privateListSyncState.accountPubkey,
+            privateListSyncState.kind,
+            privateListSyncState.dTag,
+          ],
+          set: result,
+        });
+      if (publication.pendingCacheWrite?.())
+        throw new Error('Private-list cache changed while signing.');
+    },
+    previous?.id ?? null,
+  );
   if (committed) publication.onCommitted?.(event);
 }

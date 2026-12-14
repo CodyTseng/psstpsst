@@ -72,7 +72,9 @@ describe('unread count service', () => {
     mockTotal = 0;
     mockExcluded = 0;
     mockShouldNotifyNow = false;
-    mockWhere = jest.fn(async () => [{ total: mockTotal, excluded: lastSelectBindsParam('peer-a') ? mockExcluded : 0 }]);
+    mockWhere = jest.fn(async () => [
+      { total: mockTotal, excluded: lastSelectBindsParam('peer-a') ? mockExcluded : 0 },
+    ]);
     mockSelect.mockClear();
     mockSetCount.mockClear();
     await unreadCountService.setIndicatorsEnabled(true);
@@ -158,7 +160,11 @@ describe('unread count service', () => {
 
     expect(mockWhere).toHaveBeenCalledTimes(1);
     expect(lastSelectBindsParam('peer-a')).toBe(true);
-    expect(unreadCountStore.getState()).toMatchObject({ count: 7, fullCount: 11, excludedConversationKey: 'peer-a' });
+    expect(unreadCountStore.getState()).toMatchObject({
+      count: 7,
+      fullCount: 11,
+      excludedConversationKey: 'peer-a',
+    });
 
     // Re-setting the same conversation does not refresh again.
     unreadCountService.setActiveConversation({
@@ -173,12 +179,19 @@ describe('unread count service', () => {
     await jest.runAllTimersAsync();
     expect(mockWhere).toHaveBeenCalledTimes(2);
     expect(lastSelectBindsParam('peer-a')).toBe(false);
-    expect(unreadCountStore.getState()).toMatchObject({ count: 11, fullCount: 11, excludedConversationKey: null });
+    expect(unreadCountStore.getState()).toMatchObject({
+      count: 11,
+      fullCount: 11,
+      excludedConversationKey: null,
+    });
   });
 
   it('keeps a cold chat active when its account is configured afterward', async () => {
     jest.useFakeTimers();
-    unreadCountService.setActiveConversation({ accountPubkey: 'cold-account', conversationKey: 'peer-a' });
+    unreadCountService.setActiveConversation({
+      accountPubkey: 'cold-account',
+      conversationKey: 'peer-a',
+    });
     unreadCountService.setActiveAccount('cold-account');
     await jest.runAllTimersAsync();
 

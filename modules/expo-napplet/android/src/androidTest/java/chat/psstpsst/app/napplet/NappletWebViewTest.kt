@@ -2,8 +2,8 @@ package chat.psstpsst.app.napplet
 
 import android.app.Activity
 import android.content.Intent
-import android.webkit.WebChromeClient
 import android.webkit.ConsoleMessage
+import android.webkit.WebChromeClient
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -63,14 +63,16 @@ class NappletWebViewTest {
           assertEquals(incoming.getInsets(gestures), remaining.getInsets(gestures))
           assertFalse(remaining.isConsumed)
         }
-      } finally { web.dispose() }
+      } finally {
+        web.dispose()
+      }
     }
   }
 
   @Test fun shippedWrapperLoadsAndHandshakesInsideTheAndroidSandbox() {
     val instrumentation = InstrumentationRegistry.getInstrumentation()
     val activity = instrumentation.startActivitySync(
-      Intent(instrumentation.targetContext, NappletTestActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      Intent(instrumentation.targetContext, NappletTestActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
     )
     val html = instrumentation.context.assets.open("napplet-fixture.html").bufferedReader().use { it.readText() }
     val completed = CountDownLatch(1)
@@ -88,17 +90,27 @@ class NappletWebViewTest {
             .put("services", JSONArray())
           "identity.getPublicKey" -> JSONObject().put("type", "identity.getPublicKey.result")
             .put("id", message.getString("id")).put("pubkey", "a".repeat(64))
-          "test.result" -> { result = message; completed.countDown(); null }
-          "test.navigation" -> { navigation.offer(message.getInt("page")); null }
+          "test.result" -> {
+            result = message
+            completed.countDown()
+            null
+          }
+          "test.navigation" -> {
+            navigation.offer(message.getInt("page"))
+            null
+          }
           else -> null
         }
-        if (reply != null) web.post {
-          web.reply(JSONArray().put(JSONObject().put("serial", ++serial).put("message", reply.toString())).toString())
+        if (reply != null) {
+          web.post {
+            web.reply(JSONArray().put(JSONObject().put("serial", ++serial).put("message", reply.toString())).toString())
+          }
         }
       }
       web.webChromeClient = object : WebChromeClient() {
         override fun onConsoleMessage(message: ConsoleMessage): Boolean {
-          console.add(message.message()); return true
+          console.add(message.message())
+          return true
         }
       }
       activity.setContentView(web)
@@ -143,7 +155,10 @@ class NappletWebViewTest {
         assertFalse(web.navigateForward())
       }
     } finally {
-      instrumentation.runOnMainSync { web.dispose(); activity.finish() }
+      instrumentation.runOnMainSync {
+        web.dispose()
+        activity.finish()
+      }
     }
   }
 }

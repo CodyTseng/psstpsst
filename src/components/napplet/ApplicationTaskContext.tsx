@@ -9,6 +9,10 @@ const subscribeMain = () => () => {};
 export function useOwnsApplicationTaskOverlays() {
   const id = useContext(ApplicationTaskContext);
   const tasks = platform.napplet.tasks;
-  const active = useSyncExternalStore(tasks?.onActive ?? subscribeMain, tasks?.active ?? main, main);
+  const active = useSyncExternalStore(
+    tasks?.onActive ?? subscribeMain,
+    tasks?.active ?? main,
+    main,
+  );
   return active === id;
 }

@@ -94,7 +94,10 @@ function pickTag(tags: string[][], name: string): string | undefined {
 /** BUD-01 blob address: a hash-named final HTTP(S) path component. */
 export function attachmentHttpBlobName(url: URL): { hash: string; extension: string } | undefined {
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
-  const match = url.pathname.split('/').at(-1)?.match(/^([0-9a-f]{64})(\.[a-z0-9]{1,16})?$/i);
+  const match = url.pathname
+    .split('/')
+    .at(-1)
+    ?.match(/^([0-9a-f]{64})(\.[a-z0-9]{1,16})?$/i);
   if (match) return { hash: match[1].toLowerCase(), extension: match[2] ?? '' };
 }
 
@@ -108,7 +111,9 @@ function deriveBlobKey(xTag: string | undefined, url: string): string {
   try {
     const name = attachmentHttpBlobName(new URL(url));
     if (name) return name.hash;
-  } catch { /* An invalid locator has no content hash. */ }
+  } catch {
+    /* An invalid locator has no content hash. */
+  }
   const slug = url.replace(/[^a-zA-Z0-9]+/g, '_').slice(-80);
   return `url_${slug}`;
 }
@@ -125,10 +130,7 @@ export function fileMime(tags: string[][]): string | undefined {
  * **not** required (the Blossom URL already carries the hash, so other clients
  * routinely omit it). If neither supplies a hash, use a local cache key only.
  */
-export function findFileMeta(
-  content: string,
-  tags: string[][],
-): FileAttachmentMeta | null {
+export function findFileMeta(content: string, tags: string[][]): FileAttachmentMeta | null {
   const url = content.trim();
   const decryptionKeyHex = pickTag(tags, 'decryption-key');
   const decryptionNonceHex = pickTag(tags, 'decryption-nonce');
@@ -157,9 +159,7 @@ export function findFileMeta(
     blurhash: pickTag(tags, 'blurhash'),
     thumbhash: pickTag(tags, 'thumbhash'),
     durationSec:
-      typeof durationSec === 'number' && Number.isFinite(durationSec)
-        ? durationSec
-        : undefined,
+      typeof durationSec === 'number' && Number.isFinite(durationSec) ? durationSec : undefined,
     waveform: parseWaveform(pickTag(tags, 'waveform')),
     decryptionKeyHex,
     decryptionNonceHex,

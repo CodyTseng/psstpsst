@@ -33,7 +33,10 @@ async function queued<T>(task: () => Promise<T>): Promise<T> {
 
 function remember(uri: string, metadata?: VideoThumbnailMetadata): void {
   memory.delete(uri);
-  memory.set(uri, { metadata, expires: metadata?.posterUri ? Infinity : Date.now() + FAILURE_RETRY_MS });
+  memory.set(uri, {
+    metadata,
+    expires: metadata?.posterUri ? Infinity : Date.now() + FAILURE_RETRY_MS,
+  });
   if (memory.size > MAX_MEMORY_ENTRIES) memory.delete(memory.keys().next().value!);
 }
 
@@ -59,7 +62,9 @@ async function resolveMetadata(uri: string): Promise<VideoThumbnailMetadata | un
   const paths = await cachePaths(uri);
   try {
     if ((await platform.fileSystem.stat(paths.poster)).exists) {
-      const saved = JSON.parse(new TextDecoder().decode(await platform.fileSystem.readBytes(paths.metadata)));
+      const saved = JSON.parse(
+        new TextDecoder().decode(await platform.fileSystem.readBytes(paths.metadata)),
+      );
       if (validMediaDimensions(saved)) return { ...saved, posterUri: paths.poster };
     }
   } catch {
@@ -97,8 +102,12 @@ export async function getVideoMetadata(
   if (!/^(?:file|content|blob|psstpsst-file|ph|assets-library):/.test(uri)) return undefined;
   let metadata: VideoThumbnailMetadata | undefined;
   const cached = memory.get(uri);
-  if (cached && cached.expires > Date.now() &&
-    (!cached.metadata?.posterUri || (await platform.fileSystem.stat(cached.metadata.posterUri)).exists)) {
+  if (
+    cached &&
+    cached.expires > Date.now() &&
+    (!cached.metadata?.posterUri ||
+      (await platform.fileSystem.stat(cached.metadata.posterUri)).exists)
+  ) {
     metadata = cached.metadata;
     memory.delete(uri);
     memory.set(uri, cached);
@@ -110,10 +119,13 @@ export async function getVideoMetadata(
       const promise = queued(() => {
         abandoned = consumers.every((signal) => signal?.aborted);
         return abandoned ? Promise.resolve(undefined) : resolveMetadata(uri);
-      }).catch(() => undefined).then((result) => {
-        if (!abandoned) remember(uri, result);
-        return result;
-      }).finally(() => inFlight.delete(uri));
+      })
+        .catch(() => undefined)
+        .then((result) => {
+          if (!abandoned) remember(uri, result);
+          return result;
+        })
+        .finally(() => inFlight.delete(uri));
       job = { promise, consumers };
       inFlight.set(uri, job);
     } else job.consumers.push(options?.signal);
@@ -124,8 +136,9 @@ export async function getVideoMetadata(
   let hashJob = hashJobs.get(uri);
   if (!hashJob) {
     const poster = metadata.posterUri;
-    hashJob = queued(() => computeThumbhash(poster, metadata!.width, metadata!.height))
-      .finally(() => hashJobs.delete(uri));
+    hashJob = queued(() => computeThumbhash(poster, metadata!.width, metadata!.height)).finally(
+      () => hashJobs.delete(uri),
+    );
     hashJobs.set(uri, hashJob);
   }
   const thumbhash = await hashJob;
@@ -138,7 +151,7 @@ export async function getVideoMetadata(
 /** Carry the staged-source poster into the content-addressed mirror without decoding again. */
 export async function copyVideoPoster(sourceUri: string, targetUri: string): Promise<void> {
   try {
-    const metadata = memory.get(sourceUri)?.metadata ?? await inFlight.get(sourceUri)?.promise;
+    const metadata = memory.get(sourceUri)?.metadata ?? (await inFlight.get(sourceUri)?.promise);
     if (!metadata?.posterUri) return;
     const paths = await cachePaths(targetUri);
     await platform.fileSystem.copy(metadata.posterUri, paths.poster, { overwrite: true });

@@ -37,11 +37,24 @@ type Props = VerticalProps | HorizontalProps;
 
 const profileStops = {
   // Without blur, the page tint alone must separate the title from scrolling text.
-  headerFallback: [[0.32, 0.99], [0.66, 0.92], [0.83, 0.70], [0.94, 0.26]],
+  headerFallback: [
+    [0.32, 0.99],
+    [0.66, 0.92],
+    [0.83, 0.7],
+    [0.94, 0.26],
+  ],
   // The colour eases in more slowly than the blur, especially over bright media.
   blurTint: [
-    [0.10, 0.97], [0.20, 0.92], [0.30, 0.86], [0.40, 0.78], [0.50, 0.68],
-    [0.60, 0.55], [0.70, 0.38], [0.80, 0.19], [0.90, 0.05], [0.95, 0.01],
+    [0.1, 0.97],
+    [0.2, 0.92],
+    [0.3, 0.86],
+    [0.4, 0.78],
+    [0.5, 0.68],
+    [0.6, 0.55],
+    [0.7, 0.38],
+    [0.8, 0.19],
+    [0.9, 0.05],
+    [0.95, 0.01],
   ],
   blurMask: blurMaskStops,
 } as const;
@@ -60,11 +73,8 @@ export function EdgeFade(props: Props) {
   const isRTL = useIsRTL();
   const { edge, color, strength = 1 } = props;
   const horizontal = edge === 'start' || edge === 'end';
-  const fadeSize = horizontal
-    ? (props as HorizontalProps).width
-    : (props as VerticalProps).height;
-  const edgeAtLeft =
-    horizontal && (edge === 'start') !== isRTL;
+  const fadeSize = horizontal ? (props as HorizontalProps).width : (props as VerticalProps).height;
+  const edgeAtLeft = horizontal && (edge === 'start') !== isRTL;
   const reverse = horizontal && (props as HorizontalProps).reverse === true;
   const opaqueAtLeft = horizontal && (reverse ? !edgeAtLeft : edgeAtLeft);
   const edgeOpacity = !horizontal || opaqueAtLeft ? 1 : 0;

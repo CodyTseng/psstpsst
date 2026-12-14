@@ -38,18 +38,54 @@ type AccentTones = { accent: string; accentSoft: string };
 // Ordered around the colour wheel (warm → cool) so the swatch grid reads as a
 // spectrum, with the neutral slate last. Each pairing is hand-tuned per mode.
 export const ACCENTS: Record<AccentKey, { light: AccentTones; dark: AccentTones }> = {
-  blue: { light: { accent: '#3A76F0', accentSoft: '#E6EEFE' }, dark: { accent: '#5B8DF6', accentSoft: '#162844' } },
-  cyan: { light: { accent: '#0891B2', accentSoft: '#CFFAFE' }, dark: { accent: '#22D3EE', accentSoft: '#083344' } },
-  teal: { light: { accent: '#0D9488', accentSoft: '#CCFBF1' }, dark: { accent: '#2DD4BF', accentSoft: '#042F2E' } },
-  green: { light: { accent: '#16A34A', accentSoft: '#DCFCE7' }, dark: { accent: '#4ADE80', accentSoft: '#052E16' } },
-  amber: { light: { accent: '#D97706', accentSoft: '#FEF3C7' }, dark: { accent: '#FBBF24', accentSoft: '#451A03' } },
-  orange: { light: { accent: '#EA580C', accentSoft: '#FFEDD5' }, dark: { accent: '#FB923C', accentSoft: '#431407' } },
-  rose: { light: { accent: '#E11D48', accentSoft: '#FFE4E6' }, dark: { accent: '#FB7185', accentSoft: '#4C0519' } },
-  pink: { light: { accent: '#DB2777', accentSoft: '#FCE7F3' }, dark: { accent: '#F472B6', accentSoft: '#500724' } },
-  fuchsia: { light: { accent: '#C026D3', accentSoft: '#FAE8FF' }, dark: { accent: '#E879F9', accentSoft: '#4A044E' } },
-  purple: { light: { accent: '#7C3AED', accentSoft: '#EDE9FE' }, dark: { accent: '#A78BFA', accentSoft: '#2E1065' } },
-  indigo: { light: { accent: '#4F46E5', accentSoft: '#E0E7FF' }, dark: { accent: '#818CF8', accentSoft: '#1E1B4B' } },
-  slate: { light: { accent: '#475569', accentSoft: '#E2E8F0' }, dark: { accent: '#94A3B8', accentSoft: '#1E293B' } },
+  blue: {
+    light: { accent: '#3A76F0', accentSoft: '#E6EEFE' },
+    dark: { accent: '#5B8DF6', accentSoft: '#162844' },
+  },
+  cyan: {
+    light: { accent: '#0891B2', accentSoft: '#CFFAFE' },
+    dark: { accent: '#22D3EE', accentSoft: '#083344' },
+  },
+  teal: {
+    light: { accent: '#0D9488', accentSoft: '#CCFBF1' },
+    dark: { accent: '#2DD4BF', accentSoft: '#042F2E' },
+  },
+  green: {
+    light: { accent: '#16A34A', accentSoft: '#DCFCE7' },
+    dark: { accent: '#4ADE80', accentSoft: '#052E16' },
+  },
+  amber: {
+    light: { accent: '#D97706', accentSoft: '#FEF3C7' },
+    dark: { accent: '#FBBF24', accentSoft: '#451A03' },
+  },
+  orange: {
+    light: { accent: '#EA580C', accentSoft: '#FFEDD5' },
+    dark: { accent: '#FB923C', accentSoft: '#431407' },
+  },
+  rose: {
+    light: { accent: '#E11D48', accentSoft: '#FFE4E6' },
+    dark: { accent: '#FB7185', accentSoft: '#4C0519' },
+  },
+  pink: {
+    light: { accent: '#DB2777', accentSoft: '#FCE7F3' },
+    dark: { accent: '#F472B6', accentSoft: '#500724' },
+  },
+  fuchsia: {
+    light: { accent: '#C026D3', accentSoft: '#FAE8FF' },
+    dark: { accent: '#E879F9', accentSoft: '#4A044E' },
+  },
+  purple: {
+    light: { accent: '#7C3AED', accentSoft: '#EDE9FE' },
+    dark: { accent: '#A78BFA', accentSoft: '#2E1065' },
+  },
+  indigo: {
+    light: { accent: '#4F46E5', accentSoft: '#E0E7FF' },
+    dark: { accent: '#818CF8', accentSoft: '#1E1B4B' },
+  },
+  slate: {
+    light: { accent: '#475569', accentSoft: '#E2E8F0' },
+    dark: { accent: '#94A3B8', accentSoft: '#1E293B' },
+  },
 };
 
 export const ACCENT_KEYS = Object.keys(ACCENTS) as AccentKey[];
@@ -58,7 +94,11 @@ export const ACCENT_KEYS = Object.keys(ACCENTS) as AccentKey[];
 export function normalizeCustomAccent(value: string): `#${string}` | null {
   const hex = value.trim().replace(/^#/, '');
   if (/^[0-9a-f]{3}$/i.test(hex)) {
-    return `#${hex.split('').map((digit) => digit + digit).join('').toUpperCase()}`;
+    return `#${hex
+      .split('')
+      .map((digit) => digit + digit)
+      .join('')
+      .toUpperCase()}`;
   }
   return /^[0-9a-f]{6}$/i.test(hex) ? `#${hex.toUpperCase()}` : null;
 }
@@ -70,7 +110,11 @@ export function parseAccent(value: unknown): AccentSelection | null {
     const hex = normalizeCustomAccent(value);
     if (hex) return hex;
     if (!value.startsWith('{')) return null;
-    try { return parseAccent(JSON.parse(value)); } catch { return null; }
+    try {
+      return parseAccent(JSON.parse(value));
+    } catch {
+      return null;
+    }
   }
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const result: CustomAccent = {};
@@ -80,7 +124,10 @@ export function parseAccent(value: unknown): AccentSelection | null {
     if (!entry || typeof entry !== 'object') return null;
     const { color, foreground: chosenForeground } = entry as Record<string, unknown>;
     const normalized = typeof color === 'string' ? normalizeCustomAccent(color) : null;
-    const foreground = chosenForeground === undefined && normalized ? defaultAccentForeground(normalized) : chosenForeground;
+    const foreground =
+      chosenForeground === undefined && normalized
+        ? defaultAccentForeground(normalized)
+        : chosenForeground;
     if (!normalized || (foreground !== 'white' && foreground !== 'black')) return null;
     result[mode] = { color: normalized, foreground };
   }
@@ -103,11 +150,21 @@ export function resolveAccentPair(accent: AccentSelection): Record<AccentMode, A
       return { light: { color: accent, foreground }, dark: { color: accent, foreground } };
     }
     return {
-      light: { color: ACCENTS[accent].light.accent as `#${string}`, foreground: defaultAccentForeground(ACCENTS[accent].light.accent) },
-      dark: { color: ACCENTS[accent].dark.accent as `#${string}`, foreground: defaultAccentForeground(ACCENTS[accent].dark.accent) },
+      light: {
+        color: ACCENTS[accent].light.accent as `#${string}`,
+        foreground: defaultAccentForeground(ACCENTS[accent].light.accent),
+      },
+      dark: {
+        color: ACCENTS[accent].dark.accent as `#${string}`,
+        foreground: defaultAccentForeground(ACCENTS[accent].dark.accent),
+      },
     };
   }
-  const fallback = accent.light ?? accent.dark ?? { color: ACCENTS.blue.light.accent as `#${string}`, foreground: defaultAccentForeground(ACCENTS.blue.light.accent) };
+  const fallback = accent.light ??
+    accent.dark ?? {
+      color: ACCENTS.blue.light.accent as `#${string}`,
+      foreground: defaultAccentForeground(ACCENTS.blue.light.accent),
+    };
   return { light: accent.light ?? fallback, dark: accent.dark ?? fallback };
 }
 
@@ -119,11 +176,18 @@ function rgb(hex: string): RGB {
 
 function mix(color: RGB, target: RGB, amount: number): RGB {
   return color.map((channel, index) =>
-    Math.round(channel + (target[index] - channel) * amount)) as RGB;
+    Math.round(channel + (target[index] - channel) * amount),
+  ) as RGB;
 }
 
 function hex(color: RGB): string {
-  return '#' + color.map((channel) => channel.toString(16).padStart(2, '0')).join('').toUpperCase();
+  return (
+    '#' +
+    color
+      .map((channel) => channel.toString(16).padStart(2, '0'))
+      .join('')
+      .toUpperCase()
+  );
 }
 
 function relativeLuminance(color: RGB): number {
@@ -168,7 +232,11 @@ export function presetAccentTones(key: AccentKey, scheme: 'light' | 'dark') {
 }
 
 /** Preserve the chosen RGB exactly; adapt only supporting fills and foregrounds. */
-export function customAccentTones(color: `#${string}`, background: string, foreground: AccentForeground = defaultAccentForeground(color)) {
+export function customAccentTones(
+  color: `#${string}`,
+  background: string,
+  foreground: AccentForeground = defaultAccentForeground(color),
+) {
   return {
     accent: color,
     accentSoft: hex(mix(rgb(color), rgb(background), 0.88)),

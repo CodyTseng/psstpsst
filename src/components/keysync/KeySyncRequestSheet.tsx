@@ -177,7 +177,6 @@ export function KeySyncRequestSheet() {
         {t('key_sync.request_verify_hint')}
       </AppText>
 
-
       <ActionRow
         layout="horizontal"
         dismiss={{ label: t('key_sync.dismiss'), onPress: close }}

@@ -9,7 +9,9 @@ jest.mock('@/db/client', () => {
   const { DatabaseSync } = jest.requireActual('node:sqlite');
   const { drizzle } = jest.requireActual('drizzle-orm/sqlite-proxy');
   const sqlite = new DatabaseSync(':memory:');
-  sqlite.function('strftime', (_format: string, _time: string) => String(Math.floor(Date.now() / 1000)));
+  sqlite.function('strftime', (_format: string, _time: string) =>
+    String(Math.floor(Date.now() / 1000)),
+  );
   sqlite.exec(`CREATE TABLE wallet_transactions (
     id TEXT PRIMARY KEY, wallet_id TEXT, account_pubkey TEXT, type TEXT, state TEXT,
     invoice TEXT, description TEXT, payment_hash TEXT, preimage TEXT,
@@ -102,7 +104,11 @@ describe('recent wallet transactions', () => {
     await mount();
 
     expect(result.loaded).toBe(true);
-    expect(result.transactions.map((row) => row.id).sort()).toEqual(['no-expiry', 'pending', 'settled']);
+    expect(result.transactions.map((row) => row.id).sort()).toEqual([
+      'no-expiry',
+      'pending',
+      'settled',
+    ]);
   });
 
   it('removes pending records at expiry without requiring a database change', async () => {
@@ -111,12 +117,18 @@ describe('recent wallet transactions', () => {
     await insert('settled', { state: 'settled', expiresAt: NOW + 5 });
     await mount();
 
-    await act(async () => { jest.advanceTimersByTime(5_000); });
+    await act(async () => {
+      jest.advanceTimersByTime(5_000);
+    });
     expect(result.transactions.map((row) => row.id).sort()).toEqual(['second', 'settled']);
-    await act(async () => { jest.advanceTimersByTime(5_000); });
+    await act(async () => {
+      jest.advanceTimersByTime(5_000);
+    });
     expect(result.transactions.map((row) => row.id)).toEqual(['settled']);
     const queryCount = prepareSpy.mock.calls.length;
-    await act(async () => { jest.advanceTimersByTime(60_000); });
+    await act(async () => {
+      jest.advanceTimersByTime(60_000);
+    });
     expect(prepareSpy).toHaveBeenCalledTimes(queryCount);
   });
 
@@ -131,7 +143,9 @@ describe('recent wallet transactions', () => {
     expect(result.transactions[0].id).toBe('pending');
     expect(result.transactions[29].id).toBe('settled-28');
 
-    await act(async () => { jest.advanceTimersByTime(1_000); });
+    await act(async () => {
+      jest.advanceTimersByTime(1_000);
+    });
     expect(result.transactions).toHaveLength(30);
     expect(result.transactions[0].id).toBe('settled-0');
     expect(result.transactions[29].id).toBe('settled-29');
@@ -142,10 +156,14 @@ describe('recent wallet transactions', () => {
     await insert('other-settled', { walletId: 'other', state: 'settled' });
     await mount();
 
-    await act(async () => { renderer?.update(<Harness walletId="other" />); });
+    await act(async () => {
+      renderer?.update(<Harness walletId="other" />);
+    });
     expect(result.transactions.map((row) => row.id)).toEqual(['other-settled']);
     const queryCount = prepareSpy.mock.calls.length;
-    await act(async () => { jest.advanceTimersByTime(60_000); });
+    await act(async () => {
+      jest.advanceTimersByTime(60_000);
+    });
     expect(prepareSpy).toHaveBeenCalledTimes(queryCount);
   });
 });

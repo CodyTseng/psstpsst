@@ -7,7 +7,9 @@ import { getReplaceableEvent, storeReplaceableEvent } from './replaceable-events
 
 /** Merge the write edit with the freshest available read declaration. */
 export async function prepareWriteRelayConfiguration(
-  accountPubkey: string, urls: string[], editedAt: number,
+  accountPubkey: string,
+  urls: string[],
+  editedAt: number,
 ): Promise<{ template: EventTemplate; previousEventId: string | null }> {
   const write = Array.from(new Set(urls.map(normalizeRelayUrl)));
   if (!write.length) throw new Error('At least one write relay is required.');
@@ -26,7 +28,10 @@ export async function prepareWriteRelayConfiguration(
   const readSeen = new Set<string>();
   const previousRead = current ? parseRelayListMetadata(current).read : [];
   const previousReadSet = new Set(previousRead);
-  const combinedOrder = [...previousRead.filter(url => writeSet.has(url)), ...write.filter(url => !previousReadSet.has(url))];
+  const combinedOrder = [
+    ...previousRead.filter((url) => writeSet.has(url)),
+    ...write.filter((url) => !previousReadSet.has(url)),
+  ];
   // Use separate role tags when shared tags would change either list's order.
   const combineRoles = combinedOrder.every((url, index) => url === write[index]);
   for (const tag of current?.tags ?? []) {
@@ -34,7 +39,9 @@ export async function prepareWriteRelayConfiguration(
       tags.push(tag);
     } else if (tag[2] === undefined || tag[2] === '' || tag[2] === 'read') {
       let url: string;
-      try { url = normalizeRelayUrl(tag[1]); } catch {
+      try {
+        url = normalizeRelayUrl(tag[1]);
+      } catch {
         tags.push(tag[2] === 'read' ? tag : ['r', tag[1], 'read', ...tag.slice(3)]);
         continue;
       }
@@ -42,9 +49,11 @@ export async function prepareWriteRelayConfiguration(
       readSeen.add(url);
       const extensions = tag.slice(3);
       // Keep the role slot empty when extension fields follow a shared relay.
-      tags.push(combineRoles && writeSet.has(url)
-        ? ['r', url, ...(extensions.length > 0 ? ['', ...extensions] : [])]
-        : ['r', url, 'read', ...extensions]);
+      tags.push(
+        combineRoles && writeSet.has(url)
+          ? ['r', url, ...(extensions.length > 0 ? ['', ...extensions] : [])]
+          : ['r', url, 'read', ...extensions],
+      );
     } else if (tag[2] !== 'write') {
       tags.push(tag);
     }

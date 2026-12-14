@@ -1,8 +1,15 @@
 import type { Event } from 'nostr-tools';
 
 import { platform, type AppStateStatus } from '@/platform';
-import { generateEncryptionKeypair, loadEncryptionKeypair, publishEncryptionKeyAnnouncement } from '../encryption-key.service';
-import { rotateEncryptionKeyIfDue, startEncryptionKeyRotationChecks } from '../encryption-key-rotation.service';
+import {
+  generateEncryptionKeypair,
+  loadEncryptionKeypair,
+  publishEncryptionKeyAnnouncement,
+} from '../encryption-key.service';
+import {
+  rotateEncryptionKeyIfDue,
+  startEncryptionKeyRotationChecks,
+} from '../encryption-key-rotation.service';
 import { dmService } from '../dm.service';
 import { getReplaceableEvent } from '../../relay/replaceable-events.service';
 import { getKeyRotationIntervalDays } from '../encryption-key-rotation-prefs';
@@ -10,18 +17,33 @@ import { selfEventStream } from '../../self-events/self-event-stream.service';
 import { relayMessageOutbox } from '../relay-message-outbox';
 
 jest.mock('@/platform/vault-access', () => ({ vaultAccess: { execute: jest.fn() } }));
-jest.mock('@/platform', () => ({ platform: { appState: { currentState: jest.fn(), addChangeListener: jest.fn() } } }));
-jest.mock('../../account/account.service', () => ({ getAccount: jest.fn(async () => ({})), setAccountEncryptionPubkey: jest.fn() }));
-jest.mock('../../relay/relay-list.service', () => ({ loadAccountDmRelays: jest.fn(), ownKeyAnnouncementRelays: jest.fn() }));
-jest.mock('../../self-events/self-event-stream.service', () => ({ selfEventStream: { hasCaughtUpKeyAnnouncement: jest.fn() } }));
+jest.mock('@/platform', () => ({
+  platform: { appState: { currentState: jest.fn(), addChangeListener: jest.fn() } },
+}));
+jest.mock('../../account/account.service', () => ({
+  getAccount: jest.fn(async () => ({})),
+  setAccountEncryptionPubkey: jest.fn(),
+}));
+jest.mock('../../relay/relay-list.service', () => ({
+  loadAccountDmRelays: jest.fn(),
+  ownKeyAnnouncementRelays: jest.fn(),
+}));
+jest.mock('../../self-events/self-event-stream.service', () => ({
+  selfEventStream: { hasCaughtUpKeyAnnouncement: jest.fn() },
+}));
 jest.mock('../../signer/signer-factory', () => ({ createSigner: jest.fn(async () => ({})) }));
 jest.mock('../relay-message-outbox', () => ({ relayMessageOutbox: { isSending: jest.fn() } }));
 jest.mock('../../relay/configuration-publish.service', () => ({}));
 jest.mock('../../relay/relay-pool', () => ({}));
 jest.mock('../../relay/replaceable-events.service', () => ({ getReplaceableEvent: jest.fn() }));
-jest.mock('../dm.service', () => ({ dmService: {
-  getAccountPubkey: jest.fn(), getLatestKeyAnnouncement: jest.fn(), destroy: jest.fn(), init: jest.fn(),
-} }));
+jest.mock('../dm.service', () => ({
+  dmService: {
+    getAccountPubkey: jest.fn(),
+    getLatestKeyAnnouncement: jest.fn(),
+    destroy: jest.fn(),
+    init: jest.fn(),
+  },
+}));
 jest.mock('../encryption-key-rotation-prefs', () => ({ getKeyRotationIntervalDays: jest.fn() }));
 jest.mock('../encryption-key.service', () => ({
   ...jest.requireActual('../encryption-key.service'),
@@ -34,12 +56,27 @@ const account = 'a'.repeat(64);
 const pubkey = 'b'.repeat(64);
 const day = 86400;
 const now = 40 * day;
-const currentKey = { pubkey, createdAt: 10 * day, key: { account, pubkey, role: 'messaging' as const } };
-const context = { accountPubkey: account, now, prepare: async () => ({ signer: {} as never, dmRelays: [], announcementRelays: [] }) };
+const currentKey = {
+  pubkey,
+  createdAt: 10 * day,
+  key: { account, pubkey, role: 'messaging' as const },
+};
+const context = {
+  accountPubkey: account,
+  now,
+  prepare: async () => ({ signer: {} as never, dmRelays: [], announcementRelays: [] }),
+};
 
 function announcement(createdAt: number, announcedPubkey = pubkey): Event {
-  return { kind: 10044, pubkey: account, id: String(createdAt), created_at: createdAt,
-    content: '', sig: '', tags: [['n', announcedPubkey]] };
+  return {
+    kind: 10044,
+    pubkey: account,
+    id: String(createdAt),
+    created_at: createdAt,
+    content: '',
+    sig: '',
+    tags: [['n', announcedPubkey]],
+  };
 }
 
 beforeEach(() => {
@@ -78,7 +115,9 @@ it('does not restore the old DM session after switching accounts during publicat
     return announcement(now);
   });
 
-  await expect(rotateEncryptionKeyIfDue({ ...context, signal: session.signal })).resolves.toBe(true);
+  await expect(rotateEncryptionKeyIfDue({ ...context, signal: session.signal })).resolves.toBe(
+    true,
+  );
   expect(dmService.init).not.toHaveBeenCalled();
 });
 
@@ -86,8 +125,14 @@ it('binds the restored DM session to the account lifecycle signal', async () => 
   const session = new AbortController();
   jest.mocked(getReplaceableEvent).mockResolvedValue(announcement(now - 8 * day));
 
-  await expect(rotateEncryptionKeyIfDue({ ...context, signal: session.signal })).resolves.toBe(true);
-  expect(dmService.init).toHaveBeenCalledWith({ accountPubkey: account, dmRelays: [], abort: session.signal });
+  await expect(rotateEncryptionKeyIfDue({ ...context, signal: session.signal })).resolves.toBe(
+    true,
+  );
+  expect(dmService.init).toHaveBeenCalledWith({
+    accountPubkey: account,
+    dmRelays: [],
+    abort: session.signal,
+  });
 });
 
 describe('foreground rotation checks', () => {
@@ -104,7 +149,7 @@ describe('foreground rotation checks', () => {
     jest.useFakeTimers({ now: now * 1000 });
     session = new AbortController();
     jest.mocked(platform.appState.currentState).mockReturnValue('active');
-    jest.mocked(platform.appState.addChangeListener).mockImplementation(listener => {
+    jest.mocked(platform.appState.addChangeListener).mockImplementation((listener) => {
       onAppState = listener;
       return unsubscribe;
     });

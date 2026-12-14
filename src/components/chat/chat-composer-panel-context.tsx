@@ -1,11 +1,4 @@
-import {
-  createContext,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useMemo,
-  useState,
-} from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
@@ -25,9 +18,7 @@ export function ChatComposerPanelProvider({ children }: { children: ReactNode })
   const value = useMemo(() => ({ open, setOpen }), [open]);
 
   return (
-    <ChatComposerPanelContext.Provider value={value}>
-      {children}
-    </ChatComposerPanelContext.Provider>
+    <ChatComposerPanelContext.Provider value={value}>{children}</ChatComposerPanelContext.Provider>
   );
 }
 

@@ -14,14 +14,10 @@ export type GroupAction =
   | { type: 'rename'; name: string | null };
 
 export type ParsedGroupAction =
-  | { status: 'none' }
-  | { status: 'invalid' }
-  | { status: 'valid'; action: GroupAction };
+  { status: 'none' } | { status: 'invalid' } | { status: 'valid'; action: GroupAction };
 
 export type ParsedSubject =
-  | { status: 'absent' }
-  | { status: 'invalid' }
-  | { status: 'valid'; name: string | null };
+  { status: 'absent' } | { status: 'invalid' } | { status: 'valid'; name: string | null };
 
 export function isValidMemberPubkey(value: unknown): value is string {
   return typeof value === 'string' && PUBKEY_PATTERN.test(value);

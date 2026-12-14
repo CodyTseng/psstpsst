@@ -16,8 +16,17 @@ export const APPLICATION_CATALOGUE_SOURCES = [
 
 /** Catalogue membership comes only from each format's dedicated relays. */
 export async function queryApplicationCatalogue(network: ApplicationNetwork, author?: string) {
-  const results = await Promise.allSettled(APPLICATION_CATALOGUE_SOURCES.map(async source => network.query(source.relays,
-    [{ kinds: source.kinds, limit: APPLICATION_QUERY_LIMIT, ...(author ? { authors: [author] } : {}) }])));
+  const results = await Promise.allSettled(
+    APPLICATION_CATALOGUE_SOURCES.map(async (source) =>
+      network.query(source.relays, [
+        {
+          kinds: source.kinds,
+          limit: APPLICATION_QUERY_LIMIT,
+          ...(author ? { authors: [author] } : {}),
+        },
+      ]),
+    ),
+  );
   const events: Event[] = [];
   const eventRelays = new Map<string, string[]>();
   let available = false;
@@ -31,10 +40,17 @@ export async function queryApplicationCatalogue(network: ApplicationNetwork, aut
     available = true;
     incomplete ||= result.value.incomplete;
     for (const event of result.value.events) {
-      if (APPLICATION_CATALOGUE_SOURCES[i].kinds.includes(event.kind) && (!author || event.pubkey === author)) {
+      if (
+        APPLICATION_CATALOGUE_SOURCES[i].kinds.includes(event.kind) &&
+        (!author || event.pubkey === author)
+      ) {
         events.push(event);
         const observed = result.value.eventRelays?.get(event.id);
-        if (observed?.length) eventRelays.set(event.id, [...new Set([...(eventRelays.get(event.id) ?? []), ...observed])].slice(0, 8));
+        if (observed?.length)
+          eventRelays.set(
+            event.id,
+            [...new Set([...(eventRelays.get(event.id) ?? []), ...observed])].slice(0, 8),
+          );
       }
     }
   }

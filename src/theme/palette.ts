@@ -1,4 +1,11 @@
-import { customAccentTones, isCustomAccent, presetAccentTones, resolveAccentPair, type AccentKey, type AccentSelection } from './accents';
+import {
+  customAccentTones,
+  isCustomAccent,
+  presetAccentTones,
+  resolveAccentPair,
+  type AccentKey,
+  type AccentSelection,
+} from './accents';
 
 export type ThemeColors = {
   /** Validated runtime chrome can match a document independently of the host theme. */
@@ -65,7 +72,8 @@ export type ThemeColors = {
 // over a photo reads the same regardless of app theme, so both palettes share
 // these values. The sheet backdrop is the exception — see `sheetBackdrop`.
 const OVERLAY = 'rgba(0,0,0,0.4)';
-const OVERLAY_STRONG = 'rgba(0,0,0,0.6)';const LIGHTBOX_BACKDROP = '#000000';
+const OVERLAY_STRONG = 'rgba(0,0,0,0.6)';
+const LIGHTBOX_BACKDROP = '#000000';
 const OVERLAY_CONTROL = 'rgba(32,32,36,0.88)';
 const OVERLAY_CONTROL_ACTIVE = 'rgba(72,72,80,0.88)';
 const OVERLAY_CONTROL_BORDER = 'rgba(255,255,255,0.28)';

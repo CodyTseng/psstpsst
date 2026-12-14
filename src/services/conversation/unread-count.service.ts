@@ -96,7 +96,12 @@ class UnreadCountService {
       this.activeConversation = null;
     }
     this.generation += 1;
-    unreadCountStore.setState({ accountPubkey, count: 0, fullCount: 0, excludedConversationKey: null });
+    unreadCountStore.setState({
+      accountPubkey,
+      count: 0,
+      fullCount: 0,
+      excludedConversationKey: null,
+    });
     this.scheduleRefresh();
   }
 
@@ -120,7 +125,9 @@ class UnreadCountService {
     const tracksActiveAccount = this.configured;
     if (tracksActiveAccount && accountPubkey !== this.accountPubkey) return;
 
-    const excludedConversationKey = accountPubkey ? this.excludedConversationKey(accountPubkey) : undefined;
+    const excludedConversationKey = accountPubkey
+      ? this.excludedConversationKey(accountPubkey)
+      : undefined;
     const [{ count, fullCount }] = await Promise.all([
       accountPubkey
         ? getMainInboxUnreadTotals(accountPubkey, excludedConversationKey)
@@ -137,9 +144,18 @@ class UnreadCountService {
     if (tracksActiveAccount) {
       const current = unreadCountStore.getState();
       const exclusion = excludedConversationKey ?? null;
-      if (current.accountPubkey !== accountPubkey || current.count !== count ||
-        current.fullCount !== fullCount || current.excludedConversationKey !== exclusion) {
-        unreadCountStore.setState({ accountPubkey, count, fullCount, excludedConversationKey: exclusion });
+      if (
+        current.accountPubkey !== accountPubkey ||
+        current.count !== count ||
+        current.fullCount !== fullCount ||
+        current.excludedConversationKey !== exclusion
+      ) {
+        unreadCountStore.setState({
+          accountPubkey,
+          count,
+          fullCount,
+          excludedConversationKey: exclusion,
+        });
       }
     }
     await syncUnreadIndicator(this.indicatorsEnabled ? count : 0);
@@ -179,12 +195,7 @@ class UnreadCountService {
     if (!active) return undefined;
 
     const userPresent = !platform.notifications.shouldNotifyNow();
-    return isActiveConversationVisible(
-      active,
-      accountPubkey,
-      active.conversationKey,
-      userPresent,
-    )
+    return isActiveConversationVisible(active, accountPubkey, active.conversationKey, userPresent)
       ? active.conversationKey
       : undefined;
   }
@@ -227,8 +238,6 @@ class UnreadCountService {
 export const unreadCountService = new UnreadCountService();
 
 /** Refresh the database-derived count after a headless or platform operation. */
-export function refreshUnreadIndicator(
-  accountPubkey: string | null,
-): Promise<void> {
+export function refreshUnreadIndicator(accountPubkey: string | null): Promise<void> {
   return unreadCountService.refreshAccount(accountPubkey);
 }

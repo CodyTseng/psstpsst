@@ -4,7 +4,10 @@ const mockCacheDirectoryUri = jest.fn<Promise<string | null>, []>();
 const mockMakeDirectory = jest.fn<Promise<void>, [string, object?]>();
 const mockWriteBytes = jest.fn<Promise<void>, [string, Uint8Array]>();
 const mockDelete = jest.fn<Promise<void>, [string, object?]>();
-const mockSaveFile = jest.fn<Promise<boolean>, [string, { suggestedName: string; mimeType?: string }]>();
+const mockSaveFile = jest.fn<
+  Promise<boolean>,
+  [string, { suggestedName: string; mimeType?: string }]
+>();
 
 jest.mock('@/platform', () => ({
   platform: {
@@ -30,8 +33,9 @@ jest.mock('../file-attachment.service', () => ({
   getCachedAttachmentUri: jest.fn(),
 }));
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports -- mocks must install first
-const { saveLocalAttachment, saveUriToLibrary } = require('../media-save.service') as typeof import('../media-save.service');
+const { saveLocalAttachment, saveUriToLibrary } =
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- mocks must install first
+  require('../media-save.service') as typeof import('../media-save.service');
 
 describe('media library saves', () => {
   const originalFetch = global.fetch;
@@ -80,10 +84,10 @@ describe('media library saves', () => {
 
     await expect(saveUriToLibrary('data:image/png;base64,AQID')).resolves.toBe('saved');
 
-    expect(mockMakeDirectory).toHaveBeenCalledWith(
-      'psstpsst-file://cache/psstpsst-media-save/',
-      { intermediates: true, idempotent: true },
-    );
+    expect(mockMakeDirectory).toHaveBeenCalledWith('psstpsst-file://cache/psstpsst-media-save/', {
+      intermediates: true,
+      idempotent: true,
+    });
     const stagedUri = mockWriteBytes.mock.calls[0][0];
     expect(stagedUri).toMatch(
       /^psstpsst-file:\/\/cache\/psstpsst-media-save\/captured-\d+-\d+\.png$/,
@@ -110,9 +114,7 @@ describe('media library saves', () => {
   it('treats a cancelled desktop media destination as cancellation', async () => {
     mockSaveToLibrary.mockResolvedValue(false);
 
-    await expect(saveUriToLibrary('psstpsst-file://cache/photo.png')).resolves.toBe(
-      'cancelled',
-    );
+    await expect(saveUriToLibrary('psstpsst-file://cache/photo.png')).resolves.toBe('cancelled');
   });
 
   it('exports non-media files with their original name and MIME type', async () => {
@@ -140,9 +142,7 @@ describe('media library saves', () => {
       }),
     ).resolves.toBe('saved');
 
-    expect(mockSaveToLibrary).toHaveBeenCalledWith(
-      'psstpsst-file://attachments/photo.jpg',
-    );
+    expect(mockSaveToLibrary).toHaveBeenCalledWith('psstpsst-file://attachments/photo.jpg');
     expect(mockSaveFile).not.toHaveBeenCalled();
   });
 });

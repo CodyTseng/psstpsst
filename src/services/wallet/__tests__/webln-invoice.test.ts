@@ -4,12 +4,20 @@ import { invoiceFixture, paymentHash } from '../testing/webln-invoice';
 
 it('verifies a signed amount, default network fields and payment hash', () => {
   const invoice = invoiceFixture();
-  expect(webLnInvoice(invoice)).toMatchObject({ invoice, amountMsat: 1000, paymentHash, description: 'Test purchase' });
+  expect(webLnInvoice(invoice)).toMatchObject({
+    invoice,
+    amountMsat: 1000,
+    paymentHash,
+    description: 'Test purchase',
+  });
   expect(webLnInvoice(invoice.toUpperCase()).invoice).toBe(invoice);
 });
-it.each(['lnbc', 'lnbc1p', 'lnbc999999999999999', 'lnevil1u', 'lnbc0u'])('rejects unreviewable amounts: %s', hrp => {
-  expect(() => webLnInvoice(invoiceFixture({ hrp }))).toThrow();
-});
+it.each(['lnbc', 'lnbc1p', 'lnbc999999999999999', 'lnevil1u', 'lnbc0u'])(
+  'rejects unreviewable amounts: %s',
+  (hrp) => {
+    expect(() => webLnInvoice(invoiceFixture({ hrp }))).toThrow();
+  },
+);
 it('rejects checksum changes, mixed case and truncated fields', () => {
   const invoice = invoiceFixture();
   expect(() => webLnInvoice(invoice.slice(0, -1) + (invoice.endsWith('q') ? 'p' : 'q'))).toThrow();
@@ -29,9 +37,12 @@ it('rejects an explicitly zero expiry', () => {
   expect(() => webLnInvoice(invoiceFixture({ expiry: 0 }))).toThrow('invoice-expired');
 });
 
-
 it('applies the default one-hour expiry to signed invoices without an x tag', () => {
   const createdAt = Math.floor(Date.now() / 1000);
-  expect(webLnInvoice(invoiceFixture({ createdAt, omitExpiry: true })).expiresAt).toBe(createdAt + 3600);
-  expect(() => webLnInvoice(invoiceFixture({ createdAt: createdAt - 3601, omitExpiry: true }))).toThrow('invoice-expired');
+  expect(webLnInvoice(invoiceFixture({ createdAt, omitExpiry: true })).expiresAt).toBe(
+    createdAt + 3600,
+  );
+  expect(() =>
+    webLnInvoice(invoiceFixture({ createdAt: createdAt - 3601, omitExpiry: true })),
+  ).toThrow('invoice-expired');
 });

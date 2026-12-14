@@ -8,8 +8,15 @@ import { eq } from 'drizzle-orm';
 
 import { db } from '@/db/client';
 import {
-  accounts, exploreEntries, exploreHistory,
-  nappletInstallations, nappletData, nappletUsage, nappletDataLegacy, signingAuthorizations, signingActivity,
+  accounts,
+  exploreEntries,
+  exploreHistory,
+  nappletInstallations,
+  nappletData,
+  nappletUsage,
+  nappletDataLegacy,
+  signingAuthorizations,
+  signingActivity,
   blockedUsers,
   contacts,
   conversations,
@@ -41,10 +48,7 @@ import { removeKeyRotationInterval } from '../dm/encryption-key-rotation-prefs';
 import { deleteAccountAttachments } from '../files/file-attachment.service';
 import { deletePendingAttachmentFile } from '../files/pending-attachment-file.service';
 import { deleteAccountNearbyFileData } from '../files/nearby-file-upload.service';
-import {
-  removeIdentityPrivkey,
-  removeNip46Credentials,
-} from '../signer/signer-factory';
+import { removeIdentityPrivkey, removeNip46Credentials } from '../signer/signer-factory';
 import {
   deleteDevicePreference,
   getDevicePreference,
@@ -99,7 +103,10 @@ export async function importAccountIdentity(nsec: string): Promise<{ pubkey: str
 
 async function registerImportedIdentity(pubkey: string): Promise<{ pubkey: string }> {
   const now = Math.floor(Date.now() / 1000);
-  await db.insert(accounts).values({ pubkey, signerType: 'nsec', addedAt: now, sortOrder: now }).onConflictDoNothing();
+  await db
+    .insert(accounts)
+    .values({ pubkey, signerType: 'nsec', addedAt: now, sortOrder: now })
+    .onConflictDoNothing();
   pushRegistrationService.accountAdded(pubkey);
   return { pubkey };
 }
@@ -109,14 +116,26 @@ async function registerImportedIdentity(pubkey: string): Promise<{ pubkey: strin
  * confirms the key backup — see {@link persistGeneratedAccount}.
  */
 export async function generateAccountKeyMaterial(): Promise<MessagingKey> {
-  return await vaultAccess.execute({ method: 'generateEphemeral', purpose: 'account' }) as MessagingKey;
+  return (await vaultAccess.execute({
+    method: 'generateEphemeral',
+    purpose: 'account',
+  })) as MessagingKey;
 }
 
 /** Persist only after the user has backed up the native-owned temporary key. */
 export async function persistGeneratedAccount(pubkey: string): Promise<{ pubkey: string }> {
   await vaultAccess.execute({ method: 'persistIdentity', account: pubkey });
   const now = Math.floor(Date.now() / 1000);
-  await db.insert(accounts).values({ pubkey, signerType: 'generated', localSetupPending: true, addedAt: now, sortOrder: now }).onConflictDoNothing();
+  await db
+    .insert(accounts)
+    .values({
+      pubkey,
+      signerType: 'generated',
+      localSetupPending: true,
+      addedAt: now,
+      sortOrder: now,
+    })
+    .onConflictDoNothing();
   pushRegistrationService.accountAdded(pubkey);
   return { pubkey };
 }
@@ -137,12 +156,26 @@ export async function completeGeneratedAccountSetup(pubkey: string): Promise<voi
 
 /** Register only a completed native pairing; client credentials never cross this boundary. */
 export async function addRemoteAccount(session: string): Promise<{ pubkey: string }> {
-  const paired = await vaultAccess.execute({ method: 'commitBunkerPairing', session }) as import('@/platform/ports/key-vault').PairedBunker;
+  const paired = (await vaultAccess.execute({
+    method: 'commitBunkerPairing',
+    session,
+  })) as import('@/platform/ports/key-vault').PairedBunker;
   const now = Math.floor(Date.now() / 1000);
-  const signerPayload = JSON.stringify({ ...paired.pointer,
-    relays: Array.from(new Set(paired.pointer.relays.map(normalizeRelayUrl))), secret: null,
+  const signerPayload = JSON.stringify({
+    ...paired.pointer,
+    relays: Array.from(new Set(paired.pointer.relays.map(normalizeRelayUrl))),
+    secret: null,
   });
-  await db.insert(accounts).values({ pubkey: paired.pubkey, signerType: 'nip46', signerPayload, addedAt: now, sortOrder: now }).onConflictDoNothing();
+  await db
+    .insert(accounts)
+    .values({
+      pubkey: paired.pubkey,
+      signerType: 'nip46',
+      signerPayload,
+      addedAt: now,
+      sortOrder: now,
+    })
+    .onConflictDoNothing();
   pushRegistrationService.accountAdded(paired.pubkey);
   return { pubkey: paired.pubkey };
 }
@@ -151,10 +184,7 @@ export async function setAccountEncryptionPubkey(
   accountPubkey: string,
   encryptionPubkey: string,
 ): Promise<void> {
-  await db
-    .update(accounts)
-    .set({ encryptionPubkey })
-    .where(eq(accounts.pubkey, accountPubkey));
+  await db.update(accounts).set({ encryptionPubkey }).where(eq(accounts.pubkey, accountPubkey));
 }
 
 /**
@@ -174,7 +204,14 @@ async function deleteAccountData(pubkey: string): Promise<void> {
     .where(eq(pendingAttachments.accountPubkey, pubkey));
   await Promise.all(pendingFiles.map((row) => deletePendingAttachmentFile(row.localName)));
   const scoped = [
-    exploreHistory, exploreEntries, nappletData, nappletDataLegacy, nappletUsage, nappletInstallations, signingAuthorizations, signingActivity,
+    exploreHistory,
+    exploreEntries,
+    nappletData,
+    nappletDataLegacy,
+    nappletUsage,
+    nappletInstallations,
+    signingAuthorizations,
+    signingActivity,
     messages,
     messageDeletions,
     groupMemberActions,

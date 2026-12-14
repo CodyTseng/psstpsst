@@ -133,20 +133,23 @@ export const InteractivePressable = forwardRef<View, Props>(function Interactive
     disabled
       ? { ...state, pressed: false, hovered: false }
       : feedbackEnabled
-      ? resolveInteractiveState(
-          state as PointerPressableState,
-          activeHover,
-          pressFeedback !== 'none',
-        )
-      : pressFeedback !== 'none' || !state.pressed
-        ? state
-        : { ...state, pressed: false };
-  const Surface = Platform.OS !== 'web' && pressFeedback === 'delayed' && unstable_pressDelay == null
-    ? NativeListPressable
-    : Pressable;
+        ? resolveInteractiveState(
+            state as PointerPressableState,
+            activeHover,
+            pressFeedback !== 'none',
+          )
+        : pressFeedback !== 'none' || !state.pressed
+          ? state
+          : { ...state, pressed: false };
+  const Surface =
+    Platform.OS !== 'web' && pressFeedback === 'delayed' && unstable_pressDelay == null
+      ? NativeListPressable
+      : Pressable;
   const platformDelayProps =
     Platform.OS === 'web'
-      ? ({ delayPressIn: resolvePressDelay(pressFeedback, unstable_pressDelay) } as unknown as PressableProps)
+      ? ({
+          delayPressIn: resolvePressDelay(pressFeedback, unstable_pressDelay),
+        } as unknown as PressableProps)
       : { unstable_pressDelay };
 
   const resolvedChildren: ReactNode | ((state: PressableStateCallbackType) => ReactNode) =

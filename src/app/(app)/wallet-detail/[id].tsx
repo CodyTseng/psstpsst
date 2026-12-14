@@ -35,11 +35,7 @@ export default function WalletDetailScreen() {
   if (!parsedId) return <InvalidRouteRedirect />;
 
   return (
-    <AppScreen edges={['bottom']}
-      floatingHeader={
-        <ScreenHeader title={t('wallet.details')} />
-      }
-    >
+    <AppScreen edges={['bottom']} floatingHeader={<ScreenHeader title={t('wallet.details')} />}>
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
@@ -62,14 +58,22 @@ export default function WalletDetailScreen() {
                 isReceivingWallet ? (
                   <ListRow
                     title={t('wallet.receiving_wallet')}
-                    trailing={<Check strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={c.success} />}
+                    trailing={
+                      <Check
+                        strokeWidth={iconStrokeWidth.default}
+                        size={uiDensity.headerActionIconSize}
+                        color={c.success}
+                      />
+                    }
                   />
                 ) : (
                   <ListRow
                     title={t('wallet.set_receiving_wallet')}
                     loading={settingReceivingWalletId === wallet.id}
                     disabled={settingReceivingWalletId !== null}
-                    onPress={() => showReceivingWalletConfirmation(wallet.id, wallet.lud16!, t('common.cancel'))}
+                    onPress={() =>
+                      showReceivingWalletConfirmation(wallet.id, wallet.lud16!, t('common.cancel'))
+                    }
                   />
                 )
               ) : null}
@@ -78,7 +82,9 @@ export default function WalletDetailScreen() {
         ) : (
           <View style={{ alignItems: 'center', gap: spacing.lg, paddingTop: spacing.xl }}>
             <Wallet size={uiDensity.headerActionSize} color={c.textMuted} />
-            <AppText variant="title" align="center">{t('wallet.missing')}</AppText>
+            <AppText variant="title" align="center">
+              {t('wallet.missing')}
+            </AppText>
           </View>
         )}
       </ScrollView>

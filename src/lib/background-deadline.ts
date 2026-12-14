@@ -62,13 +62,15 @@ export class BackgroundDeadlineScheduler {
     if (next === this.nativeDeadline) return;
     this.nativeDeadline = next;
     // Serialize native writes and coalesce updates made within one JS turn.
-    this.nativeUpdate = this.nativeUpdate.then(async () => {
-      if (this.nativeDeadline !== next) return;
-      await platform.backgroundMessaging.schedulePulse(next);
-    }).catch((error) => {
-      console.warn('[background] Unable to schedule a native deadline.', error);
-      if (this.nativeDeadline === next) this.nativeDeadline = null;
-    });
+    this.nativeUpdate = this.nativeUpdate
+      .then(async () => {
+        if (this.nativeDeadline !== next) return;
+        await platform.backgroundMessaging.schedulePulse(next);
+      })
+      .catch((error) => {
+        console.warn('[background] Unable to schedule a native deadline.', error);
+        if (this.nativeDeadline === next) this.nativeDeadline = null;
+      });
   }
 }
 

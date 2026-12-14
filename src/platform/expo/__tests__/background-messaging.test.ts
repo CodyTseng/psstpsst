@@ -59,9 +59,9 @@ describe('Expo background-messaging adapter', () => {
 
   it('skips battery optimization APIs that are absent from an older native build', async () => {
     await expect(backgroundMessagingAdapter.isBatteryOptimizationExempt()).resolves.toBe(true);
-    await expect(
-      backgroundMessagingAdapter.requestBatteryOptimizationExemption(),
-    ).resolves.toBe(false);
+    await expect(backgroundMessagingAdapter.requestBatteryOptimizationExemption()).resolves.toBe(
+      false,
+    );
   });
 
   it('uses battery optimization APIs when the native build provides them', async () => {
@@ -69,8 +69,8 @@ describe('Expo background-messaging adapter', () => {
     mockNativeModule.requestBatteryOptimizationExemptionAsync = jest.fn(async () => true);
 
     await expect(backgroundMessagingAdapter.isBatteryOptimizationExempt()).resolves.toBe(false);
-    await expect(
-      backgroundMessagingAdapter.requestBatteryOptimizationExemption(),
-    ).resolves.toBe(true);
+    await expect(backgroundMessagingAdapter.requestBatteryOptimizationExemption()).resolves.toBe(
+      true,
+    );
   });
 });

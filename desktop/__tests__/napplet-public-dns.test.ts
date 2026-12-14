@@ -25,10 +25,13 @@ it('replaces Fake-IP answers with independently resolved public addresses and bo
 });
 
 it.each(['127.0.0.1', '192.168.1.1', '198.18.0.90', '::1', 'fc00::1'])(
-  'never resolves an explicit non-public address through DoH: %s', async (hostname) => {
+  'never resolves an explicit non-public address through DoH: %s',
+  async (hostname) => {
     const system = jest.fn();
     const query = jest.fn();
-    await expect(createPublicDnsResolver({ system, query })(hostname)).rejects.toThrow('blocked-by-policy');
+    await expect(createPublicDnsResolver({ system, query })(hostname)).rejects.toThrow(
+      'blocked-by-policy',
+    );
     expect(system).not.toHaveBeenCalled();
     expect(query).not.toHaveBeenCalled();
   },
@@ -42,18 +45,27 @@ it('rejects mixed private/public fallback answers from both resolvers', async ()
 });
 
 it('tries the second pinned resolver if the first fails', async () => {
-  const query = jest.fn().mockRejectedValueOnce(new Error('offline'))
+  const query = jest
+    .fn()
+    .mockRejectedValueOnce(new Error('offline'))
     .mockResolvedValueOnce({ addresses: publicAnswer, ttl: 10 });
   const resolve = createPublicDnsResolver({ system: async () => fakeAnswer, query });
   expect(await resolve('cdn.example')).toEqual(publicAnswer);
-  expect(query.mock.calls[0][1]).toMatchObject({ endpoint: 'https://cloudflare-dns.com/dns-query', bootstrap: ['1.1.1.1', '1.0.0.1'] });
-  expect(query.mock.calls[1][1]).toMatchObject({ endpoint: 'https://dns.google/resolve', bootstrap: ['8.8.8.8', '8.8.4.4'] });
+  expect(query.mock.calls[0][1]).toMatchObject({
+    endpoint: 'https://cloudflare-dns.com/dns-query',
+    bootstrap: ['1.1.1.1', '1.0.0.1'],
+  });
+  expect(query.mock.calls[1][1]).toMatchObject({
+    endpoint: 'https://dns.google/resolve',
+    bootstrap: ['8.8.8.8', '8.8.4.4'],
+  });
 });
 
 it('does not cache zero-TTL answers or retain more than 64 fallback hosts', async () => {
   const query = jest.fn(async () => ({ addresses: publicAnswer, ttl: 0 }));
   const resolve = createPublicDnsResolver({ system: async () => fakeAnswer, query });
-  await resolve('zero.example'); await resolve('zero.example');
+  await resolve('zero.example');
+  await resolve('zero.example');
   expect(query).toHaveBeenCalledTimes(2);
   query.mockImplementation(async () => ({ addresses: publicAnswer, ttl: 60 }));
   for (let index = 0; index < 65; index++) await resolve(`${index}.example`);

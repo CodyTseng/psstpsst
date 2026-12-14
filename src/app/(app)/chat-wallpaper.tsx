@@ -8,8 +8,13 @@ import { useActiveAccount } from '@/stores/active-account.store';
 export default function ChatWallpaperScreen() {
   const params = useLocalSearchParams<{ key?: string | string[] }>();
   const accountPubkey = useActiveAccount((state) => state.activePubkey) ?? '';
-  const conversationKey = params.key === undefined ? undefined : routeConversationKeyParam(params.key);
+  const conversationKey =
+    params.key === undefined ? undefined : routeConversationKeyParam(params.key);
   if (conversationKey === null) return <InvalidRouteRedirect />;
-  return <ChatWallpaperSettings key={`${accountPubkey}:${conversationKey ?? ''}`}
-    scope={conversationKey ? { accountPubkey, conversationKey } : undefined} />;
+  return (
+    <ChatWallpaperSettings
+      key={`${accountPubkey}:${conversationKey ?? ''}`}
+      scope={conversationKey ? { accountPubkey, conversationKey } : undefined}
+    />
+  );
 }

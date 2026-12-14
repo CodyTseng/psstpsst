@@ -44,7 +44,11 @@ export const useThemeStore = create<State>((set, get) => ({
   applyAppearance: ({ preference, accent: value }) => {
     const accent = parseAccent(value);
     if (!isPreference(preference) || !accent) return;
-    if (get().preference === preference && serializeAccent(get().accent) === serializeAccent(accent)) return;
+    if (
+      get().preference === preference &&
+      serializeAccent(get().accent) === serializeAccent(accent)
+    )
+      return;
     set({ preference, accent, palettes: createThemePalettes(accent) });
   },
   load: async () => {

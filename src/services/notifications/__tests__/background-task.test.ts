@@ -6,9 +6,7 @@ type TaskExecution = { signal: AbortSignal };
 let mockRun: ((execution: TaskExecution) => Promise<void>) | null = null;
 let mockEnabled = true;
 let mockRumors: Rumor[] = [];
-const mockPoll = jest.fn(
-  async (_pubkey: string, _options?: { abort?: AbortSignal }) => mockRumors,
-);
+const mockPoll = jest.fn(async (_pubkey: string, _options?: { abort?: AbortSignal }) => mockRumors);
 const mockNotify = jest.fn(
   async (_rumors: Rumor[], _options?: { flushImmediately?: boolean }) => {},
 );
@@ -88,7 +86,10 @@ describe('background notification task', () => {
     await mockRun!({ signal });
 
     expect(mockPoll).toHaveBeenCalledWith('account-pubkey', { abort: signal });
-    expect(mockNotify).toHaveBeenCalledWith(mockRumors, { flushImmediately: true, accountPubkey: 'account-pubkey' });
+    expect(mockNotify).toHaveBeenCalledWith(mockRumors, {
+      flushImmediately: true,
+      accountPubkey: 'account-pubkey',
+    });
     expect(mockRefreshBadge).toHaveBeenCalledWith('account-pubkey');
   });
 
@@ -110,9 +111,14 @@ describe('background notification task', () => {
   });
 
   it('stops resident and periodic work when a cold poll discovers a new key', async () => {
-    receiveSessionStore.setState({
-      status: 'key-required', accountPubkey: 'account-pubkey', encryptionPubkey: 'new-key',
-    }, true);
+    receiveSessionStore.setState(
+      {
+        status: 'key-required',
+        accountPubkey: 'account-pubkey',
+        encryptionPubkey: 'new-key',
+      },
+      true,
+    );
     mockPoll.mockRejectedValueOnce(new MessagingKeySyncRequiredError('new-key'));
     await mockRun!({ signal: new AbortController().signal });
     expect(mockStopResident).toHaveBeenCalledTimes(1);

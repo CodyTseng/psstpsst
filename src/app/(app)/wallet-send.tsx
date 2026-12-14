@@ -9,7 +9,7 @@ import { ChatSquare as MessageSquare } from '@solar-icons/react-native/category/
 import { Scanner } from '@solar-icons/react-native/category/security/Linear/Scanner';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, ScrollView, type TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionRow } from '@/components/common/ActionRow';
@@ -24,14 +24,21 @@ import { ScannerCloseButton } from '@/components/common/scanner-close-button';
 import { ExternalInvoicePayment } from '@/components/wallet/external-invoice-payment';
 import { WalletAmountDisplay } from '@/components/wallet/WalletAmountDisplay';
 import { WalletPaymentConfirmSheet } from '@/components/wallet/WalletPaymentConfirmSheet';
-import { WalletPaymentStatus, type WalletPaymentStatusValue } from '@/components/wallet/WalletPaymentStatus';
+import {
+  WalletPaymentStatus,
+  type WalletPaymentStatusValue,
+} from '@/components/wallet/WalletPaymentStatus';
 import { useWallets } from '@/hooks/use-wallets';
 import { backSafely } from '@/lib/navigation';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { routeStringParam, type RouteParam } from '@/lib/navigation/route-params';
 import { resolveName } from '@/lib/nostr/display-name';
 import { abbreviateNpub } from '@/lib/nostr/format';
-import { parseNostrProfileInput, pubkeyToNpub, type ParsedNostrProfileInput } from '@/lib/nostr/keys';
+import {
+  parseNostrProfileInput,
+  pubkeyToNpub,
+  type ParsedNostrProfileInput,
+} from '@/lib/nostr/keys';
 import { isNip05Identifier, queryNip05Profile } from '@/lib/nostr/nip05';
 import { platform } from '@/platform';
 import { formatSats, parseBolt11Invoice, type ParsedInvoice } from '@/services/wallet/bolt11';
@@ -106,7 +113,9 @@ export default function WalletSendScreen() {
   } catch {}
   const manualInputValid =
     paymentInput.trim().length > 0 &&
-    (manualInvoice != null || isLikelyLnurlPayTarget(paymentInput) || isLikelyProfilePaymentTarget(paymentInput));
+    (manualInvoice != null ||
+      isLikelyLnurlPayTarget(paymentInput) ||
+      isLikelyProfilePaymentTarget(paymentInput));
   const amountSats = parseSatsAmount(amount);
   const amountValid =
     lnurlRequest != null &&
@@ -149,7 +158,10 @@ export default function WalletSendScreen() {
             setPaymentInput(nextInput);
             setStep('manual');
           }
-          void platform.confirmationDialog.notify({ title: t('wallet.invalid_invoice'), okLabel: t('common.ok') });
+          void platform.confirmationDialog.notify({
+            title: t('wallet.invalid_invoice'),
+            okLabel: t('common.ok'),
+          });
         }
         return;
       }
@@ -174,7 +186,10 @@ export default function WalletSendScreen() {
           if (err instanceof ProfilePaymentError) {
             showProfilePaymentError(t, err);
           } else {
-            void platform.confirmationDialog.notify({ title: lnurlErrorMessage(t, err), okLabel: t('common.ok') });
+            void platform.confirmationDialog.notify({
+              title: lnurlErrorMessage(t, err),
+              okLabel: t('common.ok'),
+            });
           }
         }
       } finally {
@@ -195,8 +210,7 @@ export default function WalletSendScreen() {
   }, [acceptPaymentInput, initialInput]);
 
   function openPaymentConfirmation(intent: PaymentIntent) {
-    const paymentWallet =
-      wallets.find((candidate) => candidate.id === paymentWalletId) ?? wallet;
+    const paymentWallet = wallets.find((candidate) => candidate.id === paymentWalletId) ?? wallet;
     if (!paymentWallet || paying) return;
     paymentIntentRef.current = intent;
     paymentWalletRef.current = paymentWallet;
@@ -270,7 +284,10 @@ export default function WalletSendScreen() {
     } catch (err) {
       if (err instanceof LnurlError) {
         setStep(fallbackStep);
-        void platform.confirmationDialog.notify({ title: lnurlErrorMessage(t, err), okLabel: t('common.ok') });
+        void platform.confirmationDialog.notify({
+          title: lnurlErrorMessage(t, err),
+          okLabel: t('common.ok'),
+        });
       } else {
         handleWalletPaymentError(err, fallbackStep);
       }
@@ -304,7 +321,10 @@ export default function WalletSendScreen() {
       setReviewInvoice(invoice);
       setStep('review');
     } catch (err) {
-      void platform.confirmationDialog.notify({ title: lnurlErrorMessage(t, err), okLabel: t('common.ok') });
+      void platform.confirmationDialog.notify({
+        title: lnurlErrorMessage(t, err),
+        okLabel: t('common.ok'),
+      });
     } finally {
       preparingExternalInvoiceRef.current = false;
       setPaying(false);
@@ -391,13 +411,19 @@ export default function WalletSendScreen() {
       const barcodes = await scanFromURLAsync(result.assets[0].uri, ['qr']);
       const data = barcodes.find((barcode) => barcode.data.trim())?.data;
       if (!data) {
-        void platform.confirmationDialog.notify({ title: t('wallet.no_qr_found'), okLabel: t('common.ok') });
+        void platform.confirmationDialog.notify({
+          title: t('wallet.no_qr_found'),
+          okLabel: t('common.ok'),
+        });
         return;
       }
       handledScanRef.current = true;
       void acceptPaymentInput(data, 'scan', true);
     } catch {
-      void platform.confirmationDialog.notify({ title: t('wallet.no_qr_found'), okLabel: t('common.ok') });
+      void platform.confirmationDialog.notify({
+        title: t('wallet.no_qr_found'),
+        okLabel: t('common.ok'),
+      });
     }
   }
 
@@ -415,20 +441,34 @@ export default function WalletSendScreen() {
       return;
     }
     setStep(fallbackStep);
-    void platform.confirmationDialog.notify({ title: walletErrorMessage(t, err as WalletError), okLabel: t('common.ok') });
+    void platform.confirmationDialog.notify({
+      title: walletErrorMessage(t, err as WalletError),
+      okLabel: t('common.ok'),
+    });
   }
 
-  const paymentAmount = lnurlRequest && amount
-    ? `${Number(amount).toLocaleString()} ${t('wallet.sats_unit')}`
-    : reviewInvoice
-      ? formatSats(reviewInvoice.amountMsat, t('wallet.sats_unit'), t('wallet.unknown'))
-      : t('wallet.unknown');
+  const paymentAmount =
+    lnurlRequest && amount
+      ? `${Number(amount).toLocaleString()} ${t('wallet.sats_unit')}`
+      : reviewInvoice
+        ? formatSats(reviewInvoice.amountMsat, t('wallet.sats_unit'), t('wallet.unknown'))
+        : t('wallet.unknown');
   const paymentDescription = lnurlRequest ? description : reviewInvoice?.description;
 
   return (
-    <AppScreen edges={[]} floatingHeader={step !== 'scan' ? <ScreenHeader title={t('wallet.send')} /> : null}>
+    <AppScreen
+      edges={[]}
+      floatingHeader={step !== 'scan' ? <ScreenHeader title={t('wallet.send')} /> : null}
+    >
       {step === 'manual' ? (
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, paddingTop: titleClearance + spacing.lg, gap: spacing.xl }}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{
+            padding: spacing.lg,
+            paddingTop: titleClearance + spacing.lg,
+            gap: spacing.xl,
+          }}
+        >
           <AppInput
             description={t('wallet.send_hint')}
             value={paymentInput}
@@ -440,7 +480,13 @@ export default function WalletSendScreen() {
           />
 
           <View style={{ gap: spacing.md }}>
-            <AppButton label={t('wallet.next')} variant="primary" disabled={!manualInputValid} loading={resolving} onPress={handleManualNext} />
+            <AppButton
+              label={t('wallet.next')}
+              variant="primary"
+              disabled={!manualInputValid}
+              loading={resolving}
+              onPress={handleManualNext}
+            />
             <AppButton label={t('wallet.scan_invoice')} variant="secondary" onPress={resetScan} />
           </View>
         </ScrollView>
@@ -453,7 +499,9 @@ export default function WalletSendScreen() {
             paddingBottom: Math.max(insets.bottom + spacing.lg, spacing['2xl']),
           }}
         >
-          <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: spacing.lg }}>
+          <View
+            style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: spacing.lg }}
+          >
             <View style={{ maxWidth: '100%', alignItems: 'center', gap: spacing.md }}>
               <View style={{ maxWidth: '100%', alignItems: 'center', gap: spacing.xs }}>
                 <AppText variant="caption" tone="muted" align="center" numberOfLines={1}>
@@ -464,7 +512,9 @@ export default function WalletSendScreen() {
                 />
               </View>
               {lnurlRequest.commentAllowed > 0 ? (
-                <View style={{ alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'center' }}>
+                <View
+                  style={{ alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'center' }}
+                >
                   <AppButton
                     label={description || t('wallet.add_description')}
                     variant="secondary"
@@ -554,12 +604,18 @@ export default function WalletSendScreen() {
           }}
         >
           <View style={{ flex: 1, justifyContent: 'space-between', gap: spacing.xl }}>
-            <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: spacing.md }}>
+            <View
+              style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: spacing.md }}
+            >
               <AppText variant="caption" tone="muted" align="center">
                 {t('wallet.invoice_amount')}
               </AppText>
               <WalletAmountDisplay
-                amount={formatSats(reviewInvoice.amountMsat, t('wallet.sats_unit'), t('wallet.unknown'))}
+                amount={formatSats(
+                  reviewInvoice.amountMsat,
+                  t('wallet.sats_unit'),
+                  t('wallet.unknown'),
+                )}
               />
               <View style={{ maxWidth: '100%', alignItems: 'center', gap: spacing.xs }}>
                 {reviewInvoice.description ? (
@@ -568,7 +624,8 @@ export default function WalletSendScreen() {
                   </AppText>
                 ) : null}
                 <AppText variant="caption" tone="muted" align="center">
-                  {t('wallet.expires_in')}: {formatExpiryCountdown(reviewInvoice.expiresAt, nowMs, t)}
+                  {t('wallet.expires_in')}:{' '}
+                  {formatExpiryCountdown(reviewInvoice.expiresAt, nowMs, t)}
                 </AppText>
               </View>
             </View>
@@ -587,7 +644,8 @@ export default function WalletSendScreen() {
                     }}
                     dismiss={{
                       label: t('wallet.other_payment_options'),
-                      onPress: () => openExternalPaymentOptions(reviewInvoice, reviewInvoice.description),
+                      onPress: () =>
+                        openExternalPaymentOptions(reviewInvoice, reviewInvoice.description),
                     }}
                   />
                 </View>
@@ -600,7 +658,16 @@ export default function WalletSendScreen() {
       ) : (
         <View style={{ flex: 1 }}>
           {resolving ? (
-            <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: spacing.xl, paddingTop: titleClearance + spacing.xl, gap: spacing.md }}>
+            <View
+              style={{
+                flex: 1,
+                justifyContent: 'center',
+                alignItems: 'center',
+                padding: spacing.xl,
+                paddingTop: titleClearance + spacing.xl,
+                gap: spacing.md,
+              }}
+            >
               <ActivityIndicator color={c.textMuted} />
               <AppText variant="body" tone="muted" align="center">
                 {t('wallet.resolving_payment')}
@@ -614,7 +681,15 @@ export default function WalletSendScreen() {
               onBarcodeScanned={(r) => handleScanned(r.data)}
             />
           ) : (
-            <View style={{ flex: 1, justifyContent: 'center', padding: spacing.xl, paddingTop: titleClearance + spacing.xl, gap: spacing.lg }}>
+            <View
+              style={{
+                flex: 1,
+                justifyContent: 'center',
+                padding: spacing.xl,
+                paddingTop: titleClearance + spacing.xl,
+                gap: spacing.lg,
+              }}
+            >
               <Scanner size={48} color={c.textMuted} />
               <AppText variant="title" weight="semibold">
                 {t('scan.title')}
@@ -622,7 +697,12 @@ export default function WalletSendScreen() {
               <AppText variant="body" tone="muted">
                 {t('scan.permission')}
               </AppText>
-              <AppButton label={t('scan.allow_camera')} variant="primary" corner="full" onPress={() => void requestPermission()} />
+              <AppButton
+                label={t('scan.allow_camera')}
+                variant="primary"
+                corner="full"
+                onPress={() => void requestPermission()}
+              />
             </View>
           )}
 
@@ -697,7 +777,6 @@ export default function WalletSendScreen() {
         onConfirm={confirmPayment}
         onSelectWallet={selectPaymentWallet}
       />
-
     </AppScreen>
   );
 }
@@ -772,16 +851,25 @@ async function resolveProfilePaymentTarget(target: ParsedNostrProfileInput): Pro
   try {
     await fetchProfile(target.pubkey, target.relays);
   } catch {
-    throw new ProfilePaymentError('profile_unreachable', displayNameForPaymentTarget(target.pubkey, profile));
+    throw new ProfilePaymentError(
+      'profile_unreachable',
+      displayNameForPaymentTarget(target.pubkey, profile),
+    );
   }
 
   profile = await getProfile(target.pubkey);
   paymentTarget = profile?.lud16 || profile?.lud06 || null;
   if (paymentTarget) return paymentTarget;
-  throw new ProfilePaymentError('no_lightning_address', displayNameForPaymentTarget(target.pubkey, profile));
+  throw new ProfilePaymentError(
+    'no_lightning_address',
+    displayNameForPaymentTarget(target.pubkey, profile),
+  );
 }
 
-function displayNameForPaymentTarget(pubkey: string, profile: Awaited<ReturnType<typeof getProfile>>): string {
+function displayNameForPaymentTarget(
+  pubkey: string,
+  profile: Awaited<ReturnType<typeof getProfile>>,
+): string {
   return resolveName(profile) ?? abbreviateNpub(pubkeyToNpub(pubkey));
 }
 
@@ -841,7 +929,6 @@ function formatExpiryCountdown(
   return `${minutes}:${String(seconds).padStart(2, '0')}`;
 }
 
-
 function walletErrorMessage(t: (key: string) => string, err: WalletError): string {
   switch (err.kind) {
     case 'authentication_unavailable':
@@ -877,7 +964,10 @@ function lnurlErrorMessage(t: (key: string) => string, err: unknown): string {
   }
 }
 
-function showProfilePaymentError(t: (key: string, opts?: Record<string, string>) => string, err: unknown) {
+function showProfilePaymentError(
+  t: (key: string, opts?: Record<string, string>) => string,
+  err: unknown,
+) {
   if (err instanceof ProfilePaymentError && err.kind === 'no_lightning_address') {
     void platform.confirmationDialog.notify({
       title: t('wallet.no_lightning_address_title'),
@@ -886,5 +976,8 @@ function showProfilePaymentError(t: (key: string, opts?: Record<string, string>)
     });
     return;
   }
-  void platform.confirmationDialog.notify({ title: t('wallet.payment_target_unreachable'), okLabel: t('common.ok') });
+  void platform.confirmationDialog.notify({
+    title: t('wallet.payment_target_unreachable'),
+    okLabel: t('common.ok'),
+  });
 }

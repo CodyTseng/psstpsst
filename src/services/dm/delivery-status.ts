@@ -18,13 +18,7 @@ export type DeliveryCopy = {
 };
 
 export type DeliveryPhase =
-  | 'signing'
-  | 'queued'
-  | 'sending'
-  | 'awaiting_ack'
-  | 'sent'
-  | 'partial'
-  | 'failed';
+  'signing' | 'queued' | 'sending' | 'awaiting_ack' | 'sent' | 'partial' | 'failed';
 
 export type MessageDelivery = {
   rumorId: string;
@@ -74,9 +68,7 @@ export function retryableRelayUrls(delivery: MessageDelivery): string[] | null {
 export function retryableCopyRelayUrls(copy: DeliveryCopy): string[] | null {
   const relays = normalizeRelayDeliveries(copy.relays);
   if (relays.some((relay) => relay.status === 'pending')) return null;
-  const failed = relays
-    .filter((relay) => relay.status === 'failed')
-    .map((relay) => relay.url);
+  const failed = relays.filter((relay) => relay.status === 'failed').map((relay) => relay.url);
   if (failed.length > 0) return normalizeRelayUrls(failed);
   return copy.error ? [] : null;
 }
@@ -127,10 +119,16 @@ export function normalizeRelayDeliveries(relays: RelayDelivery[]): RelayDelivery
   const byUrl = new Map<string, RelayDelivery>();
   for (const relay of relays) {
     let url: string;
-    try { url = normalizeRelayUrl(relay.url); } catch { url = relay.url; }
+    try {
+      url = normalizeRelayUrl(relay.url);
+    } catch {
+      url = relay.url;
+    }
     const existing = byUrl.get(url);
-    if (!existing || (existing.status !== 'ok' &&
-      (relay.status === 'ok' || existing.status !== 'pending'))) {
+    if (
+      !existing ||
+      (existing.status !== 'ok' && (relay.status === 'ok' || existing.status !== 'pending'))
+    ) {
       byUrl.set(url, url === relay.url ? relay : { ...relay, url });
     }
   }

@@ -2,7 +2,9 @@ import { db } from '@/db/client';
 import { usePendingAttachmentsStore, type PendingAttachment } from '../pending-attachments.store';
 
 jest.mock('@/db/client', () => ({ db: { insert: jest.fn() } }));
-jest.mock('@/db/schema', () => ({ pendingAttachments: { accountPubkey: 'account', tempId: 'id' } }));
+jest.mock('@/db/schema', () => ({
+  pendingAttachments: { accountPubkey: 'account', tempId: 'id' },
+}));
 jest.mock('@/services/files/pending-attachment-file.service', () => ({}));
 
 const item: PendingAttachment = {
@@ -26,7 +28,10 @@ beforeEach(() => {
 it('updates and persists the measured dimensions while retaining unrelated row references', async () => {
   const sibling = usePendingAttachmentsStore.getState().items[1];
   usePendingAttachmentsStore.getState().setDimensions('upload', { width: 2056, height: 1576 });
-  expect(usePendingAttachmentsStore.getState().items[0]).toMatchObject({ width: 2056, height: 1576 });
+  expect(usePendingAttachmentsStore.getState().items[0]).toMatchObject({
+    width: 2056,
+    height: 1576,
+  });
   expect(usePendingAttachmentsStore.getState().items[1]).toBe(sibling);
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(values).toHaveBeenCalledWith(expect.objectContaining({ width: 2056, height: 1576 }));

@@ -1,7 +1,4 @@
-import {
-  isMessageOrderNewer,
-  type MessageOrderKey,
-} from '@/lib/nostr/message-order';
+import { isMessageOrderNewer, type MessageOrderKey } from '@/lib/nostr/message-order';
 
 /** One small page of message/reaction rows shared by the warm cache and live tail. */
 export const MESSAGES_PAGE_SIZE = 20;

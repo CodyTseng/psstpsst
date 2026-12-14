@@ -3,7 +3,10 @@ import type { FileAttachmentMeta } from '@/lib/nostr/file-tags';
 import { attachmentDownloadKey } from './attachment-transfer-state';
 
 export type DownloadTask = { controller: AbortController; promise: Promise<string> };
-export type AttachmentDownloadSource = { accountPubkey?: string | null; senderPubkey?: string | null };
+export type AttachmentDownloadSource = {
+  accountPubkey?: string | null;
+  senderPubkey?: string | null;
+};
 const tasks = new Map<string, DownloadTask>();
 const groups = new Map<string, Set<AbortController>>();
 const subscribers = new Map<string, Set<(task: DownloadTask) => void>>();
@@ -14,13 +17,19 @@ export function attachmentDownloadTaskKey(
   meta: FileAttachmentMeta,
 ): string {
   return JSON.stringify([
-    attachmentDownloadKey(accountPubkey, meta.url), meta.cipherSha256Hex, meta.plainSha256Hex,
-    meta.decryptionKeyHex, meta.decryptionNonceHex,
+    attachmentDownloadKey(accountPubkey, meta.url),
+    meta.cipherSha256Hex,
+    meta.plainSha256Hex,
+    meta.decryptionKeyHex,
+    meta.decryptionNonceHex,
   ]);
 }
 
 /** Observe current and replacement tasks without initiating a remote request. */
-export function subscribeAttachmentDownload(key: string, listener: (task: DownloadTask) => void): () => void {
+export function subscribeAttachmentDownload(
+  key: string,
+  listener: (task: DownloadTask) => void,
+): () => void {
   const listeners = subscribers.get(key) ?? new Set();
   listeners.add(listener);
   subscribers.set(key, listeners);

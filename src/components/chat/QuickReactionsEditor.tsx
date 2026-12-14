@@ -98,9 +98,7 @@ export function QuickReactionsEditor({
   function replaceSlot(slot: number, reaction: QuickReaction) {
     setEditing(null);
     const reactionId = quickReactionKey(reaction);
-    const existing = value.findIndex(
-      (candidate) => quickReactionKey(candidate) === reactionId,
-    );
+    const existing = value.findIndex((candidate) => quickReactionKey(candidate) === reactionId);
     if (existing === slot) return; // unchanged
     const next = [...value];
     if (existing !== -1) next[existing] = next[slot]; // swap to keep the set unique

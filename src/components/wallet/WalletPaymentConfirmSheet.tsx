@@ -57,7 +57,8 @@ export function WalletPaymentConfirmSheet({
   const { t } = useTranslation();
   const c = useThemeColors();
   const [walletPickerPhase, setWalletPickerPhase] = useState<WalletPickerPhase>('idle');
-  const selectedWallet = wallets.find((wallet) => wallet.id === selectedWalletId) ?? wallets[0] ?? null;
+  const selectedWallet =
+    wallets.find((wallet) => wallet.id === selectedWalletId) ?? wallets[0] ?? null;
   const selectedWalletName = selectedWallet
     ? selectedWallet.customName || selectedWallet.name
     : t('wallet.none');
@@ -109,7 +110,11 @@ export function WalletPaymentConfirmSheet({
         fixedFooter={
           <ActionRow
             layout="vertical"
-            confirm={{ label: confirmLabel ?? t('wallet.pay'), disabled: !selectedWallet || confirmDisabled, onPress: confirmPayment }}
+            confirm={{
+              label: confirmLabel ?? t('wallet.pay'),
+              disabled: !selectedWallet || confirmDisabled,
+              onPress: confirmPayment,
+            }}
           />
         }
       >
@@ -154,7 +159,9 @@ export function WalletPaymentConfirmSheet({
                   title={wallet.customName || wallet.name}
                   titleTone={selected ? 'accent' : 'default'}
                   trailing={
-                    selected ? <Check strokeWidth={iconStrokeWidth.default} size={18} color={c.accent} /> : null
+                    selected ? (
+                      <Check strokeWidth={iconStrokeWidth.default} size={18} color={c.accent} />
+                    ) : null
                   }
                   onPress={() => {
                     onSelectWallet(wallet.id);

@@ -41,7 +41,10 @@ const NOOP = () => {};
 
 function sampleReaction(emoji: string, selfReacted = false): ReactionAggregate {
   return {
-    emoji, count: 1, customEmoji: null, selfReacted,
+    emoji,
+    count: 1,
+    customEmoji: null,
+    selfReacted,
     selfReactionId: selfReacted ? `fixture:${emoji}` : null,
   };
 }
@@ -54,14 +57,23 @@ const replyReactions = {
 
 const replyTargets: Readonly<Record<string, string>> = { '7': '6', '11': '10', '15': '12' };
 const attachmentFixtures = new Map([
-  [SCREENSHOT_PHOTO_URL, { name: 'Lakeside.jpg', mime: 'image/jpeg', dim: '1000x750', plainSize: 373164, suffix: 'b' }],
-  [SCREENSHOT_DOCUMENT_URL, { name: 'Weekend itinerary.txt', mime: 'text/plain', dim: undefined, plainSize: 168, suffix: 'c' }],
+  [
+    SCREENSHOT_PHOTO_URL,
+    { name: 'Lakeside.jpg', mime: 'image/jpeg', dim: '1000x750', plainSize: 373164, suffix: 'b' },
+  ],
+  [
+    SCREENSHOT_DOCUMENT_URL,
+    {
+      name: 'Weekend itinerary.txt',
+      mime: 'text/plain',
+      dim: undefined,
+      plainSize: 168,
+      suffix: 'c',
+    },
+  ],
 ]);
 
-function buildMessages(
-  accountPubkey: string,
-  conversation: ScreenshotConversation,
-): MessageRow[] {
+function buildMessages(accountPubkey: string, conversation: ScreenshotConversation): MessageRow[] {
   const newest = conversation.messages[conversation.messages.length - 1];
   const newestClockMinutes = screenshotMinute(newest);
   return conversation.messages.map((message, index) => {
@@ -70,16 +82,18 @@ function buildMessages(
     const senderPubkey = message.own ? accountPubkey : conversation.pubkey;
     const id = `${conversation.id}:${message.id}`;
     const attachment = attachmentFixtures.get(message.body);
-    const tags = attachment ? buildFileTags({
-      url: message.body,
-      name: attachment.name,
-      mime: attachment.mime,
-      dim: attachment.dim,
-      plainSize: attachment.plainSize,
-      cipherSha256Hex: attachment.suffix.repeat(64),
-      decryptionKeyHex: '0'.repeat(64),
-      decryptionNonceHex: '0'.repeat(24),
-    }) : [];
+    const tags = attachment
+      ? buildFileTags({
+          url: message.body,
+          name: attachment.name,
+          mime: attachment.mime,
+          dim: attachment.dim,
+          plainSize: attachment.plainSize,
+          cipherSha256Hex: attachment.suffix.repeat(64),
+          decryptionKeyHex: '0'.repeat(64),
+          decryptionNonceHex: '0'.repeat(24),
+        })
+      : [];
     const kind = attachment ? 15 : 14;
     const replyTarget = conversation.id === 'sophie' ? replyTargets[message.id] : undefined;
     const rumor: Rumor = {
@@ -92,7 +106,9 @@ function buildMessages(
     };
     return {
       accountPubkey,
-      deleted: false, disappearAfterSeconds: null, expiresAt: null,
+      deleted: false,
+      disappearAfterSeconds: null,
+      expiresAt: null,
       id,
       conversationKey: conversation.pubkey,
       senderPubkey,
@@ -124,10 +140,14 @@ export function ScreenshotChat({ previewId }: { previewId: string | undefined })
   );
   const [artwork] = useAssets(require('../../../assets/images/marketing/attachments/lakeside.jpg'));
   const photo = artwork?.[0];
-  const attachmentUris = useMemo(() => new Map<string, string | null>([
-    [SCREENSHOT_PHOTO_URL, photo?.localUri ?? photo?.uri ?? null],
-    [SCREENSHOT_DOCUMENT_URL, null],
-  ]), [photo]);
+  const attachmentUris = useMemo(
+    () =>
+      new Map<string, string | null>([
+        [SCREENSHOT_PHOTO_URL, photo?.localUri ?? photo?.uri ?? null],
+        [SCREENSHOT_DOCUMENT_URL, null],
+      ]),
+    [photo],
+  );
   const topInset = headerHeight + insets.top;
   const bottomInset = bottomBarHeight + getComposerBottomInset(insets.bottom);
 

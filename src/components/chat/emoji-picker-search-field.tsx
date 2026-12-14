@@ -28,10 +28,14 @@ export function EmojiPickerSearchField({ value, onChangeText, content = 'emoji' 
 
   return (
     <View style={{ direction, marginHorizontal: emojiPickerLayout.horizontalGutter }}>
-      <SearchDockRow inputRef={input} query={value} onChangeText={onChangeText}
+      <SearchDockRow
+        inputRef={input}
+        query={value}
+        onChangeText={onChangeText}
         placeholder={t(content === 'sticker' ? 'chat.emoji.search_stickers' : 'chat.emoji.search')}
         onFocus={() => setSearchActive(true)}
-        onClose={searchActive || value.length > 0 ? close : undefined} />
+        onClose={searchActive || value.length > 0 ? close : undefined}
+      />
     </View>
   );
 }

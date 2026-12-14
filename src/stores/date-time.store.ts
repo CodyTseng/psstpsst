@@ -14,5 +14,5 @@ export function useDateTimePreferences() {
 
 /** Bootstrap observes readiness without re-rendering the application on format changes. */
 export function useDateTimeLoaded() {
-  return useStore(dateTimePreferences, state => state.loaded);
+  return useStore(dateTimePreferences, (state) => state.loaded);
 }

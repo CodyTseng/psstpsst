@@ -37,11 +37,7 @@ function legacyAuthToken(token: string): string {
 }
 
 /** Fetch mirror status with a timeout and discard the unused response body. */
-async function fetchWithTimeout(
-  url: string,
-  init: RequestInit,
-  ms: number,
-): Promise<Response> {
+async function fetchWithTimeout(url: string, init: RequestInit, ms: number): Promise<Response> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), ms);
   try {
@@ -101,10 +97,7 @@ export async function uploadEncryptedBlobToServer(opts: {
     signal: opts.signal,
     onProgress: opts.onProgress,
   });
-  if (
-    result.sha256.toLowerCase() !== opts.cipherSha256Hex ||
-    result.size !== opts.sizeBytes
-  ) {
+  if (result.sha256.toLowerCase() !== opts.cipherSha256Hex || result.size !== opts.sizeBytes) {
     throw new Error('Blossom server returned a mismatched blob descriptor');
   }
   return result;
@@ -141,16 +134,17 @@ async function putBlobToServers(opts: {
     throwIfAborted(opts.signal);
     const base = server.replace(/\/+$/, '');
     try {
-      const upload = (authB64: string) => platform.fileSystem.uploadFile(`${base}/upload`, opts.fileUri, {
-        httpMethod: 'PUT',
-        headers: {
-          Authorization: `Nostr ${authB64}`,
-          'Content-Type': opts.mime,
-          'Content-Length': String(opts.fallbackSize),
-        },
-        signal: opts.signal,
-        onProgress: opts.onProgress,
-      });
+      const upload = (authB64: string) =>
+        platform.fileSystem.uploadFile(`${base}/upload`, opts.fileUri, {
+          httpMethod: 'PUT',
+          headers: {
+            Authorization: `Nostr ${authB64}`,
+            'Content-Type': opts.mime,
+            'Content-Length': String(opts.fallbackSize),
+          },
+          signal: opts.signal,
+          onProgress: opts.onProgress,
+        });
       let res = await upload(opts.authB64);
       if ((res.status === 400 || res.status === 401) && opts.authB64 !== legacyAuthB64) {
         throwIfAborted(opts.signal);
@@ -158,8 +152,12 @@ async function putBlobToServers(opts: {
       }
       if (res.status < 200 || res.status >= 300) {
         failedServers.add(base);
-        const reason = Object.entries(res.headers ?? {}).find(([key]) => key.toLowerCase() === 'x-reason')?.[1];
-        errors.push(`${server} → HTTP ${res.status}${reason || res.body ? `: ${(reason || res.body).slice(0, 512)}` : ''}`);
+        const reason = Object.entries(res.headers ?? {}).find(
+          ([key]) => key.toLowerCase() === 'x-reason',
+        )?.[1];
+        errors.push(
+          `${server} → HTTP ${res.status}${reason || res.body ? `: ${(reason || res.body).slice(0, 512)}` : ''}`,
+        );
         continue;
       }
       const json = JSON.parse(res.body) as {
@@ -170,8 +168,11 @@ async function putBlobToServers(opts: {
         thumbhash?: unknown;
         nip94?: unknown;
       };
-      if (opts.expectedSha256 && (json.sha256 !== opts.expectedSha256 ||
-          (json.size !== undefined && json.size !== opts.fallbackSize))) {
+      if (
+        opts.expectedSha256 &&
+        (json.sha256 !== opts.expectedSha256 ||
+          (json.size !== undefined && json.size !== opts.fallbackSize))
+      ) {
         failedServers.add(base);
         errors.push(`${server} → mismatched descriptor`);
         continue;
@@ -186,16 +187,30 @@ async function putBlobToServers(opts: {
         sha256: json.sha256,
         size: json.size ?? opts.fallbackSize,
         server: base,
-        dim: validMediaDim(json.dim) ?? (Array.isArray(json.nip94)
-          ? json.nip94.reduce<string | undefined>((dim, tag: unknown) =>
-            dim ?? (Array.isArray(tag) && tag[0] === 'dim' ? validMediaDim(tag[1]) : undefined),
-          undefined)
-          : undefined),
-        thumbhash: (typeof json.thumbhash === 'string' && json.thumbhash ? json.thumbhash : undefined)
-          ?? (Array.isArray(json.nip94)
-            ? json.nip94.reduce<string | undefined>((hash, tag: unknown) =>
-              hash ?? (Array.isArray(tag) && tag[0] === 'thumbhash' &&
-                typeof tag[1] === 'string' && tag[1] ? tag[1] : undefined), undefined)
+        dim:
+          validMediaDim(json.dim) ??
+          (Array.isArray(json.nip94)
+            ? json.nip94.reduce<string | undefined>(
+                (dim, tag: unknown) =>
+                  dim ??
+                  (Array.isArray(tag) && tag[0] === 'dim' ? validMediaDim(tag[1]) : undefined),
+                undefined,
+              )
+            : undefined),
+        thumbhash:
+          (typeof json.thumbhash === 'string' && json.thumbhash ? json.thumbhash : undefined) ??
+          (Array.isArray(json.nip94)
+            ? json.nip94.reduce<string | undefined>(
+                (hash, tag: unknown) =>
+                  hash ??
+                  (Array.isArray(tag) &&
+                  tag[0] === 'thumbhash' &&
+                  typeof tag[1] === 'string' &&
+                  tag[1]
+                    ? tag[1]
+                    : undefined),
+                undefined,
+              )
             : undefined),
         failedServers,
       };
@@ -228,21 +243,22 @@ async function mirrorBlobToServers(opts: {
   await Promise.allSettled(
     opts.servers.map(async (server) => {
       const base = server.replace(/\/+$/, '');
-      const mirror = (authB64: string) => fetchWithTimeout(
-        `${base}/mirror`,
-        {
-          method: 'PUT',
-          headers: {
-            Authorization: `Nostr ${authB64}`,
-            'Content-Type': 'application/json',
-            'X-SHA-256': opts.sha256Hex,
-            'X-Content-Length': String(opts.sizeBytes),
-            'X-Content-Type': opts.mime,
+      const mirror = (authB64: string) =>
+        fetchWithTimeout(
+          `${base}/mirror`,
+          {
+            method: 'PUT',
+            headers: {
+              Authorization: `Nostr ${authB64}`,
+              'Content-Type': 'application/json',
+              'X-SHA-256': opts.sha256Hex,
+              'X-Content-Length': String(opts.sizeBytes),
+              'X-Content-Type': opts.mime,
+            },
+            body: JSON.stringify({ url: opts.sourceUrl }),
           },
-          body: JSON.stringify({ url: opts.sourceUrl }),
-        },
-        MIRROR_TIMEOUT_MS,
-      );
+          MIRROR_TIMEOUT_MS,
+        );
       let res = await mirror(opts.authB64);
       if ((res.status === 400 || res.status === 401) && opts.authB64 !== legacyAuthB64) {
         res = await mirror(legacyAuthB64);
@@ -302,11 +318,7 @@ export async function uploadEncryptedBlob(opts: {
   void mirrorBlobToServers({
     // The runtime fallback is a last-resort primary only. Do not mirror to it
     // when one of the account's configured servers accepted the upload.
-    servers: eligibleBlossomMirrorTargets(
-      mirrorTargets,
-      main.server,
-      main.failedServers,
-    ),
+    servers: eligibleBlossomMirrorTargets(mirrorTargets, main.server, main.failedServers),
     sourceUrl: main.url,
     sha256Hex: opts.cipherSha256Hex,
     sizeBytes: opts.sizeBytes,
@@ -328,12 +340,22 @@ export async function uploadPublicBlob(opts: {
   onProgress?: (sentBytes: number, totalBytes: number) => void;
 }): Promise<UploadResult> {
   const result = await putBlobToServers({
-    servers: opts.servers, fileUri: opts.fileUri, mime: opts.mime,
+    servers: opts.servers,
+    fileUri: opts.fileUri,
+    mime: opts.mime,
     authB64: base64urlnopad.encode(new TextEncoder().encode(JSON.stringify(opts.authorization))),
-    fallbackSize: opts.size, expectedSha256: opts.sha256,
-    signal: opts.signal, onProgress: opts.onProgress,
+    fallbackSize: opts.size,
+    expectedSha256: opts.sha256,
+    signal: opts.signal,
+    onProgress: opts.onProgress,
   });
-  return { url: result.url, sha256: result.sha256, size: result.size, server: result.server, dim: result.dim };
+  return {
+    url: result.url,
+    sha256: result.sha256,
+    size: result.size,
+    server: result.server,
+    dim: result.dim,
+  };
 }
 
 /**
@@ -361,9 +383,10 @@ export async function uploadPublicImage(opts: {
   let mime = opts.mime ?? 'image/jpeg';
   let strippedUri: string | null = null;
   try {
-    const stripped = opts.metadataStripped || opts.preserveSourceBytes
-      ? null
-      : await stripImageMetadata(opts.fileUri, mime).catch(() => null);
+    const stripped =
+      opts.metadataStripped || opts.preserveSourceBytes
+        ? null
+        : await stripImageMetadata(opts.fileUri, mime).catch(() => null);
     if (stripped) {
       fileUri = stripped.uri;
       strippedUri = stripped.uri;
@@ -391,11 +414,7 @@ export async function uploadPublicImage(opts: {
     void mirrorBlobToServers({
       // Keep the last-resort Jumble candidate out of replication unless it was
       // explicitly present in the account's configured list.
-      servers: eligibleBlossomMirrorTargets(
-        mirrorTargets,
-        main.server,
-        main.failedServers,
-      ),
+      servers: eligibleBlossomMirrorTargets(mirrorTargets, main.server, main.failedServers),
       sourceUrl: main.url,
       sha256Hex,
       sizeBytes: bytes.length,

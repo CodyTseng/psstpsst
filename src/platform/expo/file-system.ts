@@ -89,19 +89,26 @@ function wrapWriteHandle(handle: {
 /** File storage backed by `expo-file-system` (modern + legacy entries). */
 export const fileSystemAdapter: FileSystemPort = {
   async updateJson(uri, patch) {
-    await updateJson(uri, patch, async () => {
-      if (!await LegacyFileSystem.getInfoAsync(uri).then(info => info.exists)) return null;
-      return LegacyFileSystem.readAsStringAsync(uri);
-    }, async text => {
-      if (Platform.OS === 'android') {
-        const native = requireOptionalNativeModule<{ writeTextAtomicAsync?(uri: string, text: string): Promise<void> }>('ExpoNapplet');
-        if (!native?.writeTextAtomicAsync) throw new Error('applications.rebuild_required');
-        await native.writeTextAtomicAsync(uri, text);
-      } else {
-        // The SDK's iOS legacy writer uses Foundation's atomic replacement.
-        await LegacyFileSystem.writeAsStringAsync(uri, text);
-      }
-    });
+    await updateJson(
+      uri,
+      patch,
+      async () => {
+        if (!(await LegacyFileSystem.getInfoAsync(uri).then((info) => info.exists))) return null;
+        return LegacyFileSystem.readAsStringAsync(uri);
+      },
+      async (text) => {
+        if (Platform.OS === 'android') {
+          const native = requireOptionalNativeModule<{
+            writeTextAtomicAsync?(uri: string, text: string): Promise<void>;
+          }>('ExpoNapplet');
+          if (!native?.writeTextAtomicAsync) throw new Error('applications.rebuild_required');
+          await native.writeTextAtomicAsync(uri, text);
+        } else {
+          // The SDK's iOS legacy writer uses Foundation's atomic replacement.
+          await LegacyFileSystem.writeAsStringAsync(uri, text);
+        }
+      },
+    );
   },
   documentDirectoryUri: () => Promise.resolve(LegacyFileSystem.documentDirectory),
   cacheDirectoryUri: () => Promise.resolve(LegacyFileSystem.cacheDirectory),
@@ -126,13 +133,11 @@ export const fileSystemAdapter: FileSystemPort = {
 
   listDirectory: (uri) =>
     Promise.resolve(
-      new Directory(uri).list().map(
-        (entry): DirectoryEntry => ({
-          name: entry.name,
-          uri: entry.uri,
-          isDirectory: entry instanceof Directory,
-        }),
-      ),
+      new Directory(uri).list().map((entry): DirectoryEntry => ({
+        name: entry.name,
+        uri: entry.uri,
+        isDirectory: entry instanceof Directory,
+      })),
     ),
 
   readText: (uri) => new File(uri).text(),
@@ -179,8 +184,7 @@ export const fileSystemAdapter: FileSystemPort = {
     else await new File(fromUri).move(new File(toUri));
   },
 
-  delete: (uri, options) =>
-    LegacyFileSystem.deleteAsync(uri, { idempotent: options?.idempotent }),
+  delete: (uri, options) => LegacyFileSystem.deleteAsync(uri, { idempotent: options?.idempotent }),
 
   downloadFile: async (url, toUri, options) => {
     await File.downloadFileAsync(url, new File(toUri), {
@@ -225,10 +229,7 @@ export const fileSystemAdapter: FileSystemPort = {
           sessionType: LegacyFileSystem.FileSystemSessionType.BACKGROUND,
         },
         (progress) =>
-          options.onProgress?.(
-            progress.totalBytesSent,
-            progress.totalBytesExpectedToSend,
-          ),
+          options.onProgress?.(progress.totalBytesSent, progress.totalBytesExpectedToSend),
       );
       const cancel = () => void task.cancelAsync();
       options.signal?.addEventListener('abort', cancel, { once: true });

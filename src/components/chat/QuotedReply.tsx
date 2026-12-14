@@ -102,7 +102,12 @@ export function QuotedReply({
         />
       ) : null}
       <View style={textCol}>
-        <AppText variant="caption" weight="semibold" numberOfLines={1} style={{ color: accentColor }}>
+        <AppText
+          variant="caption"
+          weight="semibold"
+          numberOfLines={1}
+          style={{ color: accentColor }}
+        >
           {senderName}
         </AppText>
         <AppText variant="caption" numberOfLines={1} style={{ color: contentColor }}>
@@ -111,7 +116,12 @@ export function QuotedReply({
       </View>
     </>
   );
-  const contentStyle = [card, bounds, style, onCancel && { paddingEnd: cancelInset + cancelSize + spacing.sm }];
+  const contentStyle = [
+    card,
+    bounds,
+    style,
+    onCancel && { paddingEnd: cancelInset + cancelSize + spacing.sm },
+  ];
   const quote = onPress ? (
     <Pressable onPress={onPress} fallbackHoverOpacity={false} style={contentStyle}>
       {({ pressed }) => (
@@ -126,17 +136,25 @@ export function QuotedReply({
         </>
       )}
     </Pressable>
-  ) : <View style={contentStyle}>{body}</View>;
+  ) : (
+    <View style={contentStyle}>{body}</View>
+  );
 
   if (!onCancel) return quote;
 
   return (
     <View>
       {quote}
-      <View style={{
-        position: 'absolute', top: 0, bottom: 0, end: cancelInset,
-        justifyContent: 'center', pointerEvents: 'box-none',
-      }}>
+      <View
+        style={{
+          position: 'absolute',
+          top: 0,
+          bottom: 0,
+          end: cancelInset,
+          justifyContent: 'center',
+          pointerEvents: 'box-none',
+        }}
+      >
         <IconButton
           variant="plain"
           size={cancelSize}

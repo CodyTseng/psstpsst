@@ -76,7 +76,12 @@ export const VoiceWaveform = memo(function VoiceWaveform({
   const row = (
     <View
       onLayout={onLayout}
-      style={{ flex: 1, height, flexDirection: 'row', alignItems: centered ? 'center' : 'flex-end' }}
+      style={{
+        flex: 1,
+        height,
+        flexDirection: 'row',
+        alignItems: centered ? 'center' : 'flex-end',
+      }}
     >
       {barW > 0
         ? display.map((b, i) => {

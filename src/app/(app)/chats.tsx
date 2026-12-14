@@ -24,31 +24,35 @@ export default function ChatsSettings() {
   const { t } = useTranslation();
   const c = useThemeColors();
   const titleClearance = useScreenHeaderClearance();
-  const accountPubkey = useActiveAccount(state => state.activePubkey);
+  const accountPubkey = useActiveAccount((state) => state.activePubkey);
   const enterToSend = useChatPrefsStore((s) => s.enterToSend);
   const setEnterToSend = useChatPrefsStore((s) => s.setEnterToSend);
 
   return (
-    <AppScreen edges={[]}
-      floatingHeader={
-        <ScreenHeader title={t('settings.chats')} />
-      }
-    >
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: titleClearance + spacing.sm, gap: spacing.lg }}>
+    <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('settings.chats')} />}>
+      <ScrollView
+        contentContainerStyle={{
+          padding: spacing.lg,
+          paddingTop: titleClearance + spacing.sm,
+          gap: spacing.lg,
+        }}
+      >
         <View style={{ gap: spacing.sm }}>
           <ListGroup>
             <ListRow
               icon={<CornerDownLeft size={22} color={c.text} />}
               title={t('chats.enter_to_send')}
-              trailing={<Toggle value={enterToSend} onValueChange={setEnterToSend} accessibilityLabel={t('chats.enter_to_send')} />}
+              trailing={
+                <Toggle
+                  value={enterToSend}
+                  onValueChange={setEnterToSend}
+                  accessibilityLabel={t('chats.enter_to_send')}
+                />
+              }
             />
           </ListGroup>
           <AppText variant="caption" tone="muted" style={{ paddingHorizontal: spacing.xs }}>
-            {t(
-              IS_ELECTRON
-                ? 'chats.enter_to_send_note_desktop'
-                : 'chats.enter_to_send_note',
-            )}
+            {t(IS_ELECTRON ? 'chats.enter_to_send_note_desktop' : 'chats.enter_to_send_note')}
           </AppText>
         </View>
 

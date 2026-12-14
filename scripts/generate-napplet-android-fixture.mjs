@@ -35,4 +35,7 @@ addEventListener('popstate',()=>parent.postMessage({type:'test.navigation',page:
 })().catch(error=>parent.postMessage({type:'test.result',error:String(error)},'*'));
 </script>`;
 await mkdir(output, { recursive: true });
-await writeFile(path.join(output, 'napplet-fixture.html'), await buildDocument(fixture, ['shell', 'identity']));
+await writeFile(
+  path.join(output, 'napplet-fixture.html'),
+  await buildDocument(fixture, ['shell', 'identity']),
+);

@@ -98,32 +98,56 @@ describe('replaceable-events service', () => {
     const key = { pubkey: 'alice', kind: 10063 };
     const opts = { relays: ['wss://relay.example'], ttlSeconds: 3600 };
 
-    it.each([true, false])('returns a fresh cached result without querying (event: %s)', async (found) => {
-      const event = found ? makeEvent(key.pubkey, key.kind, 100) : null;
-      seedRow({ ...key, dTag: '', event, createdAt: event?.created_at ?? null, fetchedAt: nowSeconds() });
-      await expect(loadService().loadCachedReplaceableEvent(key, opts)).resolves.toEqual(event);
-      expect(mockQuery).not.toHaveBeenCalled();
-    });
+    it.each([true, false])(
+      'returns a fresh cached result without querying (event: %s)',
+      async (found) => {
+        const event = found ? makeEvent(key.pubkey, key.kind, 100) : null;
+        seedRow({
+          ...key,
+          dTag: '',
+          event,
+          createdAt: event?.created_at ?? null,
+          fetchedAt: nowSeconds(),
+        });
+        await expect(loadService().loadCachedReplaceableEvent(key, opts)).resolves.toEqual(event);
+        expect(mockQuery).not.toHaveBeenCalled();
+      },
+    );
 
-    it.each([true, false])('returns a stale result before one shared refresh completes (event: %s)', async (found) => {
-      const cached = found ? makeEvent(key.pubkey, key.kind, 100) : null;
-      const updated = makeEvent(key.pubkey, key.kind, 200);
-      seedRow({ ...key, dTag: '', event: cached, createdAt: cached?.created_at ?? null, fetchedAt: 1 });
-      let release!: (events: Event[]) => void;
-      mockQuery.mockReturnValue(new Promise((resolve) => { release = resolve; }));
-      const service = loadService();
+    it.each([true, false])(
+      'returns a stale result before one shared refresh completes (event: %s)',
+      async (found) => {
+        const cached = found ? makeEvent(key.pubkey, key.kind, 100) : null;
+        const updated = makeEvent(key.pubkey, key.kind, 200);
+        seedRow({
+          ...key,
+          dTag: '',
+          event: cached,
+          createdAt: cached?.created_at ?? null,
+          fetchedAt: 1,
+        });
+        let release!: (events: Event[]) => void;
+        mockQuery.mockReturnValue(
+          new Promise((resolve) => {
+            release = resolve;
+          }),
+        );
+        const service = loadService();
 
-      await expect(Promise.all([
-        service.loadCachedReplaceableEvent(key, opts),
-        service.loadCachedReplaceableEvent(key, opts),
-      ])).resolves.toEqual([cached, cached]);
-      const refreshing = service.ensureReplaceableFresh([key], opts);
-      expect(mockQuery).toHaveBeenCalledTimes(1);
-      release([updated]);
-      await refreshing;
-      await expect(service.loadCachedReplaceableEvent(key, opts)).resolves.toEqual(updated);
-      expect(mockQuery).toHaveBeenCalledTimes(1);
-    });
+        await expect(
+          Promise.all([
+            service.loadCachedReplaceableEvent(key, opts),
+            service.loadCachedReplaceableEvent(key, opts),
+          ]),
+        ).resolves.toEqual([cached, cached]);
+        const refreshing = service.ensureReplaceableFresh([key], opts);
+        expect(mockQuery).toHaveBeenCalledTimes(1);
+        release([updated]);
+        await refreshing;
+        await expect(service.loadCachedReplaceableEvent(key, opts)).resolves.toEqual(updated);
+        expect(mockQuery).toHaveBeenCalledTimes(1);
+      },
+    );
 
     it('waits for a cold lookup and remembers a confirmed miss', async () => {
       const service = loadService();
@@ -278,8 +302,9 @@ describe('replaceable-events service', () => {
       const service = loadService();
       const options = { ttlSeconds: 3600, relays: ['wss://relay.example'] };
       mockQuery.mockRejectedValueOnce(new Error('network unavailable'));
-      await expect(service.ensureReplaceableFresh([{ pubkey: 'alice', kind: 10002 }], options))
-        .rejects.toThrow('network unavailable');
+      await expect(
+        service.ensureReplaceableFresh([{ pubkey: 'alice', kind: 10002 }], options),
+      ).rejects.toThrow('network unavailable');
       expect(getRow('alice', 10002)).toBeUndefined();
       await service.ensureReplaceableFresh([{ pubkey: 'alice', kind: 10002 }], options);
       expect(mockQuery).toHaveBeenCalledTimes(2);

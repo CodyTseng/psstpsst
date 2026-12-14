@@ -1,9 +1,6 @@
 import { dmService } from '@/services/dm/dm.service';
 import { markDownloaded } from '@/services/files/attachment-index.service';
-import {
-  stageNearbyAttachment,
-  uploadAttachment,
-} from '@/services/files/file-attachment.service';
+import { stageNearbyAttachment, uploadAttachment } from '@/services/files/file-attachment.service';
 import { loadAccountMediaServers } from '@/services/files/media-server.service';
 import {
   ensureNearbyFileRemotelyAvailable,
@@ -261,15 +258,19 @@ describe('conversation send service', () => {
 
   it('checks the current group roster before uploading and again on retry', async () => {
     const target = { deliveryKind: 'relay', conversationKey: 'group:test', group: true } as const;
-    const sendFile = () => conversationSendService.sendFile({
-      accountPubkey: 'account',
-      signer: {} as never,
-      targets: [target],
-      localUri: 'file:///photo.jpg',
-    });
+    const sendFile = () =>
+      conversationSendService.sendFile({
+        accountPubkey: 'account',
+        signer: {} as never,
+        targets: [target],
+        localUri: 'file:///photo.jpg',
+      });
     mockDmService.assertGroupWritable.mockRejectedValueOnce(new Error('Group is read-only'));
     await expect(sendFile()).rejects.toThrow('Group is read-only');
-    expect(mockDmService.assertGroupWritable).toHaveBeenCalledWith('account', target.conversationKey);
+    expect(mockDmService.assertGroupWritable).toHaveBeenCalledWith(
+      'account',
+      target.conversationKey,
+    );
     expect(mockLoadAccountMediaServers).not.toHaveBeenCalled();
     expect(mockUploadAttachment).not.toHaveBeenCalled();
     expect(mockDmService.sendGroupMessage).not.toHaveBeenCalled();
@@ -292,15 +293,17 @@ describe('conversation send service', () => {
       await beforeUpload();
       return { url: 'https://media.example/blob', tags: [], meta: {} };
     });
-    await expect(conversationSendService.sendFile({
-      accountPubkey: 'account',
-      signer: {} as never,
-      targets: [
-        { deliveryKind: 'relay', conversationKey: 'group:test', group: true },
-        { deliveryKind: 'relay', conversationKey: 'relay-peer' },
-      ],
-      localUri: 'file:///photo.jpg',
-    })).rejects.toThrow('Group is read-only');
+    await expect(
+      conversationSendService.sendFile({
+        accountPubkey: 'account',
+        signer: {} as never,
+        targets: [
+          { deliveryKind: 'relay', conversationKey: 'group:test', group: true },
+          { deliveryKind: 'relay', conversationKey: 'relay-peer' },
+        ],
+        localUri: 'file:///photo.jpg',
+      }),
+    ).rejects.toThrow('Group is read-only');
     expect(mockDmService.sendGroupMessage).not.toHaveBeenCalled();
     expect(mockDmService.forwardMessage).toHaveBeenCalledTimes(1);
   });
@@ -421,17 +424,26 @@ describe('conversation send service', () => {
   });
   it('reports each stored target and omits a target paused during a shared upload', async () => {
     mockLoadAccountMediaServers.mockResolvedValue(['https://media.example']);
-    mockUploadAttachment.mockResolvedValue({ url: 'https://media.example/blob', tags: [], meta: {}, localSize: 1, storedLocally: false });
+    mockUploadAttachment.mockResolvedValue({
+      url: 'https://media.example/blob',
+      tags: [],
+      meta: {},
+      localSize: 1,
+      storedLocally: false,
+    });
     const onTargetStored = jest.fn();
     const active = { deliveryKind: 'relay' as const, conversationKey: 'active' };
     const paused = { deliveryKind: 'relay' as const, conversationKey: 'paused' };
     const result = await conversationSendService.sendFile({
-      accountPubkey: 'account', signer: {} as never, targets: [active, paused], localUri: 'file:///photo.jpg',
-      shouldSendTarget: (target) => target.conversationKey !== 'paused', onTargetStored,
+      accountPubkey: 'account',
+      signer: {} as never,
+      targets: [active, paused],
+      localUri: 'file:///photo.jpg',
+      shouldSendTarget: (target) => target.conversationKey !== 'paused',
+      onTargetStored,
     });
     expect(result.rumorIds).toEqual(['relay-forward']);
     expect(mockDmService.forwardMessage).toHaveBeenCalledTimes(1);
     expect(onTargetStored).toHaveBeenCalledWith(active, 'relay-forward');
   });
-
 });

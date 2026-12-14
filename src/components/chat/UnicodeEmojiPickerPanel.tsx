@@ -1,10 +1,5 @@
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
-import {
-  FlatList,
-  type ListRenderItemInfo,
-  Text,
-  View,
-} from 'react-native';
+import { FlatList, type ListRenderItemInfo, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { useFloatingMaterialBackdropColor } from '@/components/common/FloatingMaterialFallback';
@@ -12,13 +7,7 @@ import { AppText } from '@/components/common/AppText';
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
 import { useLanguageDirection } from '@/i18n/direction';
 import { EMOJI_GROUPS, type EmojiItem } from '@/lib/emoji/data';
-import {
-  emojiPickerLayout,
-  emojiSize,
-  radius,
-  spacing,
-  useThemeColors,
-} from '@/theme';
+import { emojiPickerLayout, emojiSize, radius, spacing, useThemeColors } from '@/theme';
 
 import { EmojiPickerTabs } from './emoji-picker-tabs';
 
@@ -28,9 +17,7 @@ type Props = {
   width: number;
 };
 
-type Row =
-  | { type: 'header'; slug: string }
-  | { type: 'row'; slug: string; emojis: EmojiItem[] };
+type Row = { type: 'header'; slug: string } | { type: 'row'; slug: string; emojis: EmojiItem[] };
 
 type PreparedRows = {
   items: Row[];
@@ -141,10 +128,7 @@ export const UnicodeEmojiPickerPanel = memo(function UnicodeEmojiPickerPanel({
   const c = useThemeColors();
   const headerColor = useFloatingMaterialBackdropColor();
   const direction = useLanguageDirection();
-  const columns = Math.max(
-    6,
-    Math.floor((width - HORIZONTAL_PADDING * 2) / CELL_SIZE),
-  );
+  const columns = Math.max(6, Math.floor((width - HORIZONTAL_PADDING * 2) / CELL_SIZE));
   const { items, headerIndexByGroup, stickyHeaderIndices, layout } = useMemo(
     () => prepareRows(columns),
     [columns],

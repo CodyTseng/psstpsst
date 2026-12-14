@@ -1,9 +1,8 @@
-import type {
-  IncomingSharePayload,
-  ResolvedIncomingSharePayload,
+import {
+  type IncomingSharePayload,
+  type ResolvedIncomingSharePayload,
+  normalizeIncomingShare,
 } from '../incoming-share';
-
-import { normalizeIncomingShare } from '../incoming-share';
 
 describe('normalizeIncomingShare', () => {
   it('keeps text and URLs while removing duplicate values', () => {

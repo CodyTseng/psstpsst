@@ -7,9 +7,25 @@ import { uiDensity, useThemeColors } from '@/theme';
 import type { MediaSliderProps } from './MediaSlider.types';
 
 /** Native slider gestures own their touch sequence instead of paging/dismissal. */
-export function MediaSliderHost({ children, value, max = 1, disabled, accessibilityLabel, onSlidingStart, onValueChange, onSlidingComplete }: MediaSliderProps & { children: ReactNode }) {
+export function MediaSliderHost({
+  children,
+  value,
+  max = 1,
+  disabled,
+  accessibilityLabel,
+  onSlidingStart,
+  onValueChange,
+  onSlidingComplete,
+}: MediaSliderProps & { children: ReactNode }) {
   const c = useThemeColors();
-  const gesture = useMemo(() => Gesture.Native().shouldCancelWhenOutside(false).shouldActivateOnStart(true).disallowInterruption(true), []);
+  const gesture = useMemo(
+    () =>
+      Gesture.Native()
+        .shouldCancelWhenOutside(false)
+        .shouldActivateOnStart(true)
+        .disallowInterruption(true),
+    [],
+  );
   return (
     <GestureDetector gesture={gesture}>
       <View
@@ -22,7 +38,7 @@ export function MediaSliderHost({ children, value, max = 1, disabled, accessibil
         onAccessibilityAction={(event) => {
           if (disabled) return;
           const delta = event.nativeEvent.actionName === 'increment' ? 1 : -1;
-          const next = Math.min(max, Math.max(0, value + delta * max / 20));
+          const next = Math.min(max, Math.max(0, value + (delta * max) / 20));
           onSlidingStart?.();
           onValueChange(next);
           onSlidingComplete(next);

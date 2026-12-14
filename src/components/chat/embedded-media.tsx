@@ -70,12 +70,9 @@ function mediaPlaceholder(media: EmbeddedMedia) {
 }
 
 function mediaBox(media: EmbeddedMedia) {
-  const taggedAspect =
-    media.width && media.height ? media.width / media.height : undefined;
+  const taggedAspect = media.width && media.height ? media.width / media.height : undefined;
   const fallback =
-    media.kind === 'image'
-      ? ATTACHMENT_IMAGE_DEFAULT_ASPECT
-      : ATTACHMENT_VIDEO_DEFAULT_ASPECT;
+    media.kind === 'image' ? ATTACHMENT_IMAGE_DEFAULT_ASPECT : ATTACHMENT_VIDEO_DEFAULT_ASPECT;
   return fitAttachmentMediaBox(taggedAspect ?? fallback);
 }
 
@@ -166,11 +163,7 @@ function InteractiveEmbeddedMediaBlock(props: Props) {
 
   if (props.media.kind === 'image') {
     return (
-      <EmbeddedImage
-        media={props.media}
-        metaSlot={props.overlayMetaSlot}
-        onOpen={openImage}
-      />
+      <EmbeddedImage media={props.media} metaSlot={props.overlayMetaSlot} onOpen={openImage} />
     );
   }
   if (props.media.kind === 'video') return <EmbeddedVideo {...props} />;
@@ -222,11 +215,7 @@ function EmbeddedImage({
         </View>
       ) : (
         <VisibilityAwareImage
-          source={
-            loadRemote
-              ? { uri: media.url, cacheKey: media.sha256 ?? media.url }
-              : undefined
-          }
+          source={loadRemote ? { uri: media.url, cacheKey: media.sha256 ?? media.url } : undefined}
           placeholder={mediaPlaceholder(media)}
           placeholderContentFit="contain"
           contentFit="contain"
@@ -286,9 +275,7 @@ function EmbeddedVideo(props: Props) {
             style={StyleSheet.absoluteFill}
           />
         ) : null}
-        <View
-          style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}
-        >
+        <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
           <View
             style={{
               width: 52,
@@ -331,14 +318,11 @@ function EmbeddedContainerPlayer({
     }),
     [media.streaming, sourceUrl],
   );
-  const player = useVideoPlayer(
-    source,
-    (instance) => {
-      instance.loop = false;
-      instance.timeUpdateEventInterval = 0.25;
-      instance.play();
-    },
-  );
+  const player = useVideoPlayer(source, (instance) => {
+    instance.loop = false;
+    instance.timeUpdateEventInterval = 0.25;
+    instance.play();
+  });
   const { status } = useEvent(player, 'statusChange', { status: player.status });
   const { isPlaying } = useEvent(player, 'playingChange', { isPlaying: player.playing });
   const sourceLoad = useEvent(player, 'sourceLoad', null);
@@ -349,8 +333,7 @@ function EmbeddedContainerPlayer({
   const hasTrackMetadata = sourceLoad !== null || status === 'readyToPlay';
   const videoTracks = sourceLoad?.availableVideoTracks ?? player.availableVideoTracks;
   const audioTracks = sourceLoad?.availableAudioTracks ?? player.availableAudioTracks;
-  const isAudioOnly =
-    hasTrackMetadata && videoTracks.length === 0 && audioTracks.length > 0;
+  const isAudioOnly = hasTrackMetadata && videoTracks.length === 0 && audioTracks.length > 0;
   const desktopPlaybackFailed = status === 'error' && IS_ELECTRON;
 
   function seekAudio(seconds: number): void {
@@ -449,7 +432,10 @@ function EmbeddedContainerPlayer({
       )}
       {status === 'loading' ? (
         <View
-          style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }]}
+          style={[
+            StyleSheet.absoluteFill,
+            { alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' },
+          ]}
         >
           <ActivityIndicator color={c.textMuted} />
         </View>
@@ -650,11 +636,7 @@ function EmbeddedAudioFrame({
         <MessageCardFooter
           leading={
             !failed ? (
-              <AudioClock
-                seconds={duration}
-                totalSeconds={totalDuration}
-                color={palette.time}
-              />
+              <AudioClock seconds={duration} totalSeconds={totalDuration} color={palette.time} />
             ) : undefined
           }
           metaSlot={metaSlot}

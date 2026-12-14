@@ -8,18 +8,14 @@ import { ProximityService } from '../proximity-service';
 
 describe('Electron native proximity protocol', () => {
   it('resolves the development helper from the Electron application root', () => {
-    expect(
-      ProximityService.executable('/missing/resources', '/workspace/desktop'),
-    ).toBe(
+    expect(ProximityService.executable('/missing/resources', '/workspace/desktop')).toBe(
       path.join(
         '/workspace/desktop',
         'native',
         'proximity',
         'bin',
         process.platform,
-        process.platform === 'win32'
-          ? 'psstpsst-proximity.exe'
-          : 'psstpsst-proximity',
+        process.platform === 'win32' ? 'psstpsst-proximity.exe' : 'psstpsst-proximity',
       ),
     );
   });
@@ -35,9 +31,7 @@ describe('Electron native proximity protocol', () => {
       value: { endpointId: 'c:1' },
     });
     expect(
-      parseNativeProximityMessage(
-        '{"type":"event","name":"arbitrary","value":{}}',
-      ),
+      parseNativeProximityMessage('{"type":"event","name":"arbitrary","value":{}}'),
     ).toBeNull();
     expect(parseNativeProximityMessage('{broken')).toBeNull();
   });
@@ -88,19 +82,13 @@ describe('Electron native proximity protocol', () => {
   });
 
   it('restarts the helper after a native transport failure', async () => {
-    const consoleError = jest
-      .spyOn(console, 'error')
-      .mockImplementation(() => undefined);
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     const service = new ProximityService(process.execPath, jest.fn(), [
       path.join(process.cwd(), 'desktop/native/proximity/fake-helper.mjs'),
     ]);
     await expect(service.initialize()).resolves.toBe(true);
-    await expect(
-      service.startAdvertising('{"id":"local"}'),
-    ).resolves.toBeUndefined();
-    await expect(service.send('c:crash', 'payload')).rejects.toThrow(
-      'Proximity module exited',
-    );
+    await expect(service.startAdvertising('{"id":"local"}')).resolves.toBeUndefined();
+    await expect(service.send('c:crash', 'payload')).rejects.toThrow('Proximity module exited');
     expect(service.isAvailable()).toBe(false);
     await expect(service.startScan(1_000)).resolves.toBeUndefined();
     expect(service.isAvailable()).toBe(true);
@@ -109,13 +97,8 @@ describe('Electron native proximity protocol', () => {
   });
 
   it('keeps transport operations benign when the helper is unavailable', async () => {
-    const consoleError = jest
-      .spyOn(console, 'error')
-      .mockImplementation(() => undefined);
-    const service = new ProximityService(
-      '/missing/psstpsst-proximity',
-      jest.fn(),
-    );
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const service = new ProximityService('/missing/psstpsst-proximity', jest.fn());
     await expect(service.initialize()).resolves.toBe(false);
     await expect(service.requestPermissions()).resolves.toBe(false);
     await expect(service.startAdvertising('{}')).resolves.toBeUndefined();

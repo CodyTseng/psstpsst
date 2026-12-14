@@ -24,9 +24,8 @@ jest.mock('react-i18next', () => ({
 }));
 
 jest.mock('@/stores/theme.store', () => ({
-  useThemeStore: (
-    selector: (state: { accent: 'blue'; preference: 'light' | 'dark' }) => unknown,
-  ) => selector({ accent: 'blue', preference: mockPreference }),
+  useThemeStore: (selector: (state: { accent: 'blue'; preference: 'light' | 'dark' }) => unknown) =>
+    selector({ accent: 'blue', preference: mockPreference }),
 }));
 
 describe('SheetHeader', () => {
@@ -55,7 +54,10 @@ describe('SheetHeader', () => {
     });
 
     const close = renderer!.root.findByType(FloatingIconButton);
-    expect(close.props).toMatchObject({ accessibilityLabel: 'Close', size: uiDensity.headerActionSize });
+    expect(close.props).toMatchObject({
+      accessibilityLabel: 'Close',
+      size: uiDensity.headerActionSize,
+    });
     act(() => {
       void close.props.onPress();
     });
@@ -81,7 +83,9 @@ describe('SheetHeader', () => {
     });
 
     expect(renderer!.root.findByType(IconButton).props).toMatchObject({
-      accessibilityLabel: 'Done', variant: 'accent', size: uiDensity.headerActionSize,
+      accessibilityLabel: 'Done',
+      variant: 'accent',
+      size: uiDensity.headerActionSize,
     });
   });
 
@@ -92,9 +96,14 @@ describe('SheetHeader', () => {
       renderer = create(<SheetHeader title="Custom duration" onClose={onClose} onBack={onBack} />);
     });
     const button = renderer!.root.findByType(AppButton);
-    expect(button.props).toMatchObject({ accessibilityLabel: 'common.back', minimumSize: uiDensity.headerActionSize });
+    expect(button.props).toMatchObject({
+      accessibilityLabel: 'common.back',
+      minimumSize: uiDensity.headerActionSize,
+    });
     expect(renderer!.root.findByType(HeaderBackButton).props.onBack).toBe(onBack);
-    act(() => { button.props.onPress(); });
+    act(() => {
+      button.props.onPress();
+    });
     expect(onBack).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();
   });

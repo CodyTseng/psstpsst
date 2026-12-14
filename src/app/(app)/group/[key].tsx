@@ -46,10 +46,7 @@ export default function GroupInfoScreen() {
   const presentation = useGroupPresentation(accountPubkey, conversation?.name, members);
   const writable = members.includes(accountPubkey);
   const localOnly = !conversation?.membersBootstrapEventId;
-  const { saved, loaded: savedLoaded } = useIsGroupSaved(
-    accountPubkey,
-    conversation?.groupId,
-  );
+  const { saved, loaded: savedLoaded } = useIsGroupSaved(accountPubkey, conversation?.groupId);
   const [saving, setSaving] = useState(false);
   const { t } = useTranslation();
   const c = useThemeColors();
@@ -136,11 +133,7 @@ export default function GroupInfoScreen() {
   }
 
   return (
-    <AppScreen edges={['bottom']}
-      floatingHeader={
-        <ScreenHeader />
-      }
-    >
+    <AppScreen edges={['bottom']} floatingHeader={<ScreenHeader />}>
       {!loaded || !conversation?.groupId ? (
         <View style={{ flex: 1, paddingTop: clearance + spacing.sm }} />
       ) : (
@@ -160,10 +153,7 @@ export default function GroupInfoScreen() {
                   paddingBottom: spacing['2xl'],
                 }}
               >
-                <GroupAvatar
-                  members={presentation.avatarMembers}
-                  size={GROUP_HERO_AVATAR_SIZE}
-                />
+                <GroupAvatar members={presentation.avatarMembers} size={GROUP_HERO_AVATAR_SIZE} />
                 <AppText
                   variant="title"
                   numberOfLines={2}
@@ -183,11 +173,7 @@ export default function GroupInfoScreen() {
                   {writable ? (
                     <ProfileAction
                       icon={
-                        <UserPlus
-                          size={22}
-                          color={c.text}
-                          strokeWidth={iconStrokeWidth.default}
-                        />
+                        <UserPlus size={22} color={c.text} strokeWidth={iconStrokeWidth.default} />
                       }
                       label={t('group.add_member')}
                       onPress={() =>
@@ -198,11 +184,7 @@ export default function GroupInfoScreen() {
                   {writable ? (
                     <ProfileAction
                       icon={
-                        <Pencil
-                          size={22}
-                          color={c.text}
-                          strokeWidth={iconStrokeWidth.default}
-                        />
+                        <Pencil size={22} color={c.text} strokeWidth={iconStrokeWidth.default} />
                       }
                       label={t('group.rename')}
                       onPress={() =>
@@ -224,11 +206,7 @@ export default function GroupInfoScreen() {
                   {writable ? (
                     <ProfileAction
                       icon={
-                        <LogOut
-                          size={22}
-                          color={c.danger}
-                          strokeWidth={iconStrokeWidth.default}
-                        />
+                        <LogOut size={22} color={c.danger} strokeWidth={iconStrokeWidth.default} />
                       }
                       label={t('group.leave')}
                       tone="danger"

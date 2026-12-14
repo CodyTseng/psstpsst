@@ -80,7 +80,8 @@ describe('Electron database adapter', () => {
       streamClose: jest.fn().mockResolvedValue(undefined),
     });
 
-    await expect(electronDatabaseAdapter.rawQuery<{ count: number }>('select count(*)')).resolves
-      .toEqual([{ count: 2 }]);
+    await expect(
+      electronDatabaseAdapter.rawQuery<{ count: number }>('select count(*)'),
+    ).resolves.toEqual([{ count: 2 }]);
   });
 });

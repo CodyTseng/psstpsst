@@ -284,10 +284,7 @@ function expectLength(value: Uint8Array, length: number, field: string): Uint8Ar
 
 const NOISE_BINDING_LABEL = textEncoder.encode('PsstPsst Nearby Noise Binding/1');
 
-export function noiseBindingMessage(
-  publicKey: Uint8Array,
-  noisePublicKey: Uint8Array,
-): Uint8Array {
+export function noiseBindingMessage(publicKey: Uint8Array, noisePublicKey: Uint8Array): Uint8Array {
   return sha256(
     concatBytes(
       NOISE_BINDING_LABEL,
@@ -489,10 +486,7 @@ export function decodeClientAuth(payload: Uint8Array): ClientAuth {
   return { handshakeId: payload.subarray(0, 32), message: payload.subarray(32) };
 }
 
-export function decodeHandshakeId(
-  type: ProximityPacketType,
-  payload: Uint8Array,
-): Uint8Array {
+export function decodeHandshakeId(type: ProximityPacketType, payload: Uint8Array): Uint8Array {
   if (
     type !== ProximityPacketType.ClientHello &&
     type !== ProximityPacketType.ServerHello &&

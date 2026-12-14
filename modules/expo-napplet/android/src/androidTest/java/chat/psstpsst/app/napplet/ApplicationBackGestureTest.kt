@@ -20,9 +20,14 @@ class ApplicationBackTestActivity : ComponentActivity() {
   var completedBacks = 0
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
-    onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-      override fun handleOnBackPressed() { completedBacks++ }
-    })
+    onBackPressedDispatcher.addCallback(
+      this,
+      object : OnBackPressedCallback(true) {
+        override fun handleOnBackPressed() {
+          completedBacks++
+        }
+      },
+    )
     installApplicationBackGesture(this)
     if (Build.VERSION.SDK_INT >= 27) {
       setShowWhenLocked(true)
@@ -36,7 +41,7 @@ class ApplicationBackGestureTest {
   @Test fun predictiveBackCancelsPageFeedbackWithoutChangingNormalLongPresses() {
     val instrumentation = InstrumentationRegistry.getInstrumentation()
     val activity = instrumentation.startActivitySync(
-      Intent(instrumentation.targetContext, ApplicationBackTestActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      Intent(instrumentation.targetContext, ApplicationBackTestActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
     ) as ApplicationBackTestActivity
     val focused = CountDownLatch(1)
     lateinit var web: NappletWebView
@@ -53,7 +58,11 @@ class ApplicationBackGestureTest {
         fun touch(action: Int) {
           val time = SystemClock.uptimeMillis()
           val event = MotionEvent.obtain(time, time, action, 40f, 40f, 0)
-          try { web.dispatchTouchEvent(event) } finally { event.recycle() }
+          try {
+            web.dispatchTouchEvent(event)
+          } finally {
+            event.recycle()
+          }
         }
         fun longPress() = web.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         touch(MotionEvent.ACTION_DOWN)
@@ -79,7 +88,12 @@ class ApplicationBackGestureTest {
         results["back-committed"] = longPress()
         assertEquals(1, activity.completedBacks)
       }
-    } finally { instrumentation.runOnMainSync { web.dispose(); activity.finish() } }
+    } finally {
+      instrumentation.runOnMainSync {
+        web.dispose()
+        activity.finish()
+      }
+    }
     org.junit.Assume.assumeTrue("Device haptics must be enabled to observe accepted feedback", results["active"] == true)
     assertEquals(false, results["cancelled"])
     assertEquals(true, results["other-feedback"])

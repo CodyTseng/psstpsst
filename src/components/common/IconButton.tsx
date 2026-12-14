@@ -14,7 +14,17 @@ import { radius, uiDensity, useThemeColors } from '@/theme';
 import { FloatingMaterial, GlassSurface } from './FloatingMaterial';
 import { ButtonGroupFeedbackContext, InteractionOverlay } from './InteractionOverlay';
 
-type Variant = 'plain' | 'surface' | 'inset' | 'secondary' | 'accent' | 'danger' | 'dangerSoft' | 'warningSoft' | 'overlay' | 'floating';
+type Variant =
+  | 'plain'
+  | 'surface'
+  | 'inset'
+  | 'secondary'
+  | 'accent'
+  | 'danger'
+  | 'dangerSoft'
+  | 'warningSoft'
+  | 'overlay'
+  | 'floating';
 type Shape = 'circle' | 'square' | 'rectangle';
 
 type Props = {
@@ -99,7 +109,8 @@ export function IconButton({
   const outlineColor = opaqueMaterial ? coloredOutlines[variant] : undefined;
   const visuallyDisabled = disabled && !keepEnabledAppearance;
   const tintedSurface = tintedGlass && variant === 'accent' && !opaqueMaterial;
-  const materialRadius = floating || tintedSurface || outlineColor !== undefined ? cornerRadius : undefined;
+  const materialRadius =
+    floating || tintedSurface || outlineColor !== undefined ? cornerRadius : undefined;
 
   function bg(pressed: boolean): string {
     switch (variant) {
@@ -128,11 +139,13 @@ export function IconButton({
 
   // `secondary` matches AppButton secondary: its elevated surface always
   // carries a 1px border hairline.
-  const borderColor = variant === 'overlay' ? c.overlayControlBorder : variant === 'secondary' ? c.border : undefined;
+  const borderColor =
+    variant === 'overlay' ? c.overlayControlBorder : variant === 'secondary' ? c.border : undefined;
 
-  const foreground = variant === 'accent' && visuallyDisabled && !tintedSurface
-    ? c.textMuted
-    : coloredOutlines[variant] ?? (variant === 'overlay' ? c.onOverlay : c.text);
+  const foreground =
+    variant === 'accent' && visuallyDisabled && !tintedSurface
+      ? c.textMuted
+      : (coloredOutlines[variant] ?? (variant === 'overlay' ? c.onOverlay : c.text));
   const glyph = typeof icon === 'function' ? icon(foreground) : icon;
   const dimIconOnly = visuallyDisabled && (tintedSurface || (floating && !opaqueMaterial));
   const dim = visuallyDisabled && !dimIconOnly && variant !== 'accent' && variant !== 'danger';
@@ -156,9 +169,10 @@ export function IconButton({
           overflow: materialRadius === undefined ? 'hidden' : 'visible',
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: tintedSurface || (!disabled && pressed && insetMediaFeedback)
-            ? 'transparent'
-            : bg(!disabled && pressed),
+          backgroundColor:
+            tintedSurface || (!disabled && pressed && insetMediaFeedback)
+              ? 'transparent'
+              : bg(!disabled && pressed),
           opacity: dim ? 0.5 : 1,
         },
         style,
@@ -169,8 +183,12 @@ export function IconButton({
           {tintedSurface ? (
             <GlassSurface color={c.accent} tintColor={c.accent} cornerRadius={cornerRadius} />
           ) : materialRadius !== undefined ? (
-            <FloatingMaterial cornerRadius={materialRadius} solid={visuallyDisabled && !dimIconOnly}
-              fillColor={outlineColor === undefined ? undefined : bg(false)} outlineColor={outlineColor} />
+            <FloatingMaterial
+              cornerRadius={materialRadius}
+              solid={visuallyDisabled && !dimIconOnly}
+              fillColor={outlineColor === undefined ? undefined : bg(false)}
+              outlineColor={outlineColor}
+            />
           ) : null}
           {!disabled && pressed && (variant !== 'overlay' || insetMediaFeedback) ? (
             <InteractionOverlay
@@ -180,9 +198,13 @@ export function IconButton({
               restingColor={insetMediaFeedback ? c.overlayControl : undefined}
             />
           ) : null}
-          {materialRadius === undefined ? glyph : (
+          {materialRadius === undefined ? (
+            glyph
+          ) : (
             // Keep SVG glyphs above the absolutely positioned surface on web.
-            <View style={{ zIndex: 1, pointerEvents: 'none', opacity: dimIconOnly ? 0.5 : 1 }}>{glyph}</View>
+            <View style={{ zIndex: 1, pointerEvents: 'none', opacity: dimIconOnly ? 0.5 : 1 }}>
+              {glyph}
+            </View>
           )}
         </>
       )}

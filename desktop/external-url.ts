@@ -15,8 +15,8 @@ function matchesNostrEventTemplate(value: string, storedTemplate: string): boole
   const parts = template.split('{id}').map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   // Only the event identifier varies. Repeated placeholders must match the
   // same identifier, and every other part must equal the saved template.
-  const pattern = parts[0] + '(?<id>(?:note1|nevent1|naddr1)[a-z0-9]{1,5000})'
-    + parts.slice(1).join('\\k<id>');
+  const pattern =
+    parts[0] + '(?<id>(?:note1|nevent1|naddr1)[a-z0-9]{1,5000})' + parts.slice(1).join('\\k<id>');
   return new RegExp(`^${pattern}$`).exec(value)?.[0] === value;
 }
 

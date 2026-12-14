@@ -18,7 +18,7 @@ private data class DroppedFile(
   val uri: String,
   val name: String,
   val mime: String,
-  val size: Long
+  val size: Long,
 ) {
   fun payload() = mapOf("uri" to uri, "name" to name, "mime" to mime, "size" to size)
 }
@@ -122,7 +122,7 @@ class ExpoFileDropModule : Module() {
         uri = Uri.fromFile(targetFile).toString(),
         name = name,
         mime = mime,
-        size = if (metadata.second >= 0) metadata.second else targetFile.length()
+        size = if (metadata.second >= 0) metadata.second else targetFile.length(),
       )
     } catch (_: Exception) {
       target?.delete()
@@ -139,7 +139,7 @@ class ExpoFileDropModule : Module() {
         arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
         null,
         null,
-        null
+        null,
       )
       if (cursor?.moveToFirst() == true) {
         val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)

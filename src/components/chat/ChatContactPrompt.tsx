@@ -24,7 +24,12 @@ export function ChatContactPrompt({ ref, top, onLayout, onAdd, onBlock }: Props)
   const c = useThemeColors();
 
   return (
-    <View ref={ref} collapsable={false} onLayout={onLayout} style={top === undefined ? undefined : [styles.overlay, { top }]}>
+    <View
+      ref={ref}
+      collapsable={false}
+      onLayout={onLayout}
+      style={top === undefined ? undefined : [styles.overlay, { top }]}
+    >
       <View style={styles.row}>
         <View style={styles.action}>
           <AppButton

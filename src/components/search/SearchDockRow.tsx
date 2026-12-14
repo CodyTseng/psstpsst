@@ -7,8 +7,15 @@ import { FloatingIconButton } from '@/components/common/FloatingIconButton';
 import { spacing, uiDensity, useThemeColors } from '@/theme';
 import { SearchBar } from './SearchBar';
 
-export function SearchDockRow({ inputRef, query, onChangeText, placeholder, onSubmitEditing,
-  onFocus, onClose }: {
+export function SearchDockRow({
+  inputRef,
+  query,
+  onChangeText,
+  placeholder,
+  onSubmitEditing,
+  onFocus,
+  onClose,
+}: {
   inputRef?: Ref<TextInput>;
   query: string;
   onChangeText: (query: string) => void;
@@ -20,9 +27,15 @@ export function SearchDockRow({ inputRef, query, onChangeText, placeholder, onSu
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <SearchBar ref={inputRef} value={query} onChangeText={onChangeText} placeholder={placeholder}
-          onSubmitEditing={onSubmitEditing} onFocus={onFocus}
-          showClearButton={false} />
+        <SearchBar
+          ref={inputRef}
+          value={query}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          onSubmitEditing={onSubmitEditing}
+          onFocus={onFocus}
+          showClearButton={false}
+        />
       </View>
       {onClose ? <SearchCloseButton onPress={onClose} /> : null}
     </View>
@@ -32,7 +45,13 @@ export function SearchDockRow({ inputRef, query, onChangeText, placeholder, onSu
 function SearchCloseButton({ onPress }: { onPress: () => void }) {
   const { t } = useTranslation();
   const c = useThemeColors();
-  return <FloatingIconButton size={uiDensity.searchBarHeight} variant="floating"
-    icon={<X size={uiDensity.headerActionIconSize} color={c.text} />}
-    accessibilityLabel={t('search.cancel')} onPress={onPress} />;
+  return (
+    <FloatingIconButton
+      size={uiDensity.searchBarHeight}
+      variant="floating"
+      icon={<X size={uiDensity.headerActionIconSize} color={c.text} />}
+      accessibilityLabel={t('search.cancel')}
+      onPress={onPress}
+    />
+  );
 }

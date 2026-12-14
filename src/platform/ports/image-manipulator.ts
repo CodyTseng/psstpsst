@@ -23,7 +23,7 @@ export interface ImageManipulatorPort {
   /**
    * Re-render an image — optionally resized on a single dimension (the other
    * scales proportionally) — and save the result to a fresh cache file.
- * `quality` (0–1) is ignored for PNG and controls JPEG/WebP; with
+   * `quality` (0–1) is ignored for PNG and controls JPEG/WebP; with
    * `includeBase64` the encoded bytes are also returned for in-JS pixel
    * processing.
    */

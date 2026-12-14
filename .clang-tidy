@@ -1,0 +1,2 @@
+Checks: '-*,clang-analyzer-core.*,bugprone-sizeof-expression,bugprone-suspicious-memset-usage'
+WarningsAsErrors: '*'

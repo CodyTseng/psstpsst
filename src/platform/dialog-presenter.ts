@@ -1,7 +1,4 @@
-import type {
-  ConfirmationDialogOptions,
-  NoticeDialogOptions,
-} from './ports/confirmation-dialog';
+import type { ConfirmationDialogOptions, NoticeDialogOptions } from './ports/confirmation-dialog';
 
 /**
  * A renderer-side dialog presenter. On platforms whose native dialog cannot

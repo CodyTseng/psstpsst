@@ -33,19 +33,39 @@ describe('Electron history pagination', () => {
   let input: jest.Mock;
   let listRef: { current: { getScrollableNode: () => typeof node } | null };
 
-  function Harness({ mounted = true, windowKey = 'tail' }: { mounted?: boolean; windowKey?: string }) {
-    useElectronHistoryPagination({ listRef, mounted, windowKey, onHistoryEdge: callback, onUserInput: input });
+  function Harness({
+    mounted = true,
+    windowKey = 'tail',
+  }: {
+    mounted?: boolean;
+    windowKey?: string;
+  }) {
+    useElectronHistoryPagination({
+      listRef,
+      mounted,
+      windowKey,
+      onHistoryEdge: callback,
+      onUserInput: input,
+    });
     return null;
   }
 
   beforeEach(() => {
     jest.useFakeTimers();
     owner = eventTarget();
-    node = { ...eventTarget(), ownerDocument: owner, scrollTop: 3200, scrollHeight: 4000, clientHeight: 800 };
+    node = {
+      ...eventTarget(),
+      ownerDocument: owner,
+      scrollTop: 3200,
+      scrollHeight: 4000,
+      clientHeight: 800,
+    };
     callback = jest.fn();
     input = jest.fn();
     listRef = { current: { getScrollableNode: () => node } };
-    act(() => { renderer = create(<Harness />); });
+    act(() => {
+      renderer = create(<Harness />);
+    });
   });
 
   afterEach(() => {
@@ -64,31 +84,50 @@ describe('Electron history pagination', () => {
   });
 
   it('reports deliberate input but ignores automatic scroll events', () => {
-    act(() => { node.emit('scroll'); });
+    act(() => {
+      node.emit('scroll');
+    });
     expect(input).not.toHaveBeenCalled();
-    act(() => { node.emit('wheel', { deltaY: 80 }); });
+    act(() => {
+      node.emit('wheel', { deltaY: 80 });
+    });
     expect(input).toHaveBeenCalledTimes(1);
-    act(() => { node.emit('wheel', { deltaY: 0 }); });
-    act(() => { node.emit('wheel', { deltaY: 80, ctrlKey: true }); });
+    act(() => {
+      node.emit('wheel', { deltaY: 0 });
+    });
+    act(() => {
+      node.emit('wheel', { deltaY: 80, ctrlKey: true });
+    });
     expect(input).toHaveBeenCalledTimes(1);
-    act(() => { node.emit('pointerdown', { button: 0, target: node }); });
+    act(() => {
+      node.emit('pointerdown', { button: 0, target: node });
+    });
     expect(input).toHaveBeenCalledTimes(2);
   });
 
   it.each(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '])(
-    'uses the shared input and pagination path for %s', key => {
-      act(() => { node.emit('keydown', { key }); });
+    'uses the shared input and pagination path for %s',
+    (key) => {
+      act(() => {
+        node.emit('keydown', { key });
+      });
       expect(input).toHaveBeenCalledTimes(1);
-      act(() => { jest.runOnlyPendingTimers(); });
+      act(() => {
+        jest.runOnlyPendingTimers();
+      });
       expect(callback).toHaveBeenCalledTimes(1);
     },
   );
 
   it('ignores typing, action keys, shortcuts, composition, and prevented keyboard events', () => {
     const events = [
-      { key: 'a' }, { key: 'Enter' }, { key: 'ArrowDown', defaultPrevented: true },
-      { key: 'ArrowDown', ctrlKey: true }, { key: 'ArrowDown', metaKey: true },
-      { key: 'ArrowDown', altKey: true }, { key: 'ArrowDown', shiftKey: true },
+      { key: 'a' },
+      { key: 'Enter' },
+      { key: 'ArrowDown', defaultPrevented: true },
+      { key: 'ArrowDown', ctrlKey: true },
+      { key: 'ArrowDown', metaKey: true },
+      { key: 'ArrowDown', altKey: true },
+      { key: 'ArrowDown', shiftKey: true },
       { key: 'ArrowDown', isComposing: true },
       { key: 'PageDown', target: { closest: () => ({}) } },
     ];
@@ -100,16 +139,22 @@ describe('Electron history pagination', () => {
     });
     expect(input).not.toHaveBeenCalled();
     expect(callback).not.toHaveBeenCalled();
-    act(() => { node.emit('keydown', { key: ' ', shiftKey: true, target: { closest: () => null } }); });
+    act(() => {
+      node.emit('keydown', { key: ' ', shiftKey: true, target: { closest: () => null } });
+    });
     expect(input).toHaveBeenCalledTimes(1);
   });
 
   it('binds after the FlatList scroll node becomes available', () => {
     act(() => renderer.unmount());
     listRef.current = null;
-    act(() => { renderer = create(<Harness />); });
+    act(() => {
+      renderer = create(<Harness />);
+    });
     listRef.current = { getScrollableNode: () => node };
-    act(() => { jest.runOnlyPendingTimers(); });
+    act(() => {
+      jest.runOnlyPendingTimers();
+    });
 
     act(() => {
       node.emit('wheel', { deltaY: -100 });
@@ -164,11 +209,19 @@ describe('Electron history pagination', () => {
       previousNode.emit('wheel', { deltaY: -100 });
       previousNode.emit('pointerdown', { button: 0, target: previousNode });
       owner = eventTarget();
-      node = { ...eventTarget(), ownerDocument: owner, scrollTop: 3200, scrollHeight: 4000, clientHeight: 800 };
+      node = {
+        ...eventTarget(),
+        ownerDocument: owner,
+        scrollTop: 3200,
+        scrollHeight: 4000,
+        clientHeight: 800,
+      };
       listRef.current = { getScrollableNode: () => node };
       renderer.update(<Harness windowKey="anchor:cached" />);
     });
-    act(() => { jest.runOnlyPendingTimers(); });
+    act(() => {
+      jest.runOnlyPendingTimers();
+    });
     expect(callback).not.toHaveBeenCalled();
 
     input.mockClear();
@@ -204,9 +257,13 @@ describe('Electron history pagination', () => {
       node.emit('wheel', { deltaY: -100 });
       renderer.update(<Harness mounted={false} />);
     });
-    act(() => { jest.runOnlyPendingTimers(); });
+    act(() => {
+      jest.runOnlyPendingTimers();
+    });
     expect(callback).not.toHaveBeenCalled();
-    act(() => { renderer.update(<Harness />); });
+    act(() => {
+      renderer.update(<Harness />);
+    });
     act(() => {
       node.emit('wheel', { deltaY: -100 });
       jest.runOnlyPendingTimers();

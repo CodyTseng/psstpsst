@@ -19,14 +19,26 @@ export type EncryptionKeypair = MessagingKey;
 export type ClientKeypair = MessagingKey;
 
 /** Metadata and opaque references only; private keys stay inside the vault. */
-export async function loadEncryptionKeypair(accountPubkey: string): Promise<EncryptionKeypair | null> {
-  return await vaultAccess.execute({ method: 'getCurrentMessagingKey', account: accountPubkey }) as EncryptionKeypair | null;
+export async function loadEncryptionKeypair(
+  accountPubkey: string,
+): Promise<EncryptionKeypair | null> {
+  return (await vaultAccess.execute({
+    method: 'getCurrentMessagingKey',
+    account: accountPubkey,
+  })) as EncryptionKeypair | null;
 }
 export async function hasEncryptionKey(accountPubkey: string, pubkey: string): Promise<boolean> {
-  return await vaultAccess.execute({ method: 'hasMessagingKey', account: accountPubkey, pubkey }) as boolean;
+  return (await vaultAccess.execute({
+    method: 'hasMessagingKey',
+    account: accountPubkey,
+    pubkey,
+  })) as boolean;
 }
 export async function generateEncryptionKeypair(accountPubkey: string): Promise<EncryptionKeypair> {
-  return await vaultAccess.execute({ method: 'generateMessaging', account: accountPubkey }) as EncryptionKeypair;
+  return (await vaultAccess.execute({
+    method: 'generateMessaging',
+    account: accountPubkey,
+  })) as EncryptionKeypair;
 }
 
 /** Publish kind 10044 with the encryption pubkey in an `n` tag. Signed by the
@@ -38,12 +50,18 @@ export async function publishEncryptionKeyAnnouncement(opts: {
   relays: string[];
   expectedPreviousEventId?: string | null;
 }): Promise<Event> {
-  return publishConfiguration(await opts.signer.getPublicKey(), opts.signer, {
-    kind: KIND_ENCRYPTION_KEY_ANNOUNCEMENT,
-    content: '',
-    tags: [['n', opts.encryptionPubkey]],
-    created_at: Math.floor(Date.now() / 1000),
-  }, undefined, opts.expectedPreviousEventId);
+  return publishConfiguration(
+    await opts.signer.getPublicKey(),
+    opts.signer,
+    {
+      kind: KIND_ENCRYPTION_KEY_ANNOUNCEMENT,
+      content: '',
+      tags: [['n', opts.encryptionPubkey]],
+      created_at: Math.floor(Date.now() / 1000),
+    },
+    undefined,
+    opts.expectedPreviousEventId,
+  );
 }
 
 /** A throwaway keypair used solely to bootstrap one Key Transfer exchange.
@@ -53,7 +71,10 @@ export async function publishEncryptionKeyAnnouncement(opts: {
  * leak of that key decrypts *every* key transfer ever addressed to it. A fresh
  * key per exchange caps the blast radius of a leak to one in-flight transfer. */
 export async function generateClientKeypair(): Promise<ClientKeypair> {
-  return await vaultAccess.execute({ method: 'generateEphemeral', purpose: 'key-sync' }) as ClientKeypair;
+  return (await vaultAccess.execute({
+    method: 'generateEphemeral',
+    purpose: 'key-sync',
+  })) as ClientKeypair;
 }
 
 function findTagValue(event: Event, name: string): string | undefined {
@@ -66,7 +87,8 @@ export function getEncryptionPubkeyFromEvent(event: Event): string | null {
 
 export function getEncryptionKeyAnnouncementCreatedAt(event: Event | null): number | null {
   return event?.kind === KIND_ENCRYPTION_KEY_ANNOUNCEMENT &&
-    Number.isSafeInteger(event.created_at) && event.created_at > 0 &&
+    Number.isSafeInteger(event.created_at) &&
+    event.created_at > 0 &&
     /^[0-9a-f]{64}$/i.test(getEncryptionPubkeyFromEvent(event) ?? '')
     ? event.created_at
     : null;
@@ -159,10 +181,13 @@ export async function exportKeyForTransfer(opts: {
   requestedEncryptionPubkey?: string | null;
   confirmation: VaultConsent;
 }): Promise<Event> {
-  const transfer = await vaultAccess.execute({ method: 'exportTransfer', account: opts.accountPubkey,
-    pubkey: opts.requestedEncryptionPubkey ?? null, recipient: opts.recipientClientPubkey,
+  const transfer = (await vaultAccess.execute({
+    method: 'exportTransfer',
+    account: opts.accountPubkey,
+    pubkey: opts.requestedEncryptionPubkey ?? null,
+    recipient: opts.recipientClientPubkey,
     confirmation: opts.confirmation,
-  }) as { content: string; senderPubkey: string };
+  })) as { content: string; senderPubkey: string };
   const content = transfer.content;
   const event = await opts.signer.signEvent({
     kind: KIND_KEY_TRANSFER,
@@ -210,11 +235,15 @@ export async function importKeyFromTransfer(
   const senderClientPubkey = getClientPubkeyFromEvent(transferEvent);
   if (!senderClientPubkey) return false;
   try {
-    return await vaultAccess.execute({ method: 'importTransfer', account: accountPubkey,
-      client: clientKey, sender: senderClientPubkey, ciphertext: transferEvent.content,
+    return (await vaultAccess.execute({
+      method: 'importTransfer',
+      account: accountPubkey,
+      client: clientKey,
+      sender: senderClientPubkey,
+      ciphertext: transferEvent.content,
       expectedPubkey: expectedEncryptionPubkey,
       createdAt: expectedEncryptionCreatedAt ?? Math.floor(Date.now() / 1000),
-    }) as boolean;
+    })) as boolean;
   } catch {
     return false;
   }

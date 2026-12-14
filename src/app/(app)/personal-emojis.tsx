@@ -24,7 +24,8 @@ export default function PersonalEmojisScreen() {
   const [editing, setEditing] = useState(false);
 
   return (
-    <AppScreen edges={[]}
+    <AppScreen
+      edges={[]}
       floatingHeader={
         <ScreenHeader
           title={t('emoji.personal_collection')}

@@ -23,36 +23,55 @@ async function drain(key: string, queue: Queue): Promise<void> {
 }
 
 /** Recheck authority only after the preceding decision for this source has committed. */
-export function queueAuthorization<T>(scope: SigningAccountScope, signals: readonly AbortSignal[], task: () => Promise<T>): Promise<T> {
+export function queueAuthorization<T>(
+  scope: SigningAccountScope,
+  signals: readonly AbortSignal[],
+  task: () => Promise<T>,
+): Promise<T> {
   const linked = linkAbort(signals);
   const key = JSON.stringify([scope.accountPubkey, scope.sourceId]);
   const queue: Queue = queues.get(key) ?? { entries: [], running: false };
   if (linked.signal.aborted || queue.entries.length >= 16) {
     linked.dispose();
-    try { assertNotAborted(linked.signal); } catch (error) { return Promise.reject(error); }
+    try {
+      assertNotAborted(linked.signal);
+    } catch (error) {
+      return Promise.reject(error);
+    }
     return Promise.reject(new Error('quota-exceeded'));
   }
   return new Promise<T>((resolve, reject) => {
-    const cleanup = () => { linked.signal.removeEventListener('abort', abort); linked.dispose(); };
+    const cleanup = () => {
+      linked.signal.removeEventListener('abort', abort);
+      linked.dispose();
+    };
     const entry: Entry = {
-      started: false, cleanup,
+      started: false,
+      cleanup,
       async run() {
         try {
           assertNotAborted(linked.signal);
           const value = await task();
           assertNotAborted(linked.signal);
           resolve(value);
-        } catch (error) { reject(error); }
+        } catch (error) {
+          reject(error);
+        }
       },
     };
     const abort = () => {
       if (!entry.started) {
         const index = queue.entries.indexOf(entry);
         if (index >= 0) queue.entries.splice(index, 1);
-        if (!queue.running && !queue.entries.length && queues.get(key) === queue) queues.delete(key);
+        if (!queue.running && !queue.entries.length && queues.get(key) === queue)
+          queues.delete(key);
       }
       cleanup();
-      try { assertNotAborted(linked.signal); } catch (error) { reject(error); }
+      try {
+        assertNotAborted(linked.signal);
+      } catch (error) {
+        reject(error);
+      }
     };
     queue.entries.push(entry);
     queues.set(key, queue);

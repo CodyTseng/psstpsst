@@ -30,10 +30,15 @@ export const ATTACHMENT_VOICE_ACTION_INSET_VERTICAL =
   BUBBLE_PADDING_HORIZONTAL - BUBBLE_PADDING_VERTICAL;
 /** Fit the waveform and clock footer within the padded play control's height. */
 export const ATTACHMENT_VOICE_WAVEFORM_HEIGHT =
-  ATTACHMENT_ACTION_SIZE + 2 * ATTACHMENT_VOICE_ACTION_INSET_VERTICAL
-  - spacing.sm - typography.code.lineHeight;
+  ATTACHMENT_ACTION_SIZE +
+  2 * ATTACHMENT_VOICE_ACTION_INSET_VERTICAL -
+  spacing.sm -
+  typography.code.lineHeight;
 
-export function fitAttachmentMediaBox(aspect: number, maxWidth = ATTACHMENT_MEDIA_MAX_WIDTH): { width: number; height: number } {
+export function fitAttachmentMediaBox(
+  aspect: number,
+  maxWidth = ATTACHMENT_MEDIA_MAX_WIDTH,
+): { width: number; height: number } {
   let width = ATTACHMENT_MEDIA_MAX_WIDTH;
   let height = width / aspect;
   if (height > ATTACHMENT_MEDIA_MAX_HEIGHT) {
@@ -45,6 +50,6 @@ export function fitAttachmentMediaBox(aspect: number, maxWidth = ATTACHMENT_MEDI
   const fittedWidth = Math.min(preferredWidth, Math.max(0, maxWidth));
   return {
     width: fittedWidth,
-    height: Math.max(ATTACHMENT_MEDIA_MIN_HEIGHT, preferredHeight * fittedWidth / preferredWidth),
+    height: Math.max(ATTACHMENT_MEDIA_MIN_HEIGHT, (preferredHeight * fittedWidth) / preferredWidth),
   };
 }

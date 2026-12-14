@@ -63,8 +63,11 @@ function ModalContextMenu(props: Props) {
 
   useLayoutEffect(() => {
     // An anchor measured before rotating or resizing the iPad may no longer be valid.
-    if (Platform.OS === 'ios' && !pendingAction.current &&
-      (width !== initialWindow.current.width || height !== initialWindow.current.height)) {
+    if (
+      Platform.OS === 'ios' &&
+      !pendingAction.current &&
+      (width !== initialWindow.current.width || height !== initialWindow.current.height)
+    ) {
       onClose();
     }
   }, [width, height, onClose]);
@@ -76,7 +79,11 @@ function ModalContextMenu(props: Props) {
   }
 
   return (
-    <Modal visible={visible} transparent statusBarTranslucent onRequestClose={onClose}
+    <Modal
+      visible={visible}
+      transparent
+      statusBarTranslucent
+      onRequestClose={onClose}
       supportedOrientations={['portrait', 'portrait-upside-down', 'landscape']}
       onDismiss={() => {
         const action = pendingAction.current;
@@ -84,7 +91,8 @@ function ModalContextMenu(props: Props) {
         pendingAction.current = null;
         onClose();
         action();
-      }}>
+      }}
+    >
       {/* iOS must finish dismissing this modal before a command can open another. */}
       <ContextMenuOverlay {...props} onSelect={Platform.OS === 'ios' ? select : undefined} />
     </Modal>
@@ -94,18 +102,43 @@ function ModalContextMenu(props: Props) {
 /** Measure the containing pane so global pointer anchors remain correct in split layouts. */
 function InlineContextMenu(props: Props) {
   const root = useRef<View>(null);
-  const [bounds, setBounds] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
-  return <View ref={root} testID="inline-context-menu" style={styles.overlay} onLayout={() => {
-    root.current?.measureInWindow((x, y, width, height) => setBounds({ x, y, width, height }));
-  }}>
-    {bounds ? <ContextMenuOverlay {...props} viewportSize={bounds}
-      anchor={{ ...props.anchor, x: props.anchor.x - bounds.x, y: props.anchor.y - bounds.y }} /> : null}
-  </View>;
+  const [bounds, setBounds] = useState<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  } | null>(null);
+  return (
+    <View
+      ref={root}
+      testID="inline-context-menu"
+      style={styles.overlay}
+      onLayout={() => {
+        root.current?.measureInWindow((x, y, width, height) => setBounds({ x, y, width, height }));
+      }}
+    >
+      {bounds ? (
+        <ContextMenuOverlay
+          {...props}
+          viewportSize={bounds}
+          anchor={{ ...props.anchor, x: props.anchor.x - bounds.x, y: props.anchor.y - bounds.y }}
+        />
+      ) : null}
+    </View>
+  );
 }
 
 /** Anchored menu inside an existing modal; never opens a second native modal. */
 export function ContextMenuOverlay({
-  anchor, items, onClose, align = 'start', density = 'pointer', placement = 'below', onPlacementChange, viewportSize, onSelect,
+  anchor,
+  items,
+  onClose,
+  align = 'start',
+  density = 'pointer',
+  placement = 'below',
+  onPlacementChange,
+  viewportSize,
+  onSelect,
   forwardOutsideContextMenu = true,
 }: Props & {
   viewportSize?: { width: number; height: number; x?: number; y?: number };
@@ -120,26 +153,33 @@ export function ContextMenuOverlay({
   const originX = viewportSize?.x ?? 0;
   const originY = viewportSize?.y ?? 0;
   const leftEdge = metrics.edgeMargin + Math.max(0, insets.left - originX);
-  const rightEdge = metrics.edgeMargin + Math.max(0, originX + width - (window.width - insets.right));
+  const rightEdge =
+    metrics.edgeMargin + Math.max(0, originX + width - (window.width - insets.right));
   const menuWidth = Math.min(measuredWidth, Math.max(0, width - leftEdge - rightEdge));
   const safeTop = IS_ELECTRON ? desktopChrome.titlebarHeight : insets.top;
   const topEdge = metrics.edgeMargin + Math.max(0, safeTop - originY);
-  const bottomEdge = metrics.edgeMargin + Math.max(0, originY + height - (window.height - insets.bottom));
+  const bottomEdge =
+    metrics.edgeMargin + Math.max(0, originY + height - (window.height - insets.bottom));
   const fullMenuHeight = actionMenuHeight(items, density);
   const menuHeight = Math.min(fullMenuHeight, Math.max(0, height - topEdge - bottomEdge));
-  const anchoredLeft = align === 'center' ? anchor.x + (anchor.width ?? 0) / 2 - menuWidth / 2
-    : align === 'end' ? anchor.x - menuWidth : anchor.x;
-  const left = Math.max(
-    leftEdge,
-    Math.min(anchoredLeft, width - rightEdge - menuWidth),
-  );
+  const anchoredLeft =
+    align === 'center'
+      ? anchor.x + (anchor.width ?? 0) / 2 - menuWidth / 2
+      : align === 'end'
+        ? anchor.x - menuWidth
+        : anchor.x;
+  const left = Math.max(leftEdge, Math.min(anchoredLeft, width - rightEdge - menuWidth));
   const gap = placement === 'auto' ? spacing.sm : 0;
   const above = anchor.y - gap - menuHeight;
   const below = anchor.y + (anchor.height ?? 0) + gap;
   const fitsAbove = above >= topEdge;
   const fitsBelow = below + menuHeight <= height - bottomEdge;
-  const preferAbove = placement === 'above' || (placement === 'auto' &&
-    (fitsAbove || (!fitsBelow && anchor.y - topEdge > height - bottomEdge - anchor.y - (anchor.height ?? 0))));
+  const preferAbove =
+    placement === 'above' ||
+    (placement === 'auto' &&
+      (fitsAbove ||
+        (!fitsBelow &&
+          anchor.y - topEdge > height - bottomEdge - anchor.y - (anchor.height ?? 0))));
   const top = Math.max(
     topEdge,
     Math.min(preferAbove ? above : below, height - bottomEdge - menuHeight),
@@ -161,25 +201,45 @@ export function ContextMenuOverlay({
         tabIndex={-1}
         style={[StyleSheet.absoluteFill, IS_ELECTRON && styles.desktopBackdrop]}
         onPress={onClose}
-        {...(Platform.OS === 'web' ? { onContextMenu: (event: DesktopContextMenuEvent) => {
-          event.preventDefault?.(); event.stopPropagation?.();
-          const point = forwardOutsideContextMenu ? desktopContextMenuPoint(event) : null;
-          onClose();
-          if (!point) return;
-          // Let React remove the modal before delivering the new context request underneath it.
-          setTimeout(() => {
-            document.elementFromPoint(point.x, point.y)?.dispatchEvent(new MouseEvent('contextmenu', {
-              bubbles: true, cancelable: true, button: 2, clientX: point.x, clientY: point.y,
-            }));
-          }, 0);
-        } } : {})}
+        {...(Platform.OS === 'web'
+          ? {
+              onContextMenu: (event: DesktopContextMenuEvent) => {
+                event.preventDefault?.();
+                event.stopPropagation?.();
+                const point = forwardOutsideContextMenu ? desktopContextMenuPoint(event) : null;
+                onClose();
+                if (!point) return;
+                // Let React remove the modal before delivering the new context request underneath it.
+                setTimeout(() => {
+                  document.elementFromPoint(point.x, point.y)?.dispatchEvent(
+                    new MouseEvent('contextmenu', {
+                      bubbles: true,
+                      cancelable: true,
+                      button: 2,
+                      clientX: point.x,
+                      clientY: point.y,
+                    }),
+                  );
+                }, 0);
+              },
+            }
+          : {})}
       />
       <ActionMenuPanel
         density={density}
         items={items}
         onSelect={onSelect ?? run}
-        scrollableHeight={menuHeight < fullMenuHeight ? Math.max(0, menuHeight - actionMenuChromeHeight()) : undefined}
-        style={{ position: 'absolute', top, [direction === 'rtl' ? 'end' : 'start']: left, width: menuWidth }}
+        scrollableHeight={
+          menuHeight < fullMenuHeight
+            ? Math.max(0, menuHeight - actionMenuChromeHeight())
+            : undefined
+        }
+        style={{
+          position: 'absolute',
+          top,
+          [direction === 'rtl' ? 'end' : 'start']: left,
+          width: menuWidth,
+        }}
       />
     </View>
   );

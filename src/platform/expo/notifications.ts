@@ -24,7 +24,9 @@ async function cachedAvatarPath(avatarUrl: string | undefined): Promise<string |
 
 export const notificationsAdapter: NotificationsPort = {
   async presentWebsite(application, title, body) {
-    const native = requireOptionalNativeModule<{ notifyWebsiteAsync?(application: string, title: string, body: string): Promise<boolean> }>('ExpoNapplet');
+    const native = requireOptionalNativeModule<{
+      notifyWebsiteAsync?(application: string, title: string, body: string): Promise<boolean>;
+    }>('ExpoNapplet');
     return native?.notifyWebsiteAsync?.(application, title, body) ?? false;
   },
   isAvailable: () => loadLocalNotifications() !== null,
@@ -68,18 +70,27 @@ export const notificationsAdapter: NotificationsPort = {
     if (generation !== epoch || AppState.currentState !== 'background') return true;
     if (content.communication && native.presentCommunicationAsync) {
       return native.presentCommunicationAsync(
-        content.title, content.subtitle ?? null, content.body ?? null,
-        avatarPath, content.badgeCount, JSON.stringify(content.communication),
+        content.title,
+        content.subtitle ?? null,
+        content.body ?? null,
+        avatarPath,
+        content.badgeCount,
+        JSON.stringify(content.communication),
       );
     }
     return native.presentAsync(
-      content.title, content.subtitle ?? null, content.body ?? null,
-      avatarPath, content.badgeCount,
+      content.title,
+      content.subtitle ?? null,
+      content.body ?? null,
+      avatarPath,
+      content.badgeCount,
     );
   },
 
   async dismissAll() {
     generation++;
-    await loadLocalNotifications()?.dismissAllAsync().catch(() => {});
+    await loadLocalNotifications()
+      ?.dismissAllAsync()
+      .catch(() => {});
   },
 };

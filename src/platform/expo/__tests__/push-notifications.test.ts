@@ -10,7 +10,9 @@ const mockAddListener = jest.fn();
 let mockNative: Record<string, unknown> | null;
 let mockApplicationId = 'chat.psstpsst.app.dev';
 jest.mock('expo-application', () => ({
-  get applicationId() { return mockApplicationId; },
+  get applicationId() {
+    return mockApplicationId;
+  },
   getIosPushNotificationServiceEnvironmentAsync: () => mockEnvironment(),
   getIosApplicationReleaseTypeAsync: () => mockReleaseType(),
   ApplicationReleaseType: { APP_STORE: 3 },
@@ -25,12 +27,20 @@ beforeEach(() => {
   mockReleaseType.mockResolvedValue(3);
   mockRegister.mockResolvedValue('0012ABcd');
   mockAddListener.mockReturnValue({ remove: mockRemove });
-  mockNative = { notificationProcessorVersion: 1, registerPushAsync: mockRegister, unregisterPushAsync: mockUnregister, addListener: mockAddListener };
+  mockNative = {
+    notificationProcessorVersion: 1,
+    registerPushAsync: mockRegister,
+    unregisterPushAsync: mockUnregister,
+    addListener: mockAddListener,
+  };
 });
-afterEach(() => { jest.restoreAllMocks(); });
+afterEach(() => {
+  jest.restoreAllMocks();
+});
 
 it.each([
-  ['development', 'sandbox'], ['production', 'production'],
+  ['development', 'sandbox'],
+  ['production', 'production'],
 ])('maps signed %s APNs to %s and preserves every token byte', async (signed, expected) => {
   mockEnvironment.mockResolvedValue(signed);
   mockApplicationId = signed === 'development' ? 'chat.psstpsst.app.dev' : 'chat.psstpsst.app';
@@ -41,7 +51,10 @@ it.each([
 it('uses production APNs for a store installation with its embedded profile removed', async () => {
   mockEnvironment.mockResolvedValue(null);
   mockApplicationId = 'chat.psstpsst.app';
-  await expect(adapter.getDevice()).resolves.toEqual({ token: '0012abcd', environment: 'production' });
+  await expect(adapter.getDevice()).resolves.toEqual({
+    token: '0012abcd',
+    environment: 'production',
+  });
 });
 
 it('does not register when the environment cannot be established', async () => {
@@ -57,10 +70,13 @@ it('rejects a development bundle signed for production APNs because the relay ha
   expect(mockRegister).not.toHaveBeenCalled();
 });
 
-it.each(['<0012 abcd>', 'ExponentPushToken[abc]', 'abc', '', 'aa'.repeat(129)])('rejects malformed native token %s', async (token) => {
-  mockRegister.mockResolvedValue(token);
-  await expect(adapter.getDevice()).rejects.toThrow('Invalid native APNs token');
-});
+it.each(['<0012 abcd>', 'ExponentPushToken[abc]', 'abc', '', 'aa'.repeat(129)])(
+  'rejects malformed native token %s',
+  async (token) => {
+    mockRegister.mockResolvedValue(token);
+    await expect(adapter.getDevice()).rejects.toThrow('Invalid native APNs token');
+  },
+);
 
 it('forwards token changes and unsubscribes', () => {
   const listener = jest.fn();

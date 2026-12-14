@@ -5,9 +5,9 @@ import java.net.Proxy
 import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
 import okhttp3.Dns
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.json.JSONObject
 
 internal fun publicAddress(address: InetAddress): Boolean {
@@ -29,11 +29,13 @@ internal class PublicDns(
     val addresses = system.lookup(hostname)
     if (addresses.isNotEmpty() && addresses.all(::publicAddress)) return addresses
     // Never turn an explicit private IP into a query to a public resolver.
-    if (hostname.contains(':') || hostname.matches(Regex("[0-9.]+")))
+    if (hostname.contains(':') || hostname.matches(Regex("[0-9.]+"))) {
       throw UnknownHostException("blocked-by-policy")
+    }
     return fallback.lookup(hostname).also { resolved ->
-      if (resolved.isEmpty() || !resolved.all(::publicAddress))
+      if (resolved.isEmpty() || !resolved.all(::publicAddress)) {
         throw UnknownHostException("blocked-by-policy")
+      }
     }
   }
 }

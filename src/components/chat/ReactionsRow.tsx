@@ -26,12 +26,7 @@ const REACTION_BADGE_ACTIVE_BORDER_WIDTH =
   process.env.EXPO_OS === 'android' ? 1 : StyleSheet.hairlineWidth;
 
 /** Quiet reaction badges below a message, aligned to the same logical edge. */
-function ReactionsRowBase({
-  reactions,
-  isSelfBubble,
-  loadRemote = false,
-  onTapReaction,
-}: Props) {
+function ReactionsRowBase({ reactions, isSelfBubble, loadRemote = false, onTapReaction }: Props) {
   const c = useThemeColors();
   const [loadedEmojis, setLoadedEmojis] = useState<Set<string>>(() => new Set());
   const [expanded, setExpanded] = useState(false);
@@ -71,7 +66,12 @@ function ReactionsRowBase({
         <Pressable
           key={JSON.stringify([r.emoji, r.customEmoji?.url ?? null])}
           onPress={() => {
-            if (r.customEmoji && !loadRemote && !r.selfReacted && !loadedEmojis.has(r.customEmoji.url)) {
+            if (
+              r.customEmoji &&
+              !loadRemote &&
+              !r.selfReacted &&
+              !loadedEmojis.has(r.customEmoji.url)
+            ) {
               setLoadedEmojis((current) => new Set(current).add(r.customEmoji!.url));
               return;
             }
@@ -87,7 +87,8 @@ function ReactionsRowBase({
           {({ pressed }) => (
             <>
               {pressed ? <InteractionOverlay borderRadius={radius.full} /> : null}
-              {r.customEmoji && (loadRemote || r.selfReacted || loadedEmojis.has(r.customEmoji.url)) ? (
+              {r.customEmoji &&
+              (loadRemote || r.selfReacted || loadedEmojis.has(r.customEmoji.url)) ? (
                 <CustomEmojiImage
                   emoji={r.customEmoji}
                   size={emojiSize.reactionImage}

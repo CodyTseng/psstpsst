@@ -6,7 +6,13 @@ import { subscribeApplicationChanges } from './application-changes';
 
 /** A history reader belongs to one mounted page, independently of Favorites startup. */
 export class ExploreHistory {
-  readonly store = createStore(() => ({ entries: [] as ExploreEntry[], loaded: false, loading: false, hasMore: true, error: null as string | null }));
+  readonly store = createStore(() => ({
+    entries: [] as ExploreEntry[],
+    loaded: false,
+    loading: false,
+    hasMore: true,
+    error: null as string | null,
+  }));
   private cursor?: HistoryCursor;
   private pending?: Promise<void>;
   private generation = 0;
@@ -18,12 +24,15 @@ export class ExploreHistory {
 
   open(): Promise<void> {
     this.active = true;
-    this.stopMetadata ??= subscribeApplicationChanges(metadata => {
-      this.store.setState(state => {
-        const entries = updateApplicationMetadata(state.entries, metadata);
-        return entries === state.entries ? state : { entries };
-      });
-    }, key => this.store.getState().entries.find(entry => entry.key === key));
+    this.stopMetadata ??= subscribeApplicationChanges(
+      (metadata) => {
+        this.store.setState((state) => {
+          const entries = updateApplicationMetadata(state.entries, metadata);
+          return entries === state.entries ? state : { entries };
+        });
+      },
+      (key) => this.store.getState().entries.find((entry) => entry.key === key),
+    );
     return this.loadMore();
   }
 
@@ -38,15 +47,27 @@ export class ExploreHistory {
         const page = await readHistoryPage(this.account, this.cursor);
         if (generation !== this.generation) return;
         this.cursor = page.cursor;
-        this.store.setState(state => {
-          const seen = new Set(state.entries.map(entry => entry.key));
-          return { entries: [...state.entries, ...page.entries.filter(entry => !seen.has(entry.key) && !this.removed.has(entry.key))],
-            loaded: true, hasMore: page.hasMore };
+        this.store.setState((state) => {
+          const seen = new Set(state.entries.map((entry) => entry.key));
+          return {
+            entries: [
+              ...state.entries,
+              ...page.entries.filter(
+                (entry) => !seen.has(entry.key) && !this.removed.has(entry.key),
+              ),
+            ],
+            loaded: true,
+            hasMore: page.hasMore,
+          };
         });
       } catch {
-        if (generation === this.generation) this.store.setState({ error: 'applications.request_failed' });
+        if (generation === this.generation)
+          this.store.setState({ error: 'applications.request_failed' });
       } finally {
-        if (generation === this.generation) { this.pending = undefined; this.store.setState({ loading: false }); }
+        if (generation === this.generation) {
+          this.pending = undefined;
+          this.store.setState({ loading: false });
+        }
       }
     })();
     this.pending = work;
@@ -56,20 +77,27 @@ export class ExploreHistory {
   async remove(entry: ExploreEntry) {
     const generation = this.generation;
     this.removed.add(entry.key);
-    this.store.setState(state => ({ entries: state.entries.filter(app => app.key !== entry.key) }));
-    try { await forget(this.account, entry.key); }
-    catch (error) {
+    this.store.setState((state) => ({
+      entries: state.entries.filter((app) => app.key !== entry.key),
+    }));
+    try {
+      await forget(this.account, entry.key);
+    } catch (error) {
       if (generation === this.generation) {
         this.removed.delete(entry.key);
-        this.store.setState(state => ({ entries: [...state.entries, entry].sort((a, b) =>
-          b.lastUsedAt! - a.lastUsedAt! || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)) }));
+        this.store.setState((state) => ({
+          entries: [...state.entries, entry].sort(
+            (a, b) => b.lastUsedAt! - a.lastUsedAt! || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0),
+          ),
+        }));
       }
       throw error;
     }
   }
 
   reset() {
-    this.stopMetadata?.(); this.stopMetadata = undefined;
+    this.stopMetadata?.();
+    this.stopMetadata = undefined;
     this.active = false;
     this.generation++;
     this.pending = undefined;

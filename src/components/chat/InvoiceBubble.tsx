@@ -85,10 +85,17 @@ export function InvoiceBubble({ invoice, isSelf, messageDescription, metaSlot }:
             <ReceiptText size={20} color={iconColor} />
           </View>
           <View style={{ flex: 1, minWidth: 0, gap: spacing.xs }}>
-            <AppText variant="caption" weight="semibold" numberOfLines={1} style={{ color: mutedColor }}>
+            <AppText
+              variant="caption"
+              weight="semibold"
+              numberOfLines={1}
+              style={{ color: mutedColor }}
+            >
               {t(isSelf ? 'wallet.collection_request' : 'wallet.payment_request')}
             </AppText>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: spacing.xs, minWidth: 0 }}>
+            <View
+              style={{ flexDirection: 'row', alignItems: 'baseline', gap: spacing.xs, minWidth: 0 }}
+            >
               <AppText
                 variant="title"
                 weight="semibold"
@@ -137,16 +144,16 @@ export function InvoiceBubble({ invoice, isSelf, messageDescription, metaSlot }:
   );
 }
 
-function invoiceAmountParts(amountMsat: number | null, unit: string, unknown: string): [string, string | null] {
+function invoiceAmountParts(
+  amountMsat: number | null,
+  unit: string,
+  unknown: string,
+): [string, string | null] {
   if (amountMsat == null) return [unknown, null];
   return [formatNumber(amountMsat / 1000), unit];
 }
 
-function statusLabel(
-  t: (key: string) => string,
-  status: InvoiceStatus,
-  isSelf: boolean,
-): string {
+function statusLabel(t: (key: string) => string, status: InvoiceStatus, isSelf: boolean): string {
   switch (status) {
     case 'paid':
       return t('wallet.invoice_status_paid');

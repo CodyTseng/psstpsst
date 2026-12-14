@@ -8,9 +8,8 @@ export const fileSaverAdapter: FileSaverPort = {
     try {
       const destinationDirectory = await Directory.pickDirectoryAsync();
       const name =
-        options.suggestedName
-          .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')
-          .slice(0, 120) || 'psstpsst-file';
+        options.suggestedName.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').slice(0, 120) ||
+        'psstpsst-file';
       const destination = destinationDirectory.createFile(
         name,
         options.mimeType ?? 'application/octet-stream',

@@ -9,7 +9,11 @@ import { uiDensity } from '@/theme';
 import { FloatingIconButton } from './FloatingIconButton';
 import { HeaderActionGroup } from './HeaderActionGroup';
 import { HeaderMenuGlyph } from './HeaderMenuGlyph';
-import { HeaderActionMenu, type HeaderActionMenuAnchor, type HeaderActionMenuItem } from './HeaderActionMenu';
+import {
+  HeaderActionMenu,
+  type HeaderActionMenuAnchor,
+  type HeaderActionMenuItem,
+} from './HeaderActionMenu';
 
 export type HeaderActionMenuButtonItem = HeaderActionMenuItem & {
   systemImage?: ComponentProps<typeof Button>['systemImage'];
@@ -32,24 +36,37 @@ export function HeaderActionMenuButton({ leadingAction, ...props }: HeaderAction
 
   return (
     <HeaderActionGroup>
-      <FloatingIconButton variant="plain" size={uiDensity.headerActionSize}
-        icon={leadingAction.icon} accessibilityLabel={leadingAction.label} onPress={leadingAction.onPress} />
+      <FloatingIconButton
+        variant="plain"
+        size={uiDensity.headerActionSize}
+        icon={leadingAction.icon}
+        accessibilityLabel={leadingAction.label}
+        onPress={leadingAction.onPress}
+      />
       <AnchoredMenuButton {...props} variant="plain" />
     </HeaderActionGroup>
   );
 }
 
-function AnchoredMenuButton({ label, items, symbol = 'plus', variant = 'floating',
-  windowEdgeInset }: HeaderActionMenuButtonProps) {
+function AnchoredMenuButton({
+  label,
+  items,
+  symbol = 'plus',
+  variant = 'floating',
+  windowEdgeInset,
+}: HeaderActionMenuButtonProps) {
   const isRTL = useIsRTL();
   const { width: windowWidth } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const trigger = useRef<View>(null);
   const [measuredAnchor, setMeasuredAnchor] = useState<HeaderActionMenuAnchor | null>(null);
-  const anchor = measuredAnchor && windowEdgeInset !== undefined ? {
-    ...measuredAnchor,
-    x: isRTL ? insets.left + windowEdgeInset : windowWidth - insets.right - windowEdgeInset,
-  } : measuredAnchor;
+  const anchor =
+    measuredAnchor && windowEdgeInset !== undefined
+      ? {
+          ...measuredAnchor,
+          x: isRTL ? insets.left + windowEdgeInset : windowWidth - insets.right - windowEdgeInset,
+        }
+      : measuredAnchor;
 
   function open() {
     trigger.current?.measureInWindow((x, y, width, height) => {
@@ -66,8 +83,13 @@ function AnchoredMenuButton({ label, items, symbol = 'plus', variant = 'floating
         icon={<HeaderMenuGlyph symbol={symbol} />}
         accessibilityLabel={label}
       />
-      <HeaderActionMenu visible={anchor !== null} anchor={anchor} onClose={() => setMeasuredAnchor(null)}
-        align={isRTL ? 'start' : 'end'} items={items} />
+      <HeaderActionMenu
+        visible={anchor !== null}
+        anchor={anchor}
+        onClose={() => setMeasuredAnchor(null)}
+        align={isRTL ? 'start' : 'end'}
+        items={items}
+      />
     </View>
   );
 }

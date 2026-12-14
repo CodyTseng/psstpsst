@@ -18,26 +18,44 @@ const mockSigner = {
   nip44Encrypt: jest.fn(async (_pubkey: string, text: string) => `encrypted:${text}`),
   nip44Decrypt: jest.fn(async (_pubkey: string, text: string) => text.replace('encrypted:', '')),
   signEvent: jest.fn(async (template: EventTemplate): Promise<Event> => ({
-    ...template, pubkey: SELF, id: `event-${++serial}`, sig: 'sig',
+    ...template,
+    pubkey: SELF,
+    id: `event-${++serial}`,
+    sig: 'sig',
   })),
 };
 jest.mock('../../notifications/push-registration.service', () => ({
   pushRegistrationService: { reconcile: jest.fn(async () => {}) },
 }));
 
-jest.mock('@/platform', () => ({ platform: {
-  appState: { currentState: () => mockAppState, addChangeListener: (fn: typeof mockApp) => { mockApp = fn; return () => {}; } },
-  networkState: { addStateListener: (fn: typeof mockNetwork) => { mockNetwork = fn; } },
-} }));
+jest.mock('@/platform', () => ({
+  platform: {
+    appState: {
+      currentState: () => mockAppState,
+      addChangeListener: (fn: typeof mockApp) => {
+        mockApp = fn;
+        return () => {};
+      },
+    },
+    networkState: {
+      addStateListener: (fn: typeof mockNetwork) => {
+        mockNetwork = fn;
+      },
+    },
+  },
+}));
 jest.mock('../../account/account.service', () => ({ buildSigner: async () => mockSigner }));
 jest.mock('../../account/account-access', () => ({ buildSigner: async () => mockSigner }));
 jest.mock('../relay-list.service', () => ({ ownMetaRelays: async () => mockTargets }));
 jest.mock('../relay-router', () => ({
   configurationPublishRelays: async () => mockTargets,
   fetchReplaceable: (...args: unknown[]) => mockFetchReplaceable(...args),
-  parseRelayListMetadata: (event: Event) => jest.requireActual('../relay-router').parseRelayListMetadata(event),
+  parseRelayListMetadata: (event: Event) =>
+    jest.requireActual('../relay-router').parseRelayListMetadata(event),
 }));
-jest.mock('../relay-pool', () => ({ relayPool: { publishEvent: (...args: unknown[]) => mockPublish(...args), query: async () => [] } }));
+jest.mock('../relay-pool', () => ({
+  relayPool: { publishEvent: (...args: unknown[]) => mockPublish(...args), query: async () => [] },
+}));
 
 jest.mock('@/db/client', () => {
   if (mockDatabase) return mockDatabase;
@@ -93,20 +111,44 @@ jest.mock('@/db/client', () => {
       PRIMARY KEY (pubkey, kind, d_tag)
     );
   `);
-  sqlite.exec(readFileSync(`${process.cwd()}/src/db/migrations/0056_private-list-sync-state.sql`, 'utf8'));
+  sqlite.exec(
+    readFileSync(`${process.cwd()}/src/db/migrations/0056_private-list-sync-state.sql`, 'utf8'),
+  );
   sqlite.exec(readFileSync(`${process.cwd()}/src/db/migrations/0062_explore.sql`, 'utf8'));
-  sqlite.exec(readFileSync(`${process.cwd()}/src/db/migrations/0070_private-favorites.sql`, 'utf8'));
-  sqlite.exec(readFileSync(`${process.cwd()}/src/db/migrations/0029_referenced_events.sql`, 'utf8'));
+  sqlite.exec(
+    readFileSync(`${process.cwd()}/src/db/migrations/0070_private-favorites.sql`, 'utf8'),
+  );
+  sqlite.exec(
+    readFileSync(`${process.cwd()}/src/db/migrations/0029_referenced_events.sql`, 'utf8'),
+  );
   sqlite.exec(readFileSync(`${process.cwd()}/src/db/migrations/0059_napplets.sql`, 'utf8'));
-  sqlite.exec(readFileSync(`${process.cwd()}/src/db/migrations/0071_event-backed-applications.sql`, 'utf8'));
-  sqlite.exec(readFileSync(`${process.cwd()}/src/db/migrations/0072_event-relay-sources.sql`, 'utf8'));
-  sqlite.exec(readFileSync(`${process.cwd()}/src/db/migrations/0076_local-applications.sql`, 'utf8'));
-  sqlite.exec(readFileSync(`${process.cwd()}/src/db/migrations/0044_contact-sync-state.sql`, 'utf8'));
-  sqlite.exec(readFileSync(`${process.cwd()}/src/db/migrations/0045_configuration-outbox.sql`, 'utf8'));
-  sqlite.exec(readFileSync(`${process.cwd()}/src/db/migrations/0086_routing-settings-edits.sql`, 'utf8'));
-  sqlite.exec(readFileSync(`${process.cwd()}/src/db/migrations/0087_relay-publish-retries.sql`, 'utf8'));
-  sqlite.exec(readFileSync(`${process.cwd()}/src/db/migrations/0089_routing-settings-edit-time.sql`, 'utf8'));
-  sqlite.exec(readFileSync(`${process.cwd()}/src/db/migrations/0093_reaction-previews.sql`, 'utf8'));
+  sqlite.exec(
+    readFileSync(`${process.cwd()}/src/db/migrations/0071_event-backed-applications.sql`, 'utf8'),
+  );
+  sqlite.exec(
+    readFileSync(`${process.cwd()}/src/db/migrations/0072_event-relay-sources.sql`, 'utf8'),
+  );
+  sqlite.exec(
+    readFileSync(`${process.cwd()}/src/db/migrations/0076_local-applications.sql`, 'utf8'),
+  );
+  sqlite.exec(
+    readFileSync(`${process.cwd()}/src/db/migrations/0044_contact-sync-state.sql`, 'utf8'),
+  );
+  sqlite.exec(
+    readFileSync(`${process.cwd()}/src/db/migrations/0045_configuration-outbox.sql`, 'utf8'),
+  );
+  sqlite.exec(
+    readFileSync(`${process.cwd()}/src/db/migrations/0086_routing-settings-edits.sql`, 'utf8'),
+  );
+  sqlite.exec(
+    readFileSync(`${process.cwd()}/src/db/migrations/0087_relay-publish-retries.sql`, 'utf8'),
+  );
+  sqlite.exec(
+    readFileSync(`${process.cwd()}/src/db/migrations/0089_routing-settings-edit-time.sql`, 'utf8'),
+  );
+  sqlite.exec(
+    readFileSync(`${process.cwd()}/src/db/migrations/0093_reaction-previews.sql`, 'utf8'),
+  );
   const execute = async (query: string, params: unknown[], method: string) => {
     const statement = sqlite.prepare(query);
     statement.setReturnArrays(true);
@@ -119,23 +161,27 @@ jest.mock('@/db/client', () => {
   let tail = Promise.resolve();
   function serialized<T>(task: () => Promise<T>): Promise<T> {
     const result = tail.then(task);
-    tail = result.then(() => {}, () => {});
+    tail = result.then(
+      () => {},
+      () => {},
+    );
     return result;
   }
   const executor = {
     execute: (query: string, params: unknown[], method: string) =>
       serialized(() => execute(query, params, method)),
-    transaction: (task: (tx: unknown) => Promise<unknown>) => serialized(async () => {
-      sqlite.exec('BEGIN');
-      try {
-        const result = await task({ execute });
-        sqlite.exec('COMMIT');
-        return result;
-      } catch (error) {
-        sqlite.exec('ROLLBACK');
-        throw error;
-      }
-    }),
+    transaction: (task: (tx: unknown) => Promise<unknown>) =>
+      serialized(async () => {
+        sqlite.exec('BEGIN');
+        try {
+          const result = await task({ execute });
+          sqlite.exec('COMMIT');
+          return result;
+        } catch (error) {
+          sqlite.exec('ROLLBACK');
+          throw error;
+        }
+      }),
   };
   mockDatabase = { sqlite, db: createAsyncDatabase(executor, schema) };
   return mockDatabase;
@@ -146,14 +192,32 @@ let service: Service;
 let worker: Service['configurationPublisher'];
 let sqlite: DatabaseSync;
 function event(kind = 0, d = '', createdAt = 100, pubkey = SELF): Event {
-  return { kind, tags: [['d', d]], created_at: createdAt, pubkey, id: `event-${++serial}`, sig: 'sig', content: '{}' };
+  return {
+    kind,
+    tags: [['d', d]],
+    created_at: createdAt,
+    pubkey,
+    id: `event-${++serial}`,
+    sig: 'sig',
+    content: '{}',
+  };
 }
 function results(successes: number) {
-  return mockTargets.map((url, i) => ({ url, outcome: i < successes ? { ok: true } : { ok: false, reason: 'offline' } }));
+  return mockTargets.map((url, i) => ({
+    url,
+    outcome: i < successes ? { ok: true } : { ok: false, reason: 'offline' },
+  }));
 }
-async function settle() { for (let i = 0; i < 200; i++) await Promise.resolve(); }
-async function start() { worker.start(SELF); await settle(); }
-async function pending(kind = 0, d = '') { return service.getPendingConfiguration(SELF, kind, d); }
+async function settle() {
+  for (let i = 0; i < 200; i++) await Promise.resolve();
+}
+async function start() {
+  worker.start(SELF);
+  await settle();
+}
+async function pending(kind = 0, d = '') {
+  return service.getPendingConfiguration(SELF, kind, d);
+}
 beforeEach(() => {
   mockDatabase = undefined;
   jest.resetModules();
@@ -169,48 +233,79 @@ beforeEach(() => {
   worker = service.configurationPublisher;
   sqlite = (jest.requireMock('@/db/client') as { sqlite: DatabaseSync }).sqlite;
 });
-afterEach(() => { worker.stop(); jest.clearAllTimers(); sqlite.close(); jest.useRealTimers(); });
+afterEach(() => {
+  worker.stop();
+  jest.clearAllTimers();
+  sqlite.close();
+  jest.useRealTimers();
+});
 
-it.each([[0, 1], [1, 1], [2, 2], [3, 2], [4, 3], [5, 3]])('requires a strict majority for %i relays', (total, quorum) => {
+it.each([
+  [0, 1],
+  [1, 1],
+  [2, 2],
+  [3, 2],
+  [4, 3],
+  [5, 3],
+])('requires a strict majority for %i relays', (total, quorum) => {
   expect(service.configurationPublishQuorum(total)).toBe(quorum);
 });
 
-it.each([undefined, 120_000])('keeps relay backoff across restart and skips permanent refusals (hint %s)', async retryAfterMs => {
-  const snapshot = event(10002);
-  await service.enqueueConfigurationEvent(snapshot);
-  mockPublish.mockResolvedValueOnce([
-    { url: mockTargets[0], outcome: { ok: false, failure: 'rejected', reason: 'invalid: obsolete event' } },
-    { url: mockTargets[1], outcome: { ok: false, failure: 'rate-limited', reason: 'rate-limited: slow down', retryAfterMs } },
-    { url: mockTargets[2], outcome: { ok: true } },
-  ]);
-  await start();
-  await jest.advanceTimersByTimeAsync(10);
-  expect(mockPublish).toHaveBeenCalledTimes(1);
-  worker.stop();
-  await start();
-  mockApp('active');
-  await jest.advanceTimersByTimeAsync((retryAfterMs ?? 30_000) - 20);
-  expect(mockPublish).toHaveBeenCalledTimes(1);
-  mockPublish.mockResolvedValueOnce([{ url: mockTargets[1], outcome: { ok: true } }]);
-  await jest.advanceTimersByTimeAsync(20);
-  expect(mockPublish).toHaveBeenCalledTimes(2);
-  expect(mockPublish.mock.calls[1][0].relays).toEqual([mockTargets[1]]);
-  expect(await pending(10002)).toBeNull();
-  expect(await service.enqueueConfigurationEvent(snapshot)).toBe(false);
-});
+it.each([undefined, 120_000])(
+  'keeps relay backoff across restart and skips permanent refusals (hint %s)',
+  async (retryAfterMs) => {
+    const snapshot = event(10002);
+    await service.enqueueConfigurationEvent(snapshot);
+    mockPublish.mockResolvedValueOnce([
+      {
+        url: mockTargets[0],
+        outcome: { ok: false, failure: 'rejected', reason: 'invalid: obsolete event' },
+      },
+      {
+        url: mockTargets[1],
+        outcome: {
+          ok: false,
+          failure: 'rate-limited',
+          reason: 'rate-limited: slow down',
+          retryAfterMs,
+        },
+      },
+      { url: mockTargets[2], outcome: { ok: true } },
+    ]);
+    await start();
+    await jest.advanceTimersByTimeAsync(10);
+    expect(mockPublish).toHaveBeenCalledTimes(1);
+    worker.stop();
+    await start();
+    mockApp('active');
+    await jest.advanceTimersByTimeAsync((retryAfterMs ?? 30_000) - 20);
+    expect(mockPublish).toHaveBeenCalledTimes(1);
+    mockPublish.mockResolvedValueOnce([{ url: mockTargets[1], outcome: { ok: true } }]);
+    await jest.advanceTimersByTimeAsync(20);
+    expect(mockPublish).toHaveBeenCalledTimes(2);
+    expect(mockPublish.mock.calls[1][0].relays).toEqual([mockTargets[1]]);
+    expect(await pending(10002)).toBeNull();
+    expect(await service.enqueueConfigurationEvent(snapshot)).toBe(false);
+  },
+);
 
 it('retires an event when all relays refuse it and permits a fresh event', async () => {
   const obsolete = event(10002);
   await service.enqueueConfigurationEvent(obsolete);
-  mockPublish.mockResolvedValueOnce(mockTargets.map(url => ({
-    url, outcome: { ok: false, failure: 'rejected', reason: 'invalid: obsolete event' },
-  })));
+  mockPublish.mockResolvedValueOnce(
+    mockTargets.map((url) => ({
+      url,
+      outcome: { ok: false, failure: 'rejected', reason: 'invalid: obsolete event' },
+    })),
+  );
   await start();
   await jest.advanceTimersByTimeAsync(60_000);
   expect(mockPublish).toHaveBeenCalledTimes(1);
   expect(await pending(10002)).toBeNull();
   expect(await service.enqueueConfigurationEvent(obsolete)).toBe(false);
-  expect(await service.enqueueConfigurationEvent(event(10002, '', obsolete.created_at + 1))).toBe(true);
+  expect(await service.enqueueConfigurationEvent(event(10002, '', obsolete.created_at + 1))).toBe(
+    true,
+  );
   expect(await pending(10002)).not.toBeNull();
 });
 
@@ -220,10 +315,13 @@ it('rejects a partial edit when another client changed its base event', async ()
   const remote = event(10002, '', 101);
   remote.tags = [['r', 'wss://remote-read.example', 'read']];
   await service.enqueueConfigurationEvent(remote);
-  await expect(service.enqueueConfigurationEvent(event(10002, '', 102), undefined, base.id))
-    .rejects.toThrow('Configuration changed');
+  await expect(
+    service.enqueueConfigurationEvent(event(10002, '', 102), undefined, base.id),
+  ).rejects.toThrow('Configuration changed');
   expect((await pending(10002))?.eventId).toBe(remote.id);
-  const cached = sqlite.prepare('SELECT event FROM replaceable_events WHERE kind = 10002').get() as { event: string };
+  const cached = sqlite
+    .prepare('SELECT event FROM replaceable_events WHERE kind = 10002')
+    .get() as { event: string };
   expect(JSON.parse(cached.event).tags).toEqual(remote.tags);
 });
 
@@ -237,9 +335,13 @@ it('commits the snapshot and pending work together and replaces only the same co
   expect((await pending(30000, 'muted'))?.eventId).toBe(latest.id);
   expect(await service.enqueueConfigurationEvent(old)).toBe(false);
   expect(sqlite.prepare('SELECT count(*) AS n FROM configuration_outbox').get()).toEqual({ n: 3 });
-  const cached = sqlite.prepare('SELECT event FROM replaceable_events WHERE pubkey = ? AND kind = 30000 AND d_tag = ?').get(SELF, 'muted') as { event: string };
+  const cached = sqlite
+    .prepare('SELECT event FROM replaceable_events WHERE pubkey = ? AND kind = 30000 AND d_tag = ?')
+    .get(SELF, 'muted') as { event: string };
   expect(JSON.parse(cached.event).id).toBe(latest.id);
-  sqlite.exec("CREATE TRIGGER fail_cache BEFORE INSERT ON replaceable_events BEGIN SELECT RAISE(ABORT, 'disk failure'); END;");
+  sqlite.exec(
+    "CREATE TRIGGER fail_cache BEFORE INSERT ON replaceable_events BEGIN SELECT RAISE(ABORT, 'disk failure'); END;",
+  );
   await expect(service.enqueueConfigurationEvent(event(10030))).rejects.toThrow();
   expect(await pending(10030)).toBeNull();
 });
@@ -258,12 +360,21 @@ it('keeps failed events with a persisted deadline, reuses the signature, and cle
   mockPublish.mockResolvedValueOnce(results(1));
   await worker.flush();
   const row = await pending();
-  expect(row).toMatchObject({ attempts: 1, nextAttemptAt: Date.now() + 1000, acknowledgedRelays: [normalizeRelayUrl(mockTargets[0])] });
+  expect(row).toMatchObject({
+    attempts: 1,
+    nextAttemptAt: Date.now() + 1000,
+    acknowledgedRelays: [normalizeRelayUrl(mockTargets[0])],
+  });
   await worker.flush();
   expect(mockPublish).toHaveBeenCalledTimes(1);
-  mockPublish.mockImplementationOnce(async ({ relays }) => relays.map((url: string) => ({ url, outcome: { ok: true } })));
+  mockPublish.mockImplementationOnce(async ({ relays }) =>
+    relays.map((url: string) => ({ url, outcome: { ok: true } })),
+  );
   await jest.advanceTimersByTimeAsync(1000);
-  expect(mockPublish.mock.calls[1][0]).toMatchObject({ event: snapshot, relays: mockTargets.slice(1) });
+  expect(mockPublish.mock.calls[1][0]).toMatchObject({
+    event: snapshot,
+    relays: mockTargets.slice(1),
+  });
   expect(mockSigner.signEvent).not.toHaveBeenCalled();
   expect(await pending()).toBeNull();
 });
@@ -281,26 +392,39 @@ it('recovers persisted payloads and acknowledgements in a new worker and reroute
   await worker.flush();
   expect(mockPublish.mock.calls[1][0].relays).toEqual(mockTargets);
   expect(await pending()).not.toBeNull(); // the old relay's receipt cannot count in the new quorum
-  mockPublish.mockImplementationOnce(async ({ relays }) => relays.map((url: string) => ({ url, outcome: { ok: true } })));
+  mockPublish.mockImplementationOnce(async ({ relays }) =>
+    relays.map((url: string) => ({ url, outcome: { ok: true } })),
+  );
   await jest.advanceTimersByTimeAsync(2000);
   expect(mockPublish.mock.calls[2][0].relays).toEqual([mockTargets[1]]);
   expect(await pending()).toBeNull();
 });
 
-it.each([true, false])('an old in-flight result cannot delete or delay its replacement (success=%s)', async (ok) => {
-  let resolve!: (value: unknown) => void;
-  mockPublish.mockReturnValueOnce(new Promise((done) => { resolve = done; }));
-  await service.enqueueConfigurationEvent(event());
-  await start();
-  const delivery = worker.flush();
-  await settle();
-  expect(mockPublish).toHaveBeenCalledTimes(1);
-  const latest = event(0, '', 101);
-  await service.enqueueConfigurationEvent(latest);
-  resolve(results(ok ? 3 : 0));
-  await delivery;
-  expect(await pending()).toMatchObject({ eventId: latest.id, attempts: 0, acknowledgedRelays: [] });
-});
+it.each([true, false])(
+  'an old in-flight result cannot delete or delay its replacement (success=%s)',
+  async (ok) => {
+    let resolve!: (value: unknown) => void;
+    mockPublish.mockReturnValueOnce(
+      new Promise((done) => {
+        resolve = done;
+      }),
+    );
+    await service.enqueueConfigurationEvent(event());
+    await start();
+    const delivery = worker.flush();
+    await settle();
+    expect(mockPublish).toHaveBeenCalledTimes(1);
+    const latest = event(0, '', 101);
+    await service.enqueueConfigurationEvent(latest);
+    resolve(results(ok ? 3 : 0));
+    await delivery;
+    expect(await pending()).toMatchObject({
+      eventId: latest.id,
+      attempts: 0,
+      acknowledgedRelays: [],
+    });
+  },
+);
 
 it('suspends retries offline and in background and wakes on recovery', async () => {
   await service.enqueueConfigurationEvent(event());
@@ -312,10 +436,12 @@ it('suspends retries offline and in background and wakes on recovery', async () 
   await settle();
   await worker.flush();
   expect(mockPublish).toHaveBeenCalledTimes(1);
-  mockAppState = 'background'; mockApp(mockAppState);
+  mockAppState = 'background';
+  mockApp(mockAppState);
   await jest.advanceTimersByTimeAsync(60_000);
   expect(mockPublish).toHaveBeenCalledTimes(1);
-  mockAppState = 'active'; mockApp(mockAppState);
+  mockAppState = 'active';
+  mockApp(mockAppState);
   await settle();
   mockPublish.mockResolvedValueOnce(results(2));
   await worker.flush();
@@ -324,14 +450,21 @@ it('suspends retries offline and in background and wakes on recovery', async () 
 
 it('cancels old-account work and does not retry deleted accounts', async () => {
   let resolve!: (value: unknown) => void;
-  mockPublish.mockReturnValueOnce(new Promise((done) => { resolve = done; }));
+  mockPublish.mockReturnValueOnce(
+    new Promise((done) => {
+      resolve = done;
+    }),
+  );
   await service.enqueueConfigurationEvent(event());
   await start();
-  const delivery = worker.flush(); await settle();
+  const delivery = worker.flush();
+  await settle();
   const signal = mockPublish.mock.calls[0][0].abort as AbortSignal;
-  worker.start('other'); await settle();
+  worker.start('other');
+  await settle();
   expect(signal.aborted).toBe(true);
-  resolve(results(3)); await delivery;
+  resolve(results(3));
+  await delivery;
   expect(await pending()).not.toBeNull();
   sqlite.prepare('DELETE FROM accounts WHERE pubkey = ?').run(SELF);
   expect(await pending()).toBeNull();
@@ -342,7 +475,10 @@ it('cancels old-account work and does not retry deleted accounts', async () => {
 it('signs successive same-second changes with increasing timestamps without waiting for relays', async () => {
   const template = { kind: 0, content: '{}', tags: [], created_at: 100 };
   const first = service.publishConfiguration(SELF, mockSigner, template);
-  const second = service.publishConfiguration(SELF, mockSigner, { ...template, content: '{"name":"new"}' });
+  const second = service.publishConfiguration(SELF, mockSigner, {
+    ...template,
+    content: '{"name":"new"}',
+  });
   await jest.runAllTimersAsync();
   const [a, b] = await Promise.all([first, second]);
   expect(b.created_at).toBe(a.created_at + 1);
@@ -351,29 +487,45 @@ it('signs successive same-second changes with increasing timestamps without wait
 });
 
 it('saves a profile locally while every relay is unavailable and merges subsequent edits', async () => {
-  const { saveProfile, getProfile } = jest.requireActual('../../profile/profile.service') as typeof import('../../profile/profile.service');
+  const { saveProfile, getProfile } = jest.requireActual(
+    '../../profile/profile.service',
+  ) as typeof import('../../profile/profile.service');
   const options = { signer: mockSigner, accountPubkey: SELF, relays: [] };
   const first = saveProfile({ ...options, metadata: { name: 'Alice' } });
   const second = saveProfile({ ...options, metadata: { about: 'About Alice' } });
   await jest.runAllTimersAsync();
   await Promise.all([first, second]);
   expect(await getProfile(SELF)).toMatchObject({ name: 'Alice', about: 'About Alice' });
-  expect(JSON.parse((await pending())!.event.content)).toMatchObject({ name: 'Alice', about: 'About Alice' });
+  expect(JSON.parse((await pending())!.event.content)).toMatchObject({
+    name: 'Alice',
+    about: 'About Alice',
+  });
   expect(mockPublish).not.toHaveBeenCalled();
-  await start(); await worker.flush();
+  await start();
+  await worker.flush();
   expect((await pending())?.attempts).toBe(1);
 });
 
 it('persists initial relay lists and key announcements without relay I/O', async () => {
-  const { queueInitialDmRelays } = jest.requireActual('../relay-list.service') as typeof import('../relay-list.service');
-  const { publishEncryptionKeyAnnouncement } = jest.requireActual('../../dm/encryption-key.service') as typeof import('../../dm/encryption-key.service');
+  const { queueInitialDmRelays } = jest.requireActual(
+    '../relay-list.service',
+  ) as typeof import('../relay-list.service');
+  const { publishEncryptionKeyAnnouncement } = jest.requireActual(
+    '../../dm/encryption-key.service',
+  ) as typeof import('../../dm/encryption-key.service');
   const saves = [
     queueInitialDmRelays({ accountPubkey: SELF, signer: mockSigner, relays: ['wss://dm.example'] }),
-    publishEncryptionKeyAnnouncement({ signer: mockSigner, encryptionPubkey: 'b'.repeat(64), relays: [] }),
+    publishEncryptionKeyAnnouncement({
+      signer: mockSigner,
+      encryptionPubkey: 'b'.repeat(64),
+      relays: [],
+    }),
   ];
-  await jest.runAllTimersAsync(); await Promise.all(saves);
-  expect(sqlite.prepare('SELECT kind FROM configuration_outbox ORDER BY kind').all())
-    .toEqual([10044, 10050].map((kind) => ({ kind })));
+  await jest.runAllTimersAsync();
+  await Promise.all(saves);
+  expect(sqlite.prepare('SELECT kind FROM configuration_outbox ORDER BY kind').all()).toEqual(
+    [10044, 10050].map((kind) => ({ kind })),
+  );
   expect(mockPublish).not.toHaveBeenCalled();
 });
 
@@ -382,21 +534,32 @@ function manualRelayService() {
 }
 
 function mediaServerService() {
-  return jest.requireActual('../../files/media-server.service') as typeof import('../../files/media-server.service');
+  return jest.requireActual(
+    '../../files/media-server.service',
+  ) as typeof import('../../files/media-server.service');
 }
 
 it('commits ordered media servers locally and coalesces edits across worker restarts', async () => {
   await start();
   mockNetwork({ isConnected: false, isInternetReachable: false });
-  const { saveMediaServers, loadAccountMediaServers, applyMediaServersEvent } = mediaServerService();
+  const { saveMediaServers, loadAccountMediaServers, applyMediaServersEvent } =
+    mediaServerService();
   await saveMediaServers(SELF, ['https://old.example']);
   await jest.advanceTimersByTimeAsync(1_000);
   const editedAt = Math.floor(Date.now() / 1000);
-  await saveMediaServers(SELF, ['https://SECOND.example/', 'https://first.example', 'https://second.example']);
+  await saveMediaServers(SELF, [
+    'https://SECOND.example/',
+    'https://first.example',
+    'https://second.example',
+  ]);
   await applyMediaServersEvent(SELF, {
-    ...event(10063, '', Math.floor(Date.now() / 1000) + 100), tags: [['server', 'https://remote.example']],
+    ...event(10063, '', Math.floor(Date.now() / 1000) + 100),
+    tags: [['server', 'https://remote.example']],
   });
-  expect(await loadAccountMediaServers(SELF)).toEqual(['https://second.example/', 'https://first.example/']);
+  expect(await loadAccountMediaServers(SELF)).toEqual([
+    'https://second.example/',
+    'https://first.example/',
+  ]);
   expect(mockSigner.signEvent).not.toHaveBeenCalled();
 
   worker.stop();
@@ -410,9 +573,13 @@ it('commits ordered media servers locally and coalesces edits across worker rest
   expect(mockPublish).toHaveBeenCalledTimes(1);
   expect(mockPublish.mock.calls[0][0].event.created_at).toBe(editedAt);
   expect(mockPublish.mock.calls[0][0].event.tags).toEqual([
-    ['server', 'https://second.example/'], ['server', 'https://first.example/'],
+    ['server', 'https://second.example/'],
+    ['server', 'https://first.example/'],
   ]);
-  expect(await loadAccountMediaServers(SELF)).toEqual(['https://second.example/', 'https://first.example/']);
+  expect(await loadAccountMediaServers(SELF)).toEqual([
+    'https://second.example/',
+    'https://first.example/',
+  ]);
   expect(await pending(10063)).toBeNull();
 });
 
@@ -421,8 +588,10 @@ it('reads legacy media-server URLs canonically without rewriting their stored ro
   insert.run(SELF, 'https://OLD.example');
   insert.run(SELF, 'https://old.example/');
   insert.run(SELF, 'https://next.example/path/');
-  expect(await mediaServerService().loadAccountMediaServers(SELF))
-    .toEqual(['https://old.example/', 'https://next.example/path']);
+  expect(await mediaServerService().loadAccountMediaServers(SELF)).toEqual([
+    'https://old.example/',
+    'https://next.example/path',
+  ]);
   expect(sqlite.prepare('SELECT count(*) AS n FROM media_server_lists').get()).toEqual({ n: 3 });
 });
 
@@ -432,9 +601,12 @@ it('keeps the local inbox usable while signing and relay delivery fail', async (
   const editedAt = Math.floor(Date.now() / 1000);
   await saveDmRelays(SELF, relays);
   expect(await loadAccountDmRelays(SELF)).toEqual(relays);
-  expect(await applyOwnDmRelayListEvent(SELF, {
-    ...event(10050, '', 101), tags: [['relay', 'wss://remote.example/']],
-  })).toBe(false);
+  expect(
+    await applyOwnDmRelayListEvent(SELF, {
+      ...event(10050, '', 101),
+      tags: [['relay', 'wss://remote.example/']],
+    }),
+  ).toBe(false);
 
   mockSigner.signEvent.mockRejectedValueOnce(new Error('remote signer unavailable'));
   await start();
@@ -444,7 +616,10 @@ it('keeps the local inbox usable while signing and relay delivery fail', async (
   expect(mockPublish).not.toHaveBeenCalled();
 
   await jest.advanceTimersByTimeAsync(1_000);
-  expect((await pending(10050))?.event).toMatchObject({ created_at: editedAt, tags: [['relay', relays[0]]] });
+  expect((await pending(10050))?.event).toMatchObject({
+    created_at: editedAt,
+    tags: [['relay', relays[0]]],
+  });
   expect(await loadAccountDmRelays(SELF)).toEqual(relays);
   expect(mockPublish).toHaveBeenCalledTimes(1);
 
@@ -456,10 +631,16 @@ it('keeps the local inbox usable while signing and relay delivery fail', async (
 
 it('uses local write relays immediately and merges remote read tags during publication', async () => {
   const { loadLocalWriteRelays, loadAccountWriteRelays, saveWriteRelays } = manualRelayService();
-  const remote = { ...event(10002), tags: [
-    ['r', 'wss://shared.example/', 'read'], ['r', 'wss://read.example/', 'read'],
-    ['r', 'wss://previous.example/', 'write'], ['client', 'other-app'],
-  ], content: 'remote content' };
+  const remote = {
+    ...event(10002),
+    tags: [
+      ['r', 'wss://shared.example/', 'read'],
+      ['r', 'wss://read.example/', 'read'],
+      ['r', 'wss://previous.example/', 'write'],
+      ['client', 'other-app'],
+    ],
+    content: 'remote content',
+  };
   mockFetchReplaceable.mockResolvedValueOnce(remote);
   mockPublish.mockResolvedValueOnce(results(2));
   const relays = ['wss://shared.example/'];
@@ -475,7 +656,11 @@ it('uses local write relays immediately and merges remote read tags during publi
   expect(mockPublish.mock.calls[0][0].event).toMatchObject({
     content: 'remote content',
     created_at: editedAt,
-    tags: [['r', 'wss://shared.example/'], ['r', 'wss://read.example/', 'read'], ['client', 'other-app']],
+    tags: [
+      ['r', 'wss://shared.example/'],
+      ['r', 'wss://read.example/', 'read'],
+      ['client', 'other-app'],
+    ],
   });
   expect(await loadLocalWriteRelays(SELF)).toEqual(relays);
   expect(await pending(10002)).toBeNull();
@@ -483,7 +668,9 @@ it('uses local write relays immediately and merges remote read tags during publi
 
 it('holds a write edit locally when the read query fails, then merges once the baseline is available', async () => {
   const { loadLocalWriteRelays, saveWriteRelays } = manualRelayService();
-  const { RelayQueryError } = jest.requireActual('../relay-query-error') as typeof import('../relay-query-error');
+  const { RelayQueryError } = jest.requireActual(
+    '../relay-query-error',
+  ) as typeof import('../relay-query-error');
   const editedAt = Math.floor(Date.now() / 1000);
   mockFetchReplaceable.mockRejectedValueOnce(new RelayQueryError([]));
   const relays = ['ws://192.168.1.10:7777/'];
@@ -497,7 +684,10 @@ it('holds a write edit locally when the read query fails, then merges once the b
 
   mockFetchReplaceable.mockResolvedValueOnce({
     ...event(10002, '', editedAt - 1),
-    tags: [['r', 'wss://read.example/', 'read'], ['client', 'other-app']],
+    tags: [
+      ['r', 'wss://read.example/', 'read'],
+      ['client', 'other-app'],
+    ],
     content: 'preserve',
   });
   mockPublish.mockResolvedValueOnce(results(2));
@@ -505,16 +695,26 @@ it('holds a write edit locally when the read query fails, then merges once the b
   expect(mockPublish).toHaveBeenCalledTimes(1);
   expect(mockPublish.mock.calls[0][0].event).toMatchObject({
     created_at: editedAt,
-    tags: [['r', 'wss://read.example/', 'read'], ['client', 'other-app'], ['r', relays[0], 'write']],
+    tags: [
+      ['r', 'wss://read.example/', 'read'],
+      ['client', 'other-app'],
+      ['r', relays[0], 'write'],
+    ],
     content: 'preserve',
   });
 });
 
 it('preserves write order and retires a signed declaration when a newer remote version arrives', async () => {
   const { loadLocalWriteRelays, saveWriteRelays } = manualRelayService();
-  const { storeReplaceableEvent } = jest.requireActual('../replaceable-events.service') as typeof import('../replaceable-events.service');
+  const { storeReplaceableEvent } = jest.requireActual(
+    '../replaceable-events.service',
+  ) as typeof import('../replaceable-events.service');
   await storeReplaceableEvent({
-    ...event(10002), tags: [['r', 'wss://shared.example/'], ['r', 'wss://read.example/', 'read']],
+    ...event(10002),
+    tags: [
+      ['r', 'wss://shared.example/'],
+      ['r', 'wss://read.example/', 'read'],
+    ],
   });
   await saveWriteRelays(SELF, ['wss://first.example/', 'wss://shared.example/']);
   await start();
@@ -522,10 +722,15 @@ it('preserves write order and retires a signed declaration when a newer remote v
 
   const signed = (await pending(10002))!.event;
   expect(signed.tags).toEqual([
-    ['r', 'wss://shared.example/', 'read'], ['r', 'wss://read.example/', 'read'],
-    ['r', 'wss://first.example/', 'write'], ['r', 'wss://shared.example/', 'write'],
+    ['r', 'wss://shared.example/', 'read'],
+    ['r', 'wss://read.example/', 'read'],
+    ['r', 'wss://first.example/', 'write'],
+    ['r', 'wss://shared.example/', 'write'],
   ]);
-  const remote = { ...event(10002, '', signed.created_at + 1), tags: [['r', 'wss://remote.example/', 'write']] };
+  const remote = {
+    ...event(10002, '', signed.created_at + 1),
+    tags: [['r', 'wss://remote.example/', 'write']],
+  };
   expect(await storeReplaceableEvent(remote)).toBe(true);
   await jest.advanceTimersByTimeAsync(1_000);
   expect(mockPublish).toHaveBeenCalledTimes(1);
@@ -533,34 +738,47 @@ it('preserves write order and retires a signed declaration when a newer remote v
   expect(await loadLocalWriteRelays(SELF)).toEqual(['wss://remote.example/']);
 });
 
-it.each([true, false])('keeps the newer remote edit when refresh succeeds or fails (%s)', async refreshSucceeds => {
-  const { saveWriteRelays, loadLocalWriteRelays } = manualRelayService();
-  const editedAt = Math.floor(Date.now() / 1000);
-  await saveWriteRelays(SELF, ['wss://local.example/']);
-  const remote = { ...event(10002, '', editedAt + 1), tags: [['r', 'wss://remote.example/', 'write']] };
-  if (refreshSucceeds) {
-    mockFetchReplaceable.mockResolvedValueOnce(remote);
-  } else {
-    const { storeReplaceableEvent } = jest.requireActual('../replaceable-events.service') as typeof import('../replaceable-events.service');
-    const { RelayQueryError } = jest.requireActual('../relay-query-error') as typeof import('../relay-query-error');
-    await storeReplaceableEvent(remote);
-    mockFetchReplaceable.mockRejectedValueOnce(new RelayQueryError([]));
-  }
-  await start();
-  await jest.advanceTimersByTimeAsync(2_020);
-  expect(mockSigner.signEvent).not.toHaveBeenCalled();
-  expect(mockPublish).not.toHaveBeenCalled();
-  expect(await pending(10002)).toBeNull();
-  expect(await loadLocalWriteRelays(SELF)).toEqual(['wss://remote.example/']);
-});
+it.each([true, false])(
+  'keeps the newer remote edit when refresh succeeds or fails (%s)',
+  async (refreshSucceeds) => {
+    const { saveWriteRelays, loadLocalWriteRelays } = manualRelayService();
+    const editedAt = Math.floor(Date.now() / 1000);
+    await saveWriteRelays(SELF, ['wss://local.example/']);
+    const remote = {
+      ...event(10002, '', editedAt + 1),
+      tags: [['r', 'wss://remote.example/', 'write']],
+    };
+    if (refreshSucceeds) {
+      mockFetchReplaceable.mockResolvedValueOnce(remote);
+    } else {
+      const { storeReplaceableEvent } = jest.requireActual(
+        '../replaceable-events.service',
+      ) as typeof import('../replaceable-events.service');
+      const { RelayQueryError } = jest.requireActual(
+        '../relay-query-error',
+      ) as typeof import('../relay-query-error');
+      await storeReplaceableEvent(remote);
+      mockFetchReplaceable.mockRejectedValueOnce(new RelayQueryError([]));
+    }
+    await start();
+    await jest.advanceTimersByTimeAsync(2_020);
+    expect(mockSigner.signEvent).not.toHaveBeenCalled();
+    expect(mockPublish).not.toHaveBeenCalled();
+    expect(await pending(10002)).toBeNull();
+    expect(await loadLocalWriteRelays(SELF)).toEqual(['wss://remote.example/']);
+  },
+);
 
 it('mirrors a newer inbox declaration when an older edit is still awaiting signing', async () => {
   const { saveDmRelays, loadAccountDmRelays } = manualRelayService();
-  const { storeReplaceableEvent } = jest.requireActual('../replaceable-events.service') as typeof import('../replaceable-events.service');
+  const { storeReplaceableEvent } = jest.requireActual(
+    '../replaceable-events.service',
+  ) as typeof import('../replaceable-events.service');
   const editedAt = Math.floor(Date.now() / 1000);
   await saveDmRelays(SELF, ['wss://local.example/']);
   await storeReplaceableEvent({
-    ...event(10050, '', editedAt + 1), tags: [['relay', 'wss://remote.example/']],
+    ...event(10050, '', editedAt + 1),
+    tags: [['relay', 'wss://remote.example/']],
   });
   const onRoutingChanged = jest.fn();
   worker.start(SELF, onRoutingChanged);
@@ -572,15 +790,20 @@ it('mirrors a newer inbox declaration when an older edit is still awaiting signi
 });
 
 it('applies the same-second tie breaker to the local media server list after publication', async () => {
-  const { saveMediaServers, loadAccountMediaServers, applyMediaServersEvent } = mediaServerService();
-  const { storeReplaceableEvent } = jest.requireActual('../replaceable-events.service') as typeof import('../replaceable-events.service');
+  const { saveMediaServers, loadAccountMediaServers, applyMediaServersEvent } =
+    mediaServerService();
+  const { storeReplaceableEvent } = jest.requireActual(
+    '../replaceable-events.service',
+  ) as typeof import('../replaceable-events.service');
   const editedAt = Math.floor(Date.now() / 1000);
   await saveMediaServers(SELF, ['https://local.example/']);
   mockPublish.mockResolvedValueOnce(results(2));
   await start();
   await jest.advanceTimersByTimeAsync(2_020);
   const winner = {
-    ...event(10063, '', editedAt), id: 'a'.repeat(64), tags: [['server', 'https://remote.example/']],
+    ...event(10063, '', editedAt),
+    id: 'a'.repeat(64),
+    tags: [['server', 'https://remote.example/']],
   };
   expect(await storeReplaceableEvent(winner)).toBe(true);
   await applyMediaServersEvent(SELF, winner);
@@ -590,9 +813,12 @@ it('applies the same-second tie breaker to the local media server list after pub
 it('discards an in-flight signature for a superseded local edit', async () => {
   const { saveDmRelays, loadAccountDmRelays } = manualRelayService();
   let finish!: () => void;
-  mockSigner.signEvent.mockImplementationOnce(template => new Promise(resolve => {
-    finish = () => resolve({ ...template, pubkey: SELF, id: 'obsolete', sig: 'sig' });
-  }));
+  mockSigner.signEvent.mockImplementationOnce(
+    (template) =>
+      new Promise((resolve) => {
+        finish = () => resolve({ ...template, pubkey: SELF, id: 'obsolete', sig: 'sig' });
+      }),
+  );
   await saveDmRelays(SELF, ['wss://old.example/']);
   await start();
   await jest.advanceTimersByTimeAsync(2_020);
@@ -607,37 +833,64 @@ it('discards an in-flight signature for a superseded local edit', async () => {
 });
 
 it('saves emoji packs and their collection offline, replacing only the edited pack', async () => {
-  const { saveEmojiPack } = jest.requireActual('../../emoji/custom-emoji.service') as typeof import('../../emoji/custom-emoji.service');
-  const saving = saveEmojiPack({ accountPubkey: SELF, title: 'Pack', emojis: [{ shortcode: 'wave', url: 'https://example.com/wave.png' }] });
-  await jest.runAllTimersAsync(); const pack = await saving;
+  const { saveEmojiPack } = jest.requireActual(
+    '../../emoji/custom-emoji.service',
+  ) as typeof import('../../emoji/custom-emoji.service');
+  const saving = saveEmojiPack({
+    accountPubkey: SELF,
+    title: 'Pack',
+    emojis: [{ shortcode: 'wave', url: 'https://example.com/wave.png' }],
+  });
+  await jest.runAllTimersAsync();
+  const pack = await saving;
   expect(await pending(30030, pack.identifier)).not.toBeNull();
   expect(await pending(10030)).not.toBeNull();
-  const editing = saveEmojiPack({ accountPubkey: SELF, title: 'New name', existing: pack, emojis: [{ shortcode: 'wave', url: 'https://example.com/wave.png' }] });
-  await jest.runAllTimersAsync(); const edited = await editing;
+  const editing = saveEmojiPack({
+    accountPubkey: SELF,
+    title: 'New name',
+    existing: pack,
+    emojis: [{ shortcode: 'wave', url: 'https://example.com/wave.png' }],
+  });
+  await jest.runAllTimersAsync();
+  const edited = await editing;
   expect(edited.event.created_at).toBeGreaterThan(pack.event.created_at);
   expect((await pending(30030, pack.identifier))?.eventId).toBe(edited.event.id);
   expect(mockPublish).not.toHaveBeenCalled();
 });
 
 it('queues complete private snapshots after local writes and protects them from stale remote lists', async () => {
-  const { setConversationMuted, applyMutedEvent, MUTED_D } = jest.requireActual('../../conversation/conversation-prefs.service') as typeof import('../../conversation/conversation-prefs.service');
-  const { blockUser, unblockUser, applyBlockedEvent, BLOCKED_D, getBlockedPubkeys } = jest.requireActual('../../dm/block.service') as typeof import('../../dm/block.service');
-  const { setGroupSaved } = jest.requireActual('../../group/saved-groups.service') as typeof import('../../group/saved-groups.service');
+  const { setConversationMuted, applyMutedEvent, MUTED_D } = jest.requireActual(
+    '../../conversation/conversation-prefs.service',
+  ) as typeof import('../../conversation/conversation-prefs.service');
+  const { blockUser, unblockUser, applyBlockedEvent, BLOCKED_D, getBlockedPubkeys } =
+    jest.requireActual('../../dm/block.service') as typeof import('../../dm/block.service');
+  const { setGroupSaved } = jest.requireActual(
+    '../../group/saved-groups.service',
+  ) as typeof import('../../group/saved-groups.service');
   const peer = 'b'.repeat(64);
   const groupId = 'private-group-id';
-  sqlite.prepare(`
+  sqlite
+    .prepare(
+      `
     INSERT INTO conversations (
       account_pubkey, conversation_key, group_id, deleted, has_replied
     ) VALUES (?, ?, ?, 1, 0)
-  `).run(SELF, 'group:private', groupId);
+  `,
+    )
+    .run(SELF, 'group:private', groupId);
   const saves = [
     setConversationMuted(SELF, peer, true),
     blockUser(SELF, peer),
     setGroupSaved(SELF, groupId, true),
   ];
-  await jest.runAllTimersAsync(); await Promise.all(saves);
-  expect((await pending(30000, MUTED_D))?.event.content).toBe(`encrypted:${JSON.stringify([['p', peer]])}`);
-  expect((await pending(30000, BLOCKED_D))?.event.content).toBe(`encrypted:${JSON.stringify([['p', peer]])}`);
+  await jest.runAllTimersAsync();
+  await Promise.all(saves);
+  expect((await pending(30000, MUTED_D))?.event.content).toBe(
+    `encrypted:${JSON.stringify([['p', peer]])}`,
+  );
+  expect((await pending(30000, BLOCKED_D))?.event.content).toBe(
+    `encrypted:${JSON.stringify([['p', peer]])}`,
+  );
   expect((await pending(30000, 'psstpsst-contacts'))?.event.content).toBe(
     `encrypted:${JSON.stringify([['h', groupId]])}`,
   );
@@ -645,148 +898,251 @@ it('queues complete private snapshots after local writes and protects them from 
   const empty = { ...event(30000), content: 'encrypted:[]' };
   await applyMutedEvent(SELF, empty, mockSigner);
   await applyBlockedEvent(SELF, empty, mockSigner);
-  const { applyContactsEvent } = jest.requireActual('../../contact/contact.service') as typeof import('../../contact/contact.service');
+  const { applyContactsEvent } = jest.requireActual(
+    '../../contact/contact.service',
+  ) as typeof import('../../contact/contact.service');
   await applyContactsEvent(SELF, { ...empty, tags: [['d', 'psstpsst-contacts']] }, mockSigner);
-  expect(sqlite.prepare(
-    'SELECT muted FROM conversations WHERE conversation_key = ?',
-  ).get(peer)).toEqual({ muted: 1 });
+  expect(
+    sqlite.prepare('SELECT muted FROM conversations WHERE conversation_key = ?').get(peer),
+  ).toEqual({ muted: 1 });
   expect(await getBlockedPubkeys(SELF)).toEqual([peer]);
   expect(sqlite.prepare('SELECT group_id FROM saved_groups').all()).toEqual([
     { group_id: groupId },
   ]);
-  expect(sqlite.prepare(
-    'SELECT deleted, has_replied FROM conversations WHERE group_id = ?',
-  ).get(groupId)).toEqual({ deleted: 0, has_replied: 1 });
-  const removing = unblockUser(SELF, peer); await jest.runAllTimersAsync(); await removing;
+  expect(
+    sqlite
+      .prepare('SELECT deleted, has_replied FROM conversations WHERE group_id = ?')
+      .get(groupId),
+  ).toEqual({ deleted: 0, has_replied: 1 });
+  const removing = unblockUser(SELF, peer);
+  await jest.runAllTimersAsync();
+  await removing;
   expect((await pending(30000, BLOCKED_D))?.event.content).toBe('encrypted:[]');
   expect(mockPublish).not.toHaveBeenCalled();
 });
 
 it('checks changed routing before clearing an in-flight event', async () => {
   let resolve!: (value: unknown) => void;
-  mockPublish.mockReturnValueOnce(new Promise((done) => { resolve = done; }));
-  await service.enqueueConfigurationEvent(event()); await start();
-  const delivery = worker.flush(); await settle();
+  mockPublish.mockReturnValueOnce(
+    new Promise((done) => {
+      resolve = done;
+    }),
+  );
+  await service.enqueueConfigurationEvent(event());
+  await start();
+  const delivery = worker.flush();
+  await settle();
   const acknowledgements = results(3);
   mockTargets = ['wss://new-one.example', 'wss://new-two.example'];
-  resolve(acknowledgements); await delivery;
+  resolve(acknowledgements);
+  await delivery;
   expect(await pending()).not.toBeNull();
 });
 
 it('never treats an empty relay set as successful publication', async () => {
   mockTargets = [];
-  await service.enqueueConfigurationEvent(event()); await start(); await worker.flush();
+  await service.enqueueConfigurationEvent(event());
+  await start();
+  await worker.flush();
   expect(await pending()).toMatchObject({ attempts: 1 });
   expect(mockPublish).not.toHaveBeenCalled();
 });
 
 it('rolls back profile state and pending publication when the profile write fails', async () => {
-  const { saveProfile, getProfile } = jest.requireActual('../../profile/profile.service') as typeof import('../../profile/profile.service');
-  sqlite.exec("CREATE TRIGGER fail_profile BEFORE INSERT ON profiles BEGIN SELECT RAISE(ABORT, 'disk failure'); END;");
-  const saving = saveProfile({ accountPubkey: SELF, signer: mockSigner, relays: [], metadata: { name: 'Alice' } });
+  const { saveProfile, getProfile } = jest.requireActual(
+    '../../profile/profile.service',
+  ) as typeof import('../../profile/profile.service');
+  sqlite.exec(
+    "CREATE TRIGGER fail_profile BEFORE INSERT ON profiles BEGIN SELECT RAISE(ABORT, 'disk failure'); END;",
+  );
+  const saving = saveProfile({
+    accountPubkey: SELF,
+    signer: mockSigner,
+    relays: [],
+    metadata: { name: 'Alice' },
+  });
   const rejected = expect(saving).rejects.toThrow();
-  await jest.runAllTimersAsync(); await rejected;
+  await jest.runAllTimersAsync();
+  await rejected;
   expect(await getProfile(SELF)).toBeNull();
   expect(await pending()).toBeNull();
   expect(mockPublish).not.toHaveBeenCalled();
 });
 
 it('ignores a delayed private-list echo after a newer local snapshot is already acknowledged', async () => {
-  const { setConversationMuted, applyMutedEvent, MUTED_D } = jest.requireActual('../../conversation/conversation-prefs.service') as typeof import('../../conversation/conversation-prefs.service');
+  const { setConversationMuted, applyMutedEvent, MUTED_D } = jest.requireActual(
+    '../../conversation/conversation-prefs.service',
+  ) as typeof import('../../conversation/conversation-prefs.service');
   const peer = 'b'.repeat(64);
-  const saving = setConversationMuted(SELF, peer, true); await jest.runAllTimersAsync(); await saving;
+  const saving = setConversationMuted(SELF, peer, true);
+  await jest.runAllTimersAsync();
+  await saving;
   mockPublish.mockResolvedValueOnce(results(2));
-  await start(); await worker.flush();
+  await start();
+  await worker.flush();
   expect(await pending(30000, MUTED_D)).toBeNull();
   await applyMutedEvent(SELF, { ...event(30000, MUTED_D), content: 'encrypted:[]' }, mockSigner);
   expect(sqlite.prepare('SELECT muted FROM conversations').get()).toEqual({ muted: 1 });
 });
 
 it('migrates local saved groups and atomically removes only their old account coordinate', async () => {
-  const { migrateLocalSavedGroups, CONTACTS_D } = jest.requireActual('../../contact/contact.service') as typeof import('../../contact/contact.service');
-  sqlite.prepare('INSERT INTO saved_groups (account_pubkey, group_id) VALUES (?, ?)').run(SELF, 'local-room');
+  const { migrateLocalSavedGroups, CONTACTS_D } = jest.requireActual(
+    '../../contact/contact.service',
+  ) as typeof import('../../contact/contact.service');
+  sqlite
+    .prepare('INSERT INTO saved_groups (account_pubkey, group_id) VALUES (?, ?)')
+    .run(SELF, 'local-room');
   // Legacy encrypted payload is no longer decoded; the saved table is authoritative.
   const old = { ...event(30078, 'psstpsst-saved-groups'), content: 'opaque-legacy-content' };
   await service.enqueueConfigurationEvent(old);
   await service.enqueueConfigurationEvent(event(30078, 'unrelated'));
   await service.enqueueConfigurationEvent(event(30078, 'psstpsst-saved-groups', 100, 'other'));
   const migrating = migrateLocalSavedGroups(SELF, mockSigner);
-  await jest.runAllTimersAsync(); await migrating;
+  await jest.runAllTimersAsync();
+  await migrating;
   expect((await pending(30000, CONTACTS_D))?.event.content).toBe('encrypted:[["h","local-room"]]');
-  expect((await pending(30000, CONTACTS_D))?.event.tags.some((tag) => tag[0] === 'version')).toBe(false);
+  expect((await pending(30000, CONTACTS_D))?.event.tags.some((tag) => tag[0] === 'version')).toBe(
+    false,
+  );
   expect(await pending(30078, 'psstpsst-saved-groups')).toBeNull();
-  expect(sqlite.prepare('SELECT event FROM replaceable_events WHERE pubkey = ? AND kind = 30078 AND d_tag = ?')
-    .get(SELF, 'psstpsst-saved-groups')).toBeUndefined();
+  expect(
+    sqlite
+      .prepare(
+        'SELECT event FROM replaceable_events WHERE pubkey = ? AND kind = 30078 AND d_tag = ?',
+      )
+      .get(SELF, 'psstpsst-saved-groups'),
+  ).toBeUndefined();
   expect(await pending(30078, 'unrelated')).not.toBeNull();
-  expect(sqlite.prepare('SELECT event_id FROM configuration_outbox WHERE account_pubkey = ?').get('other')).toBeDefined();
+  expect(
+    sqlite
+      .prepare('SELECT event_id FROM configuration_outbox WHERE account_pubkey = ?')
+      .get('other'),
+  ).toBeDefined();
   mockSigner.signEvent.mockClear();
   await migrateLocalSavedGroups(SELF, mockSigner);
   expect(mockSigner.signEvent).not.toHaveBeenCalled();
 });
 
 it('does not reconcile a private-list echo while a newer local snapshot is still being prepared', async () => {
-  const { MUTED_D } = jest.requireActual('../../conversation/conversation-prefs.service') as typeof import('../../conversation/conversation-prefs.service');
+  const { MUTED_D } = jest.requireActual(
+    '../../conversation/conversation-prefs.service',
+  ) as typeof import('../../conversation/conversation-prefs.service');
   let finish!: () => void;
-  const preparing = service.prepareConfiguration(SELF, 30000, MUTED_D, () => new Promise<void>((resolve) => { finish = resolve; }));
+  const preparing = service.prepareConfiguration(
+    SELF,
+    30000,
+    MUTED_D,
+    () =>
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+  );
   await jest.advanceTimersByTimeAsync(1);
-  expect(await service.canApplyConfigurationEvent(SELF, 30000, MUTED_D, event(30000, MUTED_D))).toBe(false);
-  finish(); await preparing;
-  expect(await service.canApplyConfigurationEvent(SELF, 30000, MUTED_D, event(30000, MUTED_D))).toBe(true);
+  expect(
+    await service.canApplyConfigurationEvent(SELF, 30000, MUTED_D, event(30000, MUTED_D)),
+  ).toBe(false);
+  finish();
+  await preparing;
+  expect(
+    await service.canApplyConfigurationEvent(SELF, 30000, MUTED_D, event(30000, MUTED_D)),
+  ).toBe(true);
 });
 
-
 it('publishes raw h ids for muted groups and reconciles them without re-publishing', async () => {
-  const { setConversationMuted, applyMutedEvent, MUTED_D } = jest.requireActual('../../conversation/conversation-prefs.service') as typeof import('../../conversation/conversation-prefs.service');
-  const { groupConversationKey } = jest.requireActual('@/lib/nostr/group-messaging') as typeof import('@/lib/nostr/group-messaging');
+  const { setConversationMuted, applyMutedEvent, MUTED_D } = jest.requireActual(
+    '../../conversation/conversation-prefs.service',
+  ) as typeof import('../../conversation/conversation-prefs.service');
+  const { groupConversationKey } = jest.requireActual(
+    '@/lib/nostr/group-messaging',
+  ) as typeof import('@/lib/nostr/group-messaging');
   const groupId = 'room/皇上';
   const key = groupConversationKey(groupId);
-  sqlite.prepare('INSERT INTO conversations (account_pubkey, conversation_key, group_id) VALUES (?, ?, ?)')
+  sqlite
+    .prepare(
+      'INSERT INTO conversations (account_pubkey, conversation_key, group_id) VALUES (?, ?, ?)',
+    )
     .run(SELF, key, groupId);
   const saving = setConversationMuted(SELF, key, true);
-  await jest.runAllTimersAsync(); await saving;
-  expect((await pending(30000, MUTED_D))?.event.content)
-    .toBe(`encrypted:${JSON.stringify([['h', groupId]])}`);
-  sqlite.exec('DELETE FROM configuration_outbox; DELETE FROM replaceable_events; UPDATE conversations SET muted = 0;');
+  await jest.runAllTimersAsync();
+  await saving;
+  expect((await pending(30000, MUTED_D))?.event.content).toBe(
+    `encrypted:${JSON.stringify([['h', groupId]])}`,
+  );
+  sqlite.exec(
+    'DELETE FROM configuration_outbox; DELETE FROM replaceable_events; UPDATE conversations SET muted = 0;',
+  );
   mockSigner.signEvent.mockClear();
-  await applyMutedEvent(SELF, {
-    ...event(30000, MUTED_D), content: `encrypted:${JSON.stringify([['h', groupId]])}`,
-  }, mockSigner);
+  await applyMutedEvent(
+    SELF,
+    {
+      ...event(30000, MUTED_D),
+      content: `encrypted:${JSON.stringify([['h', groupId]])}`,
+    },
+    mockSigner,
+  );
   expect(sqlite.prepare('SELECT muted FROM conversations').get()).toEqual({ muted: 1 });
   expect(await pending(30000, MUTED_D)).toBeNull();
   expect(mockSigner.signEvent).not.toHaveBeenCalled();
 });
 
 it('converts discovered g tags into h and durably queues a newer encrypted snapshot', async () => {
-  const { applyMutedEvent, MUTED_D } = jest.requireActual('../../conversation/conversation-prefs.service') as typeof import('../../conversation/conversation-prefs.service');
-  const { groupConversationKey } = jest.requireActual('@/lib/nostr/group-messaging') as typeof import('@/lib/nostr/group-messaging');
+  const { applyMutedEvent, MUTED_D } = jest.requireActual(
+    '../../conversation/conversation-prefs.service',
+  ) as typeof import('../../conversation/conversation-prefs.service');
+  const { groupConversationKey } = jest.requireActual(
+    '@/lib/nostr/group-messaging',
+  ) as typeof import('@/lib/nostr/group-messaging');
   const groupId = 'legacy-room';
   const key = groupConversationKey(groupId);
   const peer = 'b'.repeat(64);
-  sqlite.prepare('INSERT INTO conversations (account_pubkey, conversation_key, group_id) VALUES (?, ?, ?)')
+  sqlite
+    .prepare(
+      'INSERT INTO conversations (account_pubkey, conversation_key, group_id) VALUES (?, ?, ?)',
+    )
     .run(SELF, key, groupId);
-  sqlite.prepare('INSERT INTO conversations (account_pubkey, conversation_key, muted) VALUES (?, ?, 1)')
+  sqlite
+    .prepare('INSERT INTO conversations (account_pubkey, conversation_key, muted) VALUES (?, ?, 1)')
     .run('other', 'untouched');
   const old = {
     ...event(30000, MUTED_D),
-    content: `encrypted:${JSON.stringify([['p', peer], ['g', key], ['h', groupId], ['custom', 'keep']])}`,
+    content: `encrypted:${JSON.stringify([
+      ['p', peer],
+      ['g', key],
+      ['h', groupId],
+      ['custom', 'keep'],
+    ])}`,
   };
   await service.enqueueConfigurationEvent(old);
   sqlite.exec('DELETE FROM configuration_outbox;');
   const applying = applyMutedEvent(SELF, old, mockSigner);
-  await jest.runAllTimersAsync(); await applying;
+  await jest.runAllTimersAsync();
+  await applying;
   const migrated = (await pending(30000, MUTED_D))!.event;
-  expect(migrated.content).toBe(`encrypted:${JSON.stringify([
-    ['p', peer], ['h', groupId], ['h', groupId], ['custom', 'keep'],
-  ])}`);
+  expect(migrated.content).toBe(
+    `encrypted:${JSON.stringify([
+      ['p', peer],
+      ['h', groupId],
+      ['h', groupId],
+      ['custom', 'keep'],
+    ])}`,
+  );
   expect(migrated.tags).toEqual(old.tags);
   expect(migrated.created_at).toBeGreaterThan(old.created_at);
-  expect(sqlite.prepare('SELECT muted FROM conversations WHERE account_pubkey = ? AND conversation_key = ?')
-    .get(SELF, key)).toEqual({ muted: 1 });
-  expect(sqlite.prepare('SELECT muted FROM conversations WHERE account_pubkey = ? AND conversation_key = ?')
-    .get(SELF, peer)).toEqual({ muted: 1 });
-  expect(sqlite.prepare('SELECT muted FROM conversations WHERE account_pubkey = ?').get('other'))
-    .toEqual({ muted: 1 });
-  const cache = sqlite.prepare('SELECT event FROM replaceable_events WHERE pubkey = ? AND d_tag = ?')
+  expect(
+    sqlite
+      .prepare('SELECT muted FROM conversations WHERE account_pubkey = ? AND conversation_key = ?')
+      .get(SELF, key),
+  ).toEqual({ muted: 1 });
+  expect(
+    sqlite
+      .prepare('SELECT muted FROM conversations WHERE account_pubkey = ? AND conversation_key = ?')
+      .get(SELF, peer),
+  ).toEqual({ muted: 1 });
+  expect(
+    sqlite.prepare('SELECT muted FROM conversations WHERE account_pubkey = ?').get('other'),
+  ).toEqual({ muted: 1 });
+  const cache = sqlite
+    .prepare('SELECT event FROM replaceable_events WHERE pubkey = ? AND d_tag = ?')
     .get(SELF, MUTED_D) as { event: string };
   expect(JSON.parse(cache.event).id).toBe(migrated.id);
   mockSigner.signEvent.mockClear();
@@ -796,34 +1152,55 @@ it('converts discovered g tags into h and durably queues a newer encrypted snaps
 });
 
 it('leaves an unresolved legacy group snapshot intact until its raw id is available', async () => {
-  const { applyMutedEvent, MUTED_D } = jest.requireActual('../../conversation/conversation-prefs.service') as typeof import('../../conversation/conversation-prefs.service');
-  const { groupConversationKey } = jest.requireActual('@/lib/nostr/group-messaging') as typeof import('@/lib/nostr/group-messaging');
+  const { applyMutedEvent, MUTED_D } = jest.requireActual(
+    '../../conversation/conversation-prefs.service',
+  ) as typeof import('../../conversation/conversation-prefs.service');
+  const { groupConversationKey } = jest.requireActual(
+    '@/lib/nostr/group-messaging',
+  ) as typeof import('@/lib/nostr/group-messaging');
   const groupId = 'not-yet-known';
   const key = groupConversationKey(groupId);
-  sqlite.prepare('INSERT INTO conversations (account_pubkey, conversation_key, muted) VALUES (?, ?, 1)')
+  sqlite
+    .prepare('INSERT INTO conversations (account_pubkey, conversation_key, muted) VALUES (?, ?, 1)')
     .run(SELF, 'local-peer');
   // A different account's group id must not resolve this account's legacy tag.
-  sqlite.prepare('INSERT INTO conversations (account_pubkey, conversation_key, group_id) VALUES (?, ?, ?)')
+  sqlite
+    .prepare(
+      'INSERT INTO conversations (account_pubkey, conversation_key, group_id) VALUES (?, ?, ?)',
+    )
     .run('other', key, groupId);
   const old = { ...event(30000, MUTED_D), content: `encrypted:${JSON.stringify([['g', key]])}` };
   await applyMutedEvent(SELF, old, mockSigner);
-  expect(sqlite.prepare('SELECT muted FROM conversations WHERE account_pubkey = ?').get(SELF))
-    .toEqual({ muted: 1 });
+  expect(
+    sqlite.prepare('SELECT muted FROM conversations WHERE account_pubkey = ?').get(SELF),
+  ).toEqual({ muted: 1 });
   expect(await pending(30000, MUTED_D)).toBeNull();
   expect(mockSigner.signEvent).not.toHaveBeenCalled();
-  sqlite.prepare('INSERT INTO conversations (account_pubkey, conversation_key, group_id) VALUES (?, ?, ?)')
+  sqlite
+    .prepare(
+      'INSERT INTO conversations (account_pubkey, conversation_key, group_id) VALUES (?, ?, ?)',
+    )
     .run(SELF, key, groupId);
   const retry = applyMutedEvent(SELF, old, mockSigner);
-  await jest.runAllTimersAsync(); await retry;
-  expect((await pending(30000, MUTED_D))?.event.content)
-    .toBe(`encrypted:${JSON.stringify([['h', groupId]])}`);
+  await jest.runAllTimersAsync();
+  await retry;
+  expect((await pending(30000, MUTED_D))?.event.content).toBe(
+    `encrypted:${JSON.stringify([['h', groupId]])}`,
+  );
 });
 
 it('keeps a failed legacy mute migration in the background when encryption races with a newer snapshot', async () => {
-  const { applyMutedEvent, MUTED_D } = jest.requireActual('../../conversation/conversation-prefs.service') as typeof import('../../conversation/conversation-prefs.service');
-  const { groupConversationKey } = jest.requireActual('@/lib/nostr/group-messaging') as typeof import('@/lib/nostr/group-messaging');
+  const { applyMutedEvent, MUTED_D } = jest.requireActual(
+    '../../conversation/conversation-prefs.service',
+  ) as typeof import('../../conversation/conversation-prefs.service');
+  const { groupConversationKey } = jest.requireActual(
+    '@/lib/nostr/group-messaging',
+  ) as typeof import('@/lib/nostr/group-messaging');
   const key = groupConversationKey('room');
-  sqlite.prepare('INSERT INTO conversations (account_pubkey, conversation_key, group_id) VALUES (?, ?, ?)')
+  sqlite
+    .prepare(
+      'INSERT INTO conversations (account_pubkey, conversation_key, group_id) VALUES (?, ?, ?)',
+    )
     .run(SELF, key, 'room');
   const old = { ...event(30000, MUTED_D), content: `encrypted:${JSON.stringify([['g', key]])}` };
   const newer = { ...event(30000, MUTED_D, 200), content: 'encrypted:[]' };
@@ -837,49 +1214,81 @@ it('keeps a failed legacy mute migration in the background when encryption races
   expect((await pending(30000, MUTED_D))?.eventId).toBe(newer.id);
 });
 
-
 it('preserves contacts and group membership when either domain publishes an edit', async () => {
-  const { addContact, removeContact, setPetname, CONTACTS_D } = jest.requireActual('../../contact/contact.service') as typeof import('../../contact/contact.service');
-  const { setGroupSaved } = jest.requireActual('../../group/saved-groups.service') as typeof import('../../group/saved-groups.service');
+  const { addContact, removeContact, setPetname, CONTACTS_D } = jest.requireActual(
+    '../../contact/contact.service',
+  ) as typeof import('../../contact/contact.service');
+  const { setGroupSaved } = jest.requireActual(
+    '../../group/saved-groups.service',
+  ) as typeof import('../../group/saved-groups.service');
   const peer = 'b'.repeat(64);
   await addContact(SELF, peer);
   await jest.runAllTimersAsync();
   const saving = setGroupSaved(SELF, 'room', true);
-  await jest.runAllTimersAsync(); await saving;
-  expect((await pending(30000, CONTACTS_D))?.event.content)
-    .toBe(`encrypted:${JSON.stringify([['p', peer], ['h', 'room']])}`);
+  await jest.runAllTimersAsync();
+  await saving;
+  expect((await pending(30000, CONTACTS_D))?.event.content).toBe(
+    `encrypted:${JSON.stringify([
+      ['p', peer],
+      ['h', 'room'],
+    ])}`,
+  );
   expect(await pending(30078, 'psstpsst-saved-groups')).toBeNull();
-  await setPetname(SELF, peer, 'Friend'); await jest.runAllTimersAsync();
-  expect((await pending(30000, CONTACTS_D))?.event.content)
-    .toBe(`encrypted:${JSON.stringify([['p', peer, '', 'Friend'], ['h', 'room']])}`);
+  await setPetname(SELF, peer, 'Friend');
+  await jest.runAllTimersAsync();
+  expect((await pending(30000, CONTACTS_D))?.event.content).toBe(
+    `encrypted:${JSON.stringify([
+      ['p', peer, '', 'Friend'],
+      ['h', 'room'],
+    ])}`,
+  );
   const removing = setGroupSaved(SELF, 'room', false);
-  await jest.runAllTimersAsync(); await removing;
-  expect((await pending(30000, CONTACTS_D))?.event.content)
-    .toBe(`encrypted:${JSON.stringify([['p', peer, '', 'Friend']])}`);
+  await jest.runAllTimersAsync();
+  await removing;
+  expect((await pending(30000, CONTACTS_D))?.event.content).toBe(
+    `encrypted:${JSON.stringify([['p', peer, '', 'Friend']])}`,
+  );
   const restoring = setGroupSaved(SELF, 'room', true);
-  await jest.runAllTimersAsync(); await restoring;
-  await removeContact(SELF, peer); await jest.runAllTimersAsync();
-  expect((await pending(30000, CONTACTS_D))?.event.content)
-    .toBe(`encrypted:${JSON.stringify([['h', 'room']])}`);
+  await jest.runAllTimersAsync();
+  await restoring;
+  await removeContact(SELF, peer);
+  await jest.runAllTimersAsync();
+  expect((await pending(30000, CONTACTS_D))?.event.content).toBe(
+    `encrypted:${JSON.stringify([['h', 'room']])}`,
+  );
 });
 
 it('reconciles p and h together and treats an empty group list as authoritative', async () => {
-  const { applyContactsEvent, CONTACTS_D } = jest.requireActual('../../contact/contact.service') as typeof import('../../contact/contact.service');
+  const { applyContactsEvent, CONTACTS_D } = jest.requireActual(
+    '../../contact/contact.service',
+  ) as typeof import('../../contact/contact.service');
   const peer = 'b'.repeat(64);
-  sqlite.prepare('INSERT INTO conversations (account_pubkey, conversation_key, group_id, deleted) VALUES (?, ?, ?, 1)')
+  sqlite
+    .prepare(
+      'INSERT INTO conversations (account_pubkey, conversation_key, group_id, deleted) VALUES (?, ?, ?, 1)',
+    )
     .run(SELF, 'group:room', 'room');
   const combined = {
-    ...event(30000, CONTACTS_D), tags: [['d', CONTACTS_D]],
-    content: `encrypted:${JSON.stringify([['p', peer, '', 'Friend'], ['h', 'room']])}`,
+    ...event(30000, CONTACTS_D),
+    tags: [['d', CONTACTS_D]],
+    content: `encrypted:${JSON.stringify([
+      ['p', peer, '', 'Friend'],
+      ['h', 'room'],
+    ])}`,
   };
-  await service.enqueueConfigurationEvent(combined); sqlite.exec('DELETE FROM configuration_outbox;');
+  await service.enqueueConfigurationEvent(combined);
+  sqlite.exec('DELETE FROM configuration_outbox;');
   await applyContactsEvent(SELF, combined, mockSigner);
-  expect(sqlite.prepare('SELECT pubkey, petname FROM contacts').all()).toEqual([{ pubkey: peer, petname: 'Friend' }]);
+  expect(sqlite.prepare('SELECT pubkey, petname FROM contacts').all()).toEqual([
+    { pubkey: peer, petname: 'Friend' },
+  ]);
   expect(sqlite.prepare('SELECT group_id FROM saved_groups').all()).toEqual([{ group_id: 'room' }]);
-  expect(sqlite.prepare('SELECT deleted, has_replied FROM conversations WHERE group_id = ?').get('room'))
-    .toEqual({ deleted: 0, has_replied: 1 });
+  expect(
+    sqlite.prepare('SELECT deleted, has_replied FROM conversations WHERE group_id = ?').get('room'),
+  ).toEqual({ deleted: 0, has_replied: 1 });
   const empty = { ...combined, id: 'combined-empty', created_at: 101, content: 'encrypted:[]' };
-  await service.enqueueConfigurationEvent(empty); sqlite.exec('DELETE FROM configuration_outbox;');
+  await service.enqueueConfigurationEvent(empty);
+  sqlite.exec('DELETE FROM configuration_outbox;');
   await applyContactsEvent(SELF, empty, mockSigner);
   expect(sqlite.prepare('SELECT * FROM contacts').all()).toEqual([]);
   expect(sqlite.prepare('SELECT * FROM saved_groups').all()).toEqual([]);
@@ -887,80 +1296,135 @@ it('reconciles p and h together and treats an empty group list as authoritative'
 });
 
 it('preserves contacts and nicknames when migrating local saved-group rows', async () => {
-  const { migrateLocalSavedGroups, CONTACTS_D } = jest.requireActual('../../contact/contact.service') as typeof import('../../contact/contact.service');
+  const { migrateLocalSavedGroups, CONTACTS_D } = jest.requireActual(
+    '../../contact/contact.service',
+  ) as typeof import('../../contact/contact.service');
   const peer = 'b'.repeat(64);
-  const contacts = { ...event(30000, CONTACTS_D), content: `encrypted:${JSON.stringify([['p', peer, '', 'Friend']])}` };
-  await service.enqueueConfigurationEvent(contacts); sqlite.exec('DELETE FROM configuration_outbox;');
-  sqlite.prepare('INSERT INTO saved_groups (account_pubkey, group_id) VALUES (?, ?)').run(SELF, 'room');
+  const contacts = {
+    ...event(30000, CONTACTS_D),
+    content: `encrypted:${JSON.stringify([['p', peer, '', 'Friend']])}`,
+  };
+  await service.enqueueConfigurationEvent(contacts);
+  sqlite.exec('DELETE FROM configuration_outbox;');
+  sqlite
+    .prepare('INSERT INTO saved_groups (account_pubkey, group_id) VALUES (?, ?)')
+    .run(SELF, 'room');
   await service.enqueueConfigurationEvent(event(30078, 'psstpsst-saved-groups'));
   const migrating = migrateLocalSavedGroups(SELF, mockSigner);
-  await jest.runAllTimersAsync(); await migrating;
+  await jest.runAllTimersAsync();
+  await migrating;
   const result = (await pending(30000, CONTACTS_D))!.event;
-  expect(result.content).toBe(`encrypted:${JSON.stringify([['p', peer, '', 'Friend'], ['h', 'room']])}`);
+  expect(result.content).toBe(
+    `encrypted:${JSON.stringify([
+      ['p', peer, '', 'Friend'],
+      ['h', 'room'],
+    ])}`,
+  );
   expect(result.tags.some((tag) => tag[0] === 'version')).toBe(false);
   expect(result.created_at).toBeGreaterThan(contacts.created_at);
   expect(await pending(30078, 'psstpsst-saved-groups')).toBeNull();
 });
 
 it('coalesces concurrent contact and group edits into the latest complete snapshot', async () => {
-  const { addContact, CONTACTS_D } = jest.requireActual('../../contact/contact.service') as typeof import('../../contact/contact.service');
-  const { setGroupSaved } = jest.requireActual('../../group/saved-groups.service') as typeof import('../../group/saved-groups.service');
+  const { addContact, CONTACTS_D } = jest.requireActual(
+    '../../contact/contact.service',
+  ) as typeof import('../../contact/contact.service');
+  const { setGroupSaved } = jest.requireActual(
+    '../../group/saved-groups.service',
+  ) as typeof import('../../group/saved-groups.service');
   const peer = 'b'.repeat(64);
   let resolve!: (value: string) => void;
   let started!: () => void;
-  const encrypting = new Promise<void>((done) => { started = done; });
+  const encrypting = new Promise<void>((done) => {
+    started = done;
+  });
   mockSigner.nip44Encrypt.mockImplementationOnce(async () => {
     started();
-    return new Promise<string>((done) => { resolve = done; });
+    return new Promise<string>((done) => {
+      resolve = done;
+    });
   });
   await addContact(SELF, peer);
-  await jest.advanceTimersByTimeAsync(0); await encrypting;
+  await jest.advanceTimersByTimeAsync(0);
+  await encrypting;
   const saving = setGroupSaved(SELF, 'room', true);
   await settle();
   resolve(`encrypted:${JSON.stringify([['p', peer]])}`);
-  await jest.runAllTimersAsync(); await saving;
-  expect((await pending(30000, CONTACTS_D))?.event.content)
-    .toBe(`encrypted:${JSON.stringify([['p', peer], ['h', 'room']])}`);
+  await jest.runAllTimersAsync();
+  await saving;
+  expect((await pending(30000, CONTACTS_D))?.event.content).toBe(
+    `encrypted:${JSON.stringify([
+      ['p', peer],
+      ['h', 'room'],
+    ])}`,
+  );
   expect(sqlite.prepare('SELECT dirty FROM contact_sync_state').get()).toEqual({ dirty: 0 });
 });
 
 it('completes group saves locally before crypto and retains failed plaintext for the next edit', async () => {
-  const { applyContactsEvent, CONTACTS_D } = jest.requireActual('../../contact/contact.service') as typeof import('../../contact/contact.service');
-  const { setGroupSaved } = jest.requireActual('../../group/saved-groups.service') as typeof import('../../group/saved-groups.service');
+  const { applyContactsEvent, CONTACTS_D } = jest.requireActual(
+    '../../contact/contact.service',
+  ) as typeof import('../../contact/contact.service');
+  const { setGroupSaved } = jest.requireActual(
+    '../../group/saved-groups.service',
+  ) as typeof import('../../group/saved-groups.service');
   mockSigner.nip44Encrypt.mockRejectedValueOnce(new Error('signer unavailable'));
   await setGroupSaved(SELF, 'room', true);
   expect(sqlite.prepare('SELECT group_id FROM saved_groups').all()).toEqual([{ group_id: 'room' }]);
   expect(mockSigner.signEvent).not.toHaveBeenCalled();
   await jest.runAllTimersAsync();
   expect(sqlite.prepare('SELECT dirty FROM contact_sync_state').get()).toEqual({ dirty: 1 });
-  await applyContactsEvent(SELF, { ...event(30000, CONTACTS_D), content: 'encrypted:[]' }, mockSigner);
+  await applyContactsEvent(
+    SELF,
+    { ...event(30000, CONTACTS_D), content: 'encrypted:[]' },
+    mockSigner,
+  );
   await jest.runAllTimersAsync();
   expect(await pending(30000, CONTACTS_D)).toBeNull();
   await setGroupSaved(SELF, 'another-room', true);
   await jest.runAllTimersAsync();
-  expect((await pending(30000, CONTACTS_D))?.event.content)
-    .toBe('encrypted:[["h","another-room"],["h","room"]]');
+  expect((await pending(30000, CONTACTS_D))?.event.content).toBe(
+    'encrypted:[["h","another-room"],["h","room"]]',
+  );
 });
 
 it('clears saved groups absent from the contact list and rejects malformed h entries', async () => {
-  const { applyContactsEvent, CONTACTS_D } = jest.requireActual('../../contact/contact.service') as typeof import('../../contact/contact.service');
+  const { applyContactsEvent, CONTACTS_D } = jest.requireActual(
+    '../../contact/contact.service',
+  ) as typeof import('../../contact/contact.service');
   const peer = 'b'.repeat(64);
-  sqlite.prepare('INSERT INTO saved_groups (account_pubkey, group_id) VALUES (?, ?)').run(SELF, 'room');
-  await applyContactsEvent(SELF, {
-    ...event(30000, CONTACTS_D), content: `encrypted:${JSON.stringify([['p', peer]])}`,
-  }, mockSigner);
+  sqlite
+    .prepare('INSERT INTO saved_groups (account_pubkey, group_id) VALUES (?, ?)')
+    .run(SELF, 'room');
+  await applyContactsEvent(
+    SELF,
+    {
+      ...event(30000, CONTACTS_D),
+      content: `encrypted:${JSON.stringify([['p', peer]])}`,
+    },
+    mockSigner,
+  );
   expect(sqlite.prepare('SELECT group_id FROM saved_groups').all()).toEqual([]);
-  await applyContactsEvent(SELF, {
-    ...event(30000, CONTACTS_D, 101), tags: [['d', CONTACTS_D]],
-    content: 'encrypted:[["h",""]]',
-  }, mockSigner);
+  await applyContactsEvent(
+    SELF,
+    {
+      ...event(30000, CONTACTS_D, 101),
+      tags: [['d', CONTACTS_D]],
+      content: 'encrypted:[["h",""]]',
+    },
+    mockSigner,
+  );
   expect(sqlite.prepare('SELECT pubkey FROM contacts').all()).toEqual([{ pubkey: peer }]);
   expect(sqlite.prepare('SELECT group_id FROM saved_groups').all()).toEqual([]);
 });
 
 it('keeps old local cache and pending rows when migration signing fails, then retries safely', async () => {
-  const { migrateLocalSavedGroups, CONTACTS_D } = jest.requireActual('../../contact/contact.service') as typeof import('../../contact/contact.service');
-  sqlite.prepare('INSERT INTO saved_groups (account_pubkey, group_id) VALUES (?, ?)').run(SELF, 'room');
+  const { migrateLocalSavedGroups, CONTACTS_D } = jest.requireActual(
+    '../../contact/contact.service',
+  ) as typeof import('../../contact/contact.service');
+  sqlite
+    .prepare('INSERT INTO saved_groups (account_pubkey, group_id) VALUES (?, ?)')
+    .run(SELF, 'room');
   const old = event(30078, 'psstpsst-saved-groups');
   await service.enqueueConfigurationEvent(old);
   mockSigner.nip44Encrypt.mockRejectedValueOnce(new Error('signer unavailable'));
@@ -968,60 +1432,85 @@ it('keeps old local cache and pending rows when migration signing fails, then re
   await migrating;
   await jest.runAllTimersAsync();
   expect((await pending(30078, 'psstpsst-saved-groups'))?.eventId).toBe(old.id);
-  expect(sqlite.prepare('SELECT event FROM replaceable_events WHERE kind = 30078').get()).toBeDefined();
+  expect(
+    sqlite.prepare('SELECT event FROM replaceable_events WHERE kind = 30078').get(),
+  ).toBeDefined();
   expect(sqlite.prepare('SELECT group_id FROM saved_groups').all()).toEqual([{ group_id: 'room' }]);
   const retrying = migrateLocalSavedGroups(SELF, mockSigner);
-  await jest.runAllTimersAsync(); await retrying;
+  await jest.runAllTimersAsync();
+  await retrying;
   expect((await pending(30000, CONTACTS_D))?.event.content).toBe('encrypted:[["h","room"]]');
   expect(await pending(30078, 'psstpsst-saved-groups')).toBeNull();
-  expect(sqlite.prepare('SELECT event FROM replaceable_events WHERE kind = 30078').get()).toBeUndefined();
+  expect(
+    sqlite.prepare('SELECT event FROM replaceable_events WHERE kind = 30078').get(),
+  ).toBeUndefined();
 });
 
-
 it('rolls back legacy cleanup when storing the migrated list fails', async () => {
-  const { migrateLocalSavedGroups, CONTACTS_D } = jest.requireActual('../../contact/contact.service') as typeof import('../../contact/contact.service');
-  sqlite.prepare('INSERT INTO saved_groups (account_pubkey, group_id) VALUES (?, ?)').run(SELF, 'room');
+  const { migrateLocalSavedGroups, CONTACTS_D } = jest.requireActual(
+    '../../contact/contact.service',
+  ) as typeof import('../../contact/contact.service');
+  sqlite
+    .prepare('INSERT INTO saved_groups (account_pubkey, group_id) VALUES (?, ?)')
+    .run(SELF, 'room');
   const old = event(30078, 'psstpsst-saved-groups');
   await service.enqueueConfigurationEvent(old);
-  sqlite.exec("CREATE TRIGGER fail_migration BEFORE UPDATE ON contact_sync_state WHEN NEW.dirty = 0 BEGIN SELECT RAISE(ABORT, 'disk failure'); END;");
+  sqlite.exec(
+    "CREATE TRIGGER fail_migration BEFORE UPDATE ON contact_sync_state WHEN NEW.dirty = 0 BEGIN SELECT RAISE(ABORT, 'disk failure'); END;",
+  );
   const migrating = migrateLocalSavedGroups(SELF, mockSigner);
   await migrating;
   await jest.runAllTimersAsync();
   expect((await pending(30078, 'psstpsst-saved-groups'))?.eventId).toBe(old.id);
-  expect(sqlite.prepare('SELECT event FROM replaceable_events WHERE kind = 30078').get()).toBeDefined();
+  expect(
+    sqlite.prepare('SELECT event FROM replaceable_events WHERE kind = 30078').get(),
+  ).toBeDefined();
   expect(await pending(30000, CONTACTS_D)).toBeNull();
   sqlite.exec('DROP TRIGGER fail_migration;');
   const retrying = migrateLocalSavedGroups(SELF, mockSigner);
-  await jest.runAllTimersAsync(); await retrying;
+  await jest.runAllTimersAsync();
+  await retrying;
   expect((await pending(30000, CONTACTS_D))?.event.content).toBe('encrypted:[["h","room"]]');
   expect(await pending(30078, 'psstpsst-saved-groups')).toBeNull();
 });
 
-
-it.each(['cache', 'outbox'])('migrates when only the local legacy %s row remains', async (remaining) => {
-  const { migrateLocalSavedGroups, CONTACTS_D } = jest.requireActual('../../contact/contact.service') as typeof import('../../contact/contact.service');
-  sqlite.prepare('INSERT INTO saved_groups (account_pubkey, group_id) VALUES (?, ?)').run(SELF, 'room');
-  await service.enqueueConfigurationEvent(event(30078, 'psstpsst-saved-groups'));
-  if (remaining === 'cache') sqlite.exec('DELETE FROM configuration_outbox;');
-  else sqlite.exec('DELETE FROM replaceable_events;');
-  const migrating = migrateLocalSavedGroups(SELF, mockSigner);
-  await jest.runAllTimersAsync(); await migrating;
-  expect((await pending(30000, CONTACTS_D))?.event.content).toBe('encrypted:[["h","room"]]');
-  expect(await pending(30078, 'psstpsst-saved-groups')).toBeNull();
-  expect(sqlite.prepare('SELECT * FROM replaceable_events WHERE kind = 30078').all()).toEqual([]);
-});
-
+it.each(['cache', 'outbox'])(
+  'migrates when only the local legacy %s row remains',
+  async (remaining) => {
+    const { migrateLocalSavedGroups, CONTACTS_D } = jest.requireActual(
+      '../../contact/contact.service',
+    ) as typeof import('../../contact/contact.service');
+    sqlite
+      .prepare('INSERT INTO saved_groups (account_pubkey, group_id) VALUES (?, ?)')
+      .run(SELF, 'room');
+    await service.enqueueConfigurationEvent(event(30078, 'psstpsst-saved-groups'));
+    if (remaining === 'cache') sqlite.exec('DELETE FROM configuration_outbox;');
+    else sqlite.exec('DELETE FROM replaceable_events;');
+    const migrating = migrateLocalSavedGroups(SELF, mockSigner);
+    await jest.runAllTimersAsync();
+    await migrating;
+    expect((await pending(30000, CONTACTS_D))?.event.content).toBe('encrypted:[["h","room"]]');
+    expect(await pending(30078, 'psstpsst-saved-groups')).toBeNull();
+    expect(sqlite.prepare('SELECT * FROM replaceable_events WHERE kind = 30078').all()).toEqual([]);
+  },
+);
 
 it('keeps a cache conflict in the background and builds from fresh plaintext on the next edit', async () => {
-  const { setGroupSaved } = jest.requireActual('../../group/saved-groups.service') as typeof import('../../group/saved-groups.service');
-  const { CONTACTS_D } = jest.requireActual('../../contact/contact.service') as typeof import('../../contact/contact.service');
+  const { setGroupSaved } = jest.requireActual(
+    '../../group/saved-groups.service',
+  ) as typeof import('../../group/saved-groups.service');
+  const { CONTACTS_D } = jest.requireActual(
+    '../../contact/contact.service',
+  ) as typeof import('../../contact/contact.service');
   const enqueue = service.enqueueConfigurationEvent;
   const arriving = { ...event(30000, CONTACTS_D), content: 'encrypted:[]' };
-  const spy = jest.spyOn(service, 'enqueueConfigurationEvent').mockImplementationOnce(async (...args) => {
-    // Arrive after the publisher's final cache read, before its enqueue transaction.
-    await enqueue(arriving);
-    return enqueue(...args);
-  });
+  const spy = jest
+    .spyOn(service, 'enqueueConfigurationEvent')
+    .mockImplementationOnce(async (...args) => {
+      // Arrive after the publisher's final cache read, before its enqueue transaction.
+      await enqueue(arriving);
+      return enqueue(...args);
+    });
   await setGroupSaved(SELF, 'room', true);
   await jest.runAllTimersAsync();
   expect(sqlite.prepare('SELECT dirty FROM contact_sync_state').get()).toEqual({ dirty: 1 });
@@ -1030,132 +1519,197 @@ it('keeps a cache conflict in the background and builds from fresh plaintext on 
   spy.mockRestore();
   await setGroupSaved(SELF, 'new-room', true);
   await jest.runAllTimersAsync();
-  expect((await pending(30000, CONTACTS_D))?.event.content)
-    .toBe('encrypted:[["h","new-room"],["h","room"]]');
+  expect((await pending(30000, CONTACTS_D))?.event.content).toBe(
+    'encrypted:[["h","new-room"],["h","room"]]',
+  );
   expect(sqlite.prepare('SELECT dirty FROM contact_sync_state').get()).toEqual({ dirty: 0 });
 });
 
-
 it('continues a queued later edit after an earlier encryption fails', async () => {
-  const { setGroupSaved } = jest.requireActual('../../group/saved-groups.service') as typeof import('../../group/saved-groups.service');
-  const { CONTACTS_D } = jest.requireActual('../../contact/contact.service') as typeof import('../../contact/contact.service');
+  const { setGroupSaved } = jest.requireActual(
+    '../../group/saved-groups.service',
+  ) as typeof import('../../group/saved-groups.service');
+  const { CONTACTS_D } = jest.requireActual(
+    '../../contact/contact.service',
+  ) as typeof import('../../contact/contact.service');
   let reject!: (reason: Error) => void;
-  mockSigner.nip44Encrypt.mockImplementationOnce(async () => new Promise<string>((_resolve, fail) => { reject = fail; }));
+  mockSigner.nip44Encrypt.mockImplementationOnce(
+    async () =>
+      new Promise<string>((_resolve, fail) => {
+        reject = fail;
+      }),
+  );
   await setGroupSaved(SELF, 'first-room', true);
-  await jest.advanceTimersByTimeAsync(0); await settle();
+  await jest.advanceTimersByTimeAsync(0);
+  await settle();
   await setGroupSaved(SELF, 'second-room', true);
   reject(new Error('signer unavailable'));
   await jest.runAllTimersAsync();
-  expect((await pending(30000, CONTACTS_D))?.event.content)
-    .toBe('encrypted:[["h","first-room"],["h","second-room"]]');
+  expect((await pending(30000, CONTACTS_D))?.event.content).toBe(
+    'encrypted:[["h","first-room"],["h","second-room"]]',
+  );
   expect(sqlite.prepare('SELECT dirty FROM contact_sync_state').get()).toEqual({ dirty: 0 });
 });
 
 it('does not discard a newer contact snapshot when an old delivery fails', async () => {
-  const { setGroupSaved } = jest.requireActual('../../group/saved-groups.service') as typeof import('../../group/saved-groups.service');
-  const { CONTACTS_D } = jest.requireActual('../../contact/contact.service') as typeof import('../../contact/contact.service');
+  const { setGroupSaved } = jest.requireActual(
+    '../../group/saved-groups.service',
+  ) as typeof import('../../group/saved-groups.service');
+  const { CONTACTS_D } = jest.requireActual(
+    '../../contact/contact.service',
+  ) as typeof import('../../contact/contact.service');
   await setGroupSaved(SELF, 'first-room', true);
   await jest.runAllTimersAsync();
   let resolve!: (value: ReturnType<typeof results>) => void;
-  mockPublish.mockReturnValueOnce(new Promise((done) => { resolve = done; }));
+  mockPublish.mockReturnValueOnce(
+    new Promise((done) => {
+      resolve = done;
+    }),
+  );
   await start();
-  const delivering = worker.flush(); await settle();
+  const delivering = worker.flush();
+  await settle();
   await setGroupSaved(SELF, 'second-room', true);
   await jest.runAllTimersAsync();
   const newer = (await pending(30000, CONTACTS_D))!;
-  resolve(results(0)); await delivering;
+  resolve(results(0));
+  await delivering;
   expect((await pending(30000, CONTACTS_D))?.eventId).toBe(newer.eventId);
   expect(sqlite.prepare('SELECT dirty FROM contact_sync_state').get()).toEqual({ dirty: 0 });
 });
 
-
 function privateList(kind: 'muted' | 'blocked' | 'pinned') {
   if (kind === 'pinned') {
-    const prefs = jest.requireActual('../../conversation/conversation-prefs.service') as typeof import('../../conversation/conversation-prefs.service');
-    const { PINNED_D } = jest.requireActual('@/lib/nostr/pinned-users') as typeof import('@/lib/nostr/pinned-users');
+    const prefs = jest.requireActual(
+      '../../conversation/conversation-prefs.service',
+    ) as typeof import('../../conversation/conversation-prefs.service');
+    const { PINNED_D } = jest.requireActual(
+      '@/lib/nostr/pinned-users',
+    ) as typeof import('@/lib/nostr/pinned-users');
     return {
       dTag: PINNED_D,
       async set(pubkey: string, enabled: boolean) {
-        sqlite.prepare('INSERT OR IGNORE INTO conversations (account_pubkey, conversation_key) VALUES (?, ?)').run(SELF, pubkey);
+        sqlite
+          .prepare(
+            'INSERT OR IGNORE INTO conversations (account_pubkey, conversation_key) VALUES (?, ?)',
+          )
+          .run(SELF, pubkey);
         await prefs.setConversationPinned(SELF, pubkey, enabled);
       },
       apply: (remote: Event) => prefs.applyPinnedEvent(SELF, remote, mockSigner),
-      members: async () => sqlite.prepare('SELECT conversation_key AS pubkey FROM conversations WHERE account_pubkey = ? AND pinned = 1 ORDER BY conversation_key').all(SELF),
+      members: async () =>
+        sqlite
+          .prepare(
+            'SELECT conversation_key AS pubkey FROM conversations WHERE account_pubkey = ? AND pinned = 1 ORDER BY conversation_key',
+          )
+          .all(SELF),
     };
   }
   if (kind === 'muted') {
-    const prefs = jest.requireActual('../../conversation/conversation-prefs.service') as typeof import('../../conversation/conversation-prefs.service');
+    const prefs = jest.requireActual(
+      '../../conversation/conversation-prefs.service',
+    ) as typeof import('../../conversation/conversation-prefs.service');
     return {
       dTag: prefs.MUTED_D,
       set: (pubkey: string, enabled: boolean) => prefs.setConversationMuted(SELF, pubkey, enabled),
       apply: (remote: Event) => prefs.applyMutedEvent(SELF, remote, mockSigner),
-      members: async () => sqlite.prepare('SELECT conversation_key AS pubkey FROM conversations WHERE account_pubkey = ? AND muted = 1 ORDER BY conversation_key').all(SELF),
+      members: async () =>
+        sqlite
+          .prepare(
+            'SELECT conversation_key AS pubkey FROM conversations WHERE account_pubkey = ? AND muted = 1 ORDER BY conversation_key',
+          )
+          .all(SELF),
     };
   }
-  const block = jest.requireActual('../../dm/block.service') as typeof import('../../dm/block.service');
+  const block = jest.requireActual(
+    '../../dm/block.service',
+  ) as typeof import('../../dm/block.service');
   return {
     dTag: block.BLOCKED_D,
-    set: (pubkey: string, enabled: boolean) => enabled ? block.blockUser(SELF, pubkey) : block.unblockUser(SELF, pubkey),
+    set: (pubkey: string, enabled: boolean) =>
+      enabled ? block.blockUser(SELF, pubkey) : block.unblockUser(SELF, pubkey),
     apply: (remote: Event) => block.applyBlockedEvent(SELF, remote, mockSigner),
     members: async () => (await block.getBlockedPubkeys(SELF)).sort().map((pubkey) => ({ pubkey })),
   };
 }
 
-it.each(['muted', 'blocked', 'pinned'] as const)('keeps failed %s plaintext authoritative after restart until the next edit', async (kind) => {
-  const list = privateList(kind);
-  const peer = 'b'.repeat(64);
-  mockSigner.nip44Encrypt.mockRejectedValueOnce(new Error('signer unavailable'));
-  await list.set(peer, true);
-  expect(await list.members()).toEqual([{ pubkey: peer }]);
-  expect(mockSigner.signEvent).not.toHaveBeenCalled();
-  if (kind === 'blocked') {
-    const block = jest.requireActual('../../dm/block.service') as typeof import('../../dm/block.service');
-    expect(block.isBlocked(SELF, peer)).toBe(true);
-  }
-  await jest.runAllTimersAsync();
-  expect(await pending(30000, list.dTag)).toBeNull();
-  expect(sqlite.prepare('SELECT dirty FROM private_list_sync_state WHERE d_tag = ?').get(list.dTag)).toEqual({ dirty: 1 });
-  jest.resetModules();
-  const restored = privateList(kind);
-  await restored.apply({ ...event(30000, restored.dTag), content: 'encrypted:[]' });
-  expect(await restored.members()).toEqual([{ pubkey: peer }]);
-  await restored.set(peer, false);
-  await jest.runAllTimersAsync();
-  expect(await restored.members()).toEqual([]);
-  expect((await pending(30000, restored.dTag))?.event.content).toBe('encrypted:[]');
-});
+it.each(['muted', 'blocked', 'pinned'] as const)(
+  'keeps failed %s plaintext authoritative after restart until the next edit',
+  async (kind) => {
+    const list = privateList(kind);
+    const peer = 'b'.repeat(64);
+    mockSigner.nip44Encrypt.mockRejectedValueOnce(new Error('signer unavailable'));
+    await list.set(peer, true);
+    expect(await list.members()).toEqual([{ pubkey: peer }]);
+    expect(mockSigner.signEvent).not.toHaveBeenCalled();
+    if (kind === 'blocked') {
+      const block = jest.requireActual(
+        '../../dm/block.service',
+      ) as typeof import('../../dm/block.service');
+      expect(block.isBlocked(SELF, peer)).toBe(true);
+    }
+    await jest.runAllTimersAsync();
+    expect(await pending(30000, list.dTag)).toBeNull();
+    expect(
+      sqlite.prepare('SELECT dirty FROM private_list_sync_state WHERE d_tag = ?').get(list.dTag),
+    ).toEqual({ dirty: 1 });
+    jest.resetModules();
+    const restored = privateList(kind);
+    await restored.apply({ ...event(30000, restored.dTag), content: 'encrypted:[]' });
+    expect(await restored.members()).toEqual([{ pubkey: peer }]);
+    await restored.set(peer, false);
+    await jest.runAllTimersAsync();
+    expect(await restored.members()).toEqual([]);
+    expect((await pending(30000, restored.dTag))?.event.content).toBe('encrypted:[]');
+  },
+);
 
-it.each(['muted', 'blocked', 'pinned'] as const)('does not fail the local %s action when signing fails', async (kind) => {
-  const list = privateList(kind);
-  const peer = 'b'.repeat(64);
-  mockSigner.signEvent.mockRejectedValueOnce(new Error('remote signer unavailable'));
-  await list.set(peer, true);
-  await jest.runAllTimersAsync();
-  expect(await list.members()).toEqual([{ pubkey: peer }]);
-  expect(await pending(30000, list.dTag)).toBeNull();
-  await list.set(peer, false);
-  await jest.runAllTimersAsync();
-  expect((await pending(30000, list.dTag))?.event.content).toBe('encrypted:[]');
-});
+it.each(['muted', 'blocked', 'pinned'] as const)(
+  'does not fail the local %s action when signing fails',
+  async (kind) => {
+    const list = privateList(kind);
+    const peer = 'b'.repeat(64);
+    mockSigner.signEvent.mockRejectedValueOnce(new Error('remote signer unavailable'));
+    await list.set(peer, true);
+    await jest.runAllTimersAsync();
+    expect(await list.members()).toEqual([{ pubkey: peer }]);
+    expect(await pending(30000, list.dTag)).toBeNull();
+    await list.set(peer, false);
+    await jest.runAllTimersAsync();
+    expect((await pending(30000, list.dTag))?.event.content).toBe('encrypted:[]');
+  },
+);
 
-it.each(['muted', 'blocked'] as const)('retires failed %s delivery and generates a fresh event on the next edit', async (kind) => {
-  const list = privateList(kind);
-  const first = 'b'.repeat(64);
-  const second = 'c'.repeat(64);
-  await list.set(first, true);
-  await jest.runAllTimersAsync();
-  const old = (await pending(30000, list.dTag))!.event;
-  await start(); await worker.flush(); worker.stop();
-  expect(await pending(30000, list.dTag)).toBeNull();
-  expect(sqlite.prepare('SELECT dirty FROM private_list_sync_state WHERE d_tag = ?').get(list.dTag)).toEqual({ dirty: 1 });
-  await list.apply({ ...event(30000, list.dTag, old.created_at + 1), content: 'encrypted:[]' });
-  expect(await list.members()).toEqual([{ pubkey: first }]);
-  await list.set(second, true);
-  await jest.runAllTimersAsync();
-  const fresh = (await pending(30000, list.dTag))!.event;
-  expect(fresh.id).not.toBe(old.id);
-  expect(fresh.content).toBe(`encrypted:${JSON.stringify([['p', first], ['p', second]])}`);
-});
+it.each(['muted', 'blocked'] as const)(
+  'retires failed %s delivery and generates a fresh event on the next edit',
+  async (kind) => {
+    const list = privateList(kind);
+    const first = 'b'.repeat(64);
+    const second = 'c'.repeat(64);
+    await list.set(first, true);
+    await jest.runAllTimersAsync();
+    const old = (await pending(30000, list.dTag))!.event;
+    await start();
+    await worker.flush();
+    worker.stop();
+    expect(await pending(30000, list.dTag)).toBeNull();
+    expect(
+      sqlite.prepare('SELECT dirty FROM private_list_sync_state WHERE d_tag = ?').get(list.dTag),
+    ).toEqual({ dirty: 1 });
+    await list.apply({ ...event(30000, list.dTag, old.created_at + 1), content: 'encrypted:[]' });
+    expect(await list.members()).toEqual([{ pubkey: first }]);
+    await list.set(second, true);
+    await jest.runAllTimersAsync();
+    const fresh = (await pending(30000, list.dTag))!.event;
+    expect(fresh.id).not.toBe(old.id);
+    expect(fresh.content).toBe(
+      `encrypted:${JSON.stringify([
+        ['p', first],
+        ['p', second],
+      ])}`,
+    );
+  },
+);
 
 it('retries the same signed pin snapshot on network recovery without another edit', async () => {
   const list = privateList('pinned');
@@ -1177,12 +1731,18 @@ it('retries the same signed pin snapshot on network recovery without another edi
 
 it('applies a newer remote pin set while the previous signed set is still being delivered', async () => {
   const list = privateList('pinned');
-  const { storeReplaceableEvent } = jest.requireActual('../replaceable-events.service') as typeof import('../replaceable-events.service');
+  const { storeReplaceableEvent } = jest.requireActual(
+    '../replaceable-events.service',
+  ) as typeof import('../replaceable-events.service');
   await list.set('b'.repeat(64), true);
   await jest.runAllTimersAsync();
   const snapshot = (await pending(30000, list.dTag))!.event;
   let completeDelivery!: (value: ReturnType<typeof results>) => void;
-  mockPublish.mockReturnValueOnce(new Promise((resolve) => { completeDelivery = resolve; }));
+  mockPublish.mockReturnValueOnce(
+    new Promise((resolve) => {
+      completeDelivery = resolve;
+    }),
+  );
   await start();
   const delivery = worker.flush();
   await settle();
@@ -1199,29 +1759,44 @@ it('applies a newer remote pin set while the previous signed set is still being 
   expect(await list.members()).toEqual([]);
 });
 
-it.each(['muted', 'blocked', 'pinned'] as const)('preserves a newer %s snapshot when an old delivery fails', async (kind) => {
-  const list = privateList(kind);
-  await list.set('b'.repeat(64), true);
-  await jest.runAllTimersAsync();
-  let resolve!: (value: ReturnType<typeof results>) => void;
-  mockPublish.mockReturnValueOnce(new Promise((done) => { resolve = done; }));
-  await start();
-  const delivering = worker.flush(); await settle();
-  await list.set('c'.repeat(64), true);
-  await jest.runAllTimersAsync();
-  const newer = (await pending(30000, list.dTag))!;
-  resolve(results(0)); await delivering;
-  expect((await pending(30000, list.dTag))?.eventId).toBe(newer.eventId);
-  expect(sqlite.prepare('SELECT dirty FROM private_list_sync_state WHERE d_tag = ?').get(list.dTag)).toEqual({ dirty: 0 });
-});
+it.each(['muted', 'blocked', 'pinned'] as const)(
+  'preserves a newer %s snapshot when an old delivery fails',
+  async (kind) => {
+    const list = privateList(kind);
+    await list.set('b'.repeat(64), true);
+    await jest.runAllTimersAsync();
+    let resolve!: (value: ReturnType<typeof results>) => void;
+    mockPublish.mockReturnValueOnce(
+      new Promise((done) => {
+        resolve = done;
+      }),
+    );
+    await start();
+    const delivering = worker.flush();
+    await settle();
+    await list.set('c'.repeat(64), true);
+    await jest.runAllTimersAsync();
+    const newer = (await pending(30000, list.dTag))!;
+    resolve(results(0));
+    await delivering;
+    expect((await pending(30000, list.dTag))?.eventId).toBe(newer.eventId);
+    expect(
+      sqlite.prepare('SELECT dirty FROM private_list_sync_state WHERE d_tag = ?').get(list.dTag),
+    ).toEqual({ dirty: 0 });
+  },
+);
 
 it('publishes legacy user pins after discovery and keeps group and Nearby pins local', async () => {
-  const prefs = jest.requireActual('../../conversation/conversation-prefs.service') as typeof import('../../conversation/conversation-prefs.service');
+  const prefs = jest.requireActual(
+    '../../conversation/conversation-prefs.service',
+  ) as typeof import('../../conversation/conversation-prefs.service');
   const { dTag } = privateList('pinned');
   const peer = 'b'.repeat(64);
   const nearby = 'c'.repeat(64);
   const group = 'd'.repeat(64);
-  const insert = sqlite.prepare('INSERT INTO conversations (account_pubkey, conversation_key, delivery_kind, group_id, pinned) VALUES (?, ?, ?, ?, ?)');
+  const insert = sqlite.prepare(
+    'INSERT INTO conversations (account_pubkey, conversation_key, delivery_kind, group_id, pinned) VALUES (?, ?, ?, ?, ?)',
+  );
   insert.run(SELF, peer, 'relay', null, 1);
   insert.run(SELF, nearby, 'proximity', null, 0);
   insert.run(SELF, group, 'relay', 'room', 0);
@@ -1233,32 +1808,54 @@ it('publishes legacy user pins after discovery and keeps group and Nearby pins l
   prefs.queuePinnedSet(SELF, mockSigner, true);
   await jest.runAllTimersAsync();
   const published = (await pending(30000, dTag))!.event;
-  expect(published.tags).toEqual([['d', dTag], ['title', 'PsstPsst Pinned']]);
+  expect(published.tags).toEqual([
+    ['d', dTag],
+    ['title', 'PsstPsst Pinned'],
+  ]);
   expect(published.content).toBe(`encrypted:${JSON.stringify([['p', peer]])}`);
 });
 
 it('applies pin and unpin on a receiving device without changing visibility or unrelated conversations', async () => {
-  const prefs = jest.requireActual('../../conversation/conversation-prefs.service') as typeof import('../../conversation/conversation-prefs.service');
-  const { storeReplaceableEvent } = jest.requireActual('../replaceable-events.service') as typeof import('../replaceable-events.service');
+  const prefs = jest.requireActual(
+    '../../conversation/conversation-prefs.service',
+  ) as typeof import('../../conversation/conversation-prefs.service');
+  const { storeReplaceableEvent } = jest.requireActual(
+    '../replaceable-events.service',
+  ) as typeof import('../replaceable-events.service');
   const list = privateList('pinned');
   const peer = 'b'.repeat(64);
   const nearby = 'c'.repeat(64);
   const group = 'd'.repeat(64);
   const legacy = 'e'.repeat(64);
-  const insert = sqlite.prepare('INSERT INTO conversations (account_pubkey, conversation_key, delivery_kind, group_id, pinned, updated_order_at) VALUES (?, ?, ?, ?, 1, 123)');
+  const insert = sqlite.prepare(
+    'INSERT INTO conversations (account_pubkey, conversation_key, delivery_kind, group_id, pinned, updated_order_at) VALUES (?, ?, ?, ?, 1, 123)',
+  );
   insert.run(SELF, nearby, 'proximity', null);
   insert.run(SELF, group, 'relay', 'room');
   insert.run(SELF, legacy, 'relay', null);
   insert.run('other', legacy, 'relay', null);
-  const pin = { ...event(30000, list.dTag), content: `encrypted:${JSON.stringify([['p', peer], ['p', peer]])}` };
+  const pin = {
+    ...event(30000, list.dTag),
+    content: `encrypted:${JSON.stringify([
+      ['p', peer],
+      ['p', peer],
+    ])}`,
+  };
   await storeReplaceableEvent(pin);
   await list.apply(pin);
   prefs.queuePinnedSet(SELF, mockSigner);
   await jest.runAllTimersAsync();
   expect(await pending(30000, list.dTag)).toBeNull();
-  const row = sqlite.prepare('SELECT pinned, deleted, has_replied, updated_order_at FROM conversations WHERE account_pubkey = ? AND conversation_key = ?');
+  const row = sqlite.prepare(
+    'SELECT pinned, deleted, has_replied, updated_order_at FROM conversations WHERE account_pubkey = ? AND conversation_key = ?',
+  );
   expect(row.get(SELF, peer)).toMatchObject({ pinned: 1, deleted: 1, has_replied: 0 });
-  expect(row.get(SELF, legacy)).toEqual({ pinned: 0, deleted: 0, has_replied: 0, updated_order_at: 123 });
+  expect(row.get(SELF, legacy)).toEqual({
+    pinned: 0,
+    deleted: 0,
+    has_replied: 0,
+    updated_order_at: 123,
+  });
   expect(row.get('other', legacy)).toMatchObject({ pinned: 1 });
 
   const malformed = { ...event(30000, list.dTag, 101), content: 'encrypted:[["p","invalid"]]' };
@@ -1274,14 +1871,26 @@ it('applies pin and unpin on a receiving device without changing visibility or u
 });
 
 it('lets a first remote pin snapshot supersede legacy seeding while it is being signed', async () => {
-  const prefs = jest.requireActual('../../conversation/conversation-prefs.service') as typeof import('../../conversation/conversation-prefs.service');
-  const { storeReplaceableEvent } = jest.requireActual('../replaceable-events.service') as typeof import('../replaceable-events.service');
+  const prefs = jest.requireActual(
+    '../../conversation/conversation-prefs.service',
+  ) as typeof import('../../conversation/conversation-prefs.service');
+  const { storeReplaceableEvent } = jest.requireActual(
+    '../replaceable-events.service',
+  ) as typeof import('../replaceable-events.service');
   const list = privateList('pinned');
   const peer = 'b'.repeat(64);
-  sqlite.prepare('INSERT INTO conversations (account_pubkey, conversation_key, pinned) VALUES (?, ?, 1)').run(SELF, peer);
+  sqlite
+    .prepare(
+      'INSERT INTO conversations (account_pubkey, conversation_key, pinned) VALUES (?, ?, 1)',
+    )
+    .run(SELF, peer);
   let release!: () => void;
-  mockSigner.nip44Encrypt.mockImplementationOnce((_pubkey, content) =>
-    new Promise((resolve) => { release = () => resolve(`encrypted:${content}`); }));
+  mockSigner.nip44Encrypt.mockImplementationOnce(
+    (_pubkey, content) =>
+      new Promise((resolve) => {
+        release = () => resolve(`encrypted:${content}`);
+      }),
+  );
   prefs.queuePinnedSet(SELF, mockSigner, true);
   await jest.advanceTimersByTimeAsync(1);
   expect(mockSigner.nip44Encrypt).toHaveBeenCalled();
@@ -1296,32 +1905,59 @@ it('lets a first remote pin snapshot supersede legacy seeding while it is being 
 });
 
 it('does not publish a converted legacy mute snapshot superseded before its background job starts', async () => {
-  const { applyMutedEvent, MUTED_D } = jest.requireActual('../../conversation/conversation-prefs.service') as typeof import('../../conversation/conversation-prefs.service');
-  const { groupConversationKey } = jest.requireActual('@/lib/nostr/group-messaging') as typeof import('@/lib/nostr/group-messaging');
+  const { applyMutedEvent, MUTED_D } = jest.requireActual(
+    '../../conversation/conversation-prefs.service',
+  ) as typeof import('../../conversation/conversation-prefs.service');
+  const { groupConversationKey } = jest.requireActual(
+    '@/lib/nostr/group-messaging',
+  ) as typeof import('@/lib/nostr/group-messaging');
   const key = groupConversationKey('room');
-  sqlite.prepare('INSERT INTO conversations (account_pubkey, conversation_key, group_id) VALUES (?, ?, ?)').run(SELF, key, 'room');
+  sqlite
+    .prepare(
+      'INSERT INTO conversations (account_pubkey, conversation_key, group_id) VALUES (?, ?, ?)',
+    )
+    .run(SELF, key, 'room');
   const old = { ...event(30000, MUTED_D), content: `encrypted:${JSON.stringify([['g', key]])}` };
-  await service.enqueueConfigurationEvent(old); sqlite.exec('DELETE FROM configuration_outbox;');
+  await service.enqueueConfigurationEvent(old);
+  sqlite.exec('DELETE FROM configuration_outbox;');
   await applyMutedEvent(SELF, old, mockSigner);
   const newer = { ...event(30000, MUTED_D, 101), content: 'encrypted:[]' };
-  await service.enqueueConfigurationEvent(newer); sqlite.exec('DELETE FROM configuration_outbox;');
+  await service.enqueueConfigurationEvent(newer);
+  sqlite.exec('DELETE FROM configuration_outbox;');
   await jest.runAllTimersAsync();
   expect(mockSigner.signEvent).not.toHaveBeenCalled();
   expect(await pending(30000, MUTED_D)).toBeNull();
 });
 
 function favorites() {
-  mockSigner.nip44Encrypt.mockReset().mockImplementation(async (_pubkey: string, text: string) => `encrypted:${text}`);
-  mockSigner.nip44Decrypt.mockReset().mockImplementation(async (_pubkey: string, text: string) => text.replace('encrypted:', ''));
-  const repository = jest.requireActual('../../explore/repository') as typeof import('../../explore/repository');
-  const sync = jest.requireActual('../../explore/favorites') as typeof import('../../explore/favorites');
-  const { websiteEntry } = jest.requireActual('../../explore/model') as typeof import('../../explore/model');
-  const snapshot = (tags: string[][], at = 100) => ({ ...event(30267, 'psstpsst-my-apps', at), content: `encrypted:${JSON.stringify(tags)}` });
+  mockSigner.nip44Encrypt
+    .mockReset()
+    .mockImplementation(async (_pubkey: string, text: string) => `encrypted:${text}`);
+  mockSigner.nip44Decrypt
+    .mockReset()
+    .mockImplementation(async (_pubkey: string, text: string) => text.replace('encrypted:', ''));
+  const repository = jest.requireActual(
+    '../../explore/repository',
+  ) as typeof import('../../explore/repository');
+  const sync = jest.requireActual(
+    '../../explore/favorites',
+  ) as typeof import('../../explore/favorites');
+  const { websiteEntry } = jest.requireActual(
+    '../../explore/model',
+  ) as typeof import('../../explore/model');
+  const snapshot = (tags: string[][], at = 100) => ({
+    ...event(30267, 'psstpsst-my-apps', at),
+    content: `encrypted:${JSON.stringify(tags)}`,
+  });
   return { ...repository, ...sync, websiteEntry, snapshot };
 }
 it('does not decrypt a cached favorites event during list navigation', async () => {
-  const f = favorites(), remote = f.snapshot([['r', 'https://example.com/']]);
-  sqlite.prepare('INSERT INTO replaceable_events(pubkey,kind,d_tag,event,created_at,fetched_at) VALUES (?,?,?,?,?,?)')
+  const f = favorites(),
+    remote = f.snapshot([['r', 'https://example.com/']]);
+  sqlite
+    .prepare(
+      'INSERT INTO replaceable_events(pubkey,kind,d_tag,event,created_at,fetched_at) VALUES (?,?,?,?,?,?)',
+    )
     .run(SELF, 30267, 'psstpsst-my-apps', JSON.stringify(remote), remote.created_at, 1);
   mockSigner.nip44Decrypt.mockImplementationOnce(() => new Promise(() => {}));
   await expect(f.readFavoriteEntries(SELF)).resolves.toEqual([]);
@@ -1330,10 +1966,18 @@ it('does not decrypt a cached favorites event during list navigation', async () 
 });
 
 it('commits favorite membership and dirty revision before any deferred encryption or signing', async () => {
-  const f = favorites(), app = f.websiteEntry('https://example.com/app');
+  const f = favorites(),
+    app = f.websiteEntry('https://example.com/app');
   await f.reorder(SELF, [app.key], app);
-  expect((await f.readEntries(SELF))[0]).toMatchObject({ key: app.key, desktopPosition: 0, lastUsedAt: null });
-  expect(sqlite.prepare('SELECT kind, dirty FROM private_list_sync_state').get()).toEqual({ kind: 30267, dirty: 1 });
+  expect((await f.readEntries(SELF))[0]).toMatchObject({
+    key: app.key,
+    desktopPosition: 0,
+    lastUsedAt: null,
+  });
+  expect(sqlite.prepare('SELECT kind, dirty FROM private_list_sync_state').get()).toEqual({
+    kind: 30267,
+    dirty: 1,
+  });
   expect(mockSigner.nip44Encrypt).not.toHaveBeenCalled();
   expect(mockSigner.signEvent).not.toHaveBeenCalled();
   await jest.runAllTimersAsync();
@@ -1346,59 +1990,90 @@ it('reconciles remote favorites in order, keeps unresolved apps visible, and lea
   const f = favorites();
   const app = f.websiteEntry('https://example.com/');
   await f.visit(SELF, app);
-  const remote = f.snapshot([['a', `35130:${'b'.repeat(64)}:notes`, 'wss://hint.example/'], ['r', app.address]]);
+  const remote = f.snapshot([
+    ['a', `35130:${'b'.repeat(64)}:notes`, 'wss://hint.example/'],
+    ['r', app.address],
+  ]);
   await f.applyFavoritesEvent(SELF, remote, mockSigner);
   const rows = await f.readEntries(SELF);
-  expect(rows.find(row => row.kind === 'napp')).toMatchObject({ title: 'notes', desktopPosition: 0, lastUsedAt: null });
-  expect(rows.find(row => row.kind === 'napp')?.manifest).toBeUndefined();
-  expect(rows.find(row => row.key === app.key)).toMatchObject({ desktopPosition: 1, lastUsedAt: expect.any(Number) });
+  expect(rows.find((row) => row.kind === 'napp')).toMatchObject({
+    title: 'notes',
+    desktopPosition: 0,
+    lastUsedAt: null,
+  });
+  expect(rows.find((row) => row.kind === 'napp')?.manifest).toBeUndefined();
+  expect(rows.find((row) => row.key === app.key)).toMatchObject({
+    desktopPosition: 1,
+    lastUsedAt: expect.any(Number),
+  });
   await f.applyFavoritesEvent(SELF, f.snapshot([], 101), mockSigner);
-  expect((await f.readEntries(SELF)).every(row => row.desktopPosition === null)).toBe(true);
+  expect((await f.readEntries(SELF)).every((row) => row.desktopPosition === null)).toBe(true);
   expect(sqlite.prepare('SELECT COUNT(*) AS n FROM explore_history').get()).toEqual({ n: 1 });
 });
 it('protects dirty local favorites before crypto and pending snapshots after signing from remote echoes', async () => {
-  const f = favorites(), app = f.websiteEntry('https://local.example/');
+  const f = favorites(),
+    app = f.websiteEntry('https://local.example/');
   await f.reorder(SELF, [app.key], app);
   const remote = f.snapshot([['r', 'https://remote.example/']]);
   await f.applyFavoritesEvent(SELF, remote, mockSigner);
-  expect((await f.readEntries(SELF)).map(app => app.key)).toEqual([app.key]);
+  expect((await f.readEntries(SELF)).map((app) => app.key)).toEqual([app.key]);
   await jest.runAllTimersAsync();
   await f.applyFavoritesEvent(SELF, remote, mockSigner);
-  expect((await f.readEntries(SELF)).map(app => app.key)).toEqual([app.key]);
+  expect((await f.readEntries(SELF)).map((app) => app.key)).toEqual([app.key]);
 });
 it('rechecks favorite revisions after slow decryption before replacing local edits', async () => {
-  const f = favorites(), app = f.websiteEntry('https://local.example/');
+  const f = favorites(),
+    app = f.websiteEntry('https://local.example/');
   let decrypt!: (value: string) => void;
-  mockSigner.nip44Decrypt.mockImplementationOnce(() => new Promise(resolve => { decrypt = resolve; }));
-  const applying = f.applyFavoritesEvent(SELF, f.snapshot([]), mockSigner); await settle();
+  mockSigner.nip44Decrypt.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        decrypt = resolve;
+      }),
+  );
+  const applying = f.applyFavoritesEvent(SELF, f.snapshot([]), mockSigner);
+  await settle();
   await f.reorder(SELF, [app.key], app);
-  decrypt('[]'); await applying;
-  expect((await f.readEntries(SELF)).filter(app => app.desktopPosition !== null).map(app => app.key)).toEqual([app.key]);
+  decrypt('[]');
+  await applying;
+  expect(
+    (await f.readEntries(SELF)).filter((app) => app.desktopPosition !== null).map((app) => app.key),
+  ).toEqual([app.key]);
 });
 it('keeps local favorites when a remote snapshot is malformed or belongs to another account', async () => {
-  const f = favorites(), app = f.websiteEntry('https://example.com/');
+  const f = favorites(),
+    app = f.websiteEntry('https://example.com/');
   await f.applyFavoritesEvent(SELF, f.snapshot([['r', app.address]]), mockSigner);
   await f.applyFavoritesEvent(SELF, { ...f.snapshot([]), content: 'encrypted:{}' }, mockSigner);
   await f.applyFavoritesEvent(SELF, { ...f.snapshot([]), pubkey: 'other' }, mockSigner);
-  expect((await f.readEntries(SELF)).filter(app => app.desktopPosition !== null)).toHaveLength(1);
+  expect((await f.readEntries(SELF)).filter((app) => app.desktopPosition !== null)).toHaveLength(1);
 });
 it('publishes an encrypted empty snapshot after removing the last favorite', async () => {
-  const f = favorites(), app = f.websiteEntry('https://example.com/');
-  await f.reorder(SELF, [app.key], app); await jest.runAllTimersAsync();
-  await f.reorder(SELF, [], app); await jest.runAllTimersAsync();
+  const f = favorites(),
+    app = f.websiteEntry('https://example.com/');
+  await f.reorder(SELF, [app.key], app);
+  await jest.runAllTimersAsync();
+  await f.reorder(SELF, [], app);
+  await jest.runAllTimersAsync();
   expect((await pending(30267, 'psstpsst-my-apps'))?.event.content).toBe('encrypted:[]');
 });
 
 it('retains a signed favorites snapshot for offline outbox retry without encrypting it again', async () => {
-  const f = favorites(), app = f.websiteEntry('https://example.com/');
-  await f.reorder(SELF, [app.key], app); await jest.runAllTimersAsync();
+  const f = favorites(),
+    app = f.websiteEntry('https://example.com/');
+  await f.reorder(SELF, [app.key], app);
+  await jest.runAllTimersAsync();
   const id = (await pending(30267, 'psstpsst-my-apps'))!.eventId;
-  await start(); await worker.flush(); worker.stop();
+  await start();
+  await worker.flush();
+  worker.stop();
   expect((await pending(30267, 'psstpsst-my-apps'))?.eventId).toBe(id);
   expect(mockSigner.nip44Encrypt).toHaveBeenCalledTimes(1);
   mockPublish.mockResolvedValue(results(3));
   jest.advanceTimersByTime(60_000);
-  await start(); await worker.flush(); worker.stop();
+  await start();
+  await worker.flush();
+  worker.stop();
   expect(await pending(30267, 'psstpsst-my-apps')).toBeNull();
   expect(mockSigner.nip44Encrypt).toHaveBeenCalledTimes(1);
 });
@@ -1406,9 +2081,15 @@ it('retains a signed favorites snapshot for offline outbox retry without encrypt
 it('preserves favorite relay hints while reordering cached application metadata', async () => {
   const f = favorites();
   const reference = ['a', `35130:${'b'.repeat(64)}:notes`, 'wss://hint.example/'];
-  await f.applyFavoritesEvent(SELF, f.snapshot([reference, ['r', 'https://example.com/']]), mockSigner);
-  const app = (await f.readEntries(SELF)).find(entry => entry.kind === 'napp')!;
+  await f.applyFavoritesEvent(
+    SELF,
+    f.snapshot([reference, ['r', 'https://example.com/']]),
+    mockSigner,
+  );
+  const app = (await f.readEntries(SELF)).find((entry) => entry.kind === 'napp')!;
   await f.reorder(SELF, ['https://example.com/', app.key], app);
-  const state = sqlite.prepare('SELECT draft FROM private_list_sync_state WHERE kind=30267').get() as { draft: string };
+  const state = sqlite
+    .prepare('SELECT draft FROM private_list_sync_state WHERE kind=30267')
+    .get() as { draft: string };
   expect(JSON.parse(state.draft)).toEqual([['r', 'https://example.com/'], reference]);
 });

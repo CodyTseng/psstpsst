@@ -115,15 +115,8 @@ export default function NewChat() {
   );
 
   return (
-    <AppScreen edges={['bottom']}
-      floatingHeader={
-        <ScreenHeader title={t('new_chat.title')} />
-      }
-    >
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={KEYBOARD_AVOIDING_BEHAVIOR}
-      >
+    <AppScreen edges={['bottom']} floatingHeader={<ScreenHeader title={t('new_chat.title')} />}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_AVOIDING_BEHAVIOR}>
         <ContactSectionList
           contentTopInset={titleClearance}
           entries={loaded ? entries : []}
@@ -151,7 +144,13 @@ export default function NewChat() {
                       <UsersGroup size={uiDensity.headerActionIconSize} color={c.text} />
                     </View>
                   }
-                  trailing={<ChevronRight size={uiDensity.headerActionIconSize} color={c.textMuted} style={directionalIconStyle} />}
+                  trailing={
+                    <ChevronRight
+                      size={uiDensity.headerActionIconSize}
+                      color={c.textMuted}
+                      style={directionalIconStyle}
+                    />
+                  }
                 />
               ) : null}
             </>

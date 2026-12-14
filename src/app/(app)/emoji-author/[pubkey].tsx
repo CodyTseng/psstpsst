@@ -70,47 +70,50 @@ export default function EmojiAuthorPacksScreen() {
     () => new Set(collection.packs.map((pack) => pack.coordinate)),
     [collection.packs],
   );
-  const visiblePacks = useMemo(
-    () => packs.slice(0, visiblePackCount),
-    [packs, visiblePackCount],
-  );
+  const visiblePacks = useMemo(() => packs.slice(0, visiblePackCount), [packs, visiblePackCount]);
 
   const loadMorePacks = useCallback(() => {
     setVisiblePackCount((current) => Math.min(current + PACK_PAGE_SIZE, packs.length));
   }, [packs.length]);
 
-  const updatePackCollection = useCallback((pack: EmojiPack, collected: boolean) => {
-    if (!accountPubkey) return;
-    const mutation = collected
-      ? removeEmojiPack(accountPubkey, pack.coordinate)
-      : addEmojiPack(accountPubkey, pack);
-    void mutation.catch(() =>
-      platform.confirmationDialog.notify({
-        title: t('emoji.save_failed'),
-        okLabel: t('common.ok'),
-      }),
-    );
-  }, [accountPubkey, t]);
-
-  const togglePackCollection = useCallback((pack: EmojiPack, collected: boolean) => {
-    if (!collected) {
-      updatePackCollection(pack, false);
-      return;
-    }
-    void platform.confirmationDialog
-      .confirm({
-        title: t('emoji.remove_pack_title'),
-        message: t('emoji.remove_pack_message', {
-          name: pack.title || t('emoji.untitled_pack'),
+  const updatePackCollection = useCallback(
+    (pack: EmojiPack, collected: boolean) => {
+      if (!accountPubkey) return;
+      const mutation = collected
+        ? removeEmojiPack(accountPubkey, pack.coordinate)
+        : addEmojiPack(accountPubkey, pack);
+      void mutation.catch(() =>
+        platform.confirmationDialog.notify({
+          title: t('emoji.save_failed'),
+          okLabel: t('common.ok'),
         }),
-        cancelLabel: t('common.cancel'),
-        confirmLabel: t('emoji.remove_pack_confirm'),
-        destructive: true,
-      })
-      .then((confirmed) => {
-        if (confirmed) updatePackCollection(pack, true);
-      });
-  }, [t, updatePackCollection]);
+      );
+    },
+    [accountPubkey, t],
+  );
+
+  const togglePackCollection = useCallback(
+    (pack: EmojiPack, collected: boolean) => {
+      if (!collected) {
+        updatePackCollection(pack, false);
+        return;
+      }
+      void platform.confirmationDialog
+        .confirm({
+          title: t('emoji.remove_pack_title'),
+          message: t('emoji.remove_pack_message', {
+            name: pack.title || t('emoji.untitled_pack'),
+          }),
+          cancelLabel: t('common.cancel'),
+          confirmLabel: t('emoji.remove_pack_confirm'),
+          destructive: true,
+        })
+        .then((confirmed) => {
+          if (confirmed) updatePackCollection(pack, true);
+        });
+    },
+    [t, updatePackCollection],
+  );
 
   function openPack(coordinate: string) {
     router.push({ pathname: '/emoji-pack/[coordinate]', params: { coordinate } });
@@ -123,12 +126,9 @@ export default function EmojiAuthorPacksScreen() {
   if (!parsedAuthorPubkey) return <InvalidRouteRedirect />;
 
   return (
-    <AppScreen edges={[]}
-      floatingHeader={
-        <ScreenHeader
-          title={t('emoji.author_packs_title', { name })}
-        />
-      }
+    <AppScreen
+      edges={[]}
+      floatingHeader={<ScreenHeader title={t('emoji.author_packs_title', { name })} />}
     >
       <FlatList
         data={visiblePacks}
@@ -136,9 +136,7 @@ export default function EmojiAuthorPacksScreen() {
         renderItem={({ item }) => (
           <EmojiPackListRow
             pack={item}
-            collected={
-              collection.loaded ? collectedCoordinates.has(item.coordinate) : null
-            }
+            collected={collection.loaded ? collectedCoordinates.has(item.coordinate) : null}
             onPress={openPack}
             onToggleCollection={togglePackCollection}
           />
@@ -152,18 +150,13 @@ export default function EmojiAuthorPacksScreen() {
             }}
           />
         )}
-        ListHeaderComponent={(
+        ListHeaderComponent={
           <View>
             <ListRow
               variant="list"
-              icon={(
-                <Avatar
-                  pubkey={authorPubkey}
-                  picture={profile?.picture}
-                  name={name}
-                  size={28}
-                />
-              )}
+              icon={
+                <Avatar pubkey={authorPubkey} picture={profile?.picture} name={name} size={28} />
+              }
               title={name}
               subtitle={t('chat.view_profile')}
               trailing={<ChevronRight size={18} color={c.textMuted} />}
@@ -177,7 +170,7 @@ export default function EmojiAuthorPacksScreen() {
               }}
             />
           </View>
-        )}
+        }
         ListEmptyComponent={
           !loaded ? (
             <View>

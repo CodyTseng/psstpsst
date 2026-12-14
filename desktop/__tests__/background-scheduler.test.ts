@@ -2,7 +2,9 @@ import { BackgroundScheduler } from '../background-scheduler';
 
 const MINUTE = 60 * 1000;
 
-function createScheduler(overrides: Partial<ConstructorParameters<typeof BackgroundScheduler>[0]> = {}) {
+function createScheduler(
+  overrides: Partial<ConstructorParameters<typeof BackgroundScheduler>[0]> = {},
+) {
   const runs: string[] = [];
   const scheduler = new BackgroundScheduler({
     canRun: () => true,

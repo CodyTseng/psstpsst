@@ -13,7 +13,11 @@ export async function refreshSystemDateTime(): Promise<void> {
   const systemLocale = system.locale ?? 'en-US';
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const previous = dateTimePreferences.getState();
-  if (previous.system24Hour !== system24Hour || previous.systemLocale !== systemLocale || previous.timeZone !== timeZone) {
+  if (
+    previous.system24Hour !== system24Hour ||
+    previous.systemLocale !== systemLocale ||
+    previous.timeZone !== timeZone
+  ) {
     dateTimePreferences.setState({ system24Hour, systemLocale, timeZone });
   }
 }
@@ -21,18 +25,25 @@ export async function refreshSystemDateTime(): Promise<void> {
 /** Refresh on mobile foreground transitions and desktop focus returns without polling. */
 export function watchSystemDateTime(): () => void {
   const refresh = () => {
-    void refreshSystemDateTime().catch(error => console.warn('[date-time] Failed to refresh system preferences.', error));
+    void refreshSystemDateTime().catch((error) =>
+      console.warn('[date-time] Failed to refresh system preferences.', error),
+    );
   };
-  const removeAppState = platform.appState.addChangeListener(state => { if (state === 'active') refresh(); });
+  const removeAppState = platform.appState.addChangeListener((state) => {
+    if (state === 'active') refresh();
+  });
   const removeLocalization = platform.localization.addChangeListener?.(refresh);
-  return () => { removeAppState(); removeLocalization?.(); };
+  return () => {
+    removeAppState();
+    removeLocalization?.();
+  };
 }
 
 export async function loadDateTimePreferences(): Promise<void> {
   try {
     const [stored] = await Promise.all([
       getDevicePreference(KEY),
-      refreshSystemDateTime().catch(error => {
+      refreshSystemDateTime().catch((error) => {
         console.warn('[date-time] Failed to read system preferences.', error);
       }),
     ]);
@@ -40,10 +51,17 @@ export async function loadDateTimePreferences(): Promise<void> {
     const customDateFormat = normalizeCustomDateFormat(value?.customDateFormat);
     dateTimePreferences.setState({
       customDateFormat: customDateFormat ?? DEFAULT_CUSTOM_DATE_FORMAT,
-      timeFormat: ['system', '12h', '24h'].includes(value?.timeFormat) ? value.timeFormat : 'system',
-      dateFormat: value?.dateFormat === 'custom'
-        ? (customDateFormat ? 'custom' : 'system')
-        : (['system', 'ymd', 'dmy', 'mdy'].includes(value?.dateFormat) ? value.dateFormat : 'system'),
+      timeFormat: ['system', '12h', '24h'].includes(value?.timeFormat)
+        ? value.timeFormat
+        : 'system',
+      dateFormat:
+        value?.dateFormat === 'custom'
+          ? customDateFormat
+            ? 'custom'
+            : 'system'
+          : ['system', 'ymd', 'dmy', 'mdy'].includes(value?.dateFormat)
+            ? value.dateFormat
+            : 'system',
     });
   } catch (error) {
     console.warn('[date-time] Failed to restore preferences.', error);
@@ -54,7 +72,11 @@ export async function loadDateTimePreferences(): Promise<void> {
 
 // Serialize writes so rapid selections cannot persist an older snapshot last.
 let pendingWrite = Promise.resolve();
-export function setDateTimePreferences(value: { timeFormat?: TimeFormat; dateFormat?: DateFormat; customDateFormat?: string }): Promise<void> {
+export function setDateTimePreferences(value: {
+  timeFormat?: TimeFormat;
+  dateFormat?: DateFormat;
+  customDateFormat?: string;
+}): Promise<void> {
   if (value.customDateFormat !== undefined) {
     const customDateFormat = normalizeCustomDateFormat(value.customDateFormat);
     if (customDateFormat == null) return Promise.resolve();
@@ -62,6 +84,8 @@ export function setDateTimePreferences(value: { timeFormat?: TimeFormat; dateFor
   }
   dateTimePreferences.setState(value);
   const { timeFormat, dateFormat, customDateFormat } = dateTimePreferences.getState();
-  pendingWrite = pendingWrite.then(() => trySetDevicePreference(KEY, JSON.stringify({ timeFormat, dateFormat, customDateFormat })));
+  pendingWrite = pendingWrite.then(() =>
+    trySetDevicePreference(KEY, JSON.stringify({ timeFormat, dateFormat, customDateFormat })),
+  );
   return pendingWrite;
 }

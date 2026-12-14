@@ -28,7 +28,10 @@ export function AppUpdatePromptHost() {
         busy.current = false;
       }
     });
-    return () => { active = false; remove(); };
+    return () => {
+      active = false;
+      remove();
+    };
   }, [t]);
 
   return null;

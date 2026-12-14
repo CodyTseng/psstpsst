@@ -83,7 +83,9 @@ async function storeProfileEvent(event: Event): Promise<void> {
   await db
     .insert(profiles)
     .values({ pubkey: event.pubkey, ...fields })
-    .onConflictDoUpdate({ target: profiles.pubkey, set: fields,
+    .onConflictDoUpdate({
+      target: profiles.pubkey,
+      set: fields,
       setWhere: sql`${profiles.rawEvent} IS NULL OR json_extract(${profiles.rawEvent}, '$.created_at') < ${event.created_at}
         OR (json_extract(${profiles.rawEvent}, '$.created_at') = ${event.created_at} AND json_extract(${profiles.rawEvent}, '$.id') > ${event.id})`,
     });
@@ -220,28 +222,40 @@ export async function saveProfile(opts: {
 
     const contentStr = JSON.stringify(content);
     const parsed = parseProfileContent(contentStr);
-    await publishConfiguration(opts.accountPubkey, opts.signer, {
-      kind: 0,
-      content: contentStr,
-      created_at: Math.max(Math.floor(Date.now() / 1000), (existing?.rawEvent?.created_at ?? 0) + 1),
-      tags: [],
-    }, async (event, tx) => {
-      const fields = {
-        name: parsed.name ?? null,
-        displayName: parsed.displayName ?? null,
-        picture: parsed.picture ?? null,
-        nip05: parsed.nip05 ?? null,
-        lud06: parsed.lud06 ?? null,
-        lud16: parsed.lud16 ?? null,
-        about: parsed.about ?? null,
-        rawEvent: event,
-        fetchedAt: Math.floor(Date.now() / 1000),
-      };
-      await tx.insert(profiles).values({ pubkey: opts.accountPubkey, ...fields })
-        .onConflictDoUpdate({ target: profiles.pubkey, set: fields,
-      setWhere: sql`${profiles.rawEvent} IS NULL OR json_extract(${profiles.rawEvent}, '$.created_at') < ${event.created_at}
+    await publishConfiguration(
+      opts.accountPubkey,
+      opts.signer,
+      {
+        kind: 0,
+        content: contentStr,
+        created_at: Math.max(
+          Math.floor(Date.now() / 1000),
+          (existing?.rawEvent?.created_at ?? 0) + 1,
+        ),
+        tags: [],
+      },
+      async (event, tx) => {
+        const fields = {
+          name: parsed.name ?? null,
+          displayName: parsed.displayName ?? null,
+          picture: parsed.picture ?? null,
+          nip05: parsed.nip05 ?? null,
+          lud06: parsed.lud06 ?? null,
+          lud16: parsed.lud16 ?? null,
+          about: parsed.about ?? null,
+          rawEvent: event,
+          fetchedAt: Math.floor(Date.now() / 1000),
+        };
+        await tx
+          .insert(profiles)
+          .values({ pubkey: opts.accountPubkey, ...fields })
+          .onConflictDoUpdate({
+            target: profiles.pubkey,
+            set: fields,
+            setWhere: sql`${profiles.rawEvent} IS NULL OR json_extract(${profiles.rawEvent}, '$.created_at') < ${event.created_at}
         OR (json_extract(${profiles.rawEvent}, '$.created_at') = ${event.created_at} AND json_extract(${profiles.rawEvent}, '$.id') > ${event.id})`,
-    });
-    });
+          });
+      },
+    );
   });
 }

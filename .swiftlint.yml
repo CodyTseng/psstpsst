@@ -1,0 +1,7 @@
+only_rules:
+  - duplicate_imports
+  - empty_count
+  - identical_operands
+  - unused_optional_binding
+  - unused_setter_value
+  - weak_delegate

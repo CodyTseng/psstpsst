@@ -25,7 +25,8 @@ export function ChromeEdgeBlur({ edge, height }: ChromeEdgeBlurProps) {
         <View style={StyleSheet.absoluteFill}>
           <EdgeFade edge={edge} color="#000" height={height} profile="blurMask" />
         </View>
-      }>
+      }
+    >
       <BlurView
         blurTarget={target}
         blurMethod="dimezisBlurViewSdk31Plus"

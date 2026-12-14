@@ -216,11 +216,13 @@ export const CustomEmojiGrid = memo(function CustomEmojiGrid({
     ListHeaderComponent: listHeader,
     ListEmptyComponent: measured ? emptyComponent : null,
     onLayout: handleLayout,
-    getItemLayout: listHeader ? undefined : (_, index) => ({
-      length: layout.rowHeight,
-      offset: layout.rowHeight * index,
-      index,
-    }),
+    getItemLayout: listHeader
+      ? undefined
+      : (_, index) => ({
+          length: layout.rowHeight,
+          offset: layout.rowHeight * index,
+          index,
+        }),
     keyboardShouldPersistTaps: 'always',
     onScroll,
     scrollEventThrottle,

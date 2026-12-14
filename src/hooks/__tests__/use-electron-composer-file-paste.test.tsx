@@ -25,10 +25,7 @@ describe('Electron composer file paste', () => {
     return null;
   }
 
-  function paste(
-    clipboardData: unknown,
-    overrides: Partial<ClipboardEvent> = {},
-  ) {
+  function paste(clipboardData: unknown, overrides: Partial<ClipboardEvent> = {}) {
     const event = {
       clipboardData,
       defaultPrevented: false,
@@ -98,10 +95,7 @@ describe('Electron composer file paste', () => {
       renderer = create(<Harness />);
     });
 
-    paste(
-      { files: [image] },
-      { target: { closest: () => ({}) } as unknown as EventTarget },
-    );
+    paste({ files: [image] }, { target: { closest: () => ({}) } as unknown as EventTarget });
     querySelector.mockReturnValue({ contains: () => false });
     paste({ files: [image] });
 

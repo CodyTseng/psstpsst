@@ -37,7 +37,11 @@ type Props = {
 export function MediaVideoPage({ item, active }: Props) {
   if (!active) return <VideoPlaceholder thumbhash={item.meta.thumbhash} />;
   return item.source === 'attachment' ? (
-    <AttachmentMediaVideoPage key={item.mediaKey} meta={item.meta} senderPubkey={item.senderPubkey} />
+    <AttachmentMediaVideoPage
+      key={item.mediaKey}
+      meta={item.meta}
+      senderPubkey={item.senderPubkey}
+    />
   ) : (
     <RemoteMediaVideoPage key={item.mediaKey} media={item.meta} />
   );
@@ -48,14 +52,24 @@ function VideoPlaceholder({ thumbhash }: { thumbhash?: string }) {
   return (
     <View style={{ flex: 1, backgroundColor: c.lightboxBackdrop }}>
       {thumbhash ? (
-        <Image placeholder={{ thumbhash }} placeholderContentFit="contain" style={StyleSheet.absoluteFill} />
+        <Image
+          placeholder={{ thumbhash }}
+          placeholderContentFit="contain"
+          style={StyleSheet.absoluteFill}
+        />
       ) : null}
     </View>
   );
 }
 
 /** Opening or selecting this page is the explicit intent to download and play. */
-function AttachmentMediaVideoPage({ meta, senderPubkey }: { meta: FileAttachmentMeta; senderPubkey?: string }) {
+function AttachmentMediaVideoPage({
+  meta,
+  senderPubkey,
+}: {
+  meta: FileAttachmentMeta;
+  senderPubkey?: string;
+}) {
   const { t } = useTranslation();
   const c = useThemeColors();
   const attachment = useAttachment(meta, { autoLoad: true, senderPubkey });
@@ -65,31 +79,55 @@ function AttachmentMediaVideoPage({ meta, senderPubkey }: { meta: FileAttachment
   const onPlaybackError = useCallback(() => setPlaybackFailed(true), []);
 
   function onTap() {
-    if (state.status === 'loading') { attachment.pause(); return; }
+    if (state.status === 'loading') {
+      attachment.pause();
+      return;
+    }
     if (state.status === 'checking') return;
     if (state.status === 'paused') attachment.resume();
-    else retryOrShowIntegrityFailure(state.status === 'error' ? state.kind : null, t, attachment.retry);
+    else
+      retryOrShowIntegrityFailure(
+        state.status === 'error' ? state.kind : null,
+        t,
+        attachment.retry,
+      );
   }
 
   if (state.status === 'ready') {
-    return playbackFailed
-      ? <UnsupportedVideo uri={state.localUri} mime={meta.mime} name={meta.name} />
-      : <AutoplayVideo key={state.localUri} source={state.localUri} sourceKey={state.localUri} posterUri={posterUri} thumbhash={meta.thumbhash} onError={onPlaybackError} />;
+    return playbackFailed ? (
+      <UnsupportedVideo uri={state.localUri} mime={meta.mime} name={meta.name} />
+    ) : (
+      <AutoplayVideo
+        key={state.localUri}
+        source={state.localUri}
+        sourceKey={state.localUri}
+        posterUri={posterUri}
+        thumbhash={meta.thumbhash}
+        onError={onPlaybackError}
+      />
+    );
   }
 
   return (
     <Pressable
       onPress={onTap}
       accessibilityLabel={
-        state.status === 'loading' ? t('common.pause')
-          : state.status === 'paused' ? t('common.resume')
-            : state.status === 'error' ? t(attachmentFailureCopy(state.kind).reasonKey)
+        state.status === 'loading'
+          ? t('common.pause')
+          : state.status === 'paused'
+            ? t('common.resume')
+            : state.status === 'error'
+              ? t(attachmentFailureCopy(state.kind).reasonKey)
               : undefined
       }
       style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
     >
       {meta.thumbhash ? (
-        <Image placeholder={{ thumbhash: meta.thumbhash }} placeholderContentFit="contain" style={StyleSheet.absoluteFill} />
+        <Image
+          placeholder={{ thumbhash: meta.thumbhash }}
+          placeholderContentFit="contain"
+          style={StyleSheet.absoluteFill}
+        />
       ) : null}
       {state.status === 'loading' ? (
         <AttachmentTransferProgress url={meta.url} size="media" tone="media" fallbackPercent={0} />
@@ -120,10 +158,23 @@ function AttachmentMediaVideoPage({ meta, senderPubkey }: { meta: FileAttachment
 }
 
 function RemoteMediaVideoPage({ media }: { media: EmbeddedMedia }) {
-  const source = useMemo(() => ({ uri: media.url, useCaching: !media.streaming }), [media.url, media.streaming]);
+  const source = useMemo(
+    () => ({ uri: media.url, useCaching: !media.streaming }),
+    [media.url, media.streaming],
+  );
   const [playbackFailed, setPlaybackFailed] = useState(false);
   const onPlaybackError = useCallback(() => setPlaybackFailed(true), []);
-  return playbackFailed ? <UnsupportedVideo /> : <AutoplayVideo key={media.url} source={source} sourceKey={media.url} thumbhash={media.thumbhash} onError={onPlaybackError} />;
+  return playbackFailed ? (
+    <UnsupportedVideo />
+  ) : (
+    <AutoplayVideo
+      key={media.url}
+      source={source}
+      sourceKey={media.url}
+      thumbhash={media.thumbhash}
+      onError={onPlaybackError}
+    />
+  );
 }
 
 function UnsupportedVideo({ uri, mime, name }: { uri?: string; mime?: string; name?: string }) {
@@ -138,28 +189,56 @@ function UnsupportedVideo({ uri, mime, name }: { uri?: string; mime?: string; na
         await Sharing.shareAsync(await copyForShare(uri, name), { mimeType: mime });
       }
     } catch {
-      void platform.confirmationDialog.notify({ title: t('attach.open_failed'), okLabel: t('common.ok') });
+      void platform.confirmationDialog.notify({
+        title: t('attach.open_failed'),
+        okLabel: t('common.ok'),
+      });
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg, gap: spacing.md }}>
+    <View
+      style={{
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: spacing.lg,
+        gap: spacing.md,
+      }}
+    >
       <AppText variant="caption" style={{ color: c.onOverlay }} align="center">
         {t(IS_ELECTRON ? 'attach.video_unsupported_desktop' : 'attach.video_unsupported')}
       </AppText>
       {IS_ELECTRON ? (
         <VideoDiagnosticsExportButton />
       ) : uri ? (
-        <AppButton variant="overlay" label={t('attach.open_external')} loading={busy} onPress={() => void openExternally()} />
+        <AppButton
+          variant="overlay"
+          label={t('attach.open_external')}
+          loading={busy}
+          onPress={() => void openExternally()}
+        />
       ) : null}
     </View>
   );
 }
 
 /** An inactive page unmounts this player, including when a download finishes late. */
-function AutoplayVideo({ source, sourceKey, posterUri, thumbhash, onError }: { source: VideoSource; sourceKey: string; posterUri?: string; thumbhash?: string; onError: () => void }) {
+function AutoplayVideo({
+  source,
+  sourceKey,
+  posterUri,
+  thumbhash,
+  onError,
+}: {
+  source: VideoSource;
+  sourceKey: string;
+  posterUri?: string;
+  thumbhash?: string;
+  onError: () => void;
+}) {
   const player = useMediaVideoPlayer(source, onError);
   return (
     <>

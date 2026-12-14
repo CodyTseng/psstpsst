@@ -99,7 +99,10 @@ function sanitizeStack(stack: string | undefined): string | undefined {
     .map((line) =>
       line
         .replace(/(?:https?|wss?|file|content|psstpsst(?:-dev)?):[^\s)]+/gi, '[uri]')
-        .replace(/\b(?:npub|nsec|nprofile|nevent|note)1[023456789acdefghjklmnpqrstuvwxyz]+\b/gi, '[nostr]')
+        .replace(
+          /\b(?:npub|nsec|nprofile|nevent|note)1[023456789acdefghjklmnpqrstuvwxyz]+\b/gi,
+          '[nostr]',
+        )
         .replace(/\b[0-9a-f]{64}\b/gi, '[hex64]')
         .replace(/\/[^\s():]+\/(src|modules|desktop|node_modules)\//g, '$1/')
         .replace(/[a-z]:\\[^\s():]+\\(src|modules|desktop|node_modules)\\/gi, '$1/'),
@@ -181,16 +184,19 @@ async function readJournalFile(uri: string): Promise<StoredJournal | null> {
 
 function readPlaybackEntries(value: unknown): VideoPlaybackEntry[] | undefined {
   if (!Array.isArray(value)) return undefined;
-  return value.filter(isStoredVideoPlaybackEntry).slice(-MAX_ENTRIES).map((entry) => ({
-    occurredAt: entry.occurredAt,
-    code: entry.code,
-    chromiumError: entry.chromiumError,
-    currentTime: entry.currentTime,
-    duration: entry.duration,
-    source: entry.source,
-    appVersion: safePlaybackVersion(entry.appVersion, APP_VERSION_PATTERN),
-    chromiumVersion: safePlaybackVersion(entry.chromiumVersion, CHROMIUM_VERSION_PATTERN),
-  }));
+  return value
+    .filter(isStoredVideoPlaybackEntry)
+    .slice(-MAX_ENTRIES)
+    .map((entry) => ({
+      occurredAt: entry.occurredAt,
+      code: entry.code,
+      chromiumError: entry.chromiumError,
+      currentTime: entry.currentTime,
+      duration: entry.duration,
+      source: entry.source,
+      appVersion: safePlaybackVersion(entry.appVersion, APP_VERSION_PATTERN),
+      chromiumVersion: safePlaybackVersion(entry.chromiumVersion, CHROMIUM_VERSION_PATTERN),
+    }));
 }
 
 async function readRouteJournal(directory: string): Promise<AppErrorJournal> {
@@ -204,10 +210,7 @@ async function readRouteJournal(directory: string): Promise<AppErrorJournal> {
 }
 
 async function writeRouteJournal(directory: string, journal: AppErrorJournal): Promise<void> {
-  await platform.fileSystem.writeText(
-    `${directory}${ROUTE_JOURNAL_FILE}`,
-    JSON.stringify(journal),
-  );
+  await platform.fileSystem.writeText(`${directory}${ROUTE_JOURNAL_FILE}`, JSON.stringify(journal));
 }
 
 function enqueue<T>(task: () => Promise<T>): Promise<T> {
@@ -276,13 +279,17 @@ export function recordVideoPlaybackError(context: VideoPlaybackContext): Promise
     const uri = `${directory}${PLAYBACK_JOURNAL_FILE}`;
     const journal = await readJournalFile(uri);
     // Seed the separate journal from older combined journals on the first write.
-    const history = readPlaybackEntries(journal?.videoPlaybackErrors)
-      ?? (await readRouteJournal(directory)).videoPlaybackErrors
-      ?? [];
-    await platform.fileSystem.writeText(uri, JSON.stringify({
-      version: 1,
-      videoPlaybackErrors: [...history, entry].slice(-MAX_ENTRIES),
-    }));
+    const history =
+      readPlaybackEntries(journal?.videoPlaybackErrors) ??
+      (await readRouteJournal(directory)).videoPlaybackErrors ??
+      [];
+    await platform.fileSystem.writeText(
+      uri,
+      JSON.stringify({
+        version: 1,
+        videoPlaybackErrors: [...history, entry].slice(-MAX_ENTRIES),
+      }),
+    );
   }).catch(() => undefined);
 }
 
@@ -296,8 +303,8 @@ export function exportAppErrorDiagnostics(): Promise<string | null> {
       readRouteJournal(directory),
       readJournalFile(`${directory}${PLAYBACK_JOURNAL_FILE}`),
     ]);
-    journal.videoPlaybackErrors = readPlaybackEntries(playbackJournal?.videoPlaybackErrors)
-      ?? journal.videoPlaybackErrors;
+    journal.videoPlaybackErrors =
+      readPlaybackEntries(playbackJournal?.videoPlaybackErrors) ?? journal.videoPlaybackErrors;
     const uri = `${cacheRoot}${APP_ERROR_DIAGNOSTICS_FILENAME}`;
     await platform.fileSystem.writeText(uri, JSON.stringify(journal, null, 2));
     return uri;

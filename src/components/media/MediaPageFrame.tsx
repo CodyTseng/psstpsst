@@ -10,5 +10,9 @@ export type MediaPageFrameProps = {
 
 /** The native pager owns its gesture boundaries. */
 export function MediaPageFrame({ width, height, children, onReady }: MediaPageFrameProps) {
-  return <View style={{ width, height }} onLayout={onReady}>{children}</View>;
+  return (
+    <View style={{ width, height }} onLayout={onReady}>
+      {children}
+    </View>
+  );
 }

@@ -27,7 +27,13 @@ export const useToastStore = create<State>((set, get) => ({
   id: 0,
   target: null,
   variant: 'default',
-  show: (message, options) => set({ message, target: options?.target ?? null, variant: options?.variant ?? 'default', id: get().id + 1 }),
+  show: (message, options) =>
+    set({
+      message,
+      target: options?.target ?? null,
+      variant: options?.variant ?? 'default',
+      id: get().id + 1,
+    }),
   hide: () => set({ message: null, target: null, variant: 'default' }),
 }));
 

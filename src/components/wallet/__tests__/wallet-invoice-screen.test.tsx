@@ -15,11 +15,9 @@ jest.mock('expo-router', () => ({
 }));
 
 jest.mock('lucide-react-native/icons/check', () => () => null);
-jest.mock(
-  '@solar-icons/react-native/category/ui/Linear/Copy',
-  () => ({ Copy: () => null }),
-  { virtual: true },
-);
+jest.mock('@solar-icons/react-native/category/ui/Linear/Copy', () => ({ Copy: () => null }), {
+  virtual: true,
+});
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -54,7 +52,9 @@ jest.mock('@/hooks/use-wallets', () => ({
   }),
 }));
 
-jest.mock('@/hooks/use-clipboard', () => ({ useClipboard: () => ({ copyText: jest.fn(async () => true) }) }));
+jest.mock('@/hooks/use-clipboard', () => ({
+  useClipboard: () => ({ copyText: jest.fn(async () => true) }),
+}));
 jest.mock('@/platform', () => ({
   platform: { confirmationDialog: { notify: jest.fn(async () => {}) } },
 }));

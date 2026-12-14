@@ -4,9 +4,10 @@ export async function readRemoteBody(
   onProgress?: (receivedBytes: number, totalBytes: number) => void,
 ): Promise<Uint8Array> {
   if (!onProgress || !response.body) return new Uint8Array(await response.arrayBuffer());
-  const range = response.status === 206
-    ? response.headers.get('content-range')?.match(/^bytes (\d+)-\d+\/(\d+)$/)
-    : null;
+  const range =
+    response.status === 206
+      ? response.headers.get('content-range')?.match(/^bytes (\d+)-\d+\/(\d+)$/)
+      : null;
   const start = range ? Number(range[1]) : 0;
   const total = range ? Number(range[2]) : Number(response.headers.get('content-length')) || 0;
   const reader = response.body.getReader();

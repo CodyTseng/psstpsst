@@ -51,11 +51,12 @@ export function createElectronAdapters(): PlatformAdapters {
       // before the root dialog host mounts.
       confirm: (options) =>
         getDialogPresenter()?.confirm(options) ?? bridge.dialogs.confirm(options),
-      notify: (options) =>
-        getDialogPresenter()?.notify(options) ?? bridge.dialogs.notify(options),
+      notify: (options) => getDialogPresenter()?.notify(options) ?? bridge.dialogs.notify(options),
     },
     database: electronDatabaseAdapter,
-    get localRelayEvents() { return getElectronBridge().localRelayEvents; },
+    get localRelayEvents() {
+      return getElectronBridge().localRelayEvents;
+    },
     security: bridge.security,
     keyVault: bridge.keyVault,
     imageCache: electronImageCacheAdapter,
@@ -81,10 +82,10 @@ export function createElectronAdapters(): PlatformAdapters {
     },
     windowChrome: {
       getAppearance: () => bridge.windowChrome.getAppearance(),
-      addAppearanceListener: listener => bridge.windowChrome.onAppearance(listener),
+      addAppearanceListener: (listener) => bridge.windowChrome.onAppearance(listener),
       getFocusState: async () => bridge.windowFocus.isFocused(),
-      addFocusListener: listener => bridge.windowFocus.onChange(listener),
-      setTitle: title => bridge.windowChrome.setTitle(title),
+      addFocusListener: (listener) => bridge.windowFocus.onChange(listener),
+      setTitle: (title) => bridge.windowChrome.setTitle(title),
       setTheme: (theme) => bridge.windowChrome.setTheme(theme),
       setScreenshotPreview: (enabled) => bridge.windowChrome.setScreenshotPreview(enabled),
     },
@@ -141,12 +142,9 @@ export function createElectronAdapters(): PlatformAdapters {
     },
     backgroundTask: {
       defineTasks(_names, run) {
-        bridge.backgroundTask.setRunner(() =>
-          run({ signal: new AbortController().signal }),
-        );
+        bridge.backgroundTask.setRunner(() => run({ signal: new AbortController().signal }));
       },
-      register: (minimumIntervalMinutes) =>
-        bridge.backgroundTask.register(minimumIntervalMinutes),
+      register: (minimumIntervalMinutes) => bridge.backgroundTask.register(minimumIntervalMinutes),
       unregister: () => bridge.backgroundTask.unregister(),
     },
     backgroundMessaging: {
@@ -230,12 +228,23 @@ export function createElectronAdapters(): PlatformAdapters {
       },
     },
     urlOpener: {
-      openApprovedBrowserUrl: url => bridge.system.openApprovedBrowserUrl(url).then(() => true, () => false),
-      openExternalUrl: (url) => bridge.system.openExternalUrl(url).then(() => true, () => false),
+      openApprovedBrowserUrl: (url) =>
+        bridge.system.openApprovedBrowserUrl(url).then(
+          () => true,
+          () => false,
+        ),
+      openExternalUrl: (url) =>
+        bridge.system.openExternalUrl(url).then(
+          () => true,
+          () => false,
+        ),
     },
     localization: {
       dateTimeSettings: () => bridge.system.dateTimeSettings(),
-      addChangeListener: listener => bridge.windowFocus.onChange(focused => { if (focused) listener(); }),
+      addChangeListener: (listener) =>
+        bridge.windowFocus.onChange((focused) => {
+          if (focused) listener();
+        }),
       preferredLanguageTag: () => navigator.languages[0] ?? null,
     },
     audioSession: {

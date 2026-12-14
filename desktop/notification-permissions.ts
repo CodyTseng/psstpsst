@@ -30,13 +30,17 @@ export class DesktopNotificationPermissions {
 
   ensurePermission(): Promise<boolean> {
     if (this.requesting) return this.requesting;
-    this.requesting = this.request().finally(() => { this.requesting = undefined; });
+    this.requesting = this.request().finally(() => {
+      this.requesting = undefined;
+    });
     return this.requesting;
   }
 
   async openSettings(): Promise<boolean> {
     if (this.options.platform !== 'darwin') return false;
-    await this.options.openExternal('x-apple.systempreferences:com.apple.Notifications-Settings.extension');
+    await this.options.openExternal(
+      'x-apple.systempreferences:com.apple.Notifications-Settings.extension',
+    );
     return true;
   }
 

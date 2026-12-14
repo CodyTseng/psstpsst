@@ -10,7 +10,11 @@ import { insetIconViewBox } from '@/theme/icons';
 import { AppButton } from './AppButton';
 import { AppText } from './AppText';
 
-export function HeaderBackButton({ onBack, overMedia = false, unreadCount = 0 }: {
+export function HeaderBackButton({
+  onBack,
+  overMedia = false,
+  unreadCount = 0,
+}: {
   onBack: () => void;
   overMedia?: boolean;
   unreadCount?: number;
@@ -34,16 +38,20 @@ export function HeaderBackButton({ onBack, overMedia = false, unreadCount = 0 }:
         minimumSize={uiDensity.headerActionSize}
         onPress={onBack}
         accessibilityLabel={t('common.back')}
-        accessibilityValue={hasUnread ? { text: `${t('chat.unread_divider')}: ${unreadCount}` } : undefined}
+        accessibilityValue={
+          hasUnread ? { text: `${t('chat.unread_divider')}: ${unreadCount}` } : undefined
+        }
         iconLeft={
-          <View style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: spacing.xs,
-            // Balance the visible chevron and count inside the capsule.
-            paddingStart: hasUnread ? 3 : 0,
-            paddingEnd: hasUnread ? spacing.sm : 0,
-          }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: spacing.xs,
+              // Balance the visible chevron and count inside the capsule.
+              paddingStart: hasUnread ? 3 : 0,
+              paddingEnd: hasUnread ? spacing.sm : 0,
+            }}
+          >
             <ChevronLeft
               {...insetIconViewBox(18)}
               size={uiDensity.headerActionIconSize}
@@ -51,8 +59,13 @@ export function HeaderBackButton({ onBack, overMedia = false, unreadCount = 0 }:
               style={direction}
             />
             {hasUnread && (
-              <AppText aria-hidden variant="body" weight="semibold" numberOfLines={1}
-                style={{ color: foreground, fontVariant: ['tabular-nums'] }}>
+              <AppText
+                aria-hidden
+                variant="body"
+                weight="semibold"
+                numberOfLines={1}
+                style={{ color: foreground, fontVariant: ['tabular-nums'] }}
+              >
                 {formatBadgeCount(unreadCount)}
               </AppText>
             )}

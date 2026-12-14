@@ -11,8 +11,7 @@ import { lightPalette, radius, uiDensity } from '@/theme';
 // The real store persists through the db (expo-sqlite), which jest-expo leaves
 // without a native binding; ListRow only needs a static accent.
 jest.mock('@/stores/theme.store', () => ({
-  useThemeStore: (selector: (state: { accent: 'blue' }) => unknown) =>
-    selector({ accent: 'blue' }),
+  useThemeStore: (selector: (state: { accent: 'blue' }) => unknown) => selector({ accent: 'blue' }),
 }));
 
 jest.mock('@/lib/platform', () => ({
@@ -65,18 +64,24 @@ describe('ListRow layout', () => {
       );
     }
 
-    act(() => { renderer = create(group(false)); });
+    act(() => {
+      renderer = create(group(false));
+    });
     const expiryRow = renderer!.root.findByType(ListRow);
 
-    act(() => { renderer!.update(group(true)); });
+    act(() => {
+      renderer!.update(group(true));
+    });
     const rows = renderer!.root.findAllByType(ListRow);
 
-    expect(rows.map(row => row.props.title)).toEqual(['Media', 'Message expiration']);
+    expect(rows.map((row) => row.props.title)).toEqual(['Media', 'Message expiration']);
     expect(rows[1]).toBe(expiryRow);
   });
 
   it('clips a full rectangular interaction layer to the outer card corners', () => {
-    act(() => { renderer = create(<ListRow title="Publisher" active onPress={jest.fn()} />); });
+    act(() => {
+      renderer = create(<ListRow title="Publisher" active onPress={jest.fn()} />);
+    });
     const row = renderer!.root.findByType(InteractivePressable);
     expect(StyleSheet.flatten(row.props.style)).toMatchObject({ overflow: 'hidden' });
     expect(renderer!.root.findByType(InteractionOverlay).props.borderRadius ?? 0).toBe(0);
@@ -84,8 +89,13 @@ describe('ListRow layout', () => {
 
   it('keeps an identity visual fixed beside a shrinking value', () => {
     act(() => {
-      renderer = create(<ListRow title="Publisher" value="A long publisher name"
-        valueLeading={<View testID="publisher-avatar" />} />);
+      renderer = create(
+        <ListRow
+          title="Publisher"
+          value="A long publisher name"
+          valueLeading={<View testID="publisher-avatar" />}
+        />,
+      );
     });
     const avatar = renderer!.root.findByProps({ testID: 'publisher-avatar' });
     const value = renderer!.root.findAllByType(AppText)[1];
@@ -113,11 +123,7 @@ describe('ListRow layout', () => {
   ])('lets a $name text stack yield to its trailing accessory', ({ props }) => {
     act(() => {
       renderer = create(
-        <ListRow
-          title="Label"
-          {...props}
-          trailing={<View testID="trailing-accessory" />}
-        />,
+        <ListRow title="Label" {...props} trailing={<View testID="trailing-accessory" />} />,
       );
     });
 
@@ -251,14 +257,7 @@ describe('ListRow layout', () => {
 
   it('exposes checked radio semantics for a single-choice row', () => {
     act(() => {
-      renderer = create(
-        <ListRow
-          title="Spam"
-          active
-          selectionMode="single"
-          onPress={jest.fn()}
-        />,
-      );
+      renderer = create(<ListRow title="Spam" active selectionMode="single" onPress={jest.fn()} />);
     });
 
     const row = renderer!.root.findByType(InteractivePressable);
@@ -266,7 +265,9 @@ describe('ListRow layout', () => {
     expect(row.props.accessibilityState).toEqual({ checked: true });
   });
   it('keeps trailing controls enabled when the row itself is not tappable', () => {
-    act(() => { renderer = create(<ListRow title="Permission" trailing={<View />} />); });
+    act(() => {
+      renderer = create(<ListRow title="Permission" trailing={<View />} />);
+    });
     const row = renderer!.root.findByType(InteractivePressable);
     expect(row.props.onPress).toBeUndefined();
     expect(row.props.accessible).toBe(false);
@@ -276,20 +277,42 @@ describe('ListRow layout', () => {
   it('keeps search-row opening and fill controls outside each other', () => {
     const open = jest.fn();
     const fill = jest.fn();
-    act(() => { renderer = create(<ListRow variant="search" title="https://example.com/" onPress={open}
-      trailing={<InteractivePressable accessibilityRole="button" accessibilityLabel="Fill address" onPress={fill}><View /></InteractivePressable>} />); });
+    act(() => {
+      renderer = create(
+        <ListRow
+          variant="search"
+          title="https://example.com/"
+          onPress={open}
+          trailing={
+            <InteractivePressable
+              accessibilityRole="button"
+              accessibilityLabel="Fill address"
+              onPress={fill}
+            >
+              <View />
+            </InteractivePressable>
+          }
+        />,
+      );
+    });
     const controls = renderer!.root.findAllByType(InteractivePressable);
-    const primary = controls.find(node => node.props.accessibilityLabel === 'https://example.com/')!;
-    const secondary = controls.find(node => node.props.accessibilityLabel === 'Fill address')!;
+    const primary = controls.find(
+      (node) => node.props.accessibilityLabel === 'https://example.com/',
+    )!;
+    const secondary = controls.find((node) => node.props.accessibilityLabel === 'Fill address')!;
     expect(primary).toBeDefined();
     expect(secondary).toBeDefined();
-    for (let parent = secondary.parent; parent; parent = parent.parent) expect(parent).not.toBe(primary);
-    act(() => { primary.props.onPress(); });
+    for (let parent = secondary.parent; parent; parent = parent.parent)
+      expect(parent).not.toBe(primary);
+    act(() => {
+      primary.props.onPress();
+    });
     expect(open).toHaveBeenCalledTimes(1);
     expect(fill).not.toHaveBeenCalled();
-    act(() => { secondary.props.onPress(); });
+    act(() => {
+      secondary.props.onPress();
+    });
     expect(fill).toHaveBeenCalledTimes(1);
     expect(open).toHaveBeenCalledTimes(1);
   });
-
 });

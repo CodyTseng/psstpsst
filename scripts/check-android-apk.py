@@ -16,11 +16,17 @@ def check_apk(path, *, bundle=False, expected_abi=None):
                     normalized = normalized.split("/", 1)[1]
             entries[normalized] = name
         names = set(entries)
-        forbidden = [name for name in apk.namelist() if re.search(r"mlkit|barhopper", name, re.I)]
+        forbidden = [
+            name for name in apk.namelist() if re.search(r"mlkit|barhopper", name, re.IGNORECASE)
+        ]
         for name in names:
             if re.fullmatch(r"classes\d*\.dex", name) or name == "AndroidManifest.xml":
                 data = apk.read(entries[name])
-                for marker in ("com/google/mlkit", "com.google.mlkit", "com/google/android/gms/internal/mlkit"):
+                for marker in (
+                    "com/google/mlkit",
+                    "com.google.mlkit",
+                    "com/google/android/gms/internal/mlkit",
+                ):
                     if marker.encode() in data or marker.encode("utf-16-le") in data:
                         forbidden.append(f"{name}: {marker}")
         if forbidden:
@@ -44,7 +50,8 @@ def check_apk(path, *, bundle=False, expected_abi=None):
 if __name__ == "__main__":
     try:
         abis = check_apk(
-            sys.argv[1], bundle=sys.argv[1].endswith(".aab"),
+            sys.argv[1],
+            bundle=sys.argv[1].endswith(".aab"),
             expected_abi=sys.argv[2] if len(sys.argv) > 2 else None,
         )
     except (IndexError, OSError, ValueError, zipfile.BadZipFile) as error:

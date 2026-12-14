@@ -32,10 +32,7 @@ describe('Expo file-saver adapter', () => {
       }),
     ).resolves.toBe(true);
 
-    expect(mockCreateFile).toHaveBeenCalledWith(
-      'report_quarter_.pdf',
-      'application/pdf',
-    );
+    expect(mockCreateFile).toHaveBeenCalledWith('report_quarter_.pdf', 'application/pdf');
     expect(mockFile).toHaveBeenCalledWith('file:///cache/hash.bin');
     expect(mockCopy).toHaveBeenCalledWith({ uri: 'content://destination/report.pdf' });
   });

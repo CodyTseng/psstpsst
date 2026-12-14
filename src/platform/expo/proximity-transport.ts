@@ -45,13 +45,14 @@ export const proximityTransportAdapter: ProximityTransportPort = {
   async requestPermissions() {
     if (Platform.OS !== 'android') return true;
     const api = Number(Platform.Version);
-    const permissions = api >= 31
-      ? [
-          'android.permission.BLUETOOTH_SCAN',
-          'android.permission.BLUETOOTH_CONNECT',
-          'android.permission.BLUETOOTH_ADVERTISE',
-        ]
-      : ['android.permission.ACCESS_FINE_LOCATION'];
+    const permissions =
+      api >= 31
+        ? [
+            'android.permission.BLUETOOTH_SCAN',
+            'android.permission.BLUETOOTH_CONNECT',
+            'android.permission.BLUETOOTH_ADVERTISE',
+          ]
+        : ['android.permission.ACCESS_FINE_LOCATION'];
     const result = await PermissionsAndroid.requestMultiple(
       permissions as Parameters<typeof PermissionsAndroid.requestMultiple>[0],
     );

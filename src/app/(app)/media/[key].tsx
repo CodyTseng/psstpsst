@@ -10,10 +10,7 @@ import { ChromeBackdrop } from '@/components/common/ChromeBackdrop';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { MediaThumbnail } from '@/components/media/MediaThumbnail';
-import {
-  mediaGridCellSize,
-  mediaGridColumnCount,
-} from '@/components/media/media-grid-layout';
+import { mediaGridCellSize, mediaGridColumnCount } from '@/components/media/media-grid-layout';
 import { InvalidRouteRedirect } from '@/components/navigation/InvalidRouteRedirect';
 import { useIsContact } from '@/hooks/use-contacts';
 import { useConversation } from '@/hooks/use-conversations';
@@ -206,11 +203,7 @@ export default function ConversationMediaGallery() {
   if (invalidRoute) return <InvalidRouteRedirect />;
 
   return (
-    <AppScreen edges={[]}
-      floatingHeader={
-        <ScreenHeader title={t('media.title')} />
-      }
-    >
+    <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('media.title')} />}>
       {!loaded ? null : data.length === 0 ? (
         <View
           style={{
@@ -253,7 +246,11 @@ export default function ConversationMediaGallery() {
             // flipped) so a sparse album reads top-down like a photos grid, not
             // stuck at the bottom. No effect once content overflows (then it
             // scrolls, opening at the newest).
-            contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', paddingBottom: titleClearance }}
+            contentContainerStyle={{
+              flexGrow: 1,
+              justifyContent: 'flex-end',
+              paddingBottom: titleClearance,
+            }}
             onEndReached={() => {
               if (hasMore) loadOlder();
             }}
@@ -293,13 +290,16 @@ export default function ConversationMediaGallery() {
               the top the two coincide pixel-for-pixel — a seamless hand-off. */}
           {floatingMonth ? (
             <View
-              style={[MONTH_HEADER_STYLE, {
-                position: 'absolute',
-                top: titleClearance,
-                start: 0,
-                end: 0,
-                pointerEvents: 'none',
-              }]}
+              style={[
+                MONTH_HEADER_STYLE,
+                {
+                  position: 'absolute',
+                  top: titleClearance,
+                  start: 0,
+                  end: 0,
+                  pointerEvents: 'none',
+                },
+              ]}
             >
               <ChromeBackdrop frosted={scrolled} scrollbarOcclusion="top" />
               <SectionLabel weight="semibold">{floatingMonth}</SectionLabel>

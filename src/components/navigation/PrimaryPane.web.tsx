@@ -12,7 +12,9 @@ export function PrimaryPane({ windowWidth, children, onWidthChange }: PrimaryPan
   const c = useThemeColors();
   const { t } = useTranslation();
   const isRTL = useIsRTL();
-  const [requestedWidth, setRequestedWidth] = useState(() => useDesktopLayoutStore.getState().primaryWidth);
+  const [requestedWidth, setRequestedWidth] = useState(
+    () => useDesktopLayoutStore.getState().primaryWidth,
+  );
   const [active, setActive] = useState(false);
   const [hovered, setHovered] = useState(false);
   const drag = useRef<{ pointerId: number; x: number; width: number } | null>(null);
@@ -25,10 +27,13 @@ export function PrimaryPane({ windowWidth, children, onWidthChange }: PrimaryPan
     onWidthChange?.(width);
   }, [onWidthChange, width]);
 
-  useEffect(() => () => {
-    if (frame.current !== null) cancelAnimationFrame(frame.current);
-    useDesktopLayoutStore.getState().setPrimaryWidth(pendingWidth.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (frame.current !== null) cancelAnimationFrame(frame.current);
+      useDesktopLayoutStore.getState().setPrimaryWidth(pendingWidth.current);
+    },
+    [],
+  );
 
   function updateWidth(nextWidth: number, commit = false) {
     pendingWidth.current = clampDesktopPrimaryPaneWidth(windowWidth, nextWidth);
@@ -59,11 +64,19 @@ export function PrimaryPane({ windowWidth, children, onWidthChange }: PrimaryPan
   }
 
   return (
-    <div dir={isRTL ? 'rtl' : 'ltr'} style={{
-      display: 'flex', flexDirection: 'column', position: 'relative',
-      width, flexShrink: 0, minHeight: 0, boxSizing: 'border-box',
-      borderInlineEnd: `1px solid ${c.border}`,
-    }}>
+    <div
+      dir={isRTL ? 'rtl' : 'ltr'}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        position: 'relative',
+        width,
+        flexShrink: 0,
+        minHeight: 0,
+        boxSizing: 'border-box',
+        borderInlineEnd: `1px solid ${c.border}`,
+      }}
+    >
       {children}
       <div
         role="separator"
@@ -84,7 +97,10 @@ export function PrimaryPane({ windowWidth, children, onWidthChange }: PrimaryPan
           setActive(true);
         }}
         onPointerMove={move}
-        onPointerUp={(event) => { move(event); stop(event); }}
+        onPointerUp={(event) => {
+          move(event);
+          stop(event);
+        }}
         onPointerCancel={stop}
         onLostPointerCapture={stop}
         onDoubleClick={() => updateWidth(wideLayout.primaryDesktopWidth, true)}
@@ -93,17 +109,24 @@ export function PrimaryPane({ windowWidth, children, onWidthChange }: PrimaryPan
           if (event.key === 'Home') nextWidth = wideLayout.primaryDesktopMinWidth;
           else if (event.key === 'End') nextWidth = maximum;
           else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-            nextWidth = width + wideLayout.paneResizeKeyboardStep
-              * (event.key === 'ArrowRight' ? 1 : -1) * (isRTL ? -1 : 1);
+            nextWidth =
+              width +
+              wideLayout.paneResizeKeyboardStep *
+                (event.key === 'ArrowRight' ? 1 : -1) *
+                (isRTL ? -1 : 1);
           } else return;
           event.preventDefault();
           updateWidth(nextWidth, true);
         }}
         style={{
-          position: 'absolute', insetBlock: 0,
+          position: 'absolute',
+          insetBlock: 0,
           insetInlineEnd: -wideLayout.paneResizeHandleWidth / 2,
-          width: wideLayout.paneResizeHandleWidth, zIndex: 1,
-          cursor: 'col-resize', touchAction: 'none', userSelect: 'none',
+          width: wideLayout.paneResizeHandleWidth,
+          zIndex: 1,
+          cursor: 'col-resize',
+          touchAction: 'none',
+          userSelect: 'none',
           backgroundColor: active || hovered ? c.interactionOverlay : undefined,
         }}
       />

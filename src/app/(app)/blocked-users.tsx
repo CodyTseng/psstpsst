@@ -36,18 +36,21 @@ export default function BlockedUsers() {
   }, [blockedKeys, loaded]);
 
   return (
-    <AppScreen edges={[]}
-      floatingHeader={
-        <ScreenHeader title={t('blocked.title')} />
-      }
-    >
+    <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('blocked.title')} />}>
       {!loaded ? (
         // Blank until the first query resolves, so the empty state never flashes
         // before the list lands (DESIGN §12 rule 17). Fast local query → blank.
         <View style={{ flex: 1, paddingTop: titleClearance }} />
       ) : shown.length === 0 ? (
         <View
-          style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24, paddingTop: titleClearance + 24 }}
+          style={{
+            flex: 1,
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 12,
+            padding: 24,
+            paddingTop: titleClearance + 24,
+          }}
         >
           <Ban size={40} color={c.textMuted} />
           <AppText variant="subtitle" tone="muted">

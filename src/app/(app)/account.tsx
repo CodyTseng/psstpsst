@@ -30,7 +30,11 @@ export default function AccountSettings() {
   async function handleExportNsec() {
     if (!activePubkey) return;
     const copied = await copyIdentityBackup(activePubkey, i18n.language);
-    if (copied) await platform.confirmationDialog.notify({ title: t('settings.export_nsec_copied'), okLabel: t('common.ok') });
+    if (copied)
+      await platform.confirmationDialog.notify({
+        title: t('settings.export_nsec_copied'),
+        okLabel: t('common.ok'),
+      });
   }
 
   // Removing is deliberately stronger than signing out: it wipes this account's
@@ -53,11 +57,7 @@ export default function AccountSettings() {
   }
 
   return (
-    <AppScreen edges={[]}
-      floatingHeader={
-        <ScreenHeader title={t('settings.account')} />
-      }
-    >
+    <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('settings.account')} />}>
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
@@ -71,7 +71,14 @@ export default function AccountSettings() {
             icon={<FileKey2 size={22} color={c.text} />}
             title={t('settings.export_nsec')}
             trailing={<Copy size={18} color={c.textMuted} />}
-            onPress={() => { void handleExportNsec().catch(() => platform.confirmationDialog.notify({ title: t('settings.export_nsec_failed'), okLabel: t('common.ok') })); }}
+            onPress={() => {
+              void handleExportNsec().catch(() =>
+                platform.confirmationDialog.notify({
+                  title: t('settings.export_nsec_failed'),
+                  okLabel: t('common.ok'),
+                }),
+              );
+            }}
           />
           <ListRow
             icon={<MessageCircle size={22} color={c.text} />}

@@ -1,9 +1,6 @@
 import { platform } from '@/platform';
 
-import {
-  MessagingMetadataUnavailableError,
-  resolveMessagingMetadata,
-} from './messaging-metadata';
+import { MessagingMetadataUnavailableError, resolveMessagingMetadata } from './messaging-metadata';
 
 const RETRY_DELAYS_MS = [1_000, 2_000, 5_000, 10_000, 30_000, 60_000];
 const networkWaiters = new Set<() => void>();
@@ -57,11 +54,15 @@ export async function resolveMessagingMetadataForStartup(
     try {
       return await resolveMessagingMetadata(accountPubkey, options);
     } catch (error) {
-      if (options.abort.aborted || !(error instanceof MessagingMetadataUnavailableError)) throw error;
+      if (options.abort.aborted || !(error instanceof MessagingMetadataUnavailableError))
+        throw error;
       if (attempt === 0) {
         console.warn('[boot] Messaging metadata unavailable; waiting to retry.', error);
       }
-      await waitForRetry(RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)], options.abort);
+      await waitForRetry(
+        RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)],
+        options.abort,
+      );
     }
   }
   throw new Error('Messaging preparation was cancelled.');

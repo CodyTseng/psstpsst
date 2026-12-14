@@ -69,9 +69,7 @@ type DiscoveryVisibilityHarness = {
     result: 'accepted' | 'declined' | 'failed' | 'timeout',
   ) => void;
   finishElection: (peerPubkey: string) => Promise<void>;
-  findConnectedInitiatorEndpoint: (
-    peerPubkey: string,
-  ) => [string, ProximityProfile] | undefined;
+  findConnectedInitiatorEndpoint: (peerPubkey: string) => [string, ProximityProfile] | undefined;
   foregroundAccountPubkey: string | null;
   foregroundScanUntil: number;
   foregroundTransition: Promise<void>;
@@ -82,10 +80,7 @@ type DiscoveryVisibilityHarness = {
     relationship: 'unlinked' | 'trusted' | 'blocked';
     failure: null | 'failed' | 'rejected';
   }>;
-  handleAccessRequest: (
-    context: IncomingAccessContext,
-    payload: Uint8Array,
-  ) => Promise<void>;
+  handleAccessRequest: (context: IncomingAccessContext, payload: Uint8Array) => Promise<void>;
   handleProfileUpdate: (
     context: {
       endpointId: string;
@@ -443,11 +438,7 @@ describe('Nearby discovery visibility', () => {
   });
 
   it('does not treat a profile received over a connection as a radio signal', () => {
-    service.surfaceProfile(
-      'p:device',
-      stubProfile(),
-      0,
-    );
+    service.surfaceProfile('p:device', stubProfile(), 0);
 
     expect(proximitySessionStore.getState().peers[peerPubkey]).toMatchObject({
       deviceStatus: 'offline',
@@ -459,9 +450,9 @@ describe('Nearby discovery visibility', () => {
   it('updates a repeated profile without extending radio visibility', async () => {
     const endpointId = 'c:device';
     const publicKey = new Uint8Array([
-      0x79, 0xbe, 0x66, 0x7e, 0xf9, 0xdc, 0xbb, 0xac, 0x55, 0xa0, 0x62,
-      0x95, 0xce, 0x87, 0x0b, 0x07, 0x02, 0x9b, 0xfc, 0xdb, 0x2d, 0xce,
-      0x28, 0xd9, 0x59, 0xf2, 0x81, 0x5b, 0x16, 0xf8, 0x17, 0x98,
+      0x79, 0xbe, 0x66, 0x7e, 0xf9, 0xdc, 0xbb, 0xac, 0x55, 0xa0, 0x62, 0x95, 0xce, 0x87, 0x0b,
+      0x07, 0x02, 0x9b, 0xfc, 0xdb, 0x2d, 0xce, 0x28, 0xd9, 0x59, 0xf2, 0x81, 0x5b, 0x16, 0xf8,
+      0x17, 0x98,
     ]);
     const pubkey = Array.from(publicKey, (byte) => byte.toString(16).padStart(2, '0')).join('');
     service.identity = { proximityPubkey: '22'.repeat(32) };
@@ -495,11 +486,7 @@ describe('Nearby discovery visibility', () => {
   it('notifies only ready peers that negotiated profile updates', () => {
     const originalSendSecure = service.sendSecure;
     const sendSecure = jest.fn(
-      async (
-        _context: unknown,
-        _type: ProximityPacketType,
-        _payload: Uint8Array,
-      ) => undefined,
+      async (_context: unknown, _type: ProximityPacketType, _payload: Uint8Array) => undefined,
     );
     service.sendSecure = sendSecure;
     service.endpointContexts.set('c:new', {
@@ -892,9 +879,7 @@ describe('Nearby discovery visibility', () => {
     }
 
     try {
-      expect(service.findConnectedInitiatorEndpoint(peerPubkey)?.[0]).toBe(
-        central.endpointId,
-      );
+      expect(service.findConnectedInitiatorEndpoint(peerPubkey)?.[0]).toBe(central.endpointId);
 
       await service.restartClosedInitiator(central, peerPubkey);
 
@@ -1003,9 +988,7 @@ describe('Nearby discovery visibility', () => {
     const originalGetPeerConnectionState = service.getPeerConnectionState;
     const transport = platform.proximityTransport;
     const available = jest.spyOn(transport, 'isAvailable').mockReturnValue(true);
-    const preferPeripheral = jest
-      .spyOn(transport, 'preferPeripheralAsync')
-      .mockResolvedValue();
+    const preferPeripheral = jest.spyOn(transport, 'preferPeripheralAsync').mockResolvedValue();
     const profile = stubProfile();
     const ready = {
       endpointId: 'p:ready',
@@ -1209,11 +1192,13 @@ describe('Nearby discovery visibility', () => {
       relationship: 'trusted',
       failure: null,
     });
-    const handshake = jest.spyOn(service, 'startInitiatorHandshake').mockImplementation(async () => {
-      expect(proximitySessionStore.getState().peers[peerPubkey]?.connectionStatus).toBe(
-        'connecting',
-      );
-    });
+    const handshake = jest
+      .spyOn(service, 'startInitiatorHandshake')
+      .mockImplementation(async () => {
+        expect(proximitySessionStore.getState().peers[peerPubkey]?.connectionStatus).toBe(
+          'connecting',
+        );
+      });
     service.accountPubkey = 'account-a';
     service.surfaceProfile('c:device', stubProfile(), -40);
     service.onConnection({ endpointId: 'c:device', state: 'connected', generation: 1 });
@@ -1719,11 +1704,13 @@ describe('Nearby discovery visibility', () => {
     const secondSealed = new Promise<void>((resolve) => {
       markSecondSealed = resolve;
     });
-    const send = jest.spyOn(transport, 'sendAsync').mockImplementation(async (_endpoint, packet) => {
-      const sequence = packet[0];
-      order.push(`send:${sequence}`);
-      if (sequence === 0) await firstWriteBlocked;
-    });
+    const send = jest
+      .spyOn(transport, 'sendAsync')
+      .mockImplementation(async (_endpoint, packet) => {
+        const sequence = packet[0];
+        order.push(`send:${sequence}`);
+        if (sequence === 0) await firstWriteBlocked;
+      });
     let nextSequence = 0;
     const context = {
       endpointId: 'c:device',
@@ -1771,22 +1758,30 @@ describe('Nearby discovery visibility', () => {
     const available = jest.spyOn(transport, 'isAvailable').mockReturnValue(true);
     const send = jest.spyOn(transport, 'sendAsync').mockResolvedValue();
     let releaseFirst!: (record: Uint8Array) => void;
-    const firstRecord = new Promise<Uint8Array>(resolve => { releaseFirst = resolve; });
-    const seal = jest.fn()
-      .mockReturnValueOnce(firstRecord)
-      .mockResolvedValueOnce(Uint8Array.of(1));
+    const firstRecord = new Promise<Uint8Array>((resolve) => {
+      releaseFirst = resolve;
+    });
+    const seal = jest.fn().mockReturnValueOnce(firstRecord).mockResolvedValueOnce(Uint8Array.of(1));
     const context = { endpointId: 'c:device', phase: 'ready' as const, secure: { seal } };
     service.endpointContexts.set(context.endpointId, context);
     try {
       let valid = true;
       const first = service.sendSecure(context, ProximityPacketType.Ping, new Uint8Array());
-      const withdrawn = service.sendSecure(context, ProximityPacketType.Message, Uint8Array.of(9), () => valid);
+      const withdrawn = service.sendSecure(
+        context,
+        ProximityPacketType.Message,
+        Uint8Array.of(9),
+        () => valid,
+      );
       const next = service.sendSecure(context, ProximityPacketType.Pong, new Uint8Array());
       valid = false;
       releaseFirst(Uint8Array.of(0));
       await Promise.all([first, withdrawn, next]);
 
-      expect(seal.mock.calls.map(([type]) => type)).toEqual([ProximityPacketType.Ping, ProximityPacketType.Pong]);
+      expect(seal.mock.calls.map(([type]) => type)).toEqual([
+        ProximityPacketType.Ping,
+        ProximityPacketType.Pong,
+      ]);
       expect(send.mock.calls.map(([, record]) => record[0])).toEqual([0, 1]);
     } finally {
       available.mockRestore();
@@ -1903,15 +1898,11 @@ describe('Nearby discovery visibility', () => {
     } = {};
     const first = new Uint8Array([1, 2, 3]);
 
+    expect(service.claimHandshakePacket(context, ProximityPacketType.ClientHello, first)).toBe(
+      true,
+    );
     expect(
-      service.claimHandshakePacket(context, ProximityPacketType.ClientHello, first),
-    ).toBe(true);
-    expect(
-      service.claimHandshakePacket(
-        context,
-        ProximityPacketType.ClientHello,
-        new Uint8Array(first),
-      ),
+      service.claimHandshakePacket(context, ProximityPacketType.ClientHello, new Uint8Array(first)),
     ).toBe(false);
     expect(() =>
       service.claimHandshakePacket(
@@ -1942,9 +1933,7 @@ describe('Nearby discovery visibility', () => {
       phase: 'awaiting_access' as 'awaiting_access' | 'closed',
       peerPubkey,
       secure: { open, destroy: jest.fn() },
-      receivedHandshakePackets: new Map([
-        [ProximityPacketType.ClientAuth, claimedClientAuth],
-      ]),
+      receivedHandshakePackets: new Map([[ProximityPacketType.ClientAuth, claimedClientAuth]]),
     };
     service.identity = { proximityPubkey: '22'.repeat(32) };
     service.endpointContexts.set(context.endpointId, context);
@@ -2041,16 +2030,7 @@ describe('Nearby discovery visibility', () => {
     expect(
       service.isClaimedHandshakeRetransmission(
         context,
-        new Uint8Array([
-          PROXIMITY_VERSION,
-          ProximityPacketType.ClientAuth,
-          0,
-          0,
-          0,
-          0,
-          0,
-          1,
-        ]),
+        new Uint8Array([PROXIMITY_VERSION, ProximityPacketType.ClientAuth, 0, 0, 0, 0, 0, 1]),
       ),
     ).toBe(false);
     expect(

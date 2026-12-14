@@ -46,24 +46,38 @@ export class NoiseService implements NoisePort {
       if (!this.storage) throw new Error('Noise credential storage unavailable');
       const name = this.identityName(account);
       const saved = await this.storage.getItem(name);
-      if (saved !== null && !/^[0-9a-f]{64}$/i.test(saved)) throw new Error('Invalid Noise credential');
-      const pair = await this.generateKeyPair(saved === null ? undefined : new Uint8Array(Buffer.from(saved, 'hex')));
+      if (saved !== null && !/^[0-9a-f]{64}$/i.test(saved))
+        throw new Error('Invalid Noise credential');
+      const pair = await this.generateKeyPair(
+        saved === null ? undefined : new Uint8Array(Buffer.from(saved, 'hex')),
+      );
       try {
-        if (saved === null) await this.storage.setItem(name, Buffer.from(pair.privateKey).toString('hex'));
+        if (saved === null)
+          await this.storage.setItem(name, Buffer.from(pair.privateKey).toString('hex'));
         return pair.publicKey;
-      } finally { pair.privateKey.fill(0); }
+      } finally {
+        pair.privateKey.fill(0);
+      }
     })();
     this.identityWork.set(account, work);
     void work.finally(() => this.identityWork.delete(account)).catch(() => {});
     return work;
   }
-  async createAccountHandshake(account: string, role: Parameters<NoisePort['createHandshake']>[0]): Promise<string> {
+  async createAccountHandshake(
+    account: string,
+    role: Parameters<NoisePort['createHandshake']>[0],
+  ): Promise<string> {
     if (!this.storage) throw new Error('Noise credential storage unavailable');
     await this.ensureIdentity(account);
     const saved = await this.storage.getItem(this.identityName(account));
-    if (saved === null || !/^[0-9a-f]{64}$/i.test(saved)) throw new Error('Noise credential unavailable');
+    if (saved === null || !/^[0-9a-f]{64}$/i.test(saved))
+      throw new Error('Noise credential unavailable');
     const bytes = new Uint8Array(Buffer.from(saved, 'hex'));
-    try { return await this.createHandshake(role, bytes); } finally { bytes.fill(0); }
+    try {
+      return await this.createHandshake(role, bytes);
+    } finally {
+      bytes.fill(0);
+    }
   }
   async removeIdentity(account: string): Promise<void> {
     if (!this.storage) throw new Error('Noise credential storage unavailable');
@@ -80,12 +94,7 @@ export class NoiseService implements NoisePort {
     staticPrivateKey: Uint8Array,
     fixedEphemeralPrivateKey?: Uint8Array,
   ) {
-    return this.call<string>(
-      'createHandshake',
-      role,
-      staticPrivateKey,
-      fixedEphemeralPrivateKey,
-    );
+    return this.call<string>('createHandshake', role, staticPrivateKey, fixedEphemeralPrivateKey);
   }
 
   writeHandshake(handle: string, payload: Uint8Array) {

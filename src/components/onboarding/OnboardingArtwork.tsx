@@ -37,9 +37,7 @@ export function OnboardingArtwork({ wide, fadeColor }: Props) {
         contentPosition={wide ? 'center' : 'bottom'}
         style={{ width: '100%', height: '100%' }}
       />
-      {wide ? null : (
-        <EdgeFade edge="bottom" color={fadeColor} height={spacing['3xl']} />
-      )}
+      {wide ? null : <EdgeFade edge="bottom" color={fadeColor} height={spacing['3xl']} />}
     </View>
   );
 }

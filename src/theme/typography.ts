@@ -23,15 +23,7 @@ export const desktopFontWeight = {
 export type FontWeight = keyof typeof mobileFontWeight;
 
 export type TextVariant =
-  | 'amount'
-  | 'display'
-  | 'title'
-  | 'subtitle'
-  | 'message'
-  | 'body'
-  | 'caption'
-  | 'code'
-  | 'micro';
+  'amount' | 'display' | 'title' | 'subtitle' | 'message' | 'body' | 'caption' | 'code' | 'micro';
 
 type TextMetric = {
   fontSize: number;

@@ -9,11 +9,11 @@ the Nostr identity key from the key used for NIP-44 encryption and synchronizes
 the encryption key between devices. Its use in message envelopes is specified
 in [PsstPsst NIP-17 Extensions](./nip17-extensions.md).
 
-| Event | Purpose |
-| --- | --- |
-| kind `10044` | Announce the current encryption public key |
-| kind `4454` | Request the encryption private key on another device |
-| kind `4455` | Transfer the encryption private key to that device |
+| Event        | Purpose                                              |
+| ------------ | ---------------------------------------------------- |
+| kind `10044` | Announce the current encryption public key           |
+| kind `4454`  | Request the encryption private key on another device |
+| kind `4455`  | Transfer the encryption private key to that device   |
 
 ## Encryption-key announcement
 

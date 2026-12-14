@@ -7,7 +7,10 @@ import { loadSenderMediaServers } from '../media-server.service';
 jest.mock('@/db/client', () => ({ db: {} }));
 jest.mock('@/db/schema', () => ({ mediaServerLists: {} }));
 jest.mock('../../relay/configuration-publish.service', () => ({}));
-jest.mock('../../relay/relay-router', () => ({ fetchReplaceable: jest.fn(), peerMetaRelays: jest.fn() }));
+jest.mock('../../relay/relay-router', () => ({
+  fetchReplaceable: jest.fn(),
+  peerMetaRelays: jest.fn(),
+}));
 jest.mock('../../relay/replaceable-events.service', () => ({
   loadCachedReplaceableEvent: jest.fn(),
 }));
@@ -42,9 +45,15 @@ it('uses the sender coordinate and bounded public peer outboxes plus discovery',
     return event;
   });
   await expect(loadSenderMediaServers(sender)).resolves.toEqual([
-    'https://mirror.example/path', 'http://127.0.0.1/', 'https://last.example/', 'http://[::1]:8080/',
+    'https://mirror.example/path',
+    'http://127.0.0.1/',
+    'https://last.example/',
+    'http://[::1]:8080/',
   ]);
-  expect(loadCachedReplaceableEvent).toHaveBeenCalledWith({ pubkey: sender, kind: 10063 }, expect.anything());
+  expect(loadCachedReplaceableEvent).toHaveBeenCalledWith(
+    { pubkey: sender, kind: 10063 },
+    expect.anything(),
+  );
 });
 
 it('does not use default hosts on a cache miss', async () => {

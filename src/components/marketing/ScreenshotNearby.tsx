@@ -32,20 +32,40 @@ export function ScreenshotNearby() {
   const peers = buildScreenshotConversations(anchor).slice(0, 4);
   return (
     <AppScreen edges={['bottom']} floatingHeader={<ScreenHeader title={t('nearby.title')} />}>
-      <ScrollView contentContainerStyle={{
-        paddingTop: top + spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.lg,
-      }}>
-        <View style={{
-          flexDirection: 'row', alignItems: 'center', gap: uiDensity.settingsIdentityGap,
-          padding: uiDensity.settingsIdentityPadding, borderRadius: radius.lg,
-          borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceElevated,
-        }}>
-          <Avatar pubkey={selfPubkey} picture={avatar} size={uiDensity.settingsIdentityAvatarSize} />
+      <ScrollView
+        contentContainerStyle={{
+          paddingTop: top + spacing.sm,
+          paddingHorizontal: spacing.lg,
+          paddingBottom: spacing.xl,
+          gap: spacing.lg,
+        }}
+      >
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: uiDensity.settingsIdentityGap,
+            padding: uiDensity.settingsIdentityPadding,
+            borderRadius: radius.lg,
+            borderWidth: 1,
+            borderColor: c.border,
+            backgroundColor: c.surfaceElevated,
+          }}
+        >
+          <Avatar
+            pubkey={selfPubkey}
+            picture={avatar}
+            size={uiDensity.settingsIdentityAvatarSize}
+          />
           <View style={{ flex: 1, minWidth: 0, gap: spacing.xs }}>
-            <AppText variant="subtitle" weight="semibold">Alex</AppText>
+            <AppText variant="subtitle" weight="semibold">
+              Alex
+            </AppText>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
               <SelfBadge />
-              <AppText variant="caption" tone="muted" numberOfLines={1}>{abbreviateNpub(pubkeyToNpub(selfPubkey))}</AppText>
+              <AppText variant="caption" tone="muted" numberOfLines={1}>
+                {abbreviateNpub(pubkeyToNpub(selfPubkey))}
+              </AppText>
             </View>
           </View>
           <DirectionalChevron size={uiDensity.headerActionIconSize} color={c.textMuted} />
@@ -54,15 +74,25 @@ export function ScreenshotNearby() {
           <ListRow
             title={t('nearby.visibility_title')}
             subtitle={t('nearby.visibility_description')}
-            trailing={<Toggle value accessibilityLabel={t('nearby.visibility_title')} onValueChange={noAction} />}
+            trailing={
+              <Toggle
+                value
+                accessibilityLabel={t('nearby.visibility_title')}
+                onValueChange={noAction}
+              />
+            }
           />
           <ListRow
             title={t('nearby.blocked_devices')}
-            trailing={<DirectionalChevron size={uiDensity.headerActionIconSize} color={c.textMuted} />}
+            trailing={
+              <DirectionalChevron size={uiDensity.headerActionIconSize} color={c.textMuted} />
+            }
           />
         </ListGroup>
         <View style={{ gap: spacing.sm }}>
-          <AppText variant="caption" tone="muted">{t('nearby.people')}</AppText>
+          <AppText variant="caption" tone="muted">
+            {t('nearby.people')}
+          </AppText>
           <View style={{ marginHorizontal: -spacing.lg }}>
             {peers.map((peer, index) => (
               <NearbyPeerListItem

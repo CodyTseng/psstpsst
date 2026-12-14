@@ -8,12 +8,7 @@ import { DISCOVERY_RELAYS, normalizeRelayUrl } from '@/lib/nostr/relay-url';
 import { KIND_ENCRYPTION_KEY_ANNOUNCEMENT } from '../crypto/nip17-gift-wrap';
 import { fetchDmRelays } from '../relay/relay-list.service';
 import { relayPool } from '../relay/relay-pool';
-import {
-  capDeliveryRelays,
-  pickPeerRelays,
-  resolvePeerOutbox,
-  uniq,
-} from '../relay/relay-router';
+import { capDeliveryRelays, pickPeerRelays, resolvePeerOutbox, uniq } from '../relay/relay-router';
 
 const FORCE_REFRESH_TIMEOUT_MS = 10_000;
 const RESOLVE_TIMEOUT_MS = 10_000;

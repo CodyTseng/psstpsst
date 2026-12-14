@@ -34,10 +34,8 @@ Builds:
         +
       - CI=1 NODE_ENV=production npm run android:prebuild
       - rm -f android/app/debug.keystore
-    output:
-      android/app/build/outputs/apk/release/app-armeabi-v7a-release-unsigned.apk
-    binary:
-      https://github.com/codytseng/psstpsst/releases/download/v%v/PsstPsst-android-arm32.apk
+    output: android/app/build/outputs/apk/release/app-armeabi-v7a-release-unsigned.apk
+    binary: https://github.com/codytseng/psstpsst/releases/download/v%v/PsstPsst-android-arm32.apk
     scanignore:
       - node_modules/hermes-compiler/hermesc/linux64-bin/hermesc
       - node_modules/react-native/ReactAndroid/publish.gradle
@@ -77,10 +75,8 @@ Builds:
         +
       - CI=1 NODE_ENV=production npm run android:prebuild
       - rm -f android/app/debug.keystore
-    output:
-      android/app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk
-    binary:
-      https://github.com/codytseng/psstpsst/releases/download/v%v/PsstPsst-android-arm64.apk
+    output: android/app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk
+    binary: https://github.com/codytseng/psstpsst/releases/download/v%v/PsstPsst-android-arm64.apk
     scanignore:
       - node_modules/hermes-compiler/hermesc/linux64-bin/hermesc
       - node_modules/react-native/ReactAndroid/publish.gradle
@@ -121,8 +117,7 @@ Builds:
       - CI=1 NODE_ENV=production npm run android:prebuild
       - rm -f android/app/debug.keystore
     output: android/app/build/outputs/apk/release/app-x86-release-unsigned.apk
-    binary:
-      https://github.com/codytseng/psstpsst/releases/download/v%v/PsstPsst-android-x86.apk
+    binary: https://github.com/codytseng/psstpsst/releases/download/v%v/PsstPsst-android-x86.apk
     scanignore:
       - node_modules/hermes-compiler/hermesc/linux64-bin/hermesc
       - node_modules/react-native/ReactAndroid/publish.gradle
@@ -162,10 +157,8 @@ Builds:
         +
       - CI=1 NODE_ENV=production npm run android:prebuild
       - rm -f android/app/debug.keystore
-    output:
-      android/app/build/outputs/apk/release/app-x86_64-release-unsigned.apk
-    binary:
-      https://github.com/codytseng/psstpsst/releases/download/v%v/PsstPsst-android-x64.apk
+    output: android/app/build/outputs/apk/release/app-x86_64-release-unsigned.apk
+    binary: https://github.com/codytseng/psstpsst/releases/download/v%v/PsstPsst-android-x64.apk
     scanignore:
       - node_modules/hermes-compiler/hermesc/linux64-bin/hermesc
       - node_modules/react-native/ReactAndroid/publish.gradle
@@ -186,8 +179,7 @@ Builds:
         -PreactNativeArchitectures=x86_64 --no-daemon
     ndk: 27.1.12297006
 
-AllowedAPKSigningKeys:
-  7c527f9acbcc7aee588c9c44acbe9880dc698460e8e974a646c67e8fb8342cc0
+AllowedAPKSigningKeys: 7c527f9acbcc7aee588c9c44acbe9880dc698460e8e974a646c67e8fb8342cc0
 
 AutoUpdateMode: None
 UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$

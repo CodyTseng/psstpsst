@@ -15,7 +15,9 @@ export async function buildDocument(
   title = '',
   background = 'transparent',
 ): Promise<string> {
-  const canvas = /^#(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.test(background) ? background : 'transparent';
+  const canvas = /^#(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.test(background)
+    ? background
+    : 'transparent';
   const prelude = `${nappletPrelude}\nNappletShimPrelude.install({domains:${JSON.stringify(domains)}});
 ${nappletNip07Bridge()}
 window.addEventListener('message',event=>{

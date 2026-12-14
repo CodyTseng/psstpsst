@@ -23,14 +23,36 @@ test('repairs updated timestamps using the owning account and last-message id', 
       INSERT INTO conversations VALUES ('account', 'empty', 300, 300789, 999, 999000, NULL, NULL, NULL);
     `);
     sqlite.exec(migrations.migrations.m0054);
-    const rows = sqlite.prepare(`
+    const rows = sqlite
+      .prepare(
+        `
       SELECT account_pubkey, conversation_key, updated_at, updated_order_at, last_message_id
       FROM conversations ORDER BY account_pubkey, conversation_key
-    `).all();
+    `,
+      )
+      .all();
     expect(rows).toEqual([
-      { account_pubkey: 'account', conversation_key: 'empty', updated_at: 300, updated_order_at: 300789, last_message_id: null },
-      { account_pubkey: 'account', conversation_key: 'peer', updated_at: 100, updated_order_at: 100123, last_message_id: 'shared' },
-      { account_pubkey: 'other-account', conversation_key: 'peer', updated_at: 200, updated_order_at: 200456, last_message_id: 'shared' },
+      {
+        account_pubkey: 'account',
+        conversation_key: 'empty',
+        updated_at: 300,
+        updated_order_at: 300789,
+        last_message_id: null,
+      },
+      {
+        account_pubkey: 'account',
+        conversation_key: 'peer',
+        updated_at: 100,
+        updated_order_at: 100123,
+        last_message_id: 'shared',
+      },
+      {
+        account_pubkey: 'other-account',
+        conversation_key: 'peer',
+        updated_at: 200,
+        updated_order_at: 200456,
+        last_message_id: 'shared',
+      },
     ]);
   } finally {
     sqlite.close();

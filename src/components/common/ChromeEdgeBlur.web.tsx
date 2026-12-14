@@ -16,8 +16,9 @@ export function useChromeEdgeBlurAvailable() {
 }
 
 function blurMask(direction: 'top' | 'bottom') {
-  const colors = blurMaskStops.map(([offset, opacity]) =>
-    `rgba(0, 0, 0, ${opacity}) ${Math.round(offset * 100)}%`);
+  const colors = blurMaskStops.map(
+    ([offset, opacity]) => `rgba(0, 0, 0, ${opacity}) ${Math.round(offset * 100)}%`,
+  );
   return `linear-gradient(to ${direction}, #000, ${colors.join(', ')}, transparent)`;
 }
 

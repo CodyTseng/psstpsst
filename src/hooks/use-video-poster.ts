@@ -8,9 +8,12 @@ export function useVideoPoster(localUri: string | null | undefined): string | un
   useEffect(() => {
     if (!localUri) return;
     const controller = new AbortController();
-    void getVideoMetadata(localUri, { includeThumbhash: false, signal: controller.signal }).then((metadata) => {
-      if (!controller.signal.aborted && metadata?.posterUri) setPoster({ source: localUri, uri: metadata.posterUri });
-    }).catch(() => {});
+    void getVideoMetadata(localUri, { includeThumbhash: false, signal: controller.signal })
+      .then((metadata) => {
+        if (!controller.signal.aborted && metadata?.posterUri)
+          setPoster({ source: localUri, uri: metadata.posterUri });
+      })
+      .catch(() => {});
     return () => controller.abort();
   }, [localUri]);
   return poster && poster.source === localUri ? poster.uri : undefined;

@@ -1,0 +1,5 @@
+BasedOnStyle: LLVM
+IndentWidth: 2
+ColumnLimit: 100
+# Some wrappers include C translation units in dependency order.
+SortIncludes: Never

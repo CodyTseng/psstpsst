@@ -4,7 +4,7 @@ import { Share as Share2 } from '@solar-icons/react-native/category/ui/Linear/Sh
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Share, TextInput, View } from 'react-native';
+import { ActivityIndicator, Share, type TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionRow } from '@/components/common/ActionRow';
@@ -26,20 +26,14 @@ import { useProfile } from '@/hooks/use-profile';
 import { useWallets } from '@/hooks/use-wallets';
 import { backSafely } from '@/lib/navigation';
 import { useClipboard } from '@/hooks/use-clipboard';
-import {
-  parseConversationRouteParams,
-} from '@/lib/navigation/route-params';
+import { parseConversationRouteParams } from '@/lib/navigation/route-params';
 import { invoiceMessageTags } from '@/lib/wallet/invoice-message';
 import { conversationTargetFromRoute } from '@/lib/conversation/target';
 import { IS_ELECTRON } from '@/lib/platform';
 import { platform } from '@/platform';
 import { conversationSendService } from '@/services/conversation/conversation-send.service';
 import { parseBolt11Invoice } from '@/services/wallet/bolt11';
-import {
-  LnurlError,
-  requestLnurlPayInvoice,
-  resolveLnurlPayTarget,
-} from '@/services/wallet/lnurl';
+import { LnurlError, requestLnurlPayInvoice, resolveLnurlPayTarget } from '@/services/wallet/lnurl';
 import {
   cacheLocalInvoiceTransaction,
   lookupInvoiceStatus,
@@ -67,18 +61,16 @@ export default function WalletReceiveScreen() {
     conversationKey?: string | string[];
     transport?: string | string[];
   }>();
-  const chatRoute = params.conversationKey === undefined
-    ? null
-    : parseConversationRouteParams({
-        key: params.conversationKey,
-        transport: params.transport,
-      });
+  const chatRoute =
+    params.conversationKey === undefined
+      ? null
+      : parseConversationRouteParams({
+          key: params.conversationKey,
+          transport: params.transport,
+        });
   const chatTarget = chatRoute ? conversationTargetFromRoute(chatRoute) : null;
   const invalidChatRoute =
-    params.conversationKey !== undefined ||
-    params.transport !== undefined
-      ? !chatTarget
-      : false;
+    params.conversationKey !== undefined || params.transport !== undefined ? !chatTarget : false;
   const sendToChat = chatTarget != null;
   const accountPubkey = useActiveAccount((s) => s.activePubkey);
   const { wallets } = useWallets(accountPubkey);
@@ -182,7 +174,10 @@ export default function WalletReceiveScreen() {
     if (!source) return;
     const sats = Number(amount);
     if (!Number.isFinite(sats) || sats <= 0) {
-      void platform.confirmationDialog.notify({ title: t('wallet.invalid_amount'), okLabel: t('common.ok') });
+      void platform.confirmationDialog.notify({
+        title: t('wallet.invalid_amount'),
+        okLabel: t('common.ok'),
+      });
       return;
     }
     setLoading(true);
@@ -191,7 +186,10 @@ export default function WalletReceiveScreen() {
       let parsedInvoice;
       if (source.kind === 'wallet') {
         if (!walletSupportsMethod(source.wallet, 'make_invoice')) {
-          void platform.confirmationDialog.notify({ title: t('wallet.receive_not_supported'), okLabel: t('common.ok') });
+          void platform.confirmationDialog.notify({
+            title: t('wallet.receive_not_supported'),
+            okLabel: t('common.ok'),
+          });
           return;
         }
         walletResult = await makeInvoice(source.wallet, {
@@ -229,7 +227,10 @@ export default function WalletReceiveScreen() {
           showToast(t('wallet.invoice_sent'), { target: 'detail' });
           backSafely();
         } catch {
-          void platform.confirmationDialog.notify({ title: t('wallet.invoice_send_failed'), okLabel: t('common.ok') });
+          void platform.confirmationDialog.notify({
+            title: t('wallet.invoice_send_failed'),
+            okLabel: t('common.ok'),
+          });
         }
         return;
       }
@@ -238,7 +239,10 @@ export default function WalletReceiveScreen() {
       setPaymentHash(walletResult.payment_hash ?? parsedInvoice.paymentHash);
       setInvoiceState(isSettledInvoice(walletResult) ? 'settled' : 'waiting');
     } catch (err) {
-      void platform.confirmationDialog.notify({ title: receiveErrorMessage(t, err), okLabel: t('common.ok') });
+      void platform.confirmationDialog.notify({
+        title: receiveErrorMessage(t, err),
+        okLabel: t('common.ok'),
+      });
     } finally {
       setLoading(false);
     }
@@ -303,11 +307,7 @@ export default function WalletReceiveScreen() {
   if (invalidChatRoute) return <InvalidRouteRedirect />;
 
   return (
-    <AppScreen edges={[]}
-      floatingHeader={
-        <ScreenHeader title={t('wallet.receive')} />
-      }
-    >
+    <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('wallet.receive')} />}>
       {!invoice ? (
         <View
           style={{
@@ -331,7 +331,9 @@ export default function WalletReceiveScreen() {
                 unit={t('wallet.sats_unit')}
                 onCenterYChange={recordAmountCenterY}
               />
-              <View style={{ alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'center' }}>
+              <View
+                style={{ alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'center' }}
+              >
                 <AppButton
                   label={description || t('wallet.add_description')}
                   variant="secondary"
@@ -395,7 +397,9 @@ export default function WalletReceiveScreen() {
             gap: spacing.lg,
           }}
         >
-          <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: spacing.lg }}>
+          <View
+            style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: spacing.lg }}
+          >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
               <ActivityIndicator color={c.textMuted} />
               <AppText variant="caption" tone="muted" align="center">
@@ -403,7 +407,13 @@ export default function WalletReceiveScreen() {
               </AppText>
             </View>
 
-            <View style={{ padding: spacing.lg, backgroundColor: c.accentForeground, borderRadius: radius.lg }}>
+            <View
+              style={{
+                padding: spacing.lg,
+                backgroundColor: c.accentForeground,
+                borderRadius: radius.lg,
+              }}
+            >
               <QrCode data={`lightning:${invoice}`} size={240} />
             </View>
 
@@ -441,7 +451,6 @@ export default function WalletReceiveScreen() {
           </View>
         </View>
       )}
-
 
       {IS_ELECTRON ? (
         // A pure value entry — the desktop form is the centered input dialog
@@ -555,6 +564,10 @@ function clampAmountInput(input: string): string {
   return String(Math.min(value, MAX_AMOUNT_SATS));
 }
 
-function isSettledInvoice(res: { state?: string; settled_at?: number; preimage?: string }): boolean {
+function isSettledInvoice(res: {
+  state?: string;
+  settled_at?: number;
+  preimage?: string;
+}): boolean {
   return res.state === 'settled' || Boolean(res.settled_at || res.preimage);
 }

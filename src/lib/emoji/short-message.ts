@@ -73,17 +73,16 @@ export function shortEmojiMessage(content: string): ShortEmojiMessage | null {
 
     if (nextOffset < 0) return null;
     const originalStart = codePoints[offset].originalIndex;
-    const originalEnd = nextOffset < codePoints.length
-      ? codePoints[nextOffset].originalIndex
-      : originalCodePoints.length;
+    const originalEnd =
+      nextOffset < codePoints.length
+        ? codePoints[nextOffset].originalIndex
+        : originalCodePoints.length;
     emojis.push(originalCodePoints.slice(originalStart, originalEnd).join(''));
     if (emojis.length > MAX_EMOJI_COUNT) return null;
     offset = nextOffset;
   }
 
-  return emojis.length > 0
-    ? { content: displayContent, count: emojis.length, emojis }
-    : null;
+  return emojis.length > 0 ? { content: displayContent, count: emojis.length, emojis } : null;
 }
 
 /** Compatibility helper for callers that only need the original display text. */

@@ -2,10 +2,14 @@
 
 type ResponderSystem = {
   attachListeners: () => void;
-  addNode: (id: string, node: HTMLElement, config: {
-    onStartShouldSetResponder: () => boolean;
-    onResponderRelease: () => void;
-  }) => void;
+  addNode: (
+    id: string,
+    node: HTMLElement,
+    config: {
+      onStartShouldSetResponder: () => boolean;
+      onResponderRelease: () => void;
+    },
+  ) => void;
   removeNode: (id: string) => void;
   getResponderNode: () => HTMLElement | null;
 };

@@ -15,7 +15,9 @@ export function useAppMigrations() {
     if (!result.success) return;
     void import('@/services/files/attachment-cleanup.service')
       .then(({ cleanupQueuedConversationAttachments }) => cleanupQueuedConversationAttachments())
-      .catch((error) => console.warn('[attachments] Could not clean up deleted conversation files.', error));
+      .catch((error) =>
+        console.warn('[attachments] Could not clean up deleted conversation files.', error),
+      );
   }, [result.success]);
   return result;
 }

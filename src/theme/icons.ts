@@ -19,6 +19,6 @@ export function insetIconViewBox(drawingSize: number) {
   const inset = (iconSize.standard - drawingSize) / 2;
   return {
     viewBox: `${inset} ${inset} ${drawingSize} ${drawingSize}`,
-    strokeWidth: iconStrokeWidth.default * drawingSize / iconSize.standard,
+    strokeWidth: (iconStrokeWidth.default * drawingSize) / iconSize.standard,
   };
 }

@@ -8,7 +8,11 @@ const mockDefineTask = jest.fn((_name: string, task: WrappedTask) => {
 const mockRegisterTask = jest.fn(async () => {});
 const mockUnregisterTask = jest.fn(async () => {});
 
-jest.mock('@/lib/platform', () => ({ get IS_IOS() { return mockIsIos; } }));
+jest.mock('@/lib/platform', () => ({
+  get IS_IOS() {
+    return mockIsIos;
+  },
+}));
 jest.mock('expo-task-manager', () => ({ defineTask: mockDefineTask }));
 jest.mock('expo-background-task', () => ({
   BackgroundTaskResult: { Success: 1, Failed: 2 },
@@ -26,7 +30,8 @@ describe('Expo background-task adapter', () => {
   function loadAdapter(ios: boolean) {
     mockIsIos = ios;
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    return (require('../background-task') as typeof import('../background-task')).backgroundTaskAdapter;
+    return (require('../background-task') as typeof import('../background-task'))
+      .backgroundTaskAdapter;
   }
 
   it('does not define, register, or unregister periodic workers on iOS', async () => {
@@ -56,7 +61,9 @@ describe('Expo background-task adapter', () => {
 
   it('reports failed Android runs to the scheduler', async () => {
     const adapter = loadAdapter(false);
-    adapter.defineTasks(['notification-poll'], async () => { throw new Error('offline'); });
+    adapter.defineTasks(['notification-poll'], async () => {
+      throw new Error('offline');
+    });
     await expect(mockWrappedTask!()).resolves.toBe(2);
   });
 });

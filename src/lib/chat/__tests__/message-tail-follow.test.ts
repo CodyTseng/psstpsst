@@ -121,20 +121,18 @@ describe('message tail following', () => {
   });
 
   it('corrects an arrival instantly when already pinned at the bottom', () => {
-    expect(
-      messageTailScrollMode({ fromSelf: true, nearTail: true, atBottom: true }),
-    ).toBe('instant');
+    expect(messageTailScrollMode({ fromSelf: true, nearTail: true, atBottom: true })).toBe(
+      'instant',
+    );
   });
 
   it('animates released messages near the tail without moving a history reader', () => {
-    expect(
-      messageTailScrollMode({ fromSelf: true, nearTail: false, atBottom: false }),
-    ).toBe('animated');
-    expect(
-      messageTailScrollMode({ fromSelf: false, nearTail: true, atBottom: false }),
-    ).toBe('animated');
-    expect(
-      messageTailScrollMode({ fromSelf: false, nearTail: false, atBottom: false }),
-    ).toBeNull();
+    expect(messageTailScrollMode({ fromSelf: true, nearTail: false, atBottom: false })).toBe(
+      'animated',
+    );
+    expect(messageTailScrollMode({ fromSelf: false, nearTail: true, atBottom: false })).toBe(
+      'animated',
+    );
+    expect(messageTailScrollMode({ fromSelf: false, nearTail: false, atBottom: false })).toBeNull();
   });
 });

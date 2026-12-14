@@ -2,12 +2,18 @@ import { electronPageAppearance } from '../napplet-appearance';
 import { electronNappletAdapter } from '../napplet';
 import type { ElectronBridge } from '../bridge';
 
-const hint = (color: unknown, document?: string) => JSON.stringify({ type: 'psst.appearance', color, document });
+const hint = (color: unknown, document?: string) =>
+  JSON.stringify({ type: 'psst.appearance', color, document });
 const navigation = (document: string) => JSON.stringify({ type: 'explore.navigation', document });
-afterEach(() => { electronPageAppearance.close('app'); electronPageAppearance.close('other'); delete window.psstpsstDesktop; });
+afterEach(() => {
+  electronPageAppearance.close('app');
+  electronPageAppearance.close('other');
+  delete window.psstpsstDesktop;
+});
 
 it('caches early hints, deduplicates colors and rejects hints from a replaced document', () => {
-  const changed = jest.fn(), unsubscribe = electronPageAppearance.subscribe(changed);
+  const changed = jest.fn(),
+    unsubscribe = electronPageAppearance.subscribe(changed);
   try {
     electronPageAppearance.message('app', navigation('one'));
     expect(electronPageAppearance.message('app', hint('#121212', 'one'))).toBe(true);
@@ -25,13 +31,25 @@ it('caches early hints, deduplicates colors and rejects hints from a replaced do
     electronPageAppearance.message('app', hint('transparent', 'two'));
     expect(electronPageAppearance.get('app')).toBeUndefined();
     expect(electronPageAppearance.get('other')).toBeUndefined();
-  } finally { unsubscribe(); }
+  } finally {
+    unsubscribe();
+  }
 });
 
 it('keeps appearance messages out of the application protocol and clears them on close', async () => {
   let receive!: (id: string, raw: string) => void;
-  const unsubscribe = jest.fn(), protocol = jest.fn(), close = jest.fn(async () => {});
-  window.psstpsstDesktop = { napplet: { close, onMessage: (callback: (id: string, raw: string) => void) => { receive = callback; return unsubscribe; } } } as unknown as ElectronBridge;
+  const unsubscribe = jest.fn(),
+    protocol = jest.fn(),
+    close = jest.fn(async () => {});
+  window.psstpsstDesktop = {
+    napplet: {
+      close,
+      onMessage: (callback: (id: string, raw: string) => void) => {
+        receive = callback;
+        return unsubscribe;
+      },
+    },
+  } as unknown as ElectronBridge;
   const stop = electronNappletAdapter.addMessageListener(protocol);
   receive('app', hint('#facc15'));
   expect(electronPageAppearance.get('app')).toEqual({ background: '#facc15', dark: false });

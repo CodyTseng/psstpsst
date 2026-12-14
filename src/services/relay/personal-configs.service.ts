@@ -3,20 +3,29 @@ import { MY_APPS_D, KIND_APP_FAVORITES } from '../explore/favorites-protocol';
 import type { Event } from 'nostr-tools';
 
 import { KIND_USER_EMOJI_LIST } from '@/lib/nostr/custom-emoji';
-import { MESSAGE_EXPIRY_SETTINGS_D, MESSAGE_EXPIRY_SETTINGS_KIND } from '@/lib/nostr/disappearing-message';
+import {
+  MESSAGE_EXPIRY_SETTINGS_D,
+  MESSAGE_EXPIRY_SETTINGS_KIND,
+} from '@/lib/nostr/disappearing-message';
 import { PINNED_D } from '@/lib/nostr/pinned-users';
 
-
 import { buildSigner } from '../account/account.service';
-import { applyContactsEvent, CONTACTS_D, migrateLocalSavedGroups } from '../contact/contact.service';
-import { applyMutedEvent, applyPinnedEvent, hasLegacyPinnedUsers, MUTED_D, queuePinnedSet } from '../conversation/conversation-prefs.service';
+import {
+  applyContactsEvent,
+  CONTACTS_D,
+  migrateLocalSavedGroups,
+} from '../contact/contact.service';
+import {
+  applyMutedEvent,
+  applyPinnedEvent,
+  hasLegacyPinnedUsers,
+  MUTED_D,
+  queuePinnedSet,
+} from '../conversation/conversation-prefs.service';
 import { applyMessageExpirySettingsEvent } from '../conversation/message-expiry-sync';
 import { applyBlockedEvent, BLOCKED_D } from '../dm/block.service';
 import { applyUserEmojiListEvent } from '../emoji/custom-emoji.service';
-import {
-  applyMediaServersEvent,
-  KIND_BLOSSOM_SERVER_LIST,
-} from '../files/media-server.service';
+import { applyMediaServersEvent, KIND_BLOSSOM_SERVER_LIST } from '../files/media-server.service';
 import type { Signer } from '../signer/signer.interface';
 import { loadAccountWriteRelays, ownMetaRelays } from './relay-list.service';
 import { relayPool } from './relay-pool';
@@ -32,27 +41,38 @@ import {
 /** NIP-51 follow set for private account lists. */
 const KIND_FOLLOW_SET = 30000;
 
-async function syncPinnedUsers(accountPubkey: string, event: Event | null, signer: Signer): Promise<void> {
+async function syncPinnedUsers(
+  accountPubkey: string,
+  event: Event | null,
+  signer: Signer,
+): Promise<void> {
   let seedWhenAbsent = false;
-  if (!event && await hasLegacyPinnedUsers(accountPubkey)) {
+  if (!event && (await hasLegacyPinnedUsers(accountPubkey))) {
     const relays = await ownMetaRelays(accountPubkey);
     // The shared refresh may cache a miss after only one relay settles.
     // Legacy pins can seed the list only after every publication target
     // confirms the end of stored results on the wire.
     const key = { pubkey: accountPubkey, kind: KIND_FOLLOW_SET, dTag: PINNED_D };
-    const remote = await relayPool.query({
-      label: 'pinned-users-bootstrap',
-      relays,
-      filters: [{ authors: [accountPubkey], kinds: [KIND_FOLLOW_SET], '#d': [PINNED_D] }],
-      signAuth: (template) => signer.signEvent(template),
-      onComplete: ({ relays: results }) => {
-        seedWhenAbsent = results.length > 0 && results.length === relays.length &&
-          results.every(({ status, reason }) => status === 'eose' && reason === undefined);
-      },
-    }).catch(() => [] as Event[]);
+    const remote = await relayPool
+      .query({
+        label: 'pinned-users-bootstrap',
+        relays,
+        filters: [{ authors: [accountPubkey], kinds: [KIND_FOLLOW_SET], '#d': [PINNED_D] }],
+        signAuth: (template) => signer.signEvent(template),
+        onComplete: ({ relays: results }) => {
+          seedWhenAbsent =
+            results.length > 0 &&
+            results.length === relays.length &&
+            results.every(({ status, reason }) => status === 'eose' && reason === undefined);
+        },
+      })
+      .catch(() => [] as Event[]);
     for (const candidate of remote) {
-      if (candidate.pubkey === accountPubkey && candidate.kind === KIND_FOLLOW_SET &&
-        candidate.tags.find(([name]) => name === 'd')?.[1] === PINNED_D) {
+      if (
+        candidate.pubkey === accountPubkey &&
+        candidate.kind === KIND_FOLLOW_SET &&
+        candidate.tags.find(([name]) => name === 'd')?.[1] === PINNED_D
+      ) {
         await storeReplaceableEvent(candidate);
       }
     }
@@ -98,9 +118,17 @@ export async function syncPersonalConfigs(accountPubkey: string): Promise<void> 
   await ensureReplaceableFresh(keys, {
     ttlSeconds: REPLACEABLE_DEFAULT_TTL_SECONDS,
     relays,
-    ...(signer ? { query: (urls, filters) => relayPool.query({
-      label: 'personal-configs', relays: urls, filters, signAuth: template => signer.signEvent(template),
-    }) } : {}),
+    ...(signer
+      ? {
+          query: (urls, filters) =>
+            relayPool.query({
+              label: 'personal-configs',
+              relays: urls,
+              filters,
+              signAuth: (template) => signer.signEvent(template),
+            }),
+        }
+      : {}),
   });
 
   const [favorites, userEmojiList, mediaServers, muted, contacts, blocked, pinned, expiry] =

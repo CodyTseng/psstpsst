@@ -24,7 +24,11 @@ describe('AppText natural line height', () => {
 
   it('omits line height from every style layer for standalone emoji', () => {
     act(() => {
-      renderer = create(<AppText naturalLineHeight style={emojiSize.message}>🤗</AppText>);
+      renderer = create(
+        <AppText naturalLineHeight style={emojiSize.message}>
+          🤗
+        </AppText>,
+      );
     });
 
     // React Native Web retains an earlier numeric line height when a later

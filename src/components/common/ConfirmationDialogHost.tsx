@@ -74,9 +74,15 @@ export function ConfirmationDialogHost() {
     // Modal handles Escape on keyup. Handling its keydown here could dismiss
     // one dialog and leave keyup to dismiss the next dialog in the queue.
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Enter' || event.defaultPrevented || event.isComposing || event.repeat) return;
+      if (event.key !== 'Enter' || event.defaultPrevented || event.isComposing || event.repeat)
+        return;
       const target = event.target as Element | null;
-      if (target?.closest?.('button, [role="button"], input, textarea, select, a[href], [contenteditable="true"]')) return;
+      if (
+        target?.closest?.(
+          'button, [role="button"], input, textarea, select, a[href], [contenteditable="true"]',
+        )
+      )
+        return;
       event.preventDefault();
       settle(current.kind === 'notify' || !current.options.destructive);
     };
@@ -124,12 +130,7 @@ export function ConfirmationDialogHost() {
             {options.title}
           </AppText>
           {options.message ? (
-            <AppText
-              variant="body"
-              tone="muted"
-              align="center"
-              style={{ marginTop: spacing.xs }}
-            >
+            <AppText variant="body" tone="muted" align="center" style={{ marginTop: spacing.xs }}>
               {options.message}
             </AppText>
           ) : null}

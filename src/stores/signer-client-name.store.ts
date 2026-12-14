@@ -1,6 +1,9 @@
 import { create } from 'zustand';
 
-import { getDevicePreference, trySetDevicePreference } from '@/services/preferences/device-preferences.service';
+import {
+  getDevicePreference,
+  trySetDevicePreference,
+} from '@/services/preferences/device-preferences.service';
 import { DEFAULT_SIGNER_CLIENT_NAME } from '@/services/signer/client-metadata';
 
 const PREFERENCE_KEY = 'signer.clientName';
@@ -36,7 +39,7 @@ export const useSignerClientNameStore = create<State>((set, get) => ({
     })();
     return loading;
   },
-  setName: name => {
+  setName: (name) => {
     if (name === get().name) return;
     set({ name, loaded: true });
     clearTimeout(saveTimer);

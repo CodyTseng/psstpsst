@@ -1,7 +1,6 @@
 import { vaultAccess } from '@/platform/vault-access';
 import { getPublicKey, type Event, type EventTemplate } from 'nostr-tools';
 
-
 import {
   exportKeyForTransfer,
   getKeySyncRelayHints,
@@ -9,7 +8,9 @@ import {
   subscribeToKeyTransfer,
 } from '../encryption-key.service';
 import { relayPool } from '../../relay/relay-pool';
-jest.mock('@/platform/vault-access', () => ({ vaultAccess: jest.requireMock('@/platform').platform.keyVault }));
+jest.mock('@/platform/vault-access', () => ({
+  vaultAccess: jest.requireMock('@/platform').platform.keyVault,
+}));
 
 const mockSecureItems = new Map<string, string>();
 let mockSubscribeOptions: {
@@ -21,7 +22,15 @@ jest.mock('../../relay/configuration-publish.service', () => ({ publishConfigura
 
 jest.mock('@/platform', () => ({
   platform: {
-    keyVault: { execute: jest.fn(async (command: { method: string }) => command.method === 'exportTransfer' ? { content: 'encrypted-key', senderPubkey: 'f'.repeat(64) } : command.method === 'importTransfer' ? false : null) },
+    keyVault: {
+      execute: jest.fn(async (command: { method: string }) =>
+        command.method === 'exportTransfer'
+          ? { content: 'encrypted-key', senderPubkey: 'f'.repeat(64) }
+          : command.method === 'importTransfer'
+            ? false
+            : null,
+      ),
+    },
     secureStorage: {
       getItem: jest.fn(async (key: string) => mockSecureItems.get(key) ?? null),
       setItem: jest.fn(async (key: string, value: string) => {
@@ -41,9 +50,7 @@ jest.mock('../../crypto/nip44', () => ({
 
 jest.mock('../../relay/relay-pool', () => ({
   relayPool: {
-    publishEvent: jest.fn(async () => [
-      { relay: 'wss://relay.example/', outcome: { ok: true } },
-    ]),
+    publishEvent: jest.fn(async () => [{ relay: 'wss://relay.example/', outcome: { ok: true } }]),
     query: jest.fn(),
     subscribe: jest.fn((options) => {
       mockSubscribeOptions = options;
@@ -83,16 +90,24 @@ describe('encryption key transfer routing', () => {
       beforePublish: jest.fn(async () => {}),
     });
 
-    expect(relayPool.publishEvent).toHaveBeenCalledWith(expect.objectContaining({
-      event: expect.objectContaining({ tags: expect.arrayContaining([
-        ['P', CLIENT_PUBKEY], ['relay', 'wss://relay.example/'], ['n', 'e'.repeat(64)],
-      ]) }),
-    }));
+    expect(relayPool.publishEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: expect.objectContaining({
+          tags: expect.arrayContaining([
+            ['P', CLIENT_PUBKEY],
+            ['relay', 'wss://relay.example/'],
+            ['n', 'e'.repeat(64)],
+          ]),
+        }),
+      }),
+    );
   });
 
   it('waits for the local request record before exposing the event to a relay', async () => {
     let finishRecording!: () => void;
-    const recording = new Promise<void>((resolve) => { finishRecording = resolve; });
+    const recording = new Promise<void>((resolve) => {
+      finishRecording = resolve;
+    });
     const beforePublish = jest.fn(() => recording);
     const publish = publishClientKeyAnnouncement({
       signer: signer(),
@@ -111,12 +126,16 @@ describe('encryption key transfer routing', () => {
   });
 
   it('does not publish a request that cannot be recorded locally', async () => {
-    await expect(publishClientKeyAnnouncement({
-      signer: signer(),
-      clientPubkey: CLIENT_PUBKEY,
-      relays: ['wss://relay.example/'],
-      beforePublish: async () => { throw new Error('local record failed'); },
-    })).rejects.toThrow('local record failed');
+    await expect(
+      publishClientKeyAnnouncement({
+        signer: signer(),
+        clientPubkey: CLIENT_PUBKEY,
+        relays: ['wss://relay.example/'],
+        beforePublish: async () => {
+          throw new Error('local record failed');
+        },
+      }),
+    ).rejects.toThrow('local record failed');
     expect(relayPool.publishEvent).not.toHaveBeenCalled();
   });
 
@@ -133,9 +152,14 @@ describe('encryption key transfer routing', () => {
       confirmation: { language: 'en' },
     });
 
-    expect(vaultAccess.execute).toHaveBeenCalledWith(expect.objectContaining({
-      method: 'exportTransfer', account: ACCOUNT_PUBKEY, pubkey: olderPubkey, recipient: CLIENT_PUBKEY,
-    }));
+    expect(vaultAccess.execute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        method: 'exportTransfer',
+        account: ACCOUNT_PUBKEY,
+        pubkey: olderPubkey,
+        recipient: CLIENT_PUBKEY,
+      }),
+    );
     expect(event.tags).toEqual(
       expect.arrayContaining([
         ['p', ACCOUNT_PUBKEY],
@@ -156,7 +180,10 @@ describe('encryption key transfer routing', () => {
       ],
     } as Event;
 
-    expect(getKeySyncRelayHints(event)).toEqual(['wss://relay.example/', 'wss://not-a-relay.example/']);
+    expect(getKeySyncRelayHints(event)).toEqual([
+      'wss://relay.example/',
+      'wss://not-a-relay.example/',
+    ]);
   });
 
   it('matches transfer author and client while surfacing a rejected payload', async () => {

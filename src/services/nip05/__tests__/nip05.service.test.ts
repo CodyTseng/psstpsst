@@ -42,9 +42,7 @@ function decodeAuthEvent(init: RequestInit): {
 } {
   const header = (init.headers as Record<string, string>).Authorization;
   expect(header).toMatch(/^Nostr /);
-  return JSON.parse(
-    new TextDecoder().decode(base64.decode(header.slice('Nostr '.length))),
-  );
+  return JSON.parse(new TextDecoder().decode(base64.decode(header.slice('Nostr '.length))));
 }
 
 describe('normalizeNip05Name', () => {
@@ -207,10 +205,12 @@ describe('upsertNip05Name', () => {
 
     await upsertNip05Name({ signer, name: 'alice' });
     await expect(upsertNip05Name({ signer, name: 'bob45' })).resolves.toEqual({
-      name: 'bob45', pubkey: PUBKEY,
+      name: 'bob45',
+      pubkey: PUBKEY,
     });
     await expect(upsertNip05Name({ signer, name: ' BOB45 ' })).resolves.toEqual({
-      name: 'bob45', pubkey: PUBKEY,
+      name: 'bob45',
+      pubkey: PUBKEY,
     });
 
     expect(fetchMock.mock.calls.map(([url, init]) => [url, init?.method])).toEqual([

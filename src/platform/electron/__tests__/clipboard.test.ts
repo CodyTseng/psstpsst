@@ -3,7 +3,9 @@ import { createElectronAdapters } from '..';
 import { getElectronBridge } from '../bridge';
 
 jest.mock('../../expo', () => ({
-  createExpoAdapters: () => { throw new Error('Electron must not use Expo adapters'); },
+  createExpoAdapters: () => {
+    throw new Error('Electron must not use Expo adapters');
+  },
 }));
 jest.mock('../bridge', () => ({ getElectronBridge: jest.fn() }));
 jest.mock('../video-thumbnail', () => ({ electronVideoThumbnailAdapter: {} }));
@@ -19,7 +21,9 @@ beforeAll(() => {
     configurable: true,
     value: { hidden: false, addEventListener: jest.fn() },
   });
-  jest.mocked(getElectronBridge).mockReturnValue({ clipboard } as unknown as ReturnType<typeof getElectronBridge>);
+  jest
+    .mocked(getElectronBridge)
+    .mockReturnValue({ clipboard } as unknown as ReturnType<typeof getElectronBridge>);
   initPlatformAdapters(createElectronAdapters());
 });
 

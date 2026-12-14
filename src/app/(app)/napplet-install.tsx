@@ -26,20 +26,28 @@ export default function NappletInstallScreen() {
     void exploreService
       .resolve(address)
       .then(async (release) => {
-        if(release.release) router.replace({ pathname: '/napplet/[id]', params: { id: release.release.event.id } });
-        else { const account=exploreStore.getState().account;if(!account) throw new Error('account-unavailable');
-          if (await tryOpenApplicationWindow(release, account)) { router.back(); return; }
-          const runId=exploreService.prepare(release,account);router.replace({pathname:'/explore-run',params:{runId}}); }
+        if (release.release)
+          router.replace({ pathname: '/napplet/[id]', params: { id: release.release.event.id } });
+        else {
+          const account = exploreStore.getState().account;
+          if (!account) throw new Error('account-unavailable');
+          if (await tryOpenApplicationWindow(release, account)) {
+            router.back();
+            return;
+          }
+          const runId = exploreService.prepare(release, account);
+          router.replace({ pathname: '/explore-run', params: { runId } });
+        }
       })
-      .catch((error: Error) => setError(error.message.startsWith('applications.') ? error.message : 'applications.request_failed'))
+      .catch((error: Error) =>
+        setError(
+          error.message.startsWith('applications.') ? error.message : 'applications.request_failed',
+        ),
+      )
       .finally(() => setBusy(false));
   }
   return (
-    <AppScreen edges={[]}
-      floatingHeader={
-        <ScreenHeader title={t('applications.install_link')} />
-      }
-    >
+    <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('applications.install_link')} />}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
@@ -52,16 +60,23 @@ export default function NappletInstallScreen() {
           label={t('applications.address')}
           maxLength={8192}
           value={value}
-          onChangeText={(text) => { setValue(text); setError(null); }}
+          onChangeText={(text) => {
+            setValue(text);
+            setError(null);
+          }}
           autoCapitalize="none"
           autoCorrect={false}
           editable={!busy}
           returnKeyType="go"
           onSubmitEditing={() => lookup(value)}
-          trailingAccessory={<QrScanButton onScanned={(data) => {
-            setValue(data.trim());
-            lookup(data);
-          }} />}
+          trailingAccessory={
+            <QrScanButton
+              onScanned={(data) => {
+                setValue(data.trim());
+                lookup(data);
+              }}
+            />
+          }
         />
         <AppText tone="muted">{t('applications.address_hint')}</AppText>
         {error ? <AppText style={{ color: c.danger }}>{t(error)}</AppText> : null}

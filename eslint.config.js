@@ -1,6 +1,7 @@
+/* global __dirname */
 // https://docs.expo.dev/guides/using-eslint/
 const { defineConfig } = require('eslint/config');
-const expoConfig = require("eslint-config-expo/flat");
+const expoConfig = require('eslint-config-expo/flat');
 const typescriptEslint = require('@typescript-eslint/eslint-plugin');
 
 // ---- Architectural layering boundaries (see docs/ARCHITECTURE.md §2) ----
@@ -24,15 +25,19 @@ const DRIZZLE_BAN = {
 };
 const PLATFORM_APP_BAN = {
   group: [
-    '@/services/*', '@/db/*', '@/stores/*', '@/i18n/*',
-    '@/components/*', '@/app/*', '@/hooks/*',
+    '@/services/*',
+    '@/db/*',
+    '@/stores/*',
+    '@/i18n/*',
+    '@/components/*',
+    '@/app/*',
+    '@/hooks/*',
   ],
   message: 'The platform layer must not depend on app layers.',
 };
 const UI_BAN = {
   group: ['@/stores/*', '@/components/*', '@/app/*', '@/hooks/*'],
-  message:
-    'Services must not depend on UI layers (stores/components/app/hooks).',
+  message: 'Services must not depend on UI layers (stores/components/app/hooks).',
 };
 const DB_HANDLE_BAN = {
   group: ['@/db/client'],
@@ -49,8 +54,14 @@ const VAULT_IMPLEMENTATION_BAN = {
 };
 
 const VAULT_ACCESS_BAN = {
-  group: ['@/platform/vault-access', '**/platform/vault-access', '@/platform/registry', '**/platform/registry'],
-  message: 'Vault transport is internal to key-owning services. Use an account signer or lifecycle service.',
+  group: [
+    '@/platform/vault-access',
+    '**/platform/vault-access',
+    '@/platform/registry',
+    '**/platform/registry',
+  ],
+  message:
+    'Vault transport is internal to key-owning services. Use an account signer or lifecycle service.',
 };
 
 const restrict = (...patterns) => ['error', { patterns }];
@@ -62,13 +73,13 @@ const TRANSACTION_SYNTAX_RULES = [
     selector:
       "CallExpression[callee.property.name='transaction'] > ArrowFunctionExpression[async=false]",
     message:
-      "Database transactions are asynchronous; await every statement inside an async callback.",
+      'Database transactions are asynchronous; await every statement inside an async callback.',
   },
   {
     selector:
       "CallExpression[callee.property.name='transaction'] > FunctionExpression[async=false]",
     message:
-      "Database transactions are asynchronous; await every statement inside an async callback.",
+      'Database transactions are asynchronous; await every statement inside an async callback.',
   },
 ];
 // React Native Web's Alert is a no-op, so on the desktop shell an Alert-based
@@ -84,6 +95,37 @@ const ALERT_SYNTAX_BAN = {
 
 module.exports = defineConfig([
   expoConfig,
+  {
+    ignores: [
+      '**/vendor/**',
+      '**/secp256k1/**',
+      '**/shared/scrypt/**',
+      'src/generated/**',
+      'src/db/migrations/**',
+      '**/*.generated.ts',
+      'src/uniwind-types.d.ts',
+      'desktop/dist/**',
+      'desktop/.dev-runtime/**',
+    ],
+  },
+  {
+    files: ['**/*.{ts,tsx,js,cjs,mjs}'],
+    plugins: { 'unused-imports': require('eslint-plugin-unused-imports') },
+    rules: {
+      'unused-imports/no-unused-imports': 'error',
+      'import/no-duplicates': ['error', { 'prefer-inline': true }],
+      'prefer-const': ['error', { ignoreReadBeforeAssign: true }],
+    },
+  },
+  {
+    files: ['**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/consistent-type-imports': [
+        'error',
+        { fixStyle: 'inline-type-imports', disallowTypeAnnotations: false },
+      ],
+    },
+  },
   {
     files: ['src/**/*.ts', 'src/**/*.tsx'],
     plugins: { '@typescript-eslint': typescriptEslint },
@@ -103,12 +145,13 @@ module.exports = defineConfig([
       // warnings instead of build-breaking errors, and pay them down case by case.
       // `react-hooks/rules-of-hooks` stays an error (inherited from expoConfig) —
       // that one is a real correctness bug, not a missed optimization.
-      "react-hooks/refs": "warn",
-      "react-hooks/immutability": "warn",
-      "react-hooks/set-state-in-effect": "warn",
-      "react-hooks/use-memo": "warn",
-      "@typescript-eslint/no-floating-promises": [
-        "error",
+      '@typescript-eslint/no-misused-promises': ['warn', { checksVoidReturn: false }],
+      'react-hooks/refs': 'warn',
+      'react-hooks/immutability': 'warn',
+      'react-hooks/set-state-in-effect': 'warn',
+      'react-hooks/use-memo': 'warn',
+      '@typescript-eslint/no-floating-promises': [
+        'error',
         {
           // Event handlers and effects cannot return promises. `void` is allowed
           // only as an explicit marker; fire-and-forget helpers must handle their
@@ -116,14 +159,16 @@ module.exports = defineConfig([
           ignoreVoid: true,
         },
       ],
-      "no-restricted-syntax": ["error", ...TRANSACTION_SYNTAX_RULES, ALERT_SYNTAX_BAN],
+      'no-restricted-syntax': ['error', ...TRANSACTION_SYNTAX_RULES, ALERT_SYNTAX_BAN],
     },
   },
   {
     // Baseline for everything under src/: the drizzle seam ban applies to every
     // file not covered by a more specific block below.
     files: ['src/**/*.ts', 'src/**/*.tsx'],
-    rules: { 'no-restricted-imports': restrict(DRIZZLE_BAN, VAULT_IMPLEMENTATION_BAN, VAULT_ACCESS_BAN) },
+    rules: {
+      'no-restricted-imports': restrict(DRIZZLE_BAN, VAULT_IMPLEMENTATION_BAN, VAULT_ACCESS_BAN),
+    },
   },
   {
     // Integration tests may substitute the private transport without making it public.
@@ -141,8 +186,14 @@ module.exports = defineConfig([
         },
         {
           group: [
-            '@/services/*', '@/db/*', '@/stores/*', '@/lib/*',
-            '@/i18n/*', '@/components/*', '@/app/*', '@/hooks/*',
+            '@/services/*',
+            '@/db/*',
+            '@/stores/*',
+            '@/lib/*',
+            '@/i18n/*',
+            '@/components/*',
+            '@/app/*',
+            '@/hooks/*',
           ],
           message: 'Ports must not depend on app layers.',
         },
@@ -169,41 +220,89 @@ module.exports = defineConfig([
     // services/dm/delivery-status.ts), UI binds to it.
     files: ['src/services/**/*.ts'],
     ignores: ['**/__tests__/**'],
-    rules: { 'no-restricted-imports': restrict(EXPO_BAN, RN_BAN, DRIZZLE_BAN, UI_BAN, VAULT_IMPLEMENTATION_BAN, VAULT_ACCESS_BAN) },
+    rules: {
+      'no-restricted-imports': restrict(
+        EXPO_BAN,
+        RN_BAN,
+        DRIZZLE_BAN,
+        UI_BAN,
+        VAULT_IMPLEMENTATION_BAN,
+        VAULT_ACCESS_BAN,
+      ),
+    },
   },
   {
     // The remaining core layers reach OS capabilities through ports only.
     files: ['src/db/**/*.ts', 'src/stores/**/*.ts', 'src/i18n/**/*.ts', 'src/lib/**/*.ts'],
     ignores: ['**/__tests__/**'],
-    rules: { 'no-restricted-imports': restrict(EXPO_BAN, RN_BAN, DRIZZLE_BAN, VAULT_IMPLEMENTATION_BAN, VAULT_ACCESS_BAN) },
+    rules: {
+      'no-restricted-imports': restrict(
+        EXPO_BAN,
+        RN_BAN,
+        DRIZZLE_BAN,
+        VAULT_IMPLEMENTATION_BAN,
+        VAULT_ACCESS_BAN,
+      ),
+    },
   },
   {
     // UI layers read data via hooks/stores (never the raw db handle) and use
     // ports via @/platform (never adapters directly).
     files: [
-      'src/app/**/*.ts', 'src/app/**/*.tsx',
-      'src/components/**/*.ts', 'src/components/**/*.tsx',
+      'src/app/**/*.ts',
+      'src/app/**/*.tsx',
+      'src/components/**/*.ts',
+      'src/components/**/*.tsx',
     ],
     ignores: ['**/__tests__/**'],
-    rules: { 'no-restricted-imports': restrict(DRIZZLE_BAN, DB_HANDLE_BAN, ADAPTER_BAN, VAULT_IMPLEMENTATION_BAN, VAULT_ACCESS_BAN) },
+    rules: {
+      'no-restricted-imports': restrict(
+        DRIZZLE_BAN,
+        DB_HANDLE_BAN,
+        ADAPTER_BAN,
+        VAULT_IMPLEMENTATION_BAN,
+        VAULT_ACCESS_BAN,
+      ),
+    },
   },
   {
     files: ['src/hooks/**/*.ts', 'src/hooks/**/*.tsx'],
     ignores: ['**/__tests__/**'],
-    rules: { 'no-restricted-imports': restrict(DRIZZLE_BAN, ADAPTER_BAN, VAULT_IMPLEMENTATION_BAN, VAULT_ACCESS_BAN) },
+    rules: {
+      'no-restricted-imports': restrict(
+        DRIZZLE_BAN,
+        ADAPTER_BAN,
+        VAULT_IMPLEMENTATION_BAN,
+        VAULT_ACCESS_BAN,
+      ),
+    },
   },
   {
     // These modules own the key lifecycle or implement opaque signer capabilities.
     files: [
-      'src/services/signer/signer-factory.ts', 'src/services/signer/signer-sessions.ts',
-      'src/services/signer/vault-signer.ts', 'src/services/signer/vault-remote-signer.ts',
-      'src/services/signer/nip46-connect.service.ts', 'src/services/account/account.service.ts',
-      'src/services/dm/encryption-key.service.ts', 'src/services/dm/key-sync-session.ts',
-      'src/services/crypto/nip17-gift-wrap.ts', 'src/services/proximity/proximity-identity.service.ts',
-      'src/services/wallet/wallet.service.ts', 'src/services/wallet/wallet-credentials.service.ts',
+      'src/services/signer/signer-factory.ts',
+      'src/services/signer/signer-sessions.ts',
+      'src/services/signer/vault-signer.ts',
+      'src/services/signer/vault-remote-signer.ts',
+      'src/services/signer/nip46-connect.service.ts',
+      'src/services/account/account.service.ts',
+      'src/services/dm/encryption-key.service.ts',
+      'src/services/dm/key-sync-session.ts',
+      'src/services/crypto/nip17-gift-wrap.ts',
+      'src/services/proximity/proximity-identity.service.ts',
+      'src/services/wallet/wallet.service.ts',
+      'src/services/wallet/wallet-credentials.service.ts',
       'src/services/storage/legacy-storage-migration.ts',
     ],
-    rules: { 'no-restricted-imports': restrict(EXPO_BAN, RN_BAN, DRIZZLE_BAN, UI_BAN, VAULT_IMPLEMENTATION_BAN) },
+    rules: {
+      'no-restricted-imports': restrict(
+        EXPO_BAN,
+        RN_BAN,
+        DRIZZLE_BAN,
+        UI_BAN,
+        VAULT_IMPLEMENTATION_BAN,
+      ),
+    },
   },
   {
     // Sanctioned single-point wrappers: each of these files owns its platform
@@ -231,11 +330,21 @@ module.exports = defineConfig([
     rules: { 'import/no-unresolved': 'off' },
   },
   {
-    ignores: ["dist/*"],
+    ignores: ['dist/*'],
   },
-  {
-    // Preserve the pinned upstream UI kit byte-for-byte.
-    files: ['src/lib/napp/vendor/ui.ts'],
-    rules: { '@typescript-eslint/array-type': 'off' },
-  }
+  // Keep advisory refactors out of routine fixes and CI noise.
+  ...(process.env.PSST_LINT_REVIEW === '1'
+    ? [
+        {
+          files: ['**/*.{ts,tsx,js,cjs,mjs}'],
+          rules: {
+            'import/order': 'warn',
+            'no-nested-ternary': 'warn',
+            'max-depth': ['warn', 4],
+            complexity: ['warn', 20],
+          },
+        },
+      ]
+    : []),
+  require('eslint-config-prettier/flat'),
 ]);

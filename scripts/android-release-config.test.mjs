@@ -21,14 +21,24 @@ async function runMod(name, results, request = {}) {
 }
 
 test('release prebuild keeps optimized R8 rules and ABI configuration without duplication', () => {
-  const original = 'android { buildTypes { release { proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro" } } }\n';
+  const original =
+    'android { buildTypes { release { proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro" } } }\n';
   const configured = configureReleaseBuild(original);
-  assert.ok(configured.startsWith(original.replace('proguard-android.txt', 'proguard-android-optimize.txt')));
+  assert.ok(
+    configured.startsWith(
+      original.replace('proguard-android.txt', 'proguard-android-optimize.txt'),
+    ),
+  );
   assert.equal(configureReleaseBuild(configured), configured);
-  assert.equal(configureReleaseBuild(configured.replace("'psstpsstAbiSplits'", "'outdatedProperty'")), configured);
+  assert.equal(
+    configureReleaseBuild(configured.replace("'psstpsstAbiSplits'", "'outdatedProperty'")),
+    configured,
+  );
   assert.throws(() => configureReleaseBuild('// PsstPsst Android ABI outputs\n'), /--clean/);
   assert.ok(expo.plugins.includes('./plugins/with-android-release'));
-  const [, properties] = expo.plugins.find((plugin) => Array.isArray(plugin) && plugin[0] === 'expo-build-properties');
+  const [, properties] = expo.plugins.find(
+    (plugin) => Array.isArray(plugin) && plugin[0] === 'expo-build-properties',
+  );
   assert.equal(properties.android.enableMinifyInReleaseBuilds, true);
   assert.equal(properties.android.enableShrinkResourcesInReleaseBuilds, true);
 });
@@ -46,7 +56,10 @@ test('development prebuild leaves Metro host discovery available', async () => {
     const custom = await runMod('gradleProperties', [
       { type: 'property', key: 'reactNativeDevServerIp', value: '192.168.1.10' },
     ]);
-    assert.equal(custom.find((item) => item.key === 'reactNativeDevServerIp').value, '192.168.1.10');
+    assert.equal(
+      custom.find((item) => item.key === 'reactNativeDevServerIp').value,
+      '192.168.1.10',
+    );
   } finally {
     if (previous === undefined) delete process.env.EXPO_PUBLIC_APP_ENV;
     else process.env.EXPO_PUBLIC_APP_ENV = previous;
@@ -57,7 +70,10 @@ test('clean prebuild declares a portable Java 21 Gradle runtime', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'psstpsst-daemon-jvm-'));
   try {
     await runMod('dangerous', undefined, { platformProjectRoot: directory });
-    assert.equal(readFileSync(join(directory, 'gradle/gradle-daemon-jvm.properties'), 'utf8'), 'toolchainVersion=21\n');
+    assert.equal(
+      readFileSync(join(directory, 'gradle/gradle-daemon-jvm.properties'), 'utf8'),
+      'toolchainVersion=21\n',
+    );
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -69,20 +85,29 @@ test('prebuild preserves template or developer JVM and concurrency settings', as
     { type: 'property', key: 'kotlin.daemon.jvmargs', value: '-Xmx2048m' },
     { type: 'property', key: 'org.gradle.workers.max', value: '6' },
   ];
-  const keys = new Set(properties.map(item => item.key));
+  const keys = new Set(properties.map((item) => item.key));
   const updated = await runMod('gradleProperties', structuredClone(properties));
-  assert.deepEqual(updated.filter(item => keys.has(item.key)), properties);
+  assert.deepEqual(
+    updated.filter((item) => keys.has(item.key)),
+    properties,
+  );
   const defaults = await runMod('gradleProperties', []);
-  assert.ok(!defaults.some(item => keys.has(item.key)));
+  assert.ok(!defaults.some((item) => keys.has(item.key)));
   assert.equal(updated.find((item) => item.key === 'reactNativeDevServerIp').value, '127.0.0.1');
   assert.deepEqual(await runMod('gradleProperties', structuredClone(updated)), updated);
 });
 
 test('clean prebuild preserves the Android bytecode target and unsigned release configuration', async () => {
-  const root = await runMod('projectBuildGradle', { language: 'groovy', contents: '// template\n' });
+  const root = await runMod('projectBuildGradle', {
+    language: 'groovy',
+    contents: '// template\n',
+  });
   assert.ok(root.contents.includes('JvmTarget.JVM_17'));
   assert.ok(root.contents.includes('library.ndkVersion = rootProject.ext.ndkVersion'));
-  const previous = root.contents.replaceAll('PsstPsst Android toolchain', 'PsstPsst Kotlin bytecode target');
+  const previous = root.contents.replaceAll(
+    'PsstPsst Android toolchain',
+    'PsstPsst Kotlin bytecode target',
+  );
   assert.deepEqual(await runMod('projectBuildGradle', { ...root, contents: previous }), root);
   assert.deepEqual(await runMod('projectBuildGradle', structuredClone(root)), root);
   const app = await runMod('appBuildGradle', { language: 'groovy', contents: '// template\n' });
@@ -112,9 +137,12 @@ test('isolated build memory overrides survive clean prebuild without changing Ko
       { type: 'property', key: 'org.gradle.jvmargs', value: '-Xmx2048m -XX:MaxMetaspaceSize=512m' },
       { type: 'property', key: 'kotlin.daemon.jvmargs', value: '-Xmx512m' },
     ]);
-    assert.equal(properties.find(item => item.key === 'org.gradle.jvmargs').value, process.env.ANDROID_GRADLE_JVMARGS);
-    assert.equal(properties.find(item => item.key === 'org.gradle.workers.max').value, '2');
-    assert.equal(properties.find(item => item.key === 'kotlin.daemon.jvmargs').value, '-Xmx512m');
+    assert.equal(
+      properties.find((item) => item.key === 'org.gradle.jvmargs').value,
+      process.env.ANDROID_GRADLE_JVMARGS,
+    );
+    assert.equal(properties.find((item) => item.key === 'org.gradle.workers.max').value, '2');
+    assert.equal(properties.find((item) => item.key === 'kotlin.daemon.jvmargs').value, '-Xmx512m');
     assert.deepEqual(await runMod('gradleProperties', structuredClone(properties)), properties);
   } finally {
     if (previousJvm === undefined) delete process.env.ANDROID_GRADLE_JVMARGS;

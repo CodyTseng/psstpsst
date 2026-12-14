@@ -10,11 +10,14 @@ function compile(pattern: string): readonly string[] | null {
   if (cached) return cached;
   const parts = pattern.match(/YYYY|YY|MM|M|DD|D|[^A-Za-z0-9\p{Control}\p{Format}]+/gu);
   if (!parts || parts.join('') !== pattern) return null;
-  const tokens = parts.filter(part => TOKENS.has(part));
-  if (tokens.length !== 3 ||
-      tokens.filter(token => token[0] === 'Y').length !== 1 ||
-      tokens.filter(token => token[0] === 'M').length !== 1 ||
-      tokens.filter(token => token[0] === 'D').length !== 1) return null;
+  const tokens = parts.filter((part) => TOKENS.has(part));
+  if (
+    tokens.length !== 3 ||
+    tokens.filter((token) => token[0] === 'Y').length !== 1 ||
+    tokens.filter((token) => token[0] === 'M').length !== 1 ||
+    tokens.filter((token) => token[0] === 'D').length !== 1
+  )
+    return null;
   if (patterns.size >= 32) patterns.clear();
   patterns.set(pattern, parts);
   return parts;
@@ -33,8 +36,12 @@ export function formatCustomDate(date: Date, pattern: string): string {
   const month = String(date.getMonth() + 1);
   const day = String(date.getDate());
   const values: Record<string, string> = {
-    YYYY: year, YY: year.slice(-2), MM: month.padStart(2, '0'), M: month,
-    DD: day.padStart(2, '0'), D: day,
+    YYYY: year,
+    YY: year.slice(-2),
+    MM: month.padStart(2, '0'),
+    M: month,
+    DD: day.padStart(2, '0'),
+    D: day,
   };
-  return parts.map(part => values[part] ?? part).join('');
+  return parts.map((part) => values[part] ?? part).join('');
 }

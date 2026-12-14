@@ -4,8 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { RadioIndicator } from '../radio-indicator';
 
 jest.mock('@/stores/theme.store', () => ({
-  useThemeStore: (selector: (state: { accent: 'blue' }) => unknown) =>
-    selector({ accent: 'blue' }),
+  useThemeStore: (selector: (state: { accent: 'blue' }) => unknown) => selector({ accent: 'blue' }),
 }));
 
 describe('RadioIndicator', () => {

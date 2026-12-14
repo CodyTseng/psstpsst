@@ -7,7 +7,8 @@ import { mediaChromePointerStyles } from './media-chrome-styles';
 type Props = ViewProps & { blocked?: boolean };
 
 const MediaChromeView = forwardRef<View, Props>(function MediaChromeView(
-  { blocked = false, style, ...props }, ref,
+  { blocked = false, style, ...props },
+  ref,
 ) {
   // Reanimated copies styles before rendering its child. Apply registered
   // pointer styles here so React Native Web can still compile box-none rules.
@@ -15,7 +16,10 @@ const MediaChromeView = forwardRef<View, Props>(function MediaChromeView(
     <View
       {...props}
       ref={ref}
-      style={[style, blocked ? mediaChromePointerStyles.hidden : mediaChromePointerStyles.passthrough]}
+      style={[
+        style,
+        blocked ? mediaChromePointerStyles.hidden : mediaChromePointerStyles.passthrough,
+      ]}
     />
   );
 });

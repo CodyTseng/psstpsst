@@ -3,8 +3,7 @@ import { sha256 } from '@noble/hashes/sha2.js';
 
 import { withStagedBackupFile } from './stage-backup-file';
 
-import { platform } from '@/platform';
-import type { FileWriteHandle } from '@/platform';
+import { platform, type FileWriteHandle } from '@/platform';
 import type { Rumor } from '@/db/schema/types';
 import {
   attachmentName,
@@ -13,7 +12,10 @@ import {
   resolveAttachmentPath,
 } from '@/services/files/attachment-store';
 import { db } from '@/db/client';
-import { markImportedBatch, retainedArchiveAttachmentReferences } from '@/services/files/attachment-index.service';
+import {
+  markImportedBatch,
+  retainedArchiveAttachmentReferences,
+} from '@/services/files/attachment-index.service';
 
 import {
   BACKUP_CACHE_DIRECTORY_NAME,
@@ -401,9 +403,7 @@ async function exportMessages(
             intermediates: true,
           });
           currentProximityPubkey = owner;
-          proximityWriter = await createNdjsonWriter(
-            `${proximityDirectoryUri}${owner}.ndjson`,
-          );
+          proximityWriter = await createNdjsonWriter(`${proximityDirectoryUri}${owner}.ndjson`);
           identities += 1;
         }
         await proximityWriter!.appendLine(row.rumor);
@@ -1007,7 +1007,12 @@ async function importArchiveAttachments(
     const batch = urls;
     urls = [];
     if (!record || batch.length === 0 || state === 'invalid') return;
-    const references = await retainedArchiveAttachmentReferences(db, accountPubkey, record.sha256, batch);
+    const references = await retainedArchiveAttachmentReferences(
+      db,
+      accountPubkey,
+      record.sha256,
+      batch,
+    );
     if (!references.shared && references.urls.length === 0) return;
 
     const destination = await attachmentPath(attachmentName(record.sha256, record.mime));
@@ -1026,8 +1031,13 @@ async function importArchiveAttachments(
 
     // Hash verification runs without holding the database writer. Recheck
     // references under that writer before copying or registering the blob.
-    const kept = await db.transaction(async tx => {
-      const retained = await retainedArchiveAttachmentReferences(tx, accountPubkey, record.sha256, batch);
+    const kept = await db.transaction(async (tx) => {
+      const retained = await retainedArchiveAttachmentReferences(
+        tx,
+        accountPubkey,
+        record.sha256,
+        batch,
+      );
       if (!retained.shared && retained.urls.length === 0) return false;
       if (!(await platform.fileSystem.stat(destination)).exists) {
         if (!verifiedSource) return false;

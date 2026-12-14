@@ -35,7 +35,10 @@ export function dateToMinutes(date: Date): number {
   return date.getHours() * 60 + date.getMinutes();
 }
 
-export function formatMinutes(minutes: number, dateTimeFormatPreferences?: DateTimeFormatPreferences): string {
+export function formatMinutes(
+  minutes: number,
+  dateTimeFormatPreferences?: DateTimeFormatPreferences,
+): string {
   return formatTime(minutesToDate(minutes).getTime() / 1000, undefined, dateTimeFormatPreferences);
 }
 
@@ -80,15 +83,20 @@ export function TimeOfDayPicker({ visible, onClose, title, initialMinutes, onCon
   }
 
   if (IS_ELECTRON) {
-    return visible ? <DesktopTimeOfDayPicker
-      key={initialMinutes}
-      title={title}
-      initialMinutes={initialMinutes}
-      is24Hour={is24Hour}
-      locale={formattingLocale(i18n.resolvedLanguage ?? i18n.language, dateTimeFormatPreferences.systemLocale)}
-      onClose={onClose}
-      onConfirm={onConfirm}
-    /> : null;
+    return visible ? (
+      <DesktopTimeOfDayPicker
+        key={initialMinutes}
+        title={title}
+        initialMinutes={initialMinutes}
+        is24Hour={is24Hour}
+        locale={formattingLocale(
+          i18n.resolvedLanguage ?? i18n.language,
+          dateTimeFormatPreferences.systemLocale,
+        )}
+        onClose={onClose}
+        onConfirm={onConfirm}
+      />
+    ) : null;
   }
 
   if (IS_ANDROID && compose) {
@@ -116,21 +124,26 @@ export function TimeOfDayPicker({ visible, onClose, title, initialMinutes, onCon
         title={title}
         contentStyle={{ gap: spacing.sm }}
       >
-        <Host
-          matchContents
-          colorScheme={colorScheme}
-          style={{ alignSelf: 'center' }}
-        >
+        <Host matchContents colorScheme={colorScheme} style={{ alignSelf: 'center' }}>
           <iosWheels.IOSTimeOfDayWheels
             minutes={draftMinutes}
             is24Hour={is24Hour}
-            locale={formattingLocale(i18n.resolvedLanguage ?? i18n.language, dateTimeFormatPreferences.systemLocale)}
+            locale={formattingLocale(
+              i18n.resolvedLanguage ?? i18n.language,
+              dateTimeFormatPreferences.systemLocale,
+            )}
             onChange={setDraftMinutes}
           />
         </Host>
         <ActionRow
           layout="vertical"
-          confirm={{ label: t('common.ok'), onPress: () => { onConfirm(draftMinutes); onClose(); } }}
+          confirm={{
+            label: t('common.ok'),
+            onPress: () => {
+              onConfirm(draftMinutes);
+              onClose();
+            },
+          }}
         />
       </BottomSheet>
     );

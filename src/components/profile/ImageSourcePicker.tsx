@@ -57,7 +57,12 @@ export function ImageSourcePicker({
   }
 
   const options = [
-    { key: 'library', icon: ImageIcon, label: t('profile_edit.source_library'), onPress: onPickLibrary },
+    {
+      key: 'library',
+      icon: ImageIcon,
+      label: t('profile_edit.source_library'),
+      onPress: onPickLibrary,
+    },
     { key: 'camera', icon: Camera, label: t('profile_edit.source_camera'), onPress: onPickCamera },
     {
       key: 'url',
@@ -118,7 +123,10 @@ export function ImageSourcePicker({
             />
             <ActionRow
               layout="vertical"
-              confirm={{ label: t('profile_edit.url_confirm'), onPress: () => onSubmitUrl(url.trim()) }}
+              confirm={{
+                label: t('profile_edit.url_confirm'),
+                onPress: () => onSubmitUrl(url.trim()),
+              }}
             />
           </View>
         )}

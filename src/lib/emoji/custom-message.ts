@@ -1,8 +1,7 @@
 import type { CustomEmoji } from '@/lib/nostr/custom-emoji';
 
 export type CustomEmojiTextPart =
-  | { type: 'text'; value: string }
-  | { type: 'emoji'; emoji: CustomEmoji };
+  { type: 'text'; value: string } | { type: 'emoji'; emoji: CustomEmoji };
 
 const TOKEN_RE = /:([A-Za-z0-9_-]{1,64}):/g;
 const SHORT_MESSAGE_RE = /^(?::[A-Za-z0-9_-]{1,64}:\s*){1,3}$/;

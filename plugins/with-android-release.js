@@ -1,4 +1,9 @@
-const { withAppBuildGradle, withDangerousMod, withGradleProperties, withProjectBuildGradle } = require('expo/config-plugins');
+const {
+  withAppBuildGradle,
+  withDangerousMod,
+  withGradleProperties,
+  withProjectBuildGradle,
+} = require('expo/config-plugins');
 const { mkdir, writeFile } = require('node:fs/promises');
 const { join } = require('node:path');
 
@@ -43,8 +48,10 @@ androidComponents {
 
 function configureReleaseBuild(contents) {
   // Expo's template disables optimization in the non-optimized default rules.
-  contents = contents.replaceAll('getDefaultProguardFile("proguard-android.txt")',
-    'getDefaultProguardFile("proguard-android-optimize.txt")');
+  contents = contents.replaceAll(
+    'getDefaultProguardFile("proguard-android.txt")',
+    'getDefaultProguardFile("proguard-android-optimize.txt")',
+  );
   return updateGeneratedBlock(contents, MARKER, GRADLE);
 }
 
@@ -55,24 +62,32 @@ function updateGeneratedBlock(contents, marker, generated) {
   if (start === -1) return `${contents.trimEnd()}\n\n${block}\n`;
   const end = contents.indexOf(endMarker, start);
   if (end === -1) {
-    throw new Error('Outdated generated Android configuration. Run the Android prebuild command with --clean.');
+    throw new Error(
+      'Outdated generated Android configuration. Run the Android prebuild command with --clean.',
+    );
   }
   return contents.slice(0, start) + block + contents.slice(end + endMarker.length);
 }
 
 module.exports = function withAndroidRelease(config) {
-  config = withDangerousMod(config, ['android', async (config) => {
-    const directory = join(config.modRequest.platformProjectRoot, 'gradle');
-    await mkdir(directory, { recursive: true });
-    await writeFile(join(directory, 'gradle-daemon-jvm.properties'), 'toolchainVersion=21\n');
-    return config;
-  }]);
+  config = withDangerousMod(config, [
+    'android',
+    async (config) => {
+      const directory = join(config.modRequest.platformProjectRoot, 'gradle');
+      await mkdir(directory, { recursive: true });
+      await writeFile(join(directory, 'gradle-daemon-jvm.properties'), 'toolchainVersion=21\n');
+      return config;
+    },
+  ]);
   config = withProjectBuildGradle(config, (config) => {
     const marker = '// PsstPsst Android toolchain';
     config.modResults.contents = config.modResults.contents
       .replace('// PsstPsst Kotlin bytecode target', marker)
       .replace('// End PsstPsst Kotlin bytecode target', '// End PsstPsst Android toolchain');
-    config.modResults.contents = updateGeneratedBlock(config.modResults.contents, marker, `
+    config.modResults.contents = updateGeneratedBlock(
+      config.modResults.contents,
+      marker,
+      `
 ${marker}
 // JDK 21 supplies the compiler; retain the framework's Java 17 bytecode target.
 subprojects {
@@ -85,7 +100,8 @@ subprojects {
         kotlin.compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
-`);
+`,
+    );
     return config;
   });
   config = withGradleProperties(config, (config) => {
@@ -105,12 +121,19 @@ subprojects {
       properties.reactNativeDevServerIp = '127.0.0.1';
     } else {
       // Also clear our production default when prebuild reuses an existing native project.
-      config.modResults = config.modResults.filter((entry) => !(
-        entry.type === 'property' && entry.key === 'reactNativeDevServerIp' && entry.value === '127.0.0.1'
-      ));
+      config.modResults = config.modResults.filter(
+        (entry) =>
+          !(
+            entry.type === 'property' &&
+            entry.key === 'reactNativeDevServerIp' &&
+            entry.value === '127.0.0.1'
+          ),
+      );
     }
     for (const [key, value] of Object.entries(properties)) {
-      const property = config.modResults.find((entry) => entry.type === 'property' && entry.key === key);
+      const property = config.modResults.find(
+        (entry) => entry.type === 'property' && entry.key === key,
+      );
       if (property) property.value = value;
       else config.modResults.push({ type: 'property', key, value });
     }

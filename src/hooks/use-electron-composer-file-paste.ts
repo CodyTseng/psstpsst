@@ -1,10 +1,7 @@
 import { type RefObject, useEffect } from 'react';
 import type { TextInput } from 'react-native';
 
-import {
-  composerFilesFromClipboard,
-  type ComposerFile,
-} from '@/lib/attachments/composer-file';
+import { composerFilesFromClipboard, type ComposerFile } from '@/lib/attachments/composer-file';
 import { IS_ELECTRON } from '@/lib/platform';
 
 const EDITABLE_TARGET_SELECTOR =
@@ -17,11 +14,7 @@ type Options = {
 };
 
 /** Opens the Electron attachment flow for file paste anywhere in an active chat. */
-export function useElectronComposerFilePaste({
-  enabled,
-  inputRef,
-  onPasteFiles,
-}: Options) {
+export function useElectronComposerFilePaste({ enabled, inputRef, onPasteFiles }: Options) {
   useEffect(() => {
     if (!IS_ELECTRON || !enabled || typeof document === 'undefined') return;
 

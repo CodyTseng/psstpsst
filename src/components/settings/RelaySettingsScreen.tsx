@@ -27,7 +27,11 @@ import { useSettingsAutosave } from '@/hooks/use-settings-autosave';
 import { iconStrokeWidth } from '@/theme/icons';
 import { spacing, uiDensity, useThemeColors } from '@/theme';
 
-import { DEFAULT_DISCOVERY_RELAYS, loadDiscoveryRelays, saveDiscoveryRelays } from '@/services/explore/discovery-relays';
+import {
+  DEFAULT_DISCOVERY_RELAYS,
+  loadDiscoveryRelays,
+  saveDiscoveryRelays,
+} from '@/services/explore/discovery-relays';
 import { refreshDiscoverySources } from '@/services/explore/discovery';
 
 type RelayMode = 'dm' | 'write' | 'napp' | 'napplet';
@@ -36,40 +40,70 @@ const tabsBackdropHeight = tabsHeight + spacing.lg;
 
 const styles = StyleSheet.create({
   header: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1, pointerEvents: 'box-none' },
-  tabs: { height: tabsHeight, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, pointerEvents: 'box-none' },
-  tabsBackdrop: { position: 'absolute', top: 0, left: 0, right: 0, height: tabsBackdropHeight, pointerEvents: 'none' },
+  tabs: {
+    height: tabsHeight,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    pointerEvents: 'box-none',
+  },
+  tabsBackdrop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: tabsBackdropHeight,
+    pointerEvents: 'none',
+  },
 });
 
 export function RelaySettingsScreen({ initialDmRelay = '' }: { initialDmRelay?: string }) {
   const accountPubkey = useActiveAccount((s) => s.activePubkey);
-  return <RelaySettingsTabs key={accountPubkey} accountPubkey={accountPubkey} initialDmRelay={initialDmRelay} />;
+  return (
+    <RelaySettingsTabs
+      key={accountPubkey}
+      accountPubkey={accountPubkey}
+      initialDmRelay={initialDmRelay}
+    />
+  );
 }
 
-function RelaySettingsTabs({ accountPubkey, initialDmRelay }: { accountPubkey: string | null; initialDmRelay: string }) {
+function RelaySettingsTabs({
+  accountPubkey,
+  initialDmRelay,
+}: {
+  accountPubkey: string | null;
+  initialDmRelay: string;
+}) {
   const { t } = useTranslation();
   const [mode, setMode] = useState<RelayMode>('dm');
   const [visitedWrite, setVisitedWrite] = useState(false);
 
   return (
-    <RelaySettingsLayout title={t('relays.page_title')} tabs={
-      <SegmentedControl
-        value={mode}
-        options={[
-          { value: 'dm', label: t('relays.title') },
-          { value: 'write', label: t('relays.write_title') },
-        ]}
-        onChange={(next) => {
-          Keyboard.dismiss();
-          if (next === 'write') setVisitedWrite(true);
-          setMode(next);
-        }}
-      />
-    }>
+    <RelaySettingsLayout
+      title={t('relays.page_title')}
+      tabs={
+        <SegmentedControl
+          value={mode}
+          options={[
+            { value: 'dm', label: t('relays.title') },
+            { value: 'write', label: t('relays.write_title') },
+          ]}
+          onChange={(next) => {
+            Keyboard.dismiss();
+            if (next === 'write') setVisitedWrite(true);
+            setMode(next);
+          }}
+        />
+      }
+    >
       <View testID="relay-panel-dm" style={{ flex: 1, display: mode === 'dm' ? 'flex' : 'none' }}>
         <RelaySettingsForm mode="dm" accountPubkey={accountPubkey} initialRelay={initialDmRelay} />
       </View>
       {visitedWrite && (
-        <View testID="relay-panel-write" style={{ flex: 1, display: mode === 'write' ? 'flex' : 'none' }}>
+        <View
+          testID="relay-panel-write"
+          style={{ flex: 1, display: mode === 'write' ? 'flex' : 'none' }}
+        >
           <RelaySettingsForm mode="write" accountPubkey={accountPubkey} />
         </View>
       )}
@@ -77,32 +111,41 @@ function RelaySettingsTabs({ accountPubkey, initialDmRelay }: { accountPubkey: s
   );
 }
 
-export function RelaySettingsLayout({ title, tabs, children }: {
+export function RelaySettingsLayout({
+  title,
+  tabs,
+  children,
+}: {
   title: string;
   tabs: React.ReactNode;
   children: React.ReactNode;
 }) {
   const titleClearance = useScreenHeaderClearance();
   return (
-    <AppScreen edges={['bottom']} floatingHeader={
-      <View style={styles.header}>
-        <ScreenHeader inFlow title={title} />
-        <View style={styles.tabs}>
-          <View style={styles.tabsBackdrop}>
-            <ChromeBackdrop scrollbarOcclusion="top" floatingFadeHeight={tabsBackdropHeight} />
+    <AppScreen
+      edges={['bottom']}
+      floatingHeader={
+        <View style={styles.header}>
+          <ScreenHeader inFlow title={title} />
+          <View style={styles.tabs}>
+            <View style={styles.tabsBackdrop}>
+              <ChromeBackdrop scrollbarOcclusion="top" floatingFadeHeight={tabsBackdropHeight} />
+            </View>
+            {tabs}
           </View>
-          {tabs}
         </View>
-      </View>
-    }>
-      <View style={{ flex: 1, paddingTop: titleClearance }}>
-        {children}
-      </View>
+      }
+    >
+      <View style={{ flex: 1, paddingTop: titleClearance }}>{children}</View>
     </AppScreen>
   );
 }
 
-export function RelaySettingsForm({ mode, accountPubkey, initialRelay = '' }: {
+export function RelaySettingsForm({
+  mode,
+  accountPubkey,
+  initialRelay = '',
+}: {
   initialRelay?: string;
   mode: RelayMode;
   accountPubkey: string | null;
@@ -118,7 +161,13 @@ export function RelaySettingsForm({ mode, accountPubkey, initialRelay = '' }: {
     if (discoveryFormat) return (await loadDiscoveryRelays())[discoveryFormat];
     return (mode === 'write' ? loadLocalWriteRelays : loadAccountDmRelays)(accountPubkey);
   }, [accountPubkey, discoveryFormat, mode]);
-  const { urls: relays, saveFailed, persist, loadError, retryLoad } = useSettingsAutosave(
+  const {
+    urls: relays,
+    saveFailed,
+    persist,
+    loadError,
+    retryLoad,
+  } = useSettingsAutosave(
     discoveryFormat ? 'discovery' : mode === 'write' ? 'write' : 'dm',
     accountPubkey ? loadRelays : null,
     async (next) => {
@@ -135,7 +184,8 @@ export function RelaySettingsForm({ mode, accountPubkey, initialRelay = '' }: {
   );
 
   function changeRelays(next: string[]) {
-    if (!relays || (!discoveryFormat && next.length === 0) || next.join('\n') === relays.join('\n')) return;
+    if (!relays || (!discoveryFormat && next.length === 0) || next.join('\n') === relays.join('\n'))
+      return;
     void persist(next);
   }
 
@@ -166,8 +216,12 @@ export function RelaySettingsForm({ mode, accountPubkey, initialRelay = '' }: {
     return (
       <View>
         {loadError && (
-          <View style={{ padding: spacing.lg, paddingTop: tabsHeight + spacing.sm, gap: spacing.lg }}>
-            <AppText variant="body" tone="danger" selectable>{loadError.message}</AppText>
+          <View
+            style={{ padding: spacing.lg, paddingTop: tabsHeight + spacing.sm, gap: spacing.lg }}
+          >
+            <AppText variant="body" tone="danger" selectable>
+              {loadError.message}
+            </AppText>
             <AppButton label={t('common.retry')} onPress={retryLoad} />
           </View>
         )}
@@ -186,27 +240,52 @@ export function RelaySettingsForm({ mode, accountPubkey, initialRelay = '' }: {
       keyboardShouldPersistTaps="handled"
     >
       <AppText variant={discoveryFormat ? 'caption' : 'body'} tone="muted">
-        {t(discoveryFormat ? 'applications.discovery_relays_subtitle' : mode === 'write' ? 'relays.write_subtitle' : 'relays.subtitle')}
+        {t(
+          discoveryFormat
+            ? 'applications.discovery_relays_subtitle'
+            : mode === 'write'
+              ? 'relays.write_subtitle'
+              : 'relays.subtitle',
+        )}
       </AppText>
 
       <View style={{ gap: discoveryFormat ? spacing.lg : spacing.xl }}>
-        {discoveryFormat && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md }}>
-          <AppText variant="subtitle">{t('relays.page_title')}</AppText>
-          <AppButton
-            label={t('common.reset')}
-            variant="text"
-            labelVariant="caption"
-            compactAxis="none"
-            disabled={relays.join(',') === DEFAULT_DISCOVERY_RELAYS[discoveryFormat].join(',')}
-            onPress={() => changeRelays([...DEFAULT_DISCOVERY_RELAYS[discoveryFormat]])}
-          />
-        </View>}
+        {discoveryFormat && (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: spacing.md,
+            }}
+          >
+            <AppText variant="subtitle">{t('relays.page_title')}</AppText>
+            <AppButton
+              label={t('common.reset')}
+              variant="text"
+              labelVariant="caption"
+              compactAxis="none"
+              disabled={relays.join(',') === DEFAULT_DISCOVERY_RELAYS[discoveryFormat].join(',')}
+              onPress={() => changeRelays([...DEFAULT_DISCOVERY_RELAYS[discoveryFormat]])}
+            />
+          </View>
+        )}
         {relays.length === 0 ? (
           <AppCard>
-            <Plus size={uiDensity.headerActionIconSize} strokeWidth={iconStrokeWidth.default} color={c.textMuted} />
+            <Plus
+              size={uiDensity.headerActionIconSize}
+              strokeWidth={iconStrokeWidth.default}
+              color={c.textMuted}
+            />
             <AppText variant="subtitle">{t('relays.add_label')}</AppText>
             <AppText variant="body" tone="warning">
-              {t(discoveryFormat ? 'applications.discovery_relays_subtitle' : mode === 'write' ? 'relays.write_empty_warning' : 'relays.empty_warning')}
+              {t(
+                discoveryFormat
+                  ? 'applications.discovery_relays_subtitle'
+                  : mode === 'write'
+                    ? 'relays.write_empty_warning'
+                    : 'relays.empty_warning',
+              )}
             </AppText>
           </AppCard>
         ) : (
@@ -247,15 +326,20 @@ export function RelaySettingsForm({ mode, accountPubkey, initialRelay = '' }: {
             }
           />
         </View>
-
       </View>
 
-      {saveFailed && <View style={{ gap: spacing.sm }}>
-        <AppText variant="body" tone="danger" accessibilityLiveRegion="polite" selectable>
-          {t('relays.save_error')}
-        </AppText>
-        <AppButton label={t('common.retry')} variant="secondary" onPress={() => persist(relays)} />
-      </View>}
+      {saveFailed && (
+        <View style={{ gap: spacing.sm }}>
+          <AppText variant="body" tone="danger" accessibilityLiveRegion="polite" selectable>
+            {t('relays.save_error')}
+          </AppText>
+          <AppButton
+            label={t('common.retry')}
+            variant="secondary"
+            onPress={() => persist(relays)}
+          />
+        </View>
+      )}
     </AppFormScrollView>
   );
 }

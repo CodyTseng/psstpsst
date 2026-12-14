@@ -38,7 +38,9 @@ describe('NIP-17 gift wraps', () => {
     expect(wrapped.seal.tags).toEqual([]);
     expect(wrapped.giftWrap.tags).toEqual([['p', recipientPubkey]]);
     // Rewrapping an old rumor must produce a timestamp the receiver accepts.
-    expect(Math.abs(wrapped.giftWrap.created_at - wrapped.rumor.created_at)).toBeLessThanOrEqual(172_800);
+    expect(Math.abs(wrapped.giftWrap.created_at - wrapped.rumor.created_at)).toBeLessThanOrEqual(
+      172_800,
+    );
     const result = await unwrapGiftWrap(wrapped.giftWrap, recipientSecret);
     expect(result?.rumor).toEqual(wrapped.rumor);
     expect(result?.senderEncryptionPubkey).toBe(senderPubkey);
@@ -87,13 +89,19 @@ describe('NIP-17 gift wraps', () => {
       {
         kind: KIND_CHAT,
         content: 'reply nearby',
-        tags: [['p', recipientPubkey], ['e', targetId]],
+        tags: [
+          ['p', recipientPubkey],
+          ['e', targetId],
+        ],
         created_at: 1_700_000_003,
       },
       {
         kind: KIND_REACTION,
         content: '👍',
-        tags: [['p', recipientPubkey], ['e', targetId]],
+        tags: [
+          ['p', recipientPubkey],
+          ['e', targetId],
+        ],
         created_at: 1_700_000_004,
       },
     ]) {
@@ -119,7 +127,12 @@ describe('NIP-17 gift wraps', () => {
     const senderPubkey = getPublicKey(senderSecret);
     const recipientPubkey = getPublicKey(recipientSecret);
     const wrapped = await createGiftWrappedMessage({
-      rumorTemplate: { kind: KIND_CHAT, content: 'secure', tags: [['p', recipientPubkey]], created_at: 1_700_000_002 },
+      rumorTemplate: {
+        kind: KIND_CHAT,
+        content: 'secure',
+        tags: [['p', recipientPubkey]],
+        created_at: 1_700_000_002,
+      },
       senderIdentityPubkey: senderPubkey,
       senderEncPrivkey: senderSecret,
       senderEncPubkey: senderPubkey,
@@ -129,11 +142,13 @@ describe('NIP-17 gift wraps', () => {
     });
 
     expect(
-      await unwrapGiftWrap({ ...wrapped.giftWrap, content: `${wrapped.giftWrap.content}x` }, recipientSecret),
+      await unwrapGiftWrap(
+        { ...wrapped.giftWrap, content: `${wrapped.giftWrap.content}x` },
+        recipientSecret,
+      ),
     ).toBeNull();
   });
 });
-
 
 /** Valid outer wrappers let each test exercise seal classification separately
  * from the inability to decrypt a wrapper addressed to a different key. */
@@ -144,8 +159,10 @@ async function splitKeyFixture(sealOptions: { tags?: string[][]; content?: strin
   const recipientEncryption = generateSecretKey();
   const wrapped = await createGiftWrappedMessage({
     rumorTemplate: {
-      kind: KIND_CHAT, content: 'split-key message',
-      tags: [['p', getPublicKey(recipientIdentity)]], created_at: 1_700_000_010,
+      kind: KIND_CHAT,
+      content: 'split-key message',
+      tags: [['p', getPublicKey(recipientIdentity)]],
+      created_at: 1_700_000_010,
     },
     senderIdentityPubkey: getPublicKey(identity),
     senderEncPrivkey: encryption,
@@ -168,15 +185,25 @@ describe('relay split-key intake', () => {
   ])('validates a gift-wrap offset of %i seconds in both decoders', async (offset, accepted) => {
     const { wrapped, recipientEncryption, recipientIdentity } = await splitKeyFixture();
     const ephemeralKey = generateSecretKey();
-    const conversationKey = nip44.v2.utils.getConversationKey(ephemeralKey, getPublicKey(recipientEncryption));
-    const giftWrap = finalizeEvent({
-      kind: KIND_GIFT_WRAP,
-      content: nip44.v2.encrypt(JSON.stringify(wrapped.seal), conversationKey),
-      tags: wrapped.giftWrap.tags,
-      created_at: wrapped.rumor.created_at + offset,
-    }, ephemeralKey);
-    jest.mocked(vaultAccess.execute).mockResolvedValue({ status: 'decrypted', seal: wrapped.seal,
-      rumorJson: JSON.stringify(wrapped.rumor), senderEncryptionPubkey: wrapped.seal.tags[0][1] });
+    const conversationKey = nip44.v2.utils.getConversationKey(
+      ephemeralKey,
+      getPublicKey(recipientEncryption),
+    );
+    const giftWrap = finalizeEvent(
+      {
+        kind: KIND_GIFT_WRAP,
+        content: nip44.v2.encrypt(JSON.stringify(wrapped.seal), conversationKey),
+        tags: wrapped.giftWrap.tags,
+        created_at: wrapped.rumor.created_at + offset,
+      },
+      ephemeralKey,
+    );
+    jest.mocked(vaultAccess.execute).mockResolvedValue({
+      status: 'decrypted',
+      seal: wrapped.seal,
+      rumorJson: JSON.stringify(wrapped.rumor),
+      senderEncryptionPubkey: wrapped.seal.tags[0][1],
+    });
 
     const genericResult = await unwrapGiftWrap(giftWrap, recipientEncryption);
     expect(genericResult?.rumor ?? null).toEqual(accepted ? wrapped.rumor : null);
@@ -187,38 +214,57 @@ describe('relay split-key intake', () => {
   test('delegates key selection and both decryptions to the account vault in one request', async () => {
     const { wrapped, recipientIdentity } = await splitKeyFixture();
     const account = getPublicKey(recipientIdentity);
-    jest.mocked(vaultAccess.execute).mockResolvedValue({ status: 'decrypted', seal: wrapped.seal,
-      rumorJson: JSON.stringify(wrapped.rumor), senderEncryptionPubkey: wrapped.seal.tags[0][1] });
+    jest.mocked(vaultAccess.execute).mockResolvedValue({
+      status: 'decrypted',
+      seal: wrapped.seal,
+      rumorJson: JSON.stringify(wrapped.rumor),
+      senderEncryptionPubkey: wrapped.seal.tags[0][1],
+    });
     const result = await unwrapGiftWrapForAccount(wrapped.giftWrap, account);
     expect(result.status).toBe('decrypted');
     if (result.status === 'decrypted') expect(result.value.rumor).toEqual(wrapped.rumor);
     expect(vaultAccess.execute).toHaveBeenCalledTimes(1);
-    expect(vaultAccess.execute).toHaveBeenCalledWith({ method: 'decryptMessaging', account, event: wrapped.giftWrap });
+    expect(vaultAccess.execute).toHaveBeenCalledWith({
+      method: 'decryptMessaging',
+      account,
+      event: wrapped.giftWrap,
+    });
   });
 
   test.each([
     { status: 'failed' },
     { status: 'unsupported', reason: 'missing-encryption-key-tag' },
-  ])('preserves the vault outcome $status without retrying in business code', async outcome => {
+  ])('preserves the vault outcome $status without retrying in business code', async (outcome) => {
     const { wrapped } = await splitKeyFixture();
     jest.mocked(vaultAccess.execute).mockResolvedValue(outcome);
     expect(await unwrapGiftWrapForAccount(wrapped.giftWrap, 'account')).toEqual(outcome);
     expect(vaultAccess.execute).toHaveBeenCalledTimes(1);
   });
 
-  test.each(['invalid JSON', 'mismatched author', 'mismatched hash'])('rejects a decrypted rumor with %s', async corruption => {
-    const { wrapped } = await splitKeyFixture();
-    const rumor = { ...wrapped.rumor };
-    if (corruption === 'mismatched author') rumor.pubkey = getPublicKey(generateSecretKey());
-    if (corruption === 'mismatched hash') rumor.id = '0'.repeat(64);
-    jest.mocked(vaultAccess.execute).mockResolvedValue({ status: 'decrypted', seal: wrapped.seal,
-      rumorJson: corruption === 'invalid JSON' ? '{' : JSON.stringify(rumor), senderEncryptionPubkey: wrapped.seal.tags[0][1] });
-    expect(await unwrapGiftWrapForAccount(wrapped.giftWrap, 'account')).toEqual({ status: 'failed' });
-  });
+  test.each(['invalid JSON', 'mismatched author', 'mismatched hash'])(
+    'rejects a decrypted rumor with %s',
+    async (corruption) => {
+      const { wrapped } = await splitKeyFixture();
+      const rumor = { ...wrapped.rumor };
+      if (corruption === 'mismatched author') rumor.pubkey = getPublicKey(generateSecretKey());
+      if (corruption === 'mismatched hash') rumor.id = '0'.repeat(64);
+      jest.mocked(vaultAccess.execute).mockResolvedValue({
+        status: 'decrypted',
+        seal: wrapped.seal,
+        rumorJson: corruption === 'invalid JSON' ? '{' : JSON.stringify(rumor),
+        senderEncryptionPubkey: wrapped.seal.tags[0][1],
+      });
+      expect(await unwrapGiftWrapForAccount(wrapped.giftWrap, 'account')).toEqual({
+        status: 'failed',
+      });
+    },
+  );
 
   test('preserves vault infrastructure failures instead of treating them as unreadable events', async () => {
     const { wrapped } = await splitKeyFixture();
     jest.mocked(vaultAccess.execute).mockRejectedValue(new Error('Storage unavailable'));
-    await expect(unwrapGiftWrapForAccount(wrapped.giftWrap, 'account')).rejects.toThrow('Storage unavailable');
+    await expect(unwrapGiftWrapForAccount(wrapped.giftWrap, 'account')).rejects.toThrow(
+      'Storage unavailable',
+    );
   });
 });

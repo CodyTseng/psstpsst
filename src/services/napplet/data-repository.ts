@@ -83,11 +83,7 @@ export async function setData(
       .insert(nappletUsage)
       .values({ ...scope, bucket, bytes: total, count })
       .onConflictDoUpdate({
-        target: [
-          nappletUsage.accountPubkey,
-          nappletUsage.appKey,
-          nappletUsage.bucket,
-        ],
+        target: [nappletUsage.accountPubkey, nappletUsage.appKey, nappletUsage.bucket],
         set: { bytes: total, count },
       });
   };

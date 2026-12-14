@@ -17,20 +17,30 @@ export function resolveDomainPermissions(
   authorization?: AppAuthorization,
 ): string[] {
   const required = new Set(['shell', ...nappletAccessDomains(release.required)]);
-  const optional = new Set(nappletAccessDomains(release.optional).filter(domain =>
-    (NAP_DOMAINS as readonly string[]).includes(domain) && !required.has(domain)));
+  const optional = new Set(
+    nappletAccessDomains(release.optional).filter(
+      (domain) => (NAP_DOMAINS as readonly string[]).includes(domain) && !required.has(domain),
+    ),
+  );
   const blocked = new Set(denied);
-  return [...new Set([
-    'shell',
-    ...[...required, ...optional].filter(domain => automaticallyAllowsAccess(authorization, domain)),
-    ...granted.filter(domain => required.has(domain) || optional.has(domain) && !blocked.has(domain)),
-    ...DEFAULT_OPTIONAL_DOMAINS.filter(domain => optional.has(domain) && !blocked.has(domain)),
-  ])];
+  return [
+    ...new Set([
+      'shell',
+      ...[...required, ...optional].filter((domain) =>
+        automaticallyAllowsAccess(authorization, domain),
+      ),
+      ...granted.filter(
+        (domain) => required.has(domain) || (optional.has(domain) && !blocked.has(domain)),
+      ),
+      ...DEFAULT_OPTIONAL_DOMAINS.filter((domain) => optional.has(domain) && !blocked.has(domain)),
+    ]),
+  ];
 }
 
 export function parseDomainPermissions(raw: string | null): string[] {
   const value: unknown = raw ? JSON.parse(raw) : [];
-  if (!Array.isArray(value) || value.some(domain => typeof domain !== 'string')) throw new Error('invalid-permissions');
+  if (!Array.isArray(value) || value.some((domain) => typeof domain !== 'string'))
+    throw new Error('invalid-permissions');
   return value;
 }
 
@@ -41,11 +51,20 @@ export async function readDomainPermissions(
   fallback: readonly string[] = [],
 ) {
   const [saved, storedDenied, authorization] = await Promise.all([
-    getData(scope, 'permissions', 'domains'), getData(scope, 'permissions', 'denied-domains'),
-    readAppAuthorization({ accountPubkey: scope.accountPubkey, sourceId: normalizeSigningSource(scope.appKey) }),
+    getData(scope, 'permissions', 'domains'),
+    getData(scope, 'permissions', 'denied-domains'),
+    readAppAuthorization({
+      accountPubkey: scope.accountPubkey,
+      sourceId: normalizeSigningSource(scope.appKey),
+    }),
   ]);
   const denied = parseDomainPermissions(storedDenied);
   const granted = saved ? parseDomainPermissions(saved) : [];
-  return { saved: !!saved, denied, authorization, granted,
-    domains: resolveDomainPermissions(release, saved ? granted : fallback, denied, authorization) };
+  return {
+    saved: !!saved,
+    denied,
+    authorization,
+    granted,
+    domains: resolveDomainPermissions(release, saved ? granted : fallback, denied, authorization),
+  };
 }

@@ -1,15 +1,5 @@
-import {
-  forwardRef,
-  useCallback,
-  useImperativeHandle,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import {
-  SectionList,
-  View,
-} from 'react-native';
+import { forwardRef, useCallback, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { SectionList, View } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 
 import { SectionLabel } from '@/components/common/SectionLabel';
@@ -61,177 +51,189 @@ type Props = {
  * jump/retry plumbing all live here so any screen can drop in the same list
  * (Contacts tab, New chat) by passing entries + an `onSelect`.
  */
-export const ContactSectionList = forwardRef<ContactSectionListHandle, Props>(function ContactSectionList(
-  {
-    entries,
-    liveDataEnabled,
-    onSelect,
-    ListHeaderComponent,
-    onScrollBeginDrag,
-    contentTopInset = 0,
-    contentBottomInset = spacing.lg,
-    selectedPubkeys,
-    selectProgress,
-  },
-  ref,
-) {
-  const c = useThemeColors();
-
-  const sections = useMemo<Section[]>(() => {
-    const groups = new Map<string, ContactEntry[]>();
-    for (const entry of entries) {
-      const title = entry.index.section;
-      const group = groups.get(title);
-      if (group) group.push(entry);
-      else groups.set(title, [entry]);
-    }
-    // Entries already carry localized ordering, so first occurrence establishes
-    // section order. Appending in place keeps grouping O(n), including when a
-    // large proportion of the address book shares one initial.
-    return Array.from(groups.entries()).map(([title, data]) => ({ title, data }));
-  }, [entries]);
-
-  const sectionListRef = useRef<SectionList<ContactEntry, Section>>(null);
-  const [listHeaderHeight, setListHeaderHeight] = useState(0);
-  const hasListHeader = !!ListHeaderComponent || contentTopInset > 0;
-  const sectionsOffset = hasListHeader ? listHeaderHeight : 0;
-  // Index jump target awaiting a retry. Without `getItemLayout`, scrolling to a
-  // section that hasn't been measured yet fails (onScrollToIndexFailed) — but the
-  // failed attempt still scrolls partway toward it, rendering more rows, so a
-  // short retry then lands. Capped so a bad target can't loop forever.
-  const pendingJump = useRef<{ sectionIndex: number; attempts: number } | null>(null);
-
-  useImperativeHandle(
+export const ContactSectionList = forwardRef<ContactSectionListHandle, Props>(
+  function ContactSectionList(
+    {
+      entries,
+      liveDataEnabled,
+      onSelect,
+      ListHeaderComponent,
+      onScrollBeginDrag,
+      contentTopInset = 0,
+      contentBottomInset = spacing.lg,
+      selectedPubkeys,
+      selectProgress,
+    },
     ref,
-    () => ({
-      scrollToTop(animated = true) {
-        pendingJump.current = null;
-        sectionListRef.current?.getScrollResponder()?.scrollTo({ y: 0, animated });
-      },
-    }),
-    [],
-  );
+  ) {
+    const c = useThemeColors();
 
-  // Per-section start of the flattened cell stream the list virtualizes. Each
-  // section spans `n + 2` cells — header, its n rows, then a (zero-height)
-  // footer — so we can map any flat index to its pixel offset in O(sections).
-  const sectionLayout = useMemo(() => {
-    const meta: { startFlat: number; startOffset: number; n: number }[] = [];
-    let flat = 0;
-    let offset = 0;
-    for (const s of sections) {
-      const n = s.data.length;
-      meta.push({ startFlat: flat, startOffset: offset, n });
-      flat += n + 2; // header + rows + footer
-      offset += SECTION_HEADER_HEIGHT + n * ROW_HEIGHT; // footer is 0px
-    }
-    return meta;
-  }, [sections]);
+    const sections = useMemo<Section[]>(() => {
+      const groups = new Map<string, ContactEntry[]>();
+      for (const entry of entries) {
+        const title = entry.index.section;
+        const group = groups.get(title);
+        if (group) group.push(entry);
+        else groups.set(title, [entry]);
+      }
+      // Entries already carry localized ordering, so first occurrence establishes
+      // section order. Appending in place keeps grouping O(n), including when a
+      // large proportion of the address book shares one initial.
+      return Array.from(groups.entries()).map(([title, data]) => ({ title, data }));
+    }, [entries]);
 
-  const getItemLayout = useCallback(
-    (_data: unknown, flatIndex: number) => {
-      for (let s = sectionLayout.length - 1; s >= 0; s--) {
-        const m = sectionLayout[s];
-        if (flatIndex < m.startFlat) continue;
-        const sectionOffset = sectionsOffset + m.startOffset;
-        const local = flatIndex - m.startFlat; // 0 = header, 1..n = rows, n+1 = footer
-        if (local === 0) {
-          return { length: SECTION_HEADER_HEIGHT, offset: sectionOffset, index: flatIndex };
-        }
-        if (local <= m.n) {
+    const sectionListRef = useRef<SectionList<ContactEntry, Section>>(null);
+    const [listHeaderHeight, setListHeaderHeight] = useState(0);
+    const hasListHeader = !!ListHeaderComponent || contentTopInset > 0;
+    const sectionsOffset = hasListHeader ? listHeaderHeight : 0;
+    // Index jump target awaiting a retry. Without `getItemLayout`, scrolling to a
+    // section that hasn't been measured yet fails (onScrollToIndexFailed) — but the
+    // failed attempt still scrolls partway toward it, rendering more rows, so a
+    // short retry then lands. Capped so a bad target can't loop forever.
+    const pendingJump = useRef<{ sectionIndex: number; attempts: number } | null>(null);
+
+    useImperativeHandle(
+      ref,
+      () => ({
+        scrollToTop(animated = true) {
+          pendingJump.current = null;
+          sectionListRef.current?.getScrollResponder()?.scrollTo({ y: 0, animated });
+        },
+      }),
+      [],
+    );
+
+    // Per-section start of the flattened cell stream the list virtualizes. Each
+    // section spans `n + 2` cells — header, its n rows, then a (zero-height)
+    // footer — so we can map any flat index to its pixel offset in O(sections).
+    const sectionLayout = useMemo(() => {
+      const meta: { startFlat: number; startOffset: number; n: number }[] = [];
+      let flat = 0;
+      let offset = 0;
+      for (const s of sections) {
+        const n = s.data.length;
+        meta.push({ startFlat: flat, startOffset: offset, n });
+        flat += n + 2; // header + rows + footer
+        offset += SECTION_HEADER_HEIGHT + n * ROW_HEIGHT; // footer is 0px
+      }
+      return meta;
+    }, [sections]);
+
+    const getItemLayout = useCallback(
+      (_data: unknown, flatIndex: number) => {
+        for (let s = sectionLayout.length - 1; s >= 0; s--) {
+          const m = sectionLayout[s];
+          if (flatIndex < m.startFlat) continue;
+          const sectionOffset = sectionsOffset + m.startOffset;
+          const local = flatIndex - m.startFlat; // 0 = header, 1..n = rows, n+1 = footer
+          if (local === 0) {
+            return { length: SECTION_HEADER_HEIGHT, offset: sectionOffset, index: flatIndex };
+          }
+          if (local <= m.n) {
+            return {
+              length: ROW_HEIGHT,
+              offset: sectionOffset + SECTION_HEADER_HEIGHT + (local - 1) * ROW_HEIGHT,
+              index: flatIndex,
+            };
+          }
           return {
-            length: ROW_HEIGHT,
-            offset: sectionOffset + SECTION_HEADER_HEIGHT + (local - 1) * ROW_HEIGHT,
+            length: 0,
+            offset: sectionOffset + SECTION_HEADER_HEIGHT + m.n * ROW_HEIGHT,
             index: flatIndex,
           };
         }
-        return {
-          length: 0,
-          offset: sectionOffset + SECTION_HEADER_HEIGHT + m.n * ROW_HEIGHT,
-          index: flatIndex,
-        };
-      }
-      return { length: 0, offset: 0, index: flatIndex };
-    },
-    [sectionLayout, sectionsOffset],
-  );
+        return { length: 0, offset: 0, index: flatIndex };
+      },
+      [sectionLayout, sectionsOffset],
+    );
 
-  const scrollToSection = useCallback((sectionIndex: number) => {
-    sectionListRef.current?.scrollToLocation({
-      sectionIndex,
-      itemIndex: 0,
-      animated: false,
-      viewOffset: contentTopInset,
-    });
-  }, [contentTopInset]);
+    const scrollToSection = useCallback(
+      (sectionIndex: number) => {
+        sectionListRef.current?.scrollToLocation({
+          sectionIndex,
+          itemIndex: 0,
+          animated: false,
+          viewOffset: contentTopInset,
+        });
+      },
+      [contentTopInset],
+    );
 
-  const jumpTo = useCallback(
-    (sectionIndex: number) => {
-      pendingJump.current = { sectionIndex, attempts: 0 };
-      scrollToSection(sectionIndex);
-    },
-    [scrollToSection],
-  );
+    const jumpTo = useCallback(
+      (sectionIndex: number) => {
+        pendingJump.current = { sectionIndex, attempts: 0 };
+        scrollToSection(sectionIndex);
+      },
+      [scrollToSection],
+    );
 
-  // One letter per section, in list order — the rail's tappable/scrubbable index.
-  const indexTitles = useMemo(() => sections.map((s) => s.title), [sections]);
+    // One letter per section, in list order — the rail's tappable/scrubbable index.
+    const indexTitles = useMemo(() => sections.map((s) => s.title), [sections]);
 
-  return (
-    <View style={{ flex: 1 }}>
-      <SectionList
-        ref={sectionListRef}
-        sections={sections}
-        keyExtractor={(item) => item.pubkey}
-        getItemLayout={getItemLayout}
-        stickySectionHeadersEnabled={false}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        onScrollBeginDrag={onScrollBeginDrag}
-        ListHeaderComponent={hasListHeader ? (
-          <View style={{ paddingTop: contentTopInset }} onLayout={(event) => setListHeaderHeight(event.nativeEvent.layout.height)}>
-            {ListHeaderComponent}
-          </View>
-        ) : null}
-        renderSectionHeader={({ section: { title } }) => (
-          <View
-            style={{
-              height: SECTION_HEADER_HEIGHT,
-              paddingHorizontal: 16,
-              paddingVertical: spacing.sm,
-              backgroundColor: c.background,
-            }}
-          >
-            <SectionLabel weight="semibold">{title}</SectionLabel>
-          </View>
-        )}
-        renderItem={({ item }) => (
-          <ContactListItem
-            counterpartyPubkey={item.pubkey}
-            displayName={item.displayName}
-            secondaryName={item.secondaryName}
-            picture={item.picture}
-            liveDataEnabled={liveDataEnabled}
-            onPress={() => onSelect(item.pubkey)}
-            selected={selectedPubkeys ? selectedPubkeys.has(item.pubkey) : undefined}
-            selectProgress={selectProgress}
-          />
-        )}
-        onScrollToIndexFailed={() => {
-          const pending = pendingJump.current;
-          if (!pending || pending.attempts >= 5) {
-            pendingJump.current = null;
-            return;
+    return (
+      <View style={{ flex: 1 }}>
+        <SectionList
+          ref={sectionListRef}
+          sections={sections}
+          keyExtractor={(item) => item.pubkey}
+          getItemLayout={getItemLayout}
+          stickySectionHeadersEnabled={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          onScrollBeginDrag={onScrollBeginDrag}
+          ListHeaderComponent={
+            hasListHeader ? (
+              <View
+                style={{ paddingTop: contentTopInset }}
+                onLayout={(event) => setListHeaderHeight(event.nativeEvent.layout.height)}
+              >
+                {ListHeaderComponent}
+              </View>
+            ) : null
           }
-          pending.attempts += 1;
-          // The failed scroll advanced toward the target and rendered more rows;
-          // retry once layout has settled so the now-measured section can be
-          // reached. Re-failure re-enters here until it lands or caps.
-          setTimeout(() => scrollToSection(pending.sectionIndex), 50);
-        }}
-        contentContainerStyle={{ paddingBottom: contentBottomInset }}
-      />
+          renderSectionHeader={({ section: { title } }) => (
+            <View
+              style={{
+                height: SECTION_HEADER_HEIGHT,
+                paddingHorizontal: 16,
+                paddingVertical: spacing.sm,
+                backgroundColor: c.background,
+              }}
+            >
+              <SectionLabel weight="semibold">{title}</SectionLabel>
+            </View>
+          )}
+          renderItem={({ item }) => (
+            <ContactListItem
+              counterpartyPubkey={item.pubkey}
+              displayName={item.displayName}
+              secondaryName={item.secondaryName}
+              picture={item.picture}
+              liveDataEnabled={liveDataEnabled}
+              onPress={() => onSelect(item.pubkey)}
+              selected={selectedPubkeys ? selectedPubkeys.has(item.pubkey) : undefined}
+              selectProgress={selectProgress}
+            />
+          )}
+          onScrollToIndexFailed={() => {
+            const pending = pendingJump.current;
+            if (!pending || pending.attempts >= 5) {
+              pendingJump.current = null;
+              return;
+            }
+            pending.attempts += 1;
+            // The failed scroll advanced toward the target and rendered more rows;
+            // retry once layout has settled so the now-measured section can be
+            // reached. Re-failure re-enters here until it lands or caps.
+            setTimeout(() => scrollToSection(pending.sectionIndex), 50);
+          }}
+          contentContainerStyle={{ paddingBottom: contentBottomInset }}
+        />
 
-      {sections.length >= 1 ? <ContactIndexRail titles={indexTitles} onJump={jumpTo} topInset={contentTopInset} /> : null}
-    </View>
-  );
-});
+        {sections.length >= 1 ? (
+          <ContactIndexRail titles={indexTitles} onJump={jumpTo} topInset={contentTopInset} />
+        ) : null}
+      </View>
+    );
+  },
+);

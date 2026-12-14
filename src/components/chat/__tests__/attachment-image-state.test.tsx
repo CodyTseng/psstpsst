@@ -1,8 +1,7 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { StyleSheet, View } from 'react-native';
 
-import type { UseAttachment } from '@/hooks/use-attachment';
-import { useAttachment } from '@/hooks/use-attachment';
+import { type UseAttachment, useAttachment } from '@/hooks/use-attachment';
 import type { FileAttachmentMeta } from '@/lib/nostr/file-tags';
 import { useAttachmentTransfer } from '@/stores/attachment-transfer.store';
 import { lightPalette } from '@/theme';
@@ -17,12 +16,20 @@ import { AttachmentImage } from '../AttachmentImage';
 jest.mock('@/platform', () => ({
   platform: { confirmationDialog: { confirm: jest.fn(), notify: jest.fn(async () => undefined) } },
 }));
-jest.mock('@solar-icons/react-native/category/security/Linear/ShieldWarning', () => ({
-  ShieldWarning: () => null,
-}), { virtual: true });
-jest.mock('@solar-icons/react-native/category/ui/Linear/DangerTriangle', () => ({
-  DangerTriangle: () => null,
-}), { virtual: true });
+jest.mock(
+  '@solar-icons/react-native/category/security/Linear/ShieldWarning',
+  () => ({
+    ShieldWarning: () => null,
+  }),
+  { virtual: true },
+);
+jest.mock(
+  '@solar-icons/react-native/category/ui/Linear/DangerTriangle',
+  () => ({
+    DangerTriangle: () => null,
+  }),
+  { virtual: true },
+);
 
 jest.mock('expo-image', () => ({
   Image: (props: Record<string, unknown>) => {
@@ -145,7 +152,9 @@ describe('AttachmentImage transfer states', () => {
     expect(image.props.placeholder).toEqual({ thumbhash: 'thumbhash-data' });
     expect(fullImageScrims(renderer)).toHaveLength(1);
     expect(fullImageScrims(renderer)[0].props.children).toBeUndefined();
-    expect(renderer.root.findByProps({ accessibilityLabel: 'attach.download_failed' })).toBeTruthy();
+    expect(
+      renderer.root.findByProps({ accessibilityLabel: 'attach.download_failed' }),
+    ).toBeTruthy();
   });
 
   it('keeps the image unobscured while showing download progress', () => {
@@ -167,7 +176,11 @@ describe('AttachmentImage transfer states', () => {
     expect(preview.props.contentFit).toBe('fill');
     expect(preview.props.placeholderContentFit).toBe('fill');
     expect(StyleSheet.flatten(preview.props.style)).toEqual({
-      position: 'absolute', top: 0, right: 0, bottom: 0, left: 0,
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
     });
 
     jest.mocked(useAttachment).mockReturnValue({
@@ -185,7 +198,9 @@ describe('AttachmentImage transfer states', () => {
     expect(readyImage.props.contentFit).toBe('contain');
     expect(readyImage.props.placeholder).toBeUndefined();
 
-    act(() => { readyImage.props.onDisplay(); });
+    act(() => {
+      readyImage.props.onDisplay();
+    });
     expect(renderer.root.findAllByProps({ testID: 'attachment-placeholder' })).toHaveLength(0);
   });
 
@@ -199,8 +214,12 @@ describe('AttachmentImage transfer states', () => {
 
   it('displays a screenshot fixture without exposing conversation media controls', () => {
     const localUri = 'file:///lakeside.jpg';
-    jest.mocked(useAttachment).mockReturnValue({ state: { status: 'ready', localUri }, ...controls });
-    const image = <AttachmentImage meta={META} conversationKey="preview" messageId="rumor" orderAt={1} />;
+    jest
+      .mocked(useAttachment)
+      .mockReturnValue({ state: { status: 'ready', localUri }, ...controls });
+    const image = (
+      <AttachmentImage meta={META} conversationKey="preview" messageId="rumor" orderAt={1} />
+    );
     act(() => {
       renderer = create(
         <ScreenshotAttachmentContext.Provider value={new Map([[META.url, localUri]])}>
@@ -209,13 +228,17 @@ describe('AttachmentImage transfer states', () => {
       );
     });
 
-    expect(renderer!.root.findByProps({ testID: 'attachment-image' }).props.source).toEqual({ uri: localUri });
+    expect(renderer!.root.findByProps({ testID: 'attachment-image' }).props.source).toEqual({
+      uri: localUri,
+    });
     const pressable = renderer!.root.findByType(InteractivePressable);
     expect(pressable.props.disabled).toBe(true);
     expect(pressable.props.onPress).toBeUndefined();
     expect(pressable.props.accessibilityRole).toBeUndefined();
 
-    act(() => { renderer!.update(image); });
+    act(() => {
+      renderer!.update(image);
+    });
     const realPressable = renderer!.root.findByType(InteractivePressable);
     expect(realPressable.props.disabled).toBe(false);
     expect(realPressable.props.onPress).toEqual(expect.any(Function));
@@ -236,10 +259,15 @@ describe('AttachmentImage transfer states', () => {
 
   it('shows a close-only notice without retrying from either integrity failure control', async () => {
     renderer = renderWithState({ status: 'error', kind: 'integrity' });
-    await act(async () => { renderer!.root.findByType(IconButton).props.onPress(); });
-    const image = renderer.root.findAllByType(InteractivePressable)
+    await act(async () => {
+      renderer!.root.findByType(IconButton).props.onPress();
+    });
+    const image = renderer.root
+      .findAllByType(InteractivePressable)
       .find((node) => node.props.accessibilityLabel !== 'attach.verify_failed')!;
-    await act(async () => { image.props.onPress(); });
+    await act(async () => {
+      image.props.onPress();
+    });
     expect(platform.confirmationDialog.notify).toHaveBeenCalledTimes(2);
     expect(platform.confirmationDialog.notify).toHaveBeenLastCalledWith({
       title: 'attach.verify_failed',
@@ -255,9 +283,7 @@ describe('AttachmentImage transfer states', () => {
     renderer = renderWithState({ status: 'paused' });
 
     expect(
-      renderer.root
-        .findAllByType(View)
-        .filter((node) => node.props.testID === 'download-action'),
+      renderer.root.findAllByType(View).filter((node) => node.props.testID === 'download-action'),
     ).toHaveLength(1);
     expect(renderer.root.findByProps({ accessibilityLabel: 'common.resume' })).toBeTruthy();
   });

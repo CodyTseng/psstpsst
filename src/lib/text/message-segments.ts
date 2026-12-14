@@ -1,8 +1,5 @@
 import { parseNostrInput } from '@/lib/nostr/keys';
-import {
-  parseNostrEventReference,
-  type NostrEventReference,
-} from '@/lib/nostr/event-reference';
+import { parseNostrEventReference, type NostrEventReference } from '@/lib/nostr/event-reference';
 
 /**
  * Split a message body into renderable spans: plain text, tappable URLs, and

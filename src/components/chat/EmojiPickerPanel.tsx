@@ -63,10 +63,7 @@ export const EmojiPickerPanel = memo(function EmojiPickerPanel({
   const defaultAddStandaloneEmoji = useAddCustomEmoji();
 
   useEffect(() => {
-    const timeout = setTimeout(
-      () => setFilterQuery(query),
-      SEARCH_DEBOUNCE_MS,
-    );
+    const timeout = setTimeout(() => setFilterQuery(query), SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timeout);
   }, [query]);
 
@@ -111,8 +108,7 @@ export const EmojiPickerPanel = memo(function EmojiPickerPanel({
     setActiveSource(coordinate);
   }
 
-  const addStandaloneEmoji =
-    onAddStandaloneEmoji ?? defaultAddStandaloneEmoji;
+  const addStandaloneEmoji = onAddStandaloneEmoji ?? defaultAddStandaloneEmoji;
   const defaultOpenEmojiPacks = useCallback(() => {
     router.push('/emoji-packs');
   }, []);
@@ -126,12 +122,7 @@ export const EmojiPickerPanel = memo(function EmojiPickerPanel({
   const openEmojiAuthor = onOpenEmojiAuthor ?? defaultOpenEmojiAuthor;
 
   return (
-    <View
-      style={[
-        { flex: 1 },
-        backgroundColor === undefined ? undefined : { backgroundColor },
-      ]}
-    >
+    <View style={[{ flex: 1 }, backgroundColor === undefined ? undefined : { backgroundColor }]}>
       {searchable ? (
         <EmojiPickerSearchField value={query} onChangeText={setQuery} content="sticker" />
       ) : null}

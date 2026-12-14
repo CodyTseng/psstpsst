@@ -230,7 +230,10 @@ function flatTagMeta(tags: string[][], onlyUrl: string): PartialMedia | null {
  * file extension); a conservative extension allowlist is the offline fallback.
  * No HEAD request is made, so rendering remains O(tags + URLs) and network-free.
  */
-export function embeddedMediaByUrl(urls: string[], tags?: string[][] | null): Map<string, EmbeddedMedia> {
+export function embeddedMediaByUrl(
+  urls: string[],
+  tags?: string[][] | null,
+): Map<string, EmbeddedMedia> {
   const uniqueUrls = Array.from(new Set(urls));
   if (uniqueUrls.length === 0) return new Map();
 

@@ -104,19 +104,22 @@ class RelayPool {
       timeoutMs: timeout,
     });
     const startedAt = perfNow();
-    const result = await this.managed.query({
-      relays: opts.relays,
-      filters,
-      timeoutMs: timeout,
-      onEvent: opts.onEvent,
-      onEventSource: opts.onEventSource,
-      onReceived: opts.onReceived,
-      onclose: opts.onclose,
-      onerror: opts.onerror,
-      oneosed: opts.oneosed,
-      signAuth: opts.signAuth,
-      abort: opts.abort,
-    }, (subscription) => this.subscribe(subscription));
+    const result = await this.managed.query(
+      {
+        relays: opts.relays,
+        filters,
+        timeoutMs: timeout,
+        onEvent: opts.onEvent,
+        onEventSource: opts.onEventSource,
+        onReceived: opts.onReceived,
+        onclose: opts.onclose,
+        onerror: opts.onerror,
+        oneosed: opts.oneosed,
+        signAuth: opts.signAuth,
+        abort: opts.abort,
+      },
+      (subscription) => this.subscribe(subscription),
+    );
     const elapsed = perfNow() - startedAt;
     if (opts.abort?.aborted) {
       span?.end({ result: 'cancelled' });
@@ -143,7 +146,9 @@ class RelayPool {
         ? Math.max(0, elapsed - timeout).toFixed(1)
         : 0,
       relayReceipts: formatRelayCounts(receivedByRelay),
-      relayOutcomes: result.relays.map((relay) => `${shortRelayUrl(relay.url)}:${relay.status}`).join(','),
+      relayOutcomes: result.relays
+        .map((relay) => `${shortRelayUrl(relay.url)}:${relay.status}`)
+        .join(','),
     });
     if (result.status === 'failed') throw new RelayQueryError(result.relays);
     return result.events;
@@ -154,9 +159,7 @@ class RelayPool {
     const urls = Array.from(new Set(opts.relays.map(normalizeRelayUrl)));
     const signAuth =
       opts.signAuth ??
-      (opts.signer
-        ? (authEvent: EventTemplate) => opts.signer!.signEvent(authEvent)
-        : undefined);
+      (opts.signer ? (authEvent: EventTemplate) => opts.signer!.signEvent(authEvent) : undefined);
     return Promise.all(
       urls.map(async (url): Promise<RelayPublishResult> => {
         const result = await this.managed.publishToRelay({
@@ -167,9 +170,7 @@ class RelayPool {
           timeoutMs: opts.timeoutMs,
           abort: opts.abort,
         });
-        const outcome: PublishOutcome = result.ok
-          ? { ok: true }
-          : result;
+        const outcome: PublishOutcome = result.ok ? { ok: true } : result;
         opts.onRelay?.(url, outcome);
         return { url, outcome };
       }),
@@ -233,9 +234,7 @@ function sumMapValues(values: Map<string, number>): number {
 
 function formatRelayCounts(values: Map<string, number>): string {
   if (values.size === 0) return 'none';
-  return [...values.entries()]
-    .map(([url, count]) => `${shortRelayUrl(url)}:${count}`)
-    .join(',');
+  return [...values.entries()].map(([url, count]) => `${shortRelayUrl(url)}:${count}`).join(',');
 }
 
 function shortRelayUrl(url: string): string {

@@ -11,9 +11,7 @@ import { conversations } from '@/db/schema';
  * to the rows that actually change. A message stored after this statement runs
  * advances the conversation normally and becomes unread again.
  */
-export async function markAllRequestConversationsAsRead(
-  accountPubkey: string,
-): Promise<void> {
+export async function markAllRequestConversationsAsRead(accountPubkey: string): Promise<void> {
   await db
     .update(conversations)
     .set({

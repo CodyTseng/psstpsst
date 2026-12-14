@@ -53,7 +53,13 @@ function moveSlot(slots: Slots, from: number, to: number): Slots {
   return next;
 }
 
-export function SortableUrlList({ value, onChange, onRemove, removeAccessibilityLabel, removeDisabled }: Props) {
+export function SortableUrlList({
+  value,
+  onChange,
+  onRemove,
+  removeAccessibilityLabel,
+  removeDisabled,
+}: Props) {
   const slots = useSharedValue<Slots>(Object.fromEntries(value.map((url, index) => [url, index])));
   const orderKey = value.join('\n');
   const height = value.length * ROW_HEIGHT + Math.max(0, value.length - 1) * ROW_GAP;

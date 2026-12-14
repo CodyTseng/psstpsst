@@ -1,6 +1,20 @@
 import { requireOptionalNativeModule } from 'expo-modules-core';
-import { type ReactElement, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
-import { BackHandler, findNodeHandle, Platform, StyleSheet, type TextInput, View } from 'react-native';
+import {
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import {
+  BackHandler,
+  findNodeHandle,
+  Platform,
+  StyleSheet,
+  type TextInput,
+  View,
+} from 'react-native';
 import { KeyboardController, useKeyboardHandler } from 'react-native-keyboard-controller';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -36,9 +50,22 @@ type SearchSurfaceProps = ResultsProps & {
 };
 
 export function PageSearch({
-  active, focused, tab = false, closeOnBlur, onActivate, onRefocus, children,
-  inputRef, bottomInset, query, onChangeText, placeholder, onSubmitEditing,
-  onClose, renderResults, autoFocus = true,
+  active,
+  focused,
+  tab = false,
+  closeOnBlur,
+  onActivate,
+  onRefocus,
+  children,
+  inputRef,
+  bottomInset,
+  query,
+  onChangeText,
+  placeholder,
+  onSubmitEditing,
+  onClose,
+  renderResults,
+  autoFocus = true,
 }: Omit<SearchSurfaceProps, 'inputRef'> & {
   active: boolean;
   focused: boolean;
@@ -53,9 +80,10 @@ export function PageSearch({
   const c = useThemeColors();
   const tabInset = useTabSearchChrome(!IS_ELECTRON && tab && active && focused);
   const searchBottomInset = bottomInset ?? (tab ? tabInset : undefined);
-  const resultsBottomInset = IS_ELECTRON && tab
-    ? Math.max(searchBottomInset ?? 0, getFloatingTabBarLayout(tabInset ?? 0).height)
-    : searchBottomInset;
+  const resultsBottomInset =
+    IS_ELECTRON && tab
+      ? Math.max(searchBottomInset ?? 0, getFloatingTabBarLayout(tabInset ?? 0).height)
+      : searchBottomInset;
   const localInput = useRef<TextInput>(null);
   const fieldRef = inputRef ?? localInput;
   const SearchSurface = IS_ELECTRON ? DesktopSearchSurface : KeyboardSearchSurface;
@@ -70,7 +98,8 @@ export function PageSearch({
         input.focus();
         // Android can focus the field before the IME starts serving it.
         retry = setTimeout(() => {
-          if (fieldRef.current !== input || !input.isFocused() || KeyboardController.isVisible()) return;
+          if (fieldRef.current !== input || !input.isFocused() || KeyboardController.isVisible())
+            return;
           const viewTag = findNodeHandle(input);
           if (viewTag != null) void inputKeyboard?.showIfFocusedAsync(viewTag).catch(() => {});
         }, ANDROID_IME_RETRY_MS);
@@ -94,14 +123,28 @@ export function PageSearch({
 
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
-      <SearchTransition active={active} focused={focused} closeOnBlur={closeOnBlur} onActivate={onActivate}
-        onRefocus={onRefocus ?? (() => fieldRef.current?.focus())} onCancel={onClose}
+      <SearchTransition
+        active={active}
+        focused={focused}
+        closeOnBlur={closeOnBlur}
+        onActivate={onActivate}
+        onRefocus={onRefocus ?? (() => fieldRef.current?.focus())}
+        onCancel={onClose}
         activeContent={null}
-        activeChrome={active ? <SearchSurface
-          inputRef={fieldRef} query={query} onChangeText={onChangeText} placeholder={placeholder}
-          onSubmitEditing={onSubmitEditing} onClose={onClose} renderResults={renderResults}
-          bottomInset={resultsBottomInset}
-        /> : null}
+        activeChrome={
+          active ? (
+            <SearchSurface
+              inputRef={fieldRef}
+              query={query}
+              onChangeText={onChangeText}
+              placeholder={placeholder}
+              onSubmitEditing={onSubmitEditing}
+              onClose={onClose}
+              renderResults={renderResults}
+              bottomInset={resultsBottomInset}
+            />
+          ) : null
+        }
       >
         {children}
       </SearchTransition>
@@ -113,21 +156,33 @@ function DesktopSearchSurface({ bottomInset, renderResults, ...field }: SearchSu
   const { top, bottom } = useSafeAreaInsets();
   const height = top + headerHeight;
   return (
-    <AppScreen edges={[]} statusBarActive={false} transparent floatingHeader={
-      <View testID="page-search-dock" style={[styles.topDock, { height, paddingTop: top }]}>
-        <ChromeBackdrop scrollbarOcclusion="top" floatingFadeHeight={height} />
-        <View style={styles.row}>
-          <SearchDockRow {...field} />
+    <AppScreen
+      edges={[]}
+      statusBarActive={false}
+      transparent
+      floatingHeader={
+        <View testID="page-search-dock" style={[styles.topDock, { height, paddingTop: top }]}>
+          <ChromeBackdrop scrollbarOcclusion="top" floatingFadeHeight={height} />
+          <View style={styles.row}>
+            <SearchDockRow {...field} />
+          </View>
         </View>
-      </View>
-    }>
+      }
+    >
       {renderResults(<View style={{ height: bottomInset ?? bottom }} />, height + spacing.sm)}
     </AppScreen>
   );
 }
 
 function KeyboardSearchSurface({
-  bottomInset, renderResults, inputRef, query, onChangeText, placeholder, onSubmitEditing, onClose,
+  bottomInset,
+  renderResults,
+  inputRef,
+  query,
+  onChangeText,
+  placeholder,
+  onSubmitEditing,
+  onClose,
 }: SearchSurfaceProps) {
   const { top, bottom } = useSafeAreaInsets();
   const horizontalEdges = useAppScreenHorizontalEdges();
@@ -140,21 +195,24 @@ function KeyboardSearchSurface({
   const keyboardHeight = useSharedValue(initialKeyboardHeight);
   const settledKeyboardHeight = useSharedValue(initialKeyboardHeight);
 
-  useKeyboardHandler({
-    onMove: event => {
-      'worklet';
-      keyboardHeight.set(event.height);
+  useKeyboardHandler(
+    {
+      onMove: (event) => {
+        'worklet';
+        keyboardHeight.set(event.height);
+      },
+      onInteractive: (event) => {
+        'worklet';
+        keyboardHeight.set(event.height);
+      },
+      onEnd: (event) => {
+        'worklet';
+        keyboardHeight.set(event.height);
+        settledKeyboardHeight.set(event.height);
+      },
     },
-    onInteractive: event => {
-      'worklet';
-      keyboardHeight.set(event.height);
-    },
-    onEnd: event => {
-      'worklet';
-      keyboardHeight.set(event.height);
-      settledKeyboardHeight.set(event.height);
-    },
-  }, []);
+    [],
+  );
 
   const rowMotion = useAnimatedStyle(() => ({
     transform: [{ translateY: -Math.max(safeBottom, keyboardHeight.get()) }],
@@ -162,7 +220,10 @@ function KeyboardSearchSurface({
   // Keep results behind the glass, with enough room to scroll the last item
   // clear of the dock once the keyboard settles.
   const resultClearance = useAnimatedStyle(() => ({
-    height: Math.max(safeBottom, settledKeyboardHeight.get()) + uiDensity.searchBarHeight + spacing.sm * 2,
+    height:
+      Math.max(safeBottom, settledKeyboardHeight.get()) +
+      uiDensity.searchBarHeight +
+      spacing.sm * 2,
   }));
 
   return (
@@ -175,8 +236,14 @@ function KeyboardSearchSurface({
       <Animated.View testID="page-search-dock" style={[styles.dock, rowMotion]}>
         <SafeAreaView edges={horizontalEdges}>
           <View style={styles.row}>
-            <SearchDockRow inputRef={inputRef} query={query} onChangeText={onChangeText} placeholder={placeholder}
-              onSubmitEditing={onSubmitEditing} onClose={onClose} />
+            <SearchDockRow
+              inputRef={inputRef}
+              query={query}
+              onChangeText={onChangeText}
+              placeholder={placeholder}
+              onSubmitEditing={onSubmitEditing}
+              onClose={onClose}
+            />
           </View>
         </SafeAreaView>
       </Animated.View>
@@ -186,6 +253,14 @@ function KeyboardSearchSurface({
 
 const styles = StyleSheet.create({
   dock: { position: 'absolute', start: 0, end: 0, bottom: spacing.sm, pointerEvents: 'box-none' },
-  topDock: { position: 'absolute', start: 0, end: 0, top: 0, zIndex: 1, justifyContent: 'center', pointerEvents: 'box-none' },
+  topDock: {
+    position: 'absolute',
+    start: 0,
+    end: 0,
+    top: 0,
+    zIndex: 1,
+    justifyContent: 'center',
+    pointerEvents: 'box-none',
+  },
   row: { paddingHorizontal: SEARCH_BAR_SCREEN_GUTTER },
 });

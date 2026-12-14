@@ -28,7 +28,10 @@ describe('forward draft handoff', () => {
   it('does not let an old page discard a newer draft', () => {
     const store = useForwardDraftStore.getState();
     const oldId = store.start(source);
-    const currentId = store.start({ ...source, messages: [{ kind: 14, content: 'new', tags: [] }] });
+    const currentId = store.start({
+      ...source,
+      messages: [{ kind: 14, content: 'new', tags: [] }],
+    });
 
     store.discard(oldId);
 

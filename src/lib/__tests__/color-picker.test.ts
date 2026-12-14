@@ -1,8 +1,12 @@
 import { colorAtPosition, hexToHsv, hsvToHex } from '../color-picker';
 
 it.each([
-  ['#FF0000', 0], ['#FFFF00', 60], ['#00FF00', 120],
-  ['#00FFFF', 180], ['#0000FF', 240], ['#FF00FF', 300],
+  ['#FF0000', 0],
+  ['#FFFF00', 60],
+  ['#00FF00', 120],
+  ['#00FFFF', 180],
+  ['#0000FF', 240],
+  ['#FF00FF', 300],
 ] as const)('maps %s to hue %s', (hex, hue) => {
   expect(hexToHsv(hex)).toEqual({ h: hue, s: 1, v: 1 });
   expect(hsvToHex({ h: hue, s: 1, v: 1 })).toBe(hex);
@@ -12,7 +16,12 @@ it('round-trips RGB without colour drift', () => {
   for (const r of [0, 51, 128, 204, 255]) {
     for (const g of [0, 51, 128, 204, 255]) {
       for (const b of [0, 51, 128, 204, 255]) {
-        const hex = '#' + [r, g, b].map((channel) => channel.toString(16).padStart(2, '0')).join('').toUpperCase();
+        const hex =
+          '#' +
+          [r, g, b]
+            .map((channel) => channel.toString(16).padStart(2, '0'))
+            .join('')
+            .toUpperCase();
         expect(hsvToHex(hexToHsv(hex))).toBe(hex);
       }
     }
@@ -35,7 +44,11 @@ it('uses both plane axes and clamps drags beyond the control', () => {
 
 it('maps the vertical hue rail from top to bottom and clamps outside drags', () => {
   const initial = { h: 0, s: 0.5, v: 0.75 };
-  expect(colorAtPosition(initial, true, 20, 160, 40, 320, true)).toEqual({ h: 180, s: 0.5, v: 0.75 });
+  expect(colorAtPosition(initial, true, 20, 160, 40, 320, true)).toEqual({
+    h: 180,
+    s: 0.5,
+    v: 0.75,
+  });
   expect(colorAtPosition(initial, true, 20, -50, 40, 320, true).h).toBe(0);
   expect(colorAtPosition(initial, true, 20, 400, 40, 320, true).h).toBe(360);
 });

@@ -1,22 +1,27 @@
 import { createHash } from 'node:crypto';
 
 export const sha256 = (value) => createHash('sha256').update(value).digest('hex');
-export const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+export const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 export const packageKey = (pkg) => `${pkg.name}@${pkg.version}`;
 
 /** Only web URLs are exposed to the app. Package-manager Git shorthands are normalized. */
 export function webUrl(value) {
   if (typeof value !== 'string') return undefined;
-  let url = value.replace(/^git\+/, '').replace(/^git:\/\//, 'https://')
+  let url = value
+    .replace(/^git\+/, '')
+    .replace(/^git:\/\//, 'https://')
     .replace(/^git@github\.com:/, 'https://github.com/')
     .replace(/^ssh:\/\/git@github\.com\//, 'https://github.com/')
     .replace(/\.git(?=#|$)/, '');
   if (url.startsWith('github:')) url = `https://github.com/${url.slice(7)}`;
   try {
     const parsed = new URL(url);
-    if (!['https:', 'http:'].includes(parsed.protocol) || parsed.username || parsed.password) return undefined;
+    if (!['https:', 'http:'].includes(parsed.protocol) || parsed.username || parsed.password)
+      return undefined;
     return parsed.href;
-  } catch { return undefined; }
+  } catch {
+    return undefined;
+  }
 }
 
 /** Recover the original bytes from the existing, hash-addressed notice snapshot. */
@@ -41,7 +46,12 @@ export function parseNoticeTexts(contents) {
 export function lockedPackages(lock) {
   const packages = new Map();
   for (const [location, pkg] of Object.entries(lock.packages)) {
-    if (!location.includes('node_modules/') || pkg.link || (pkg.dev && location !== 'node_modules/electron')) continue;
+    if (
+      !location.includes('node_modules/') ||
+      pkg.link ||
+      (pkg.dev && location !== 'node_modules/electron')
+    )
+      continue;
     const name = pkg.name ?? location.split('node_modules/').at(-1);
     if (!pkg.version || !pkg.integrity) throw new Error(`Unpinned package: ${location}`);
     const entry = { ...pkg, name, location };
@@ -68,12 +78,15 @@ export function validateInventory(lock, inventory, texts) {
       errors.push(`Missing or changed package: ${packageKey(pkg)}`);
       continue;
     }
-    if (!found.license || !found.licenseFiles?.length) errors.push(`Missing license: ${packageKey(pkg)}`);
+    if (!found.license || !found.licenseFiles?.length)
+      errors.push(`Missing license: ${packageKey(pkg)}`);
     for (const file of found.licenseFiles ?? []) {
-      if (!texts.get(file.sha256)?.trim()) errors.push(`Missing text: ${packageKey(pkg)} / ${file.source}`);
+      if (!texts.get(file.sha256)?.trim())
+        errors.push(`Missing text: ${packageKey(pkg)} / ${file.source}`);
     }
   }
-  if (errors.length) throw new Error(`${errors.join('\n')}\nRun npm run licenses:refresh and review the changes.`);
+  if (errors.length)
+    throw new Error(`${errors.join('\n')}\nRun npm run licenses:refresh and review the changes.`);
 }
 
 export function serializeNotices(packages, texts) {
@@ -88,9 +101,14 @@ export function serializeNotices(packages, texts) {
     ].join('\n');
   });
   const used = [...new Set(packages.flatMap((pkg) => pkg.licenseFiles.map((file) => file.sha256)))];
-  return 'PsstPsst dependency license notices\n\n' +
+  return (
+    'PsstPsst dependency license notices\n\n' +
     'Cross-platform non-development npm dependency closure, plus the shipped Electron runtime.\n' +
     'Includes optional packages and build utilities; not an exact binary inventory.\n' +
-    separator + descriptions.join(separator) + separator +
-    used.map((hash) => `TEXT ${hash}\n\n${texts.get(hash)}`).join(separator) + '\n';
+    separator +
+    descriptions.join(separator) +
+    separator +
+    used.map((hash) => `TEXT ${hash}\n\n${texts.get(hash)}`).join(separator) +
+    '\n'
+  );
 }

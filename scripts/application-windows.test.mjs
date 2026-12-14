@@ -7,12 +7,33 @@ import { spawn } from 'node:child_process';
 import { build } from 'esbuild';
 import electron from 'electron';
 
-test('Electron application hosts keep independent containers, owned IPC and shared signing invalidation', { timeout: 60000 }, async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), 'psst-application-windows-'));
-  try {
-    for (const entry of ['preload', 'napplet-preload']) await build({ entryPoints: [`desktop/${entry}.ts`], bundle: true, platform: 'node', format: 'cjs', external: ['electron'], outfile: path.join(dir, `${entry}.js`) });
-    await build({ stdin: { contents: `import ${JSON.stringify(path.resolve('desktop/preload.ts'))};const {contextBridge,ipcRenderer}=require('electron');const events=[];for(const channel of ['napplet:message','application-window:signing-change','application-window:metadata-change','application-window:favorites-change','application-window:action','local-relay:event'])ipcRenderer.on(channel,(_e,...args)=>events.push({channel,args}));contextBridge.exposeInMainWorld('hostTest',{invoke:(...args)=>ipcRenderer.invoke(...args),events:()=>events});`, resolveDir: process.cwd() }, bundle: true, platform: 'node', format: 'cjs', external: ['electron'], outfile: path.join(dir, 'host-preload.js') });
-    const entry = `
+test(
+  'Electron application hosts keep independent containers, owned IPC and shared signing invalidation',
+  { timeout: 60000 },
+  async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'psst-application-windows-'));
+    try {
+      for (const entry of ['preload', 'napplet-preload'])
+        await build({
+          entryPoints: [`desktop/${entry}.ts`],
+          bundle: true,
+          platform: 'node',
+          format: 'cjs',
+          external: ['electron'],
+          outfile: path.join(dir, `${entry}.js`),
+        });
+      await build({
+        stdin: {
+          contents: `import ${JSON.stringify(path.resolve('desktop/preload.ts'))};const {contextBridge,ipcRenderer}=require('electron');const events=[];for(const channel of ['napplet:message','application-window:signing-change','application-window:metadata-change','application-window:favorites-change','application-window:action','local-relay:event'])ipcRenderer.on(channel,(_e,...args)=>events.push({channel,args}));contextBridge.exposeInMainWorld('hostTest',{invoke:(...args)=>ipcRenderer.invoke(...args),events:()=>events});`,
+          resolveDir: process.cwd(),
+        },
+        bundle: true,
+        platform: 'node',
+        format: 'cjs',
+        external: ['electron'],
+        outfile: path.join(dir, 'host-preload.js'),
+      });
+      const entry = `
       import { app, BrowserWindow, webContents, ipcMain, screen } from 'electron';
       import { strict as assert } from 'node:assert';
       import { createServer } from 'node:http';
@@ -155,13 +176,33 @@ test('Electron application hosts keep independent containers, owned IPC and shar
         outsider.destroy();parent.destroy();app.exit(0);
       }).catch(error=>{console.error(error);app.exit(1);});
     `;
-    await build({ stdin: { contents: entry, loader: 'ts', resolveDir: process.cwd() }, bundle: true, platform: 'node', format: 'cjs', external: ['electron'], outfile: path.join(dir, 'main.js') });
-    const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE;
-    const child = spawn(electron, [path.join(dir, 'main.js')], { env, stdio: ['ignore', 'pipe', 'pipe'] });
-    let output = ''; child.stdout.on('data', chunk => output += chunk); child.stderr.on('data', chunk => output += chunk);
-    const timer = setTimeout(() => child.kill('SIGKILL'), 50000);
-    const code = await new Promise(resolve => child.once('exit', resolve)); clearTimeout(timer);
-    assert.equal(code, 0, output);
-    assert(!output.includes("Error occurred in handler for 'application-messaging:request'"), output);
-  } finally { await rm(dir, { recursive: true, force: true }); }
-});
+      await build({
+        stdin: { contents: entry, loader: 'ts', resolveDir: process.cwd() },
+        bundle: true,
+        platform: 'node',
+        format: 'cjs',
+        external: ['electron'],
+        outfile: path.join(dir, 'main.js'),
+      });
+      const env = { ...process.env };
+      delete env.ELECTRON_RUN_AS_NODE;
+      const child = spawn(electron, [path.join(dir, 'main.js')], {
+        env,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      let output = '';
+      child.stdout.on('data', (chunk) => (output += chunk));
+      child.stderr.on('data', (chunk) => (output += chunk));
+      const timer = setTimeout(() => child.kill('SIGKILL'), 50000);
+      const code = await new Promise((resolve) => child.once('exit', resolve));
+      clearTimeout(timer);
+      assert.equal(code, 0, output);
+      assert(
+        !output.includes("Error occurred in handler for 'application-messaging:request'"),
+        output,
+      );
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);

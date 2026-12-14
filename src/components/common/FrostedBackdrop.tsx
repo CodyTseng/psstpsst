@@ -41,10 +41,7 @@ export function FrostedBackdrop({ surface }: Props) {
       {/* Preserve the surface's original colour. Frost adds only opacity and
           blur, so adopting the material never changes the semantic hue. */}
       <View
-        style={[
-          StyleSheet.absoluteFill,
-          { backgroundColor: c[surface], opacity: FROST_OPACITY },
-        ]}
+        style={[StyleSheet.absoluteFill, { backgroundColor: c[surface], opacity: FROST_OPACITY }]}
       />
     </View>
   );

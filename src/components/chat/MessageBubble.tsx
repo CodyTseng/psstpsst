@@ -1,6 +1,15 @@
 import { Reply as CornerUpLeft } from '@solar-icons/react-native/category/arrows-action/Linear/Reply';
-import type { ComponentProps, ComponentType } from 'react';
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ComponentProps,
+  type ComponentType,
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
@@ -21,7 +30,12 @@ import Reanimated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { messageBodyLayout, useMessageRowWidth, type MessageBodyLayout, type MessageCellFrame } from './message-row-layout';
+import {
+  messageBodyLayout,
+  useMessageRowWidth,
+  type MessageBodyLayout,
+  type MessageCellFrame,
+} from './message-row-layout';
 import { SelectionDot } from '@/components/common/SelectionDot';
 import { Avatar } from '@/components/common/Avatar';
 import { AppButton } from '@/components/common/AppButton';
@@ -67,8 +81,7 @@ export const MESSAGE_HIGHLIGHT_CLEAR_MS =
   MESSAGE_HIGHLIGHT_HOLD_MS + MESSAGE_HIGHLIGHT_FADE_MS + 100;
 export const MESSAGE_HIGHLIGHT_REDUCED_CLEAR_MS = 1500;
 const MESSAGE_HIGHLIGHT_EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
-const GROUP_SENDER_AVATAR_SIZE =
-  typography.message.lineHeight + BUBBLE_PADDING_VERTICAL * 2;
+const GROUP_SENDER_AVATAR_SIZE = typography.message.lineHeight + BUBBLE_PADDING_VERTICAL * 2;
 const GROUP_SENDER_COLUMN_WIDTH = GROUP_SENDER_AVATAR_SIZE + spacing.sm;
 const GROUP_SENDER_NAME_OPACITY = 0.72;
 
@@ -210,9 +223,14 @@ function MessageBubbleBase({
   onToggleSelect,
 }: Props) {
   const isRTL = useIsRTL();
-  const row = useMessageRowWidth(BUBBLE_ROW_PADDING_HORIZONTAL * 2 +
-    (!isSelf && groupSenderPubkey ? GROUP_SENDER_COLUMN_WIDTH : 0));
-  const layout = useMemo(() => row.width === undefined ? undefined : messageBodyLayout(row.width), [row.width]);
+  const row = useMessageRowWidth(
+    BUBBLE_ROW_PADDING_HORIZONTAL * 2 +
+      (!isSelf && groupSenderPubkey ? GROUP_SENDER_COLUMN_WIDTH : 0),
+  );
+  const layout = useMemo(
+    () => (row.width === undefined ? undefined : messageBodyLayout(row.width)),
+    [row.width],
+  );
 
   // Measure the complete visual cluster (bubble + reactions) and the bubble body
   // within it. Touch lifts that complete cluster; Electron retains the cluster
@@ -220,46 +238,55 @@ function MessageBubbleBase({
   const messageVisualRef = useRef<View>(null);
   const bubbleRef = useRef<View>(null);
   const measuredHeights = useRef({ body: 0, cluster: 0 });
-  const reportBodyFrame = onBodyFrame && rumorId ? (part: 'body' | 'cluster', height: number) => {
-    const heights = measuredHeights.current;
-    heights[part] = height;
-    if (heights.body > 0 && heights.cluster >= heights.body) {
-      // Inverted FlatList puts this first child at the bottom of its cell.
-      // The direct-message cluster starts at the bubble and ends with reactions.
-      onBodyFrame(rumorId, { y: heights.cluster - heights.body, height: heights.body });
-    }
-  } : undefined;
-  useLayoutEffect(() => () => {
-    if (onBodyFrame && rumorId) onBodyFrame(rumorId, null);
-  }, [onBodyFrame, rumorId]);
-  const emitLongPress = useCallback((withImpact: boolean, pointer?: DesktopPointerPoint) => {
-    const visualNode = messageVisualRef.current;
-    const bodyNode = bubbleRef.current;
-    if (!visualNode || !onLongPress) return;
-    if (withImpact) impact('medium');
-    visualNode.measureInWindow((x, y, width, height) => {
-      if (!bodyNode) {
-        onLongPress({ x, y, width, height, pointer, layout });
-        return;
-      }
-      bodyNode.measureInWindow((bodyX, bodyY, bodyWidth, bodyHeight) =>
-        onLongPress({
-          x,
-          y,
-          width,
-          height,
-          body: {
-            offsetX: bodyX - x,
-            offsetY: bodyY - y,
-            width: bodyWidth,
-            height: bodyHeight,
-          },
-          pointer,
-          layout,
-        }),
-      );
-    });
-  }, [onLongPress, layout]);
+  const reportBodyFrame =
+    onBodyFrame && rumorId
+      ? (part: 'body' | 'cluster', height: number) => {
+          const heights = measuredHeights.current;
+          heights[part] = height;
+          if (heights.body > 0 && heights.cluster >= heights.body) {
+            // Inverted FlatList puts this first child at the bottom of its cell.
+            // The direct-message cluster starts at the bubble and ends with reactions.
+            onBodyFrame(rumorId, { y: heights.cluster - heights.body, height: heights.body });
+          }
+        }
+      : undefined;
+  useLayoutEffect(
+    () => () => {
+      if (onBodyFrame && rumorId) onBodyFrame(rumorId, null);
+    },
+    [onBodyFrame, rumorId],
+  );
+  const emitLongPress = useCallback(
+    (withImpact: boolean, pointer?: DesktopPointerPoint) => {
+      const visualNode = messageVisualRef.current;
+      const bodyNode = bubbleRef.current;
+      if (!visualNode || !onLongPress) return;
+      if (withImpact) impact('medium');
+      visualNode.measureInWindow((x, y, width, height) => {
+        if (!bodyNode) {
+          onLongPress({ x, y, width, height, pointer, layout });
+          return;
+        }
+        bodyNode.measureInWindow((bodyX, bodyY, bodyWidth, bodyHeight) =>
+          onLongPress({
+            x,
+            y,
+            width,
+            height,
+            body: {
+              offsetX: bodyX - x,
+              offsetY: bodyY - y,
+              width: bodyWidth,
+              height: bodyHeight,
+            },
+            pointer,
+            layout,
+          }),
+        );
+      });
+    },
+    [onLongPress, layout],
+  );
 
   function handleContextMenu(event: DesktopContextMenuEvent) {
     event.preventDefault?.();
@@ -280,9 +307,7 @@ function MessageBubbleBase({
       .enabled(!IS_ELECTRON && !!onSwipeReply)
       // Keep the logical-start edge free for the OS back-swipe
       // (`UIScreenEdgePan`). Negative `hitSlop` shrinks the active area off it.
-      .hitSlop(
-        isRTL ? { right: -BACK_SWIPE_GUARD } : { left: -BACK_SWIPE_GUARD },
-      )
+      .hitSlop(isRTL ? { right: -BACK_SWIPE_GUARD } : { left: -BACK_SWIPE_GUARD })
       .activeOffsetX(swipeReplyActivationOffset(isRTL))
       .failOffsetY([-14, 14]) // … and yield to the list's vertical scroll
       .onStart(() => {
@@ -301,22 +326,23 @@ function MessageBubbleBase({
         }
       })
       .onEnd((e) => {
-        if (
-          swipeReplyDistance(tx.get()) >= SWIPE_REPLY_TRIGGER &&
-          onSwipeReply
-        ) {
+        if (swipeReplyDistance(tx.get()) >= SWIPE_REPLY_TRIGGER && onSwipeReply) {
           scheduleOnRN(onSwipeReply);
         }
         tx.set(
-          withSpring(0, {
-            duration: 400,
-            dampingRatio: 0.8,
-            velocity: e.velocityX * (isRTL ? -1 : 1),
-            overshootClamping: true,
-            reduceMotion: ReduceMotion.System,
-          }, (finished) => {
-            if (finished) scheduleOnRN(setSwipeDecorationsMounted, false);
-          }),
+          withSpring(
+            0,
+            {
+              duration: 400,
+              dampingRatio: 0.8,
+              velocity: e.velocityX * (isRTL ? -1 : 1),
+              overshootClamping: true,
+              reduceMotion: ReduceMotion.System,
+            },
+            (finished) => {
+              if (finished) scheduleOnRN(setSwipeDecorationsMounted, false);
+            },
+          ),
         );
       })
       .onFinalize((event, success) => {
@@ -365,19 +391,16 @@ function MessageBubbleBase({
     />
   );
   const receivedSelectionShift = !isSelf
-    ? selectionShiftStyle ?? {
-        transform: [{
-          translateX: selectionMode
-            ? BUBBLE_SELECTION_OFFSET * (isRTL ? -1 : 1)
-            : 0,
-        }],
-      }
+    ? (selectionShiftStyle ?? {
+        transform: [
+          {
+            translateX: selectionMode ? BUBBLE_SELECTION_OFFSET * (isRTL ? -1 : 1) : 0,
+          },
+        ],
+      })
     : undefined;
-  const showReceivedGroupSenderName =
-    !isSelf && !!groupSenderName && !!showGroupSenderName;
-  const isStandaloneEmoji = !!(
-    presentation?.shortEmoji || presentation?.shortCustomEmojis
-  );
+  const showReceivedGroupSenderName = !isSelf && !!groupSenderName && !!showGroupSenderName;
+  const isStandaloneEmoji = !!(presentation?.shortEmoji || presentation?.shortCustomEmojis);
   const selectionContentTop = showReceivedGroupSenderName
     ? typography.caption.lineHeight + spacing.xs
     : 0;
@@ -399,7 +422,11 @@ function MessageBubbleBase({
         <Reanimated.View
           ref={messageVisualRef}
           collapsable={false}
-          onLayout={onBodyFrame ? ({ nativeEvent }) => reportBodyFrame?.('cluster', nativeEvent.layout.height) : undefined}
+          onLayout={
+            onBodyFrame
+              ? ({ nativeEvent }) => reportBodyFrame?.('cluster', nativeEvent.layout.height)
+              : undefined
+          }
           style={[
             {
               alignSelf: isSelf ? 'flex-end' : 'flex-start',
@@ -454,7 +481,11 @@ function MessageBubbleBase({
               <View
                 ref={bubbleRef}
                 collapsable={false}
-                onLayout={onBodyFrame ? ({ nativeEvent }) => reportBodyFrame?.('body', nativeEvent.layout.height) : undefined}
+                onLayout={
+                  onBodyFrame
+                    ? ({ nativeEvent }) => reportBodyFrame?.('body', nativeEvent.layout.height)
+                    : undefined
+                }
               >
                 {body}
               </View>
@@ -530,10 +561,7 @@ function MessageBubbleBase({
             image/file/link with its own press handler) — a tap toggles this
             message instead of triggering the content's action. */}
         {selectionMode ? (
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={() => onToggleSelect?.()}
-          />
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => onToggleSelect?.()} />
         ) : null}
       </DesktopView>
     </GestureDetector>
@@ -606,7 +634,11 @@ function MessageHighlight({ tick }: { tick: number }) {
 
 /** Hidden reply SVGs and their mappers are only needed during an actual swipe.
  * Keeping them out of buffered rows avoids hundreds of idle native resources. */
-function SwipeReplyDecorations({ tx, isSelf, hasAttachment }: {
+function SwipeReplyDecorations({
+  tx,
+  isSelf,
+  hasAttachment,
+}: {
   tx: SharedValue<number>;
   isSelf: boolean;
   hasAttachment: boolean;
@@ -644,12 +676,7 @@ function SwipeReplyDecorations({ tx, isSelf, hasAttachment }: {
         position: 'absolute',
         top: 0,
         bottom: 0,
-        end: swipeReplyEdgeInset(
-          hasAttachment,
-          isSelf,
-          'end',
-          ATTACHMENT_FAILURE_TARGET_SIZE,
-        ),
+        end: swipeReplyEdgeInset(hasAttachment, isSelf, 'end', ATTACHMENT_FAILURE_TARGET_SIZE),
         justifyContent: 'center',
         pointerEvents: 'none',
       }}
@@ -669,11 +696,7 @@ function SwipeReplyDecorations({ tx, isSelf, hasAttachment }: {
       >
         {/* The accent arrow crossfades over the muted arrow once the drag will
             commit the reply. */}
-        <CornerUpLeft
-          size={15}
-          color={c.textMuted}
-          style={directionalIconStyle}
-        />
+        <CornerUpLeft size={15} color={c.textMuted} style={directionalIconStyle} />
         <Reanimated.View
           style={[
             {
@@ -688,11 +711,7 @@ function SwipeReplyDecorations({ tx, isSelf, hasAttachment }: {
             replyArmedArrow,
           ]}
         >
-          <CornerUpLeft
-            size={15}
-            color={c.accent}
-            style={directionalIconStyle}
-          />
+          <CornerUpLeft size={15} color={c.accent} style={directionalIconStyle} />
         </Reanimated.View>
       </Reanimated.View>
     </View>
@@ -739,11 +758,7 @@ function areEqual(a: Props, b: Props): boolean {
   const at1 = a.attachment;
   const at2 = b.attachment;
   if (!!at1 !== !!at2) return false;
-  if (
-    at1 &&
-    at2 &&
-    (at1.url !== at2.url || at1.mime !== at2.mime || at1.name !== at2.name)
-  ) {
+  if (at1 && at2 && (at1.url !== at2.url || at1.mime !== at2.mime || at1.name !== at2.name)) {
     return false;
   }
 
@@ -787,10 +802,7 @@ function areEqual(a: Props, b: Props): boolean {
   return true;
 }
 
-function tagsEqual(
-  a: string[][] | null | undefined,
-  b: string[][] | null | undefined,
-): boolean {
+function tagsEqual(a: string[][] | null | undefined, b: string[][] | null | undefined): boolean {
   if (a === b) return true;
   if (!a || !b || a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) {

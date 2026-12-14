@@ -2,6 +2,6 @@ import { DefaultApplicationsPage } from '@/components/napplet/DefaultApplication
 import { useActiveAccount } from '@/stores/active-account.store';
 
 export default function ExploreDefaultAppsScreen() {
-  const account = useActiveAccount(state => state.activePubkey);
+  const account = useActiveAccount((state) => state.activePubkey);
   return <DefaultApplicationsPage key={account} account={account ?? ''} />;
 }

@@ -1,6 +1,13 @@
 import { androidDensity, density } from '@/theme/layout';
 
-import { getBottomChromeInset, getComposerBottomInset, getFloatingTabBarHorizontalInsets, getFloatingTabBarLayout, getTabHighlightLayout, tabSlotInset } from '../bottom-chrome';
+import {
+  getBottomChromeInset,
+  getComposerBottomInset,
+  getFloatingTabBarHorizontalInsets,
+  getFloatingTabBarLayout,
+  getTabHighlightLayout,
+  tabSlotInset,
+} from '../bottom-chrome';
 
 it.each([288, 319, 384])('matches the outer and inner tab gaps on a %d-unit bar', (width) => {
   const { slotWidth, highlightWidth } = getTabHighlightLayout(width, 4);
@@ -37,36 +44,67 @@ describe('composer bottom inset', () => {
 
 describe('floating tab bar layout', () => {
   it('preserves the gutters when the pane is narrower than the surface cap', () => {
-    expect(getFloatingTabBarHorizontalInsets(390, { left: 0, right: 0 })).toEqual({ left: 16, right: 16 });
+    expect(getFloatingTabBarHorizontalInsets(390, { left: 0, right: 0 })).toEqual({
+      left: 16,
+      right: 16,
+    });
   });
 
   it('centres the capped surface between asymmetric safe edges', () => {
-    expect(getFloatingTabBarHorizontalInsets(860, { left: 44, right: 0 })).toEqual({ left: 260, right: 216 });
-    expect(getFloatingTabBarHorizontalInsets(860, { left: 0, right: 44 })).toEqual({ left: 216, right: 260 });
+    expect(getFloatingTabBarHorizontalInsets(860, { left: 44, right: 0 })).toEqual({
+      left: 260,
+      right: 216,
+    });
+    expect(getFloatingTabBarHorizontalInsets(860, { left: 0, right: 44 })).toEqual({
+      left: 216,
+      right: 260,
+    });
   });
 
   it('uses only the primary pane’s outside safe edge in a split window', () => {
     const safeArea = { left: 12, right: 26 };
     expect(getFloatingTabBarHorizontalInsets(319, safeArea, true)).toEqual({ left: 28, right: 16 });
-    expect(getFloatingTabBarHorizontalInsets(319, safeArea, true, true)).toEqual({ left: 16, right: 42 });
+    expect(getFloatingTabBarHorizontalInsets(319, safeArea, true, true)).toEqual({
+      left: 16,
+      right: 42,
+    });
   });
 
   it('keeps the desktop tab surface six units above the window edge', () => {
-    expect(getFloatingTabBarLayout(34, true)).toEqual({ surfaceHeight: 48, top: 4, bottom: 6, height: 58 });
+    expect(getFloatingTabBarLayout(34, true)).toEqual({
+      surfaceHeight: 48,
+      top: 4,
+      bottom: 6,
+      height: 58,
+    });
   });
 
   it.each([
     ['Android without a safe area', 0, false, androidDensity],
     ['Android with a safe area', 34, false, androidDensity],
     ['Electron', 0, true, density.desktop],
-  ] as const)('aligns composer and tab centres on %s', (_platform, safeAreaBottom, isElectron, metrics) => {
-    const tabs = getFloatingTabBarLayout(safeAreaBottom, isElectron);
-    const composerBottom = getBottomChromeInset(safeAreaBottom, isElectron) + metrics.composerPaddingBottom;
-    expect(composerBottom + metrics.inputHeight / 2).toBe(tabs.bottom + tabs.surfaceHeight / 2);
-  });
+  ] as const)(
+    'aligns composer and tab centres on %s',
+    (_platform, safeAreaBottom, isElectron, metrics) => {
+      const tabs = getFloatingTabBarLayout(safeAreaBottom, isElectron);
+      const composerBottom =
+        getBottomChromeInset(safeAreaBottom, isElectron) + metrics.composerPaddingBottom;
+      expect(composerBottom + metrics.inputHeight / 2).toBe(tabs.bottom + tabs.surfaceHeight / 2);
+    },
+  );
 
   it('uses the same surface height above fallback and device-reported mobile insets', () => {
-    expect(getFloatingTabBarLayout(0, false)).toEqual({ surfaceHeight: 60, top: 4, bottom: 16, height: 80 });
-    expect(getFloatingTabBarLayout(34, false)).toEqual({ surfaceHeight: 60, top: 4, bottom: 38, height: 102 });
+    expect(getFloatingTabBarLayout(0, false)).toEqual({
+      surfaceHeight: 60,
+      top: 4,
+      bottom: 16,
+      height: 80,
+    });
+    expect(getFloatingTabBarLayout(34, false)).toEqual({
+      surfaceHeight: 60,
+      top: 4,
+      bottom: 38,
+      height: 102,
+    });
   });
 });

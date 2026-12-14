@@ -4,13 +4,17 @@ import { AppProgressBar } from '../AppProgressBar';
 
 let mockColors = { insetFill: 'light-track', accent: 'light-accent' };
 jest.mock('@/theme', () => ({
-  radius: { full: 9999 }, spacing: { xs: 4 }, useThemeColors: () => mockColors,
+  radius: { full: 9999 },
+  spacing: { xs: 4 },
+  useThemeColors: () => mockColors,
 }));
 
-it.each(['light', 'dark'])('uses the current %s theme and exposes accessible progress', mode => {
+it.each(['light', 'dark'])('uses the current %s theme and exposes accessible progress', (mode) => {
   mockColors = { insetFill: `${mode}-track`, accent: `${mode}-accent` };
   let renderer!: ReactTestRenderer;
-  act(() => { renderer = create(<AppProgressBar value={0.256} label="Downloading app" />); });
+  act(() => {
+    renderer = create(<AppProgressBar value={0.256} label="Downloading app" />);
+  });
   const [track, fill] = renderer.root.findAllByType(View);
   expect(track.props.style.backgroundColor).toBe(mockColors.insetFill);
   expect(fill.props.style.backgroundColor).toBe(mockColors.accent);

@@ -15,13 +15,15 @@ export function MediaSlider(props: MediaSliderProps) {
         min={0}
         max={props.max ?? 1}
         modifiers={[disabledModifier(!!props.disabled)]}
-        onValueChange={(value) => { draft.current = value; props.onValueChange(value); }}
+        onValueChange={(value) => {
+          draft.current = value;
+          props.onValueChange(value);
+        }}
         onEditingChanged={(editing) => {
           if (editing) {
             draft.current = props.value;
             props.onSlidingStart?.();
-          }
-          else props.onSlidingComplete(draft.current);
+          } else props.onSlidingComplete(draft.current);
         }}
       />
     </MediaSliderHost>

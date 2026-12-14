@@ -6,7 +6,14 @@ import { db } from '@/db/client';
 import { wallets, walletTransactions } from '@/db/schema';
 import { isPaidTransaction } from '@/lib/wallet/invoice-status';
 
-const HIDDEN_TRANSACTION_STATES = ['expired', 'accepted', 'canceled', 'cancelled', 'failed', 'error'];
+const HIDDEN_TRANSACTION_STATES = [
+  'expired',
+  'accepted',
+  'canceled',
+  'cancelled',
+  'failed',
+  'error',
+];
 const MAX_EXPIRY_DELAY_MS = 2_147_483_647;
 
 export function useWallets(accountPubkey: string | null | undefined, liveDataEnabled = true) {

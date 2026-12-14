@@ -29,10 +29,7 @@ async function stageDataUri(uri: string): Promise<string> {
   const mime = uri.match(/^data:([^;,]+)/i)?.[1];
   stagedCaptureSequence += 1;
   const destination = `${await mediaSaveDir()}captured-${Date.now()}-${stagedCaptureSequence}${mimeToExt(mime) || '.bin'}`;
-  await platform.fileSystem.writeBytes(
-    destination,
-    new Uint8Array(await response.arrayBuffer()),
-  );
+  await platform.fileSystem.writeBytes(destination, new Uint8Array(await response.arrayBuffer()));
   return destination;
 }
 

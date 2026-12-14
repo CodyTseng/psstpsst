@@ -17,12 +17,20 @@ export function verificationCommands(unsignedApk, signedApk, copiedApk, env = pr
   if (!env.APKSIGNER && !sdk) throw new Error('Set ANDROID_HOME or APKSIGNER.');
   const apksigner = env.APKSIGNER || join(sdk, 'build-tools', '36.0.0', 'apksigner');
   return [
-    [env.PYTHON || 'python3', [join(scriptDirectory, 'copy-apk-signature.py'), signedApk, unsignedApk, copiedApk]],
+    [
+      env.PYTHON || 'python3',
+      [join(scriptDirectory, 'copy-apk-signature.py'), signedApk, unsignedApk, copiedApk],
+    ],
     [apksigner, ['verify', '--verbose', '--print-certs', copiedApk]],
   ];
 }
 
-export function verifyFdroidReproducibility(unsignedApk, signedApk, env = process.env, execute = run) {
+export function verifyFdroidReproducibility(
+  unsignedApk,
+  signedApk,
+  env = process.env,
+  execute = run,
+) {
   if (!unsignedApk || !signedApk || resolve(unsignedApk) === resolve(signedApk)) {
     throw new Error('Provide distinct unsigned and signed APK paths.');
   }

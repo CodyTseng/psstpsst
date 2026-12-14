@@ -17,26 +17,17 @@ describe('proximity link election', () => {
     expect(selectCanonicalProximityEndpoint(LOWER, HIGHER, endpoints)).toBe(
       'c:android-peripheral-id',
     );
-    expect(selectCanonicalProximityEndpoint(HIGHER, LOWER, endpoints)).toBe(
-      'p:ios-central-id',
-    );
+    expect(selectCanonicalProximityEndpoint(HIGHER, LOWER, endpoints)).toBe('p:ios-central-id');
   });
 
   it('keeps the current endpoint when it already has the preferred role', () => {
     const endpoints = ['c:new-address', 'c:stable-address', 'p:other-role'];
-    expect(
-      selectCanonicalProximityEndpoint(
-        LOWER,
-        HIGHER,
-        endpoints,
-        'c:stable-address',
-      ),
-    ).toBe('c:stable-address');
+    expect(selectCanonicalProximityEndpoint(LOWER, HIGHER, endpoints, 'c:stable-address')).toBe(
+      'c:stable-address',
+    );
   });
 
   it('uses the only authenticated role as a fallback', () => {
-    expect(
-      selectCanonicalProximityEndpoint(LOWER, HIGHER, ['p:only-link']),
-    ).toBe('p:only-link');
+    expect(selectCanonicalProximityEndpoint(LOWER, HIGHER, ['p:only-link'])).toBe('p:only-link');
   });
 });

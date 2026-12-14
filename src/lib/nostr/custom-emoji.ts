@@ -39,11 +39,7 @@ export function normalizeEmojiShortcode(value: string): string {
 }
 
 export function isValidEmojiShortcode(value: string): boolean {
-  return (
-    value.length > 0 &&
-    value.length <= MAX_EMOJI_SHORTCODE_LENGTH &&
-    SHORTCODE_RE.test(value)
-  );
+  return value.length > 0 && value.length <= MAX_EMOJI_SHORTCODE_LENGTH && SHORTCODE_RE.test(value);
 }
 
 export function isValidEmojiUrl(value: string): boolean {

@@ -12,10 +12,7 @@ export type MessageOrderKey = { orderAt: number; id: string };
  * Compare two message cursors by Nostr's replaceable-event freshness rule:
  * later timestamps win, and the lexicographically smaller event id wins ties.
  */
-export function isMessageOrderNewer(
-  candidate: MessageOrderKey,
-  current: MessageOrderKey,
-): boolean {
+export function isMessageOrderNewer(candidate: MessageOrderKey, current: MessageOrderKey): boolean {
   return (
     candidate.orderAt > current.orderAt ||
     (candidate.orderAt === current.orderAt && candidate.id < current.id)

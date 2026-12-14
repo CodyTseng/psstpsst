@@ -85,7 +85,13 @@ export function DmUnsupportedSheet({
       headerAction={
         <SheetHeaderButton
           accessibilityLabel={t('composer.recheck')}
-          icon={<RefreshCw strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={c.text} />}
+          icon={
+            <RefreshCw
+              strokeWidth={iconStrokeWidth.default}
+              size={uiDensity.headerActionIconSize}
+              color={c.text}
+            />
+          }
           onPress={onRecheck}
           disabled={checking}
         />

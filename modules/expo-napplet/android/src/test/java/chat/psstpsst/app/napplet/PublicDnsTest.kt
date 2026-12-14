@@ -14,9 +14,12 @@ class PublicDnsTest {
 
   @Test fun publicSystemAnswersDoNotUseFallback() {
     val public = addresses("159.198.46.2")
-    val dns = PublicDns(resolver(public), object : Dns {
-      override fun lookup(hostname: String): List<InetAddress> = error("Unexpected fallback")
-    })
+    val dns = PublicDns(
+      resolver(public),
+      object : Dns {
+        override fun lookup(hostname: String): List<InetAddress> = error("Unexpected fallback")
+      },
+    )
     assertEquals(public, dns.lookup("blossom.napplet.soy"))
   }
 
@@ -34,9 +37,12 @@ class PublicDnsTest {
   }
 
   @Test fun privateIpLiteralsNeverUseFallback() {
-    val dns = PublicDns(resolver(addresses("127.0.0.1")), object : Dns {
-      override fun lookup(hostname: String): List<InetAddress> = error("Unexpected fallback")
-    })
+    val dns = PublicDns(
+      resolver(addresses("127.0.0.1")),
+      object : Dns {
+        override fun lookup(hostname: String): List<InetAddress> = error("Unexpected fallback")
+      },
+    )
     assertThrows(UnknownHostException::class.java) { dns.lookup("127.0.0.1") }
     assertThrows(UnknownHostException::class.java) { dns.lookup("::1") }
   }

@@ -46,17 +46,15 @@ export function MediaViewer() {
     );
   }
   // Remount per open so a pending dismissal cannot hide a reopened image.
-  return (
-    <SingleImageLightbox
-      key={sessionId}
-      uri={target.uri}
-      onClose={close}
-    />
-  );
+  return <SingleImageLightbox key={sessionId} uri={target.uri} onClose={close} />;
 }
 
 /** Reusable single-image layer for the root viewer and an existing native Modal. */
-export function SingleImageLightbox({ uri, onClose, inModal = false }: {
+export function SingleImageLightbox({
+  uri,
+  onClose,
+  inModal = false,
+}: {
   uri: string;
   onClose: () => void;
   /** Native Modals cover the entire desktop window, including its title bar. */
@@ -71,7 +69,10 @@ export function SingleImageLightbox({ uri, onClose, inModal = false }: {
   const imageUri = useMemo(() => getSessionImageUri(uri) ?? uri, [uri]);
 
   const backdrop = useSharedValue(1);
-  const { animatedStyle, contentStyle, isClosing, requestClose } = useMediaViewerTransition(onClose, backdrop);
+  const { animatedStyle, contentStyle, isClosing, requestClose } = useMediaViewerTransition(
+    onClose,
+    backdrop,
+  );
 
   async function save() {
     if (saving) return;
@@ -113,8 +114,16 @@ export function SingleImageLightbox({ uri, onClose, inModal = false }: {
         },
       ]}
     >
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: c.lightboxBackdrop }, animatedStyle]} />
-      <Animated.View style={[StyleSheet.absoluteFill, contentStyle, { pointerEvents: isClosing ? 'none' : 'auto' }]}>
+      <Animated.View
+        style={[StyleSheet.absoluteFill, { backgroundColor: c.lightboxBackdrop }, animatedStyle]}
+      />
+      <Animated.View
+        style={[
+          StyleSheet.absoluteFill,
+          contentStyle,
+          { pointerEvents: isClosing ? 'none' : 'auto' },
+        ]}
+      >
         <ZoomableImage
           ref={imageRef}
           onScaleChange={setImageScale}

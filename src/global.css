@@ -21,7 +21,9 @@ html[data-psstpsst-electron] a {
   -webkit-user-drag: none;
 }
 
-html[data-psstpsst-electron] [role='tab']:hover:not(:active, [aria-selected='true']) > [data-psstpsst-tab-hover] {
+html[data-psstpsst-electron]
+  [role='tab']:hover:not(:active, [aria-selected='true'])
+  > [data-psstpsst-tab-hover] {
   opacity: 1;
   transition: opacity 150ms;
 }

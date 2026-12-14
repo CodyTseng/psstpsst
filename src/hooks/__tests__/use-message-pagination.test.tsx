@@ -1,7 +1,11 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import type { DatabaseSync } from 'node:sqlite';
 import { useMessages } from '../use-messages';
-import { emitMessageDeadlines, emitMessageDeletion, invalidateAllWarmedMessageTails } from '@/services/conversation/message-tail-cache';
+import {
+  emitMessageDeadlines,
+  emitMessageDeletion,
+  invalidateAllWarmedMessageTails,
+} from '@/services/conversation/message-tail-cache';
 jest.mock('@/i18n', () => ({ language: 'en', t: (key: string) => key }));
 
 jest.mock('@/db/client', () => {
@@ -17,7 +21,8 @@ jest.mock('@/db/client', () => {
   )`);
   const queries: string[] = [];
   return {
-    sqlite, queries,
+    sqlite,
+    queries,
     db: drizzle(async (query: string, params: unknown[]) => {
       queries.push(query);
       const statement = sqlite.prepare(query);
@@ -74,14 +79,18 @@ describe('chat cursor pagination', () => {
   beforeEach(async () => {
     sqlite.exec('DELETE FROM messages');
     invalidateAllWarmedMessageTails();
-    const insert = sqlite.prepare('INSERT INTO messages (account_pubkey, id, conversation_key, sender_pubkey, kind, content, created_at, order_at, reply_to_id, subject, tags, rumor, delivery_status, delivery_error, source_relays, deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, NULL, NULL, NULL, 0)');
+    const insert = sqlite.prepare(
+      'INSERT INTO messages (account_pubkey, id, conversation_key, sender_pubkey, kind, content, created_at, order_at, reply_to_id, subject, tags, rumor, delivery_status, delivery_error, source_relays, deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, NULL, NULL, NULL, 0)',
+    );
     for (let i = 1; i <= 420; i++) {
       insert.run('account', String(i), 'conversation', 'peer', 14, 'hello', 1000, i, '[]', '{}');
     }
     // Reactions between messages must not decide sender/date grouping.
     insert.run('account', 'reaction', 'conversation', 'account', 7, '+', 999, 105.5, '[]', '{}');
     queries.length = 0;
-    await act(async () => { renderer = create(<Harness />); });
+    await act(async () => {
+      renderer = create(<Harness />);
+    });
   });
   afterEach(() => act(() => renderer.unmount()));
   afterAll(() => sqlite.close());
@@ -93,69 +102,99 @@ describe('chat cursor pagination', () => {
       return null;
     }
     queries.length = 0;
-    await act(async () => { renderer.update(<EarlyTail />); });
+    await act(async () => {
+      renderer.update(<EarlyTail />);
+    });
     expect(result.windowLoaded).toBe(true);
     expect(result.bubbleMessages).toHaveLength(20);
     expect(result.bubbleMessages.at(-1)?.id).toBe('420');
     expect(queries).toHaveLength(1);
   });
 
-  it.each([21, 75])('keeps cold-open bubbles through late and live arrivals after %i reactions', async (reactionCount) => {
-    invalidateAllWarmedMessageTails();
-    sqlite.exec('DELETE FROM messages');
-    const insert = sqlite.prepare(
-      "INSERT INTO messages (account_pubkey, conversation_key, id, sender_pubkey, kind, content, created_at, order_at, tags, rumor) VALUES ('account', 'conversation', ?, 'peer', ?, ?, 1000, ?, '[]', '{}')",
-    );
-    insert.run('last-bubble', 14, 'hello', 1);
-    for (let index = 0; index < reactionCount; index += 1) {
-      insert.run(`reaction-${index}`, 7, '+', index + 2);
-    }
-    function EarlyTail({ live = false }: { live?: boolean }) {
-      result = useMessages('account', 'conversation', live, 'account', false, true);
-      return null;
-    }
-    queries.length = 0;
-    await act(async () => { renderer.update(<EarlyTail />); });
-    expect(result.windowLoaded).toBe(true);
-    expect(result.bubbleMessages.map(({ id }) => id)).toEqual(['last-bubble']);
-    expect(queries).toHaveLength(reactionCount === 75 ? 2 : 1);
-
-    insert.run('backfilled-bubble', 14, 'late', 2);
-    await act(notifyMessagesChanged);
-    expect(result.bubbleMessages.map(({ id }) => id)).toEqual(['last-bubble', 'backfilled-bubble']);
-
-    insert.run('new-bubble', 14, 'hi', reactionCount + 3);
-    await act(notifyMessagesChanged);
-    expect(result.bubbleMessages.map(({ id }) => id)).toEqual(['last-bubble', 'backfilled-bubble', 'new-bubble']);
-
-    if (reactionCount === 21) {
-      await act(async () => { renderer.update(<EarlyTail live />); });
-      await act(async () => { result.loadOlder(); });
-      expect(result.bubbleMessages.map(({ id }) => id)).toEqual(['last-bubble', 'backfilled-bubble', 'new-bubble']);
-      expect(result.messages.some(({ id }) => id === 'reaction-0')).toBe(true);
-    } else {
-      sqlite.prepare('UPDATE messages SET deleted = 1 WHERE id = ?').run('last-bubble');
+  it.each([21, 75])(
+    'keeps cold-open bubbles through late and live arrivals after %i reactions',
+    async (reactionCount) => {
+      invalidateAllWarmedMessageTails();
+      sqlite.exec('DELETE FROM messages');
+      const insert = sqlite.prepare(
+        "INSERT INTO messages (account_pubkey, conversation_key, id, sender_pubkey, kind, content, created_at, order_at, tags, rumor) VALUES ('account', 'conversation', ?, 'peer', ?, ?, 1000, ?, '[]', '{}')",
+      );
+      insert.run('last-bubble', 14, 'hello', 1);
+      for (let index = 0; index < reactionCount; index += 1) {
+        insert.run(`reaction-${index}`, 7, '+', index + 2);
+      }
+      function EarlyTail({ live = false }: { live?: boolean }) {
+        result = useMessages('account', 'conversation', live, 'account', false, true);
+        return null;
+      }
+      queries.length = 0;
       await act(async () => {
-        emitMessageDeletion('account', 'conversation', 'last-bubble');
-        await notifyMessagesChanged();
+        renderer.update(<EarlyTail />);
       });
-      expect(result.bubbleMessages.map(({ id }) => id)).toEqual(['backfilled-bubble', 'new-bubble']);
-    }
-  });
+      expect(result.windowLoaded).toBe(true);
+      expect(result.bubbleMessages.map(({ id }) => id)).toEqual(['last-bubble']);
+      expect(queries).toHaveLength(reactionCount === 75 ? 2 : 1);
+
+      insert.run('backfilled-bubble', 14, 'late', 2);
+      await act(notifyMessagesChanged);
+      expect(result.bubbleMessages.map(({ id }) => id)).toEqual([
+        'last-bubble',
+        'backfilled-bubble',
+      ]);
+
+      insert.run('new-bubble', 14, 'hi', reactionCount + 3);
+      await act(notifyMessagesChanged);
+      expect(result.bubbleMessages.map(({ id }) => id)).toEqual([
+        'last-bubble',
+        'backfilled-bubble',
+        'new-bubble',
+      ]);
+
+      if (reactionCount === 21) {
+        await act(async () => {
+          renderer.update(<EarlyTail live />);
+        });
+        await act(async () => {
+          result.loadOlder();
+        });
+        expect(result.bubbleMessages.map(({ id }) => id)).toEqual([
+          'last-bubble',
+          'backfilled-bubble',
+          'new-bubble',
+        ]);
+        expect(result.messages.some(({ id }) => id === 'reaction-0')).toBe(true);
+      } else {
+        sqlite.prepare('UPDATE messages SET deleted = 1 WHERE id = ?').run('last-bubble');
+        await act(async () => {
+          emitMessageDeletion('account', 'conversation', 'last-bubble');
+          await notifyMessagesChanged();
+        });
+        expect(result.bubbleMessages.map(({ id }) => id)).toEqual([
+          'backfilled-bubble',
+          'new-bubble',
+        ]);
+      }
+    },
+  );
 
   it('hides a timed row on foreground return before the cleanup transaction changes SQLite', () => {
     jest.useFakeTimers();
     try {
       const row = result.bubbleMessages[result.bubbleMessages.length - 1];
       const deadline = Date.now() + 1000;
-      act(() => { emitMessageDeadlines('account', 'conversation', [{ id: row.id, expiresAt: deadline }]); });
-      expect(result.bubbleMessages.some(message => message.id === row.id)).toBe(true);
+      act(() => {
+        emitMessageDeadlines('account', 'conversation', [{ id: row.id, expiresAt: deadline }]);
+      });
+      expect(result.bubbleMessages.some((message) => message.id === row.id)).toBe(true);
       jest.setSystemTime(deadline + 1000);
-      act(() => { for (const listener of appStateListeners) listener('active'); });
-      expect(result.bubbleMessages.some(message => message.id === row.id)).toBe(false);
+      act(() => {
+        for (const listener of appStateListeners) listener('active');
+      });
+      expect(result.bubbleMessages.some((message) => message.id === row.id)).toBe(false);
       expect(result.deletedMessageIds.has(row.id)).toBe(true);
-      expect(sqlite.prepare('SELECT content, deleted FROM messages WHERE id = ?').get(row.id))
-        .toEqual({ content: 'hello', deleted: 0 });
+      expect(
+        sqlite.prepare('SELECT content, deleted FROM messages WHERE id = ?').get(row.id),
+      ).toEqual({ content: 'hello', deleted: 0 });
     } finally {
       jest.useRealTimers();
     }
@@ -168,14 +207,18 @@ describe('chat cursor pagination', () => {
     expect(queries.filter((query) => query.includes('"rumor"'))).toHaveLength(1);
     queries.length = 0;
 
-    await act(async () => { result.loadOlder(); });
+    await act(async () => {
+      result.loadOlder();
+    });
     expect(result!.messages).toHaveLength(40);
     expect(Object.keys(result!.presentationsByMessageId)).toHaveLength(20);
     expect(Object.keys(result!.bubbleRenderItemsById)).toHaveLength(20);
     const databaseReads = queries.filter((query) => query.includes('"rumor"')).length;
     expect(databaseReads).toBe(1);
 
-    await act(async () => { result.loadOlder(); });
+    await act(async () => {
+      result.loadOlder();
+    });
     expect(result!.messages).toHaveLength(60);
     expect(result!.hasMoreNewer).toBe(false);
     expect(result!.anchored).toBe(false);
@@ -282,7 +325,9 @@ describe('chat cursor pagination', () => {
   it('retains the reading window across a burst larger than the live tail', async () => {
     await act(async () => result.loadOlder());
     const retainedIds = new Set(result!.messages.map((message) => message.id));
-    const insert = sqlite.prepare('INSERT INTO messages (account_pubkey, id, conversation_key, sender_pubkey, kind, content, created_at, order_at, reply_to_id, subject, tags, rumor, delivery_status, delivery_error, source_relays, deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, NULL, NULL, NULL, 0)');
+    const insert = sqlite.prepare(
+      'INSERT INTO messages (account_pubkey, id, conversation_key, sender_pubkey, kind, content, created_at, order_at, reply_to_id, subject, tags, rumor, delivery_status, delivery_error, source_relays, deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, NULL, NULL, NULL, 0)',
+    );
     for (let i = 421; i <= 500; i++) {
       insert.run('account', String(i), 'conversation', 'peer', 14, 'new', 1001, i, '[]', '{}');
     }

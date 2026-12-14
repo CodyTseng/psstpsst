@@ -25,9 +25,10 @@ describe('Avatar gradient references', () => {
     });
   });
 
-  const gradientImages = () => renderer!.root.findAllByType(Image).filter(
-    (node) => node.props.source?.uri?.startsWith('data:image/svg+xml,'),
-  );
+  const gradientImages = () =>
+    renderer!.root
+      .findAllByType(Image)
+      .filter((node) => node.props.source?.uri?.startsWith('data:image/svg+xml,'));
   const gradientSvgs = () => renderer!.root.findAllByType(SvgXml);
 
   it('renders native circular SVG layers with isolated gradient references', () => {
@@ -48,16 +49,10 @@ describe('Avatar gradient references', () => {
       expect(xml).toContain('<circle');
       expect(xml).not.toContain('<rect');
     });
-    const ids = before.map((xml) => Array.from(
-      xml.matchAll(/id="([^"]+)"/g),
-      (match) => match[1],
-    ));
+    const ids = before.map((xml) => Array.from(xml.matchAll(/id="([^"]+)"/g), (match) => match[1]));
     expect(ids[0].filter((id) => ids[1].includes(id))).toEqual([]);
     before.forEach((xml, index) => {
-      const references = Array.from(
-        xml.matchAll(/url\(#([^)]+)\)/g),
-        (match) => match[1],
-      );
+      const references = Array.from(xml.matchAll(/url\(#([^)]+)\)/g), (match) => match[1]);
       expect(references).toEqual(ids[index]);
     });
 
@@ -84,16 +79,26 @@ describe('Avatar gradient references', () => {
 
   it('signals capture readiness only after a picture displays or its fallback renders', async () => {
     const onArtworkReady = jest.fn();
-    act(() => { renderer = create(
-      <Avatar pubkey={pubkey} picture="https://example.com/avatar.png"
-        onArtworkReady={onArtworkReady} transitionDuration={0} />,
-    ); });
+    act(() => {
+      renderer = create(
+        <Avatar
+          pubkey={pubkey}
+          picture="https://example.com/avatar.png"
+          onArtworkReady={onArtworkReady}
+          transitionDuration={0}
+        />,
+      );
+    });
     expect(onArtworkReady).not.toHaveBeenCalled();
     const picture = renderer!.root.findByType(Image);
     expect(picture.props.transition).toBe(0);
-    await act(async () => { picture.props.onDisplay(); });
+    await act(async () => {
+      picture.props.onDisplay();
+    });
     expect(onArtworkReady).toHaveBeenCalledTimes(1);
-    await act(async () => { picture.props.onError(); });
+    await act(async () => {
+      picture.props.onError();
+    });
     expect(gradientSvgs()).toHaveLength(1);
     expect(onArtworkReady).toHaveBeenCalledTimes(2);
   });
@@ -114,9 +119,13 @@ describe('Avatar gradient references', () => {
     expect(gradientSvgs()).toHaveLength(0);
     const [failed, successful, unrelated] = renderer!.root.findAllByType(Image);
     expect(successful.props.style).toMatchObject({ borderRadius: 22 });
-    act(() => { void failed.props.onError(); });
+    act(() => {
+      void failed.props.onError();
+    });
     expect(gradientSvgs()).toHaveLength(1);
-    act(() => { void successful.props.onLoad(); });
+    act(() => {
+      void successful.props.onLoad();
+    });
 
     const [retried, stillSuccessful, stillUnrelated] = renderer!.root.findAllByType(Image);
     expect(retried).not.toBe(failed);
@@ -125,13 +134,21 @@ describe('Avatar gradient references', () => {
     expect(retried.props.source).toEqual({ uri: sharedUrl });
     expect(gradientSvgs()).toHaveLength(0);
 
-    act(() => { void retried.props.onError(); });
-    act(() => { void successful.props.onLoad(); });
+    act(() => {
+      void retried.props.onError();
+    });
+    act(() => {
+      void successful.props.onLoad();
+    });
     const secondRetry = renderer!.root.findAllByType(Image)[0];
     expect(secondRetry).not.toBe(retried);
-    act(() => { void secondRetry.props.onError(); });
+    act(() => {
+      void secondRetry.props.onError();
+    });
     const finalGradient = gradientSvgs()[0];
-    act(() => { void successful.props.onLoad(); });
+    act(() => {
+      void successful.props.onLoad();
+    });
     expect(gradientSvgs()[0]).toBe(finalGradient);
   });
 
@@ -144,14 +161,20 @@ describe('Avatar gradient references', () => {
         <Avatar pubkey={pubkey} picture={oldUrl} />
       </>
     );
-    act(() => { renderer = create(avatars(oldUrl)); });
+    act(() => {
+      renderer = create(avatars(oldUrl));
+    });
     const [first, second] = renderer!.root.findAllByType(Image);
-    act(() => { void first.props.onError(); });
+    act(() => {
+      void first.props.onError();
+    });
     expect(gradientSvgs()).toHaveLength(1);
     act(() => renderer!.update(avatars(newUrl)));
     expect(gradientSvgs()).toHaveLength(0);
     const changed = renderer!.root.findAllByType(Image)[0];
-    act(() => { void second.props.onLoad(); });
+    act(() => {
+      void second.props.onLoad();
+    });
     expect(renderer!.root.findAllByType(Image)[0]).toBe(changed);
     expect(gradientSvgs()).toHaveLength(0);
   });

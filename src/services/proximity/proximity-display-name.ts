@@ -1,7 +1,10 @@
 import { randomBytes } from '@noble/hashes/utils.js';
 
 import i18n, { matchSupportedLanguage } from '@/i18n';
-import { PROXIMITY_DEFAULT_NAMES, type ProximityNameVocabulary } from '@/i18n/proximity-default-names';
+import {
+  PROXIMITY_DEFAULT_NAMES,
+  type ProximityNameVocabulary,
+} from '@/i18n/proximity-default-names';
 
 export const PROXIMITY_DISPLAY_NAME_MAX_LENGTH = 32;
 

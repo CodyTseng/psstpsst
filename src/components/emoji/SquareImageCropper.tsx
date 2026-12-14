@@ -54,19 +54,13 @@ function maxOffset(baseExtent: number, scale: number, viewportSize: number): num
 
 /** A square framing viewport whose image transform stays on the UI thread. */
 export const SquareImageCropper = forwardRef<SquareImageCropperHandle, Props>(
-  function SquareImageCropper(
-    { uri, sourceWidth, sourceHeight, onReadyChange },
-    forwardedRef,
-  ) {
+  function SquareImageCropper({ uri, sourceWidth, sourceHeight, onReadyChange }, forwardedRef) {
     const c = useThemeColors();
     const { t } = useTranslation();
     const captureTargetRef = useRef<View>(null);
     const [viewportSize, setViewportSize] = useState(0);
     const [imageLoaded, setImageLoaded] = useState(false);
-    const coverScale = Math.max(
-      sourceWidth / sourceHeight,
-      sourceHeight / sourceWidth,
-    );
+    const coverScale = Math.max(sourceWidth / sourceHeight, sourceHeight / sourceWidth);
     const scale = useSharedValue(coverScale);
     const translationX = useSharedValue(0);
     const translationY = useSharedValue(0);
@@ -157,16 +151,8 @@ export const SquareImageCropper = forwardRef<SquareImageCropperHandle, Props>(
           'worklet';
           const limitX = maxOffset(baseWidth, scale.value, viewportSize);
           const limitY = maxOffset(baseHeight, scale.value, viewportSize);
-          translationX.value = clamp(
-            startTranslationX.value + event.translationX,
-            -limitX,
-            limitX,
-          );
-          translationY.value = clamp(
-            startTranslationY.value + event.translationY,
-            -limitY,
-            limitY,
-          );
+          translationX.value = clamp(startTranslationX.value + event.translationX, -limitX, limitX);
+          translationY.value = clamp(startTranslationY.value + event.translationY, -limitY, limitY);
         });
 
       const pinch = Gesture.Pinch()
@@ -194,10 +180,7 @@ export const SquareImageCropper = forwardRef<SquareImageCropperHandle, Props>(
     ]);
 
     const translationStyle = useAnimatedStyle(() => ({
-      transform: [
-        { translateX: translationX.value },
-        { translateY: translationY.value },
-      ],
+      transform: [{ translateX: translationX.value }, { translateY: translationY.value }],
     }));
     const scaleStyle = useAnimatedStyle(() => ({
       transform: [{ scale: scale.value }],
@@ -266,7 +249,9 @@ export const SquareImageCropper = forwardRef<SquareImageCropperHandle, Props>(
         {IS_ELECTRON ? (
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
             <IconButton
-              icon={<Minus strokeWidth={iconStrokeWidth.default} size={spacing.xl} color={c.text} />}
+              icon={
+                <Minus strokeWidth={iconStrokeWidth.default} size={spacing.xl} color={c.text} />
+              }
               variant="secondary"
               accessibilityLabel={t('emoji.zoom_out')}
               disabled={!imageLoaded || !viewportSize || zoomLimits.atMinimum}

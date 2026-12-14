@@ -6,7 +6,11 @@ import { isDisappearingMessage } from '@/lib/nostr/disappearing-message';
 import { KIND_REACTION } from '@/services/crypto/nip17-gift-wrap';
 
 import { discardNotificationEvents } from './notification-events.service';
-import { filterNotifiableMessages, type NotificationCandidate, type NotificationConversation } from './notification-filter';
+import {
+  filterNotifiableMessages,
+  type NotificationCandidate,
+  type NotificationConversation,
+} from './notification-filter';
 import { getNotificationPreview } from './notification-preview';
 import {
   getNotificationContentPreferences,
@@ -37,39 +41,57 @@ export async function buildNotificationContent(
     hasReactions?: boolean;
     conversation: NotificationConversation;
   },
-): Promise<{ title: string; subtitle?: string; body?: string; avatarUrl?: string; communication?: NotificationCommunication }> {
-  const contentPreferences = options.preferences ?? await getNotificationContentPreferences();
+): Promise<{
+  title: string;
+  subtitle?: string;
+  body?: string;
+  avatarUrl?: string;
+  communication?: NotificationCommunication;
+}> {
+  const contentPreferences = options.preferences ?? (await getNotificationContentPreferences());
   const reaction = latest.kind === KIND_REACTION;
   const hasReactions = options.hasReactions ?? reaction;
-  const genericTitle = count > 1
-    ? hasReactions ? i18n.t('notifications.new_activity') : i18n.t('notifications.new_messages', { count })
-    : reaction ? i18n.t('notifications.new_reaction')
-      : i18n.t(options.conversation.groupId ? 'group.new_message' : 'notifications.new_message');
-  const showMessageContent = contentPreferences.showMessageContent &&
+  const genericTitle =
+    count > 1
+      ? hasReactions
+        ? i18n.t('notifications.new_activity')
+        : i18n.t('notifications.new_messages', { count })
+      : reaction
+        ? i18n.t('notifications.new_reaction')
+        : i18n.t(options.conversation.groupId ? 'group.new_message' : 'notifications.new_message');
+  const showMessageContent =
+    contentPreferences.showMessageContent &&
     !isDisappearingMessage(latest, options.conversation.deliveryKind);
-  const preview = contentPreferences.showSender || showMessageContent
-    ? await getNotificationPreview(latest, accountPubkey, {
-        includeIdentity: contentPreferences.showSender,
-        conversation: options.conversation,
-      })
-    : null;
-  const title = contentPreferences.showSender && preview?.displayName
-    ? preview.displayName : genericTitle;
+  const preview =
+    contentPreferences.showSender || showMessageContent
+      ? await getNotificationPreview(latest, accountPubkey, {
+          includeIdentity: contentPreferences.showSender,
+          conversation: options.conversation,
+        })
+      : null;
+  const title =
+    contentPreferences.showSender && preview?.displayName ? preview.displayName : genericTitle;
   return {
     title,
     subtitle: title !== genericTitle && count > 1 ? genericTitle : undefined,
     body: showMessageContent
-      ? preview?.group && contentPreferences.showSender && preview.senderName && preview.messageContent
+      ? preview?.group &&
+        contentPreferences.showSender &&
+        preview.senderName &&
+        preview.messageContent
         ? `${preview.senderName}: ${preview.messageContent}`
-        : preview?.messageContent ?? undefined
+        : (preview?.messageContent ?? undefined)
       : i18n.t('notifications.open_to_view_message'),
-    communication: contentPreferences.showSender ? {
-      senderId: latest.pubkey,
-      senderName: preview?.senderName ?? preview?.displayName ?? resolveDisplayName(latest.pubkey),
-      recipientId: accountPubkey,
-      conversationId: `${accountPubkey}:${options.conversation.conversationKey}`,
-      groupName: preview?.group ? preview.displayName ?? undefined : undefined,
-    } : undefined,
-    avatarUrl: contentPreferences.showSender ? preview?.avatarUrl ?? undefined : undefined,
+    communication: contentPreferences.showSender
+      ? {
+          senderId: latest.pubkey,
+          senderName:
+            preview?.senderName ?? preview?.displayName ?? resolveDisplayName(latest.pubkey),
+          recipientId: accountPubkey,
+          conversationId: `${accountPubkey}:${options.conversation.conversationKey}`,
+          groupName: preview?.group ? (preview.displayName ?? undefined) : undefined,
+        }
+      : undefined,
+    avatarUrl: contentPreferences.showSender ? (preview?.avatarUrl ?? undefined) : undefined,
   };
 }

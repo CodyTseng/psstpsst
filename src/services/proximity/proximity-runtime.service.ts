@@ -1,7 +1,13 @@
-import { clearReactionPreviewForDeletedTarget, recordReactionPreview } from '@/services/conversation/reaction-preview.service';
+import {
+  clearReactionPreviewForDeletedTarget,
+  recordReactionPreview,
+} from '@/services/conversation/reaction-preview.service';
 import { authoredExpirationTags } from '@/services/conversation/message-expiry-preference';
 import {
-  DISAPPEAR_AFTER_TAG, MESSAGE_EXPIRATION_TAG, isExpiredMessage, messageExpiryFields,
+  DISAPPEAR_AFTER_TAG,
+  MESSAGE_EXPIRATION_TAG,
+  isExpiredMessage,
+  messageExpiryFields,
 } from '@/lib/nostr/disappearing-message';
 import { recordNotificationEvent } from '@/services/notifications/notification-events.service';
 import { and, asc, desc, eq, inArray, isNotNull, like, lte, ne, or, sql } from 'drizzle-orm';
@@ -36,16 +42,30 @@ import {
   withMessageOrderTag,
 } from '@/lib/nostr/message-order';
 import { resolveDisplayName } from '@/lib/nostr/display-name';
-import { platform } from '@/platform';
-import type { ProximityTransportPort, ProximityTransportSubscription } from '@/platform';
-import { emitMessageDeletion, mergeStoredMessageIntoTail } from '@/services/conversation/message-tail-cache';
-import { deliveryStatusStore } from '@/services/dm/delivery-status';
-import { nextRumorTimestamp, rumorTimestampFromOrderAt, type RumorTimestamp } from '@/services/dm/rumor-clock';
-import { buildRumor, KIND_CHAT, KIND_FILE, KIND_MESSAGE_DELETION, KIND_REACTION } from '@/services/crypto/nip17-gift-wrap';
-import { recordAttachmentMedia, recordEmbeddedMedia } from '@/services/files/media-index.service';
 import {
-  nearbyFileUploadService,
-} from '@/services/files/nearby-file-upload.service';
+  platform,
+  type ProximityTransportPort,
+  type ProximityTransportSubscription,
+} from '@/platform';
+import {
+  emitMessageDeletion,
+  mergeStoredMessageIntoTail,
+} from '@/services/conversation/message-tail-cache';
+import { deliveryStatusStore } from '@/services/dm/delivery-status';
+import {
+  nextRumorTimestamp,
+  rumorTimestampFromOrderAt,
+  type RumorTimestamp,
+} from '@/services/dm/rumor-clock';
+import {
+  buildRumor,
+  KIND_CHAT,
+  KIND_FILE,
+  KIND_MESSAGE_DELETION,
+  KIND_REACTION,
+} from '@/services/crypto/nip17-gift-wrap';
+import { recordAttachmentMedia, recordEmbeddedMedia } from '@/services/files/media-index.service';
+import { nearbyFileUploadService } from '@/services/files/nearby-file-upload.service';
 import { notifyNearbyRemoteAvailable } from '@/services/files/nearby-file-download.service';
 
 import {
@@ -515,11 +535,7 @@ class ProximityService {
       ) {
         continue;
       }
-      void this.sendSecure(
-        context,
-        ProximityPacketType.ProfileUpdate,
-        payload,
-      ).catch(() => {});
+      void this.sendSecure(context, ProximityPacketType.ProfileUpdate, payload).catch(() => {});
     }
   }
 
@@ -566,7 +582,8 @@ class ProximityService {
     }
     try {
       await native.startScanAsync(durationMs);
-      if (IS_DEVELOPMENT_BUILD) console.info(`[nearby] trace scan submitted duration=${durationMs}`);
+      if (IS_DEVELOPMENT_BUILD)
+        console.info(`[nearby] trace scan submitted duration=${durationMs}`);
     } catch (error) {
       if (IS_DEVELOPMENT_BUILD)
         console.info(
@@ -760,16 +777,11 @@ class ProximityService {
     const canonicalIsAuthenticated =
       canonicalEndpoint != null &&
       this.authenticatedEndpoints(peerPubkey).includes(canonicalEndpoint);
-    if (
-      canonicalIsAuthenticated &&
-      canonicalContext &&
-      canonicalContext.phase !== 'ready'
-    ) {
+    if (canonicalIsAuthenticated && canonicalContext && canonicalContext.phase !== 'ready') {
       const peer = proximitySessionStore.getState().peers[peerPubkey];
       if (
         peer &&
-        (canonicalContext.phase === 'electing' ||
-          canonicalContext.phase === 'awaiting_access')
+        (canonicalContext.phase === 'electing' || canonicalContext.phase === 'awaiting_access')
       ) {
         proximitySessionStore.getState().upsertPeer({
           ...peer,
@@ -845,8 +857,7 @@ class ProximityService {
       lastSeenAt: now,
       deviceStatus: hasSignal ? 'online' : (existing?.deviceStatus ?? 'offline'),
       connectionStatus: existing?.connectionStatus ?? 'disconnected',
-      connectionFailure:
-        existing?.connectionFailure ?? this.connectionFailures.get(pubkey) ?? null,
+      connectionFailure: existing?.connectionFailure ?? this.connectionFailures.get(pubkey) ?? null,
     });
   }
 
@@ -865,9 +876,7 @@ class ProximityService {
       if (pubkey === this.identity.proximityPubkey) return;
       const firstProfileForEndpoint = !this.endpointProfiles.has(event.endpointId);
       const announcedRssi =
-        typeof event.rssi === 'number' && Number.isFinite(event.rssi)
-          ? Math.round(event.rssi)
-          : 0;
+        typeof event.rssi === 'number' && Number.isFinite(event.rssi) ? Math.round(event.rssi) : 0;
       const rssi =
         firstProfileForEndpoint && announcedRssi !== 0 && announcedRssi !== 127
           ? announcedRssi
@@ -916,8 +925,7 @@ class ProximityService {
           .catch(() => {});
         return;
       }
-      const generation =
-        suppliedGeneration ?? (this.endpointGenerations.get(endpointId) ?? 0) + 1;
+      const generation = suppliedGeneration ?? (this.endpointGenerations.get(endpointId) ?? 0) + 1;
       this.endpointGenerations.set(endpointId, generation);
       this.ignoredEndpoints.delete(endpointId);
       this.connectedEndpoints.add(endpointId);
@@ -1093,11 +1101,7 @@ class ProximityService {
   }
 
   private async resumeRejectedAccess(context: EndpointContext): Promise<boolean> {
-    if (
-      context.role !== 'initiator' ||
-      context.phase !== 'access_rejected' ||
-      !context.secure
-    ) {
+    if (context.role !== 'initiator' || context.phase !== 'access_rejected' || !context.secure) {
       return false;
     }
     if (context.timer) clearTimeout(context.timer);
@@ -1167,10 +1171,7 @@ class ProximityService {
     void packetResult.catch(() => {});
     const previous = this.endpointSends.get(queueKey) ?? Promise.resolve();
     const current = previous.then(async () => {
-      if (
-        this.endpointContexts.get(endpointId) !== context ||
-        context.phase === 'closed'
-      ) {
+      if (this.endpointContexts.get(endpointId) !== context || context.phase === 'closed') {
         throw new StaleEndpointContextError();
       }
       const encoded = await packetResult;
@@ -1224,7 +1225,7 @@ class ProximityService {
           ? await secure.shouldRotateBeforeSend(queuedPayload.length)
           : false;
       // A cancelled message must not consume a Noise sequence.
-      if (shouldSeal && !await shouldSeal()) return null;
+      if (shouldSeal && !(await shouldSeal())) return null;
       if (type !== ProximityPacketType.Close && shouldRotate) {
         rotationRequired = true;
         return secure.seal(
@@ -1270,19 +1271,18 @@ class ProximityService {
       console.info(
         `[nearby] trace inbound queued endpoint=${endpointId} eventGeneration=${String(event.generation)} current=${queuedContext?.role ?? 'none'}/${queuedContext?.phase ?? 'none'}/${queuedContext?.generation ?? 'none'} type=${packetTypeForLog(event.payload)} bytes=${event.payload.length}`,
       );
-    if (
-      typeof event.generation === 'number' &&
-      queuedContext?.generation !== event.generation
-    ) {
+    if (typeof event.generation === 'number' && queuedContext?.generation !== event.generation) {
       return;
     }
     const previous = this.endpointReceives.get(endpointId) ?? Promise.resolve();
-    const current = previous.catch(() => {}).then(() => {
-      // A native callback queued by an old physical link must never be applied
-      // to a replacement context that reused the same endpoint identifier.
-      if (queuedContext && this.endpointContexts.get(endpointId) !== queuedContext) return;
-      return this.onPacket(event);
-    });
+    const current = previous
+      .catch(() => {})
+      .then(() => {
+        // A native callback queued by an old physical link must never be applied
+        // to a replacement context that reused the same endpoint identifier.
+        if (queuedContext && this.endpointContexts.get(endpointId) !== queuedContext) return;
+        return this.onPacket(event);
+      });
     this.endpointReceives.set(endpointId, current);
     void current
       .finally(() => {
@@ -1303,10 +1303,7 @@ class ProximityService {
     }
     const previous = this.endpointContexts.get(event.endpointId);
     if (!previous || previous.role !== 'responder' || previous.phase !== 'closed') return;
-    if (
-      typeof event.generation === 'number' &&
-      event.generation !== previous.generation
-    ) {
+    if (typeof event.generation === 'number' && event.generation !== previous.generation) {
       return;
     }
     if (!this.hasEndpointCapacity()) return;
@@ -1337,11 +1334,7 @@ class ProximityService {
   private async onPacket(event: Record<string, unknown>): Promise<void> {
     if (!this.identity || typeof event.endpointId !== 'string' || !isBytes(event.payload)) return;
     const context = this.endpointContexts.get(event.endpointId);
-    if (
-      !context ||
-      context.phase === 'closed' ||
-      this.ignoredEndpoints.has(event.endpointId)
-    ) {
+    if (!context || context.phase === 'closed' || this.ignoredEndpoints.has(event.endpointId)) {
       return;
     }
     try {
@@ -1362,10 +1355,7 @@ class ProximityService {
         if (isHandshakePacket(event.payload)) {
           const envelope = decodeHandshakeEnvelope(event.payload);
           const handshakeId = decodeHandshakeId(envelope.type, envelope.payload);
-          if (
-            context.handshakeId &&
-            !confirmationsEqual(handshakeId, context.handshakeId)
-          ) {
+          if (context.handshakeId && !confirmationsEqual(handshakeId, context.handshakeId)) {
             return;
           }
           throw new ConflictingHandshakePacketError();
@@ -1456,11 +1446,7 @@ class ProximityService {
     this.finishChatRequest(context.peerPubkey, 'failed');
   }
 
-  private logEndpointFailure(
-    context: EndpointContext,
-    stage: string,
-    error?: unknown,
-  ): void {
+  private logEndpointFailure(context: EndpointContext, stage: string, error?: unknown): void {
     if (!IS_DEVELOPMENT_BUILD) return;
     const detail = error instanceof Error ? `: ${error.message}` : '';
     console.info(
@@ -1499,10 +1485,7 @@ class ProximityService {
     ) {
       if (context.phase !== 'server_hello_sent') return;
       this.resetResponderHandshake(context);
-    } else if (
-      context.handshakeId &&
-      !confirmationsEqual(handshakeId, context.handshakeId)
-    ) {
+    } else if (context.handshakeId && !confirmationsEqual(handshakeId, context.handshakeId)) {
       if (IS_DEVELOPMENT_BUILD)
         console.info(
           `[nearby] trace handshake discarded-id endpoint=${context.endpointId} generation=${context.generation} phase=${context.phase} type=${packetTypeForLog(packet)}`,
@@ -1564,10 +1547,7 @@ class ProximityService {
     return true;
   }
 
-  private isClaimedHandshakeRetransmission(
-    context: EndpointContext,
-    packet: Uint8Array,
-  ): boolean {
+  private isClaimedHandshakeRetransmission(context: EndpointContext, packet: Uint8Array): boolean {
     const type = packet[1] as ProximityPacketType | undefined;
     if (type == null) return false;
     const claimed = context.receivedHandshakePackets?.get(type);
@@ -1613,7 +1593,7 @@ class ProximityService {
       if (IS_DEVELOPMENT_BUILD)
         console.info(
           `[nearby] trace responder client-hello abandoned endpoint=${context.endpointId} generation=${context.generation} current=${this.endpointContexts.get(context.endpointId)?.phase ?? 'none'}`,
-      );
+        );
       return;
     }
     const selectedCapabilities =
@@ -1657,14 +1637,9 @@ class ProximityService {
     }
     const noise = context.noise;
     if (!confirmationsEqual(hello.handshakeId, context.handshakeId)) return;
-    const serverPayload = decodeServerHelloPayload(
-      await readNoiseMessageB(noise, hello.message),
-    );
+    const serverPayload = decodeServerHelloPayload(await readNoiseMessageB(noise, hello.message));
     if (
-      !confirmationsEqual(
-        await noiseRemoteStaticKey(noise),
-        serverPayload.profile.noisePublicKey,
-      )
+      !confirmationsEqual(await noiseRemoteStaticKey(noise), serverPayload.profile.noisePublicKey)
     ) {
       throw new Error('Responder Noise identity changed');
     }
@@ -1703,21 +1678,14 @@ class ProximityService {
     context.selectedCapabilities = serverPayload.selectedCapabilities;
     context.maxRecordSize = serverPayload.maxRecordSize;
     this.scheduleHandshakeTimeout(context);
-    await this.sendPacket(
-      context,
-      encodeClientAuth({ handshakeId: context.handshakeId, message }),
-    );
+    await this.sendPacket(context, encodeClientAuth({ handshakeId: context.handshakeId, message }));
     if (
       this.endpointContexts.get(context.endpointId) !== context ||
       context.phase !== 'client_hello_sent'
     ) {
       return;
     }
-    const secure = await createNoiseSecureSession(
-      'initiator',
-      noise,
-      context.maxRecordSize,
-    );
+    const secure = await createNoiseSecureSession('initiator', noise, context.maxRecordSize);
     if (
       this.endpointContexts.get(context.endpointId) !== context ||
       context.phase !== 'client_hello_sent'
@@ -1739,12 +1707,7 @@ class ProximityService {
     if (!confirmationsEqual(auth.handshakeId, context.handshakeId)) return;
     const finalPayload = await readNoiseMessageC(noise, auth.message);
     if (finalPayload.length !== 0) throw new Error('Unexpected Noise message C payload');
-    if (
-      !confirmationsEqual(
-        await noiseRemoteStaticKey(noise),
-        context.profile.noisePublicKey,
-      )
-    ) {
+    if (!confirmationsEqual(await noiseRemoteStaticKey(noise), context.profile.noisePublicKey)) {
       throw new Error('Initiator Noise identity changed');
     }
     await yieldToUi();
@@ -1754,11 +1717,7 @@ class ProximityService {
     ) {
       return;
     }
-    const secure = await createNoiseSecureSession(
-      'responder',
-      noise,
-      context.maxRecordSize,
-    );
+    const secure = await createNoiseSecureSession('responder', noise, context.maxRecordSize);
     if (
       this.endpointContexts.get(context.endpointId) !== context ||
       context.phase !== 'server_hello_sent'
@@ -1828,9 +1787,7 @@ class ProximityService {
       (id) => !this.ignoredEndpoints.has(id),
     );
     const currentEndpoint = this.canonicalEndpoints.get(peerPubkey);
-    const currentContext = currentEndpoint
-      ? this.endpointContexts.get(currentEndpoint)
-      : undefined;
+    const currentContext = currentEndpoint ? this.endpointContexts.get(currentEndpoint) : undefined;
     if (IS_DEVELOPMENT_BUILD)
       console.info(
         `[nearby] trace election peer=${peerPubkey.slice(0, 8)} endpoints=${endpoints.join(',') || 'none'} current=${currentEndpoint ?? 'none'} currentPhase=${currentContext?.phase ?? 'none'}`,
@@ -1901,15 +1858,13 @@ class ProximityService {
     this.scheduleAccessTimeout(context);
     const peer = proximitySessionStore.getState().peers[peerPubkey];
     if (peer)
-      proximitySessionStore
-        .getState()
-        .upsertPeer({
-          ...peer,
-          endpointId: selected,
-          deviceStatus: 'online',
-          connectionStatus: 'connecting',
-          connectionFailure: null,
-        });
+      proximitySessionStore.getState().upsertPeer({
+        ...peer,
+        endpointId: selected,
+        deviceStatus: 'online',
+        connectionStatus: 'connecting',
+        connectionFailure: null,
+      });
     if (context.role === 'initiator' && !context.accessSent) {
       context.accessSent = true;
       await this.sendSecure(context, ProximityPacketType.AccessRequest, new Uint8Array());
@@ -1930,10 +1885,7 @@ class ProximityService {
         this.abortEndpoint(context.endpointId, context);
         return;
       }
-      if (
-        context.role === 'initiator' &&
-        reason === ProximityErrorCode.InvalidHandshake
-      ) {
+      if (context.role === 'initiator' && reason === ProximityErrorCode.InvalidHandshake) {
         this.recoverFreshHandshake(context);
         return;
       }
@@ -1969,12 +1921,8 @@ class ProximityService {
         // same deterministic election instead of treating it as out of order.
         await this.finishElection(context.peerPubkey);
         const phaseAfterElection = this.endpointContexts.get(context.endpointId)?.phase as
-          | EndpointPhase
-          | undefined;
-        if (
-          phaseAfterElection !== 'awaiting_access' &&
-          phaseAfterElection !== 'access_rejected'
-        ) {
+          EndpointPhase | undefined;
+        if (phaseAfterElection !== 'awaiting_access' && phaseAfterElection !== 'access_rejected') {
           return;
         }
       }
@@ -2062,10 +2010,7 @@ class ProximityService {
     notifyNearbyRemoteAvailable(this.accountPubkey, rumorId, x);
   }
 
-  private async handleProfileUpdate(
-    context: EndpointContext,
-    payload: Uint8Array,
-  ): Promise<void> {
+  private async handleProfileUpdate(context: EndpointContext, payload: Uint8Array): Promise<void> {
     if (
       context.phase !== 'ready' ||
       !context.profile ||
@@ -2096,11 +2041,7 @@ class ProximityService {
         .limit(1)
         .get();
       if (!peer) throw new Error('Authenticated Nearby peer is missing');
-      await tx
-        .update(proximityPeers)
-        .set({ displayName, lastSeenAt: now })
-        .where(peerWhere)
-        .run();
+      await tx.update(proximityPeers).set({ displayName, lastSeenAt: now }).where(peerWhere).run();
       await tx
         .update(conversations)
         .set({ name: peer.nickname ?? displayName })
@@ -2448,10 +2389,7 @@ class ProximityService {
     if (!state.failure) return;
     this.connectionFailures.set(peerPubkey, state.failure);
     const peer = proximitySessionStore.getState().peers[peerPubkey];
-    if (
-      peer?.connectionStatus === 'disconnected' &&
-      peer.connectionFailure === state.failure
-    ) {
+    if (peer?.connectionStatus === 'disconnected' && peer.connectionFailure === state.failure) {
       return;
     }
     proximitySessionStore.getState().upsertPeer({
@@ -2949,38 +2887,58 @@ class ProximityService {
     const ack = decodeMessageAck(payload);
     const rumorId = bytesToHex(ack.rumorId);
     const pending = this.pendingMessages.get(rumorId);
-    if (!pending || pending.peerPubkey !== context.peerPubkey || pending.endpointId !== context.endpointId) return;
+    if (
+      !pending ||
+      pending.peerPubkey !== context.peerPubkey ||
+      pending.endpointId !== context.endpointId
+    )
+      return;
 
     try {
       const scope = and(
-        eq(outbox.messageId, rumorId), eq(outbox.accountPubkey, accountPubkey),
-        eq(outbox.deliveryKind, 'proximity'), eq(outbox.conversationKey, context.peerPubkey),
+        eq(outbox.messageId, rumorId),
+        eq(outbox.accountPubkey, accountPubkey),
+        eq(outbox.deliveryKind, 'proximity'),
+        eq(outbox.conversationKey, context.peerPubkey),
       );
       const row = await db.select().from(outbox).where(scope).get();
-      if (row?.pendingPayload?.deliveryKind !== 'proximity' ||
-          row.pendingPayload.rumor.id !== rumorId ||
-          this.pendingMessages.get(rumorId) !== pending) return;
+      if (
+        row?.pendingPayload?.deliveryKind !== 'proximity' ||
+        row.pendingPayload.rumor.id !== rumorId ||
+        this.pendingMessages.get(rumorId) !== pending
+      )
+        return;
       const rejected = ack.status === ProximityMessageStatus.Rejected;
       const error = `Nearby error ${ack.errorCode}`;
-      if (rejected && (ack.errorCode === ProximityErrorCode.StorageFailed ||
-          ack.errorCode === ProximityErrorCode.RateLimited)) {
+      if (
+        rejected &&
+        (ack.errorCode === ProximityErrorCode.StorageFailed ||
+          ack.errorCode === ProximityErrorCode.RateLimited)
+      ) {
         await this.defer(rumorId, row.attempts, error);
         return;
       }
 
       const phase = rejected ? 'failed' : 'sent';
-      const settled = await db.transaction(async tx => {
+      const settled = await db.transaction(async (tx) => {
         if (this.pendingMessages.get(rumorId) !== pending) return false;
-        const attempt = and(scope, eq(outbox.attempts, row.attempts),
-          inArray(outbox.status, ['sending', 'awaiting_ack']));
+        const attempt = and(
+          scope,
+          eq(outbox.attempts, row.attempts),
+          inArray(outbox.status, ['sending', 'awaiting_ack']),
+        );
         const changed = rejected
-          ? await tx.update(outbox).set({ status: 'failed', lastError: error, updatedAt: Math.floor(Date.now() / 1000) })
-            .where(attempt).returning({ id: outbox.messageId })
+          ? await tx
+              .update(outbox)
+              .set({ status: 'failed', lastError: error, updatedAt: Math.floor(Date.now() / 1000) })
+              .where(attempt)
+              .returning({ id: outbox.messageId })
           : await tx.delete(outbox).where(attempt).returning({ id: outbox.messageId });
         if (!changed.length) return false;
-        await tx.update(messages).set({ deliveryStatus: phase }).where(and(
-          eq(messages.accountPubkey, accountPubkey), eq(messages.id, rumorId),
-        ));
+        await tx
+          .update(messages)
+          .set({ deliveryStatus: phase })
+          .where(and(eq(messages.accountPubkey, accountPubkey), eq(messages.id, rumorId)));
         return true;
       });
       if (!settled) return;
@@ -3140,7 +3098,9 @@ class ProximityService {
       .filter(
         (rumor) =>
           !isRumorTooFarInFuture(rumor) &&
-          (rumor.kind === KIND_CHAT || rumor.kind === KIND_FILE || rumor.kind === KIND_REACTION ||
+          (rumor.kind === KIND_CHAT ||
+            rumor.kind === KIND_FILE ||
+            rumor.kind === KIND_REACTION ||
             !!reactionRetractionTarget(rumor)),
       )
       .map((rumor) => {
@@ -3151,7 +3111,10 @@ class ProximityService {
           owner: currentPeer ? currentPubkey! : proximityAccountPubkey,
         };
       })
-      .sort((a, b) => messageOrderAt(a.rumor) - messageOrderAt(b.rumor) || b.rumor.id.localeCompare(a.rumor.id));
+      .sort(
+        (a, b) =>
+          messageOrderAt(a.rumor) - messageOrderAt(b.rumor) || b.rumor.id.localeCompare(a.rumor.id),
+      );
     invalid += rumors.length - candidates.length;
     for (const candidate of candidates) {
       if (!candidate.peer) {
@@ -3229,26 +3192,48 @@ class ProximityService {
     const { accountPubkey, peerPubkey, reactionId } = opts;
     const identity = await this.assertConversationWritable(accountPubkey, peerPubkey);
     const localPubkey = identity.proximityPubkey;
-    const target = await db.select({ orderAt: messages.orderAt }).from(messages).where(and(
-      eq(messages.accountPubkey, accountPubkey),
-      eq(messages.conversationKey, peerPubkey),
-      eq(messages.id, reactionId),
-      eq(messages.senderPubkey, localPubkey),
-      eq(messages.kind, KIND_REACTION),
-      eq(messages.deleted, false),
-    )).get();
+    const target = await db
+      .select({ orderAt: messages.orderAt })
+      .from(messages)
+      .where(
+        and(
+          eq(messages.accountPubkey, accountPubkey),
+          eq(messages.conversationKey, peerPubkey),
+          eq(messages.id, reactionId),
+          eq(messages.senderPubkey, localPubkey),
+          eq(messages.kind, KIND_REACTION),
+          eq(messages.deleted, false),
+        ),
+      )
+      .get();
     if (!target) return;
 
-    const timestamp = rumorTimestampFromOrderAt(Math.max(nextRumorTimestamp().orderAt, target.orderAt + 1));
-    const rumor = buildRumor({
-      kind: KIND_MESSAGE_DELETION,
-      content: '',
-      tags: withMessageOrderTag([
-        ['p', peerPubkey], ['e', reactionId], ['k', String(KIND_REACTION)],
-      ], timestamp.millisecond),
-      created_at: timestamp.createdAt,
-    }, localPubkey);
-    const stored = await this.storeReactionRetraction(accountPubkey, peerPubkey, localPubkey, rumor, true);
+    const timestamp = rumorTimestampFromOrderAt(
+      Math.max(nextRumorTimestamp().orderAt, target.orderAt + 1),
+    );
+    const rumor = buildRumor(
+      {
+        kind: KIND_MESSAGE_DELETION,
+        content: '',
+        tags: withMessageOrderTag(
+          [
+            ['p', peerPubkey],
+            ['e', reactionId],
+            ['k', String(KIND_REACTION)],
+          ],
+          timestamp.millisecond,
+        ),
+        created_at: timestamp.createdAt,
+      },
+      localPubkey,
+    );
+    const stored = await this.storeReactionRetraction(
+      accountPubkey,
+      peerPubkey,
+      localPubkey,
+      rumor,
+      true,
+    );
     if (!stored) return;
     if (this.accountPubkey && this.accountPubkey !== accountPubkey) await this.stop(true);
     this.accountPubkey = accountPubkey;
@@ -3258,7 +3243,11 @@ class ProximityService {
   }
 
   private async storeReactionRetraction(
-    accountPubkey: string, peerPubkey: string, localPubkey: string, rumor: Rumor, enqueue: boolean,
+    accountPubkey: string,
+    peerPubkey: string,
+    localPubkey: string,
+    rumor: Rumor,
+    enqueue: boolean,
   ): Promise<boolean | null> {
     const targetId = reactionRetractionTarget(rumor);
     if (!targetId) return null;
@@ -3268,38 +3257,67 @@ class ProximityService {
       eq(conversations.deliveryKind, 'proximity'),
       eq(conversations.proximityAccountPubkey, localPubkey),
     );
-    const result = await db.transaction(async tx => {
+    const result = await db.transaction(async (tx) => {
       const conversation = await tx.select().from(conversations).where(conversationScope).get();
       if (!conversation) return null;
       if (isClearedConversationMessage(conversation, rumor.id, messageOrderAt(rumor))) return false;
       const targetScope = and(eq(messages.accountPubkey, accountPubkey), eq(messages.id, targetId));
       const target = await tx.select().from(messages).where(targetScope).get();
-      if (target && (target.kind !== KIND_REACTION || target.senderPubkey !== rumor.pubkey ||
-          target.conversationKey !== peerPubkey)) return null;
+      if (
+        target &&
+        (target.kind !== KIND_REACTION ||
+          target.senderPubkey !== rumor.pubkey ||
+          target.conversationKey !== peerPubkey)
+      )
+        return null;
       if (enqueue && (!target || target.deleted || rumor.pubkey !== localPubkey)) return false;
-      const inserted = await tx.insert(messages).values({
-        accountPubkey, conversationKey: peerPubkey, id: rumor.id, senderPubkey: rumor.pubkey,
-        kind: rumor.kind, content: rumor.content, tags: rumor.tags, rumor, replyToId: targetId,
-        createdAt: rumor.created_at, orderAt: messageOrderAt(rumor), deleted: true,
-        deliveryStatus: enqueue ? 'queued' : null,
-      }).onConflictDoNothing().returning({ id: messages.id });
+      const inserted = await tx
+        .insert(messages)
+        .values({
+          accountPubkey,
+          conversationKey: peerPubkey,
+          id: rumor.id,
+          senderPubkey: rumor.pubkey,
+          kind: rumor.kind,
+          content: rumor.content,
+          tags: rumor.tags,
+          rumor,
+          replyToId: targetId,
+          createdAt: rumor.created_at,
+          orderAt: messageOrderAt(rumor),
+          deleted: true,
+          deliveryStatus: enqueue ? 'queued' : null,
+        })
+        .onConflictDoNothing()
+        .returning({ id: messages.id });
       if (!inserted.length) return false;
       if (enqueue) {
         const now = Math.floor(Date.now() / 1000);
         await tx.insert(outbox).values({
-          accountPubkey, conversationKey: peerPubkey, messageId: rumor.id, deliveryKind: 'proximity',
-          status: 'queued', attempts: 0, nextAttemptAt: now, updatedAt: now,
+          accountPubkey,
+          conversationKey: peerPubkey,
+          messageId: rumor.id,
+          deliveryKind: 'proximity',
+          status: 'queued',
+          attempts: 0,
+          nextAttemptAt: now,
+          updatedAt: now,
           pendingPayload: { version: 1, deliveryKind: 'proximity', rumor },
         });
       }
       if (!target || target.deleted) return true;
       await tx.update(messages).set({ deleted: true }).where(targetScope);
-      await tx.delete(outbox).where(and(
-        eq(outbox.accountPubkey, accountPubkey), eq(outbox.messageId, targetId),
-      ));
-      await tx.delete(notificationEvents).where(and(
-        eq(notificationEvents.accountPubkey, accountPubkey), eq(notificationEvents.messageId, targetId),
-      ));
+      await tx
+        .delete(outbox)
+        .where(and(eq(outbox.accountPubkey, accountPubkey), eq(outbox.messageId, targetId)));
+      await tx
+        .delete(notificationEvents)
+        .where(
+          and(
+            eq(notificationEvents.accountPubkey, accountPubkey),
+            eq(notificationEvents.messageId, targetId),
+          ),
+        );
       await clearReactionPreviewForDeletedTarget(tx, conversation, targetId);
       return 'removed';
     });
@@ -3353,11 +3371,17 @@ class ProximityService {
     this.identity = identity;
     const now = Math.floor(Date.now() / 1000);
     const queued = await db.transaction(async (tx) => {
-      const message = await tx.select({ rumor: messages.rumor }).from(messages).where(and(
-        eq(messages.accountPubkey, opts.accountPubkey),
-        eq(messages.conversationKey, opts.peerPubkey),
-        eq(messages.id, opts.rumorId),
-      )).get();
+      const message = await tx
+        .select({ rumor: messages.rumor })
+        .from(messages)
+        .where(
+          and(
+            eq(messages.accountPubkey, opts.accountPubkey),
+            eq(messages.conversationKey, opts.peerPubkey),
+            eq(messages.id, opts.rumorId),
+          ),
+        )
+        .get();
       if (!message || message.rumor.pubkey !== identity.proximityPubkey) {
         throw new Error('Own Nearby message not found');
       }
@@ -3366,10 +3390,13 @@ class ProximityService {
         deliveryKind: 'proximity',
         rumor: message.rumor,
       };
-      const pending = await tx.select({ status: outbox.status }).from(outbox).where(and(
-        eq(outbox.accountPubkey, opts.accountPubkey),
-        eq(outbox.messageId, opts.rumorId),
-      )).get();
+      const pending = await tx
+        .select({ status: outbox.status })
+        .from(outbox)
+        .where(
+          and(eq(outbox.accountPubkey, opts.accountPubkey), eq(outbox.messageId, opts.rumorId)),
+        )
+        .get();
       if (pending && pending.status !== 'sent' && pending.status !== 'failed') return false;
       const entry = {
         messageId: opts.rumorId,
@@ -3387,10 +3414,10 @@ class ProximityService {
         target: outbox.messageId,
         set: entry,
       });
-      await tx.update(messages).set({ deliveryStatus: 'queued', deliveryError: null }).where(and(
-        eq(messages.accountPubkey, opts.accountPubkey),
-        eq(messages.id, opts.rumorId),
-      ));
+      await tx
+        .update(messages)
+        .set({ deliveryStatus: 'queued', deliveryError: null })
+        .where(and(eq(messages.accountPubkey, opts.accountPubkey), eq(messages.id, opts.rumorId)));
       return true;
     });
     if (queued) deliveryStatusStore.getState().setProximityPhase(opts.rumorId, 'queued');
@@ -3407,7 +3434,9 @@ class ProximityService {
     this.accountPubkey = accountPubkey;
     this.identity = identity;
     const expiration = await authoredExpirationTags(accountPubkey, peerPubkey, template.created_at);
-    const tags = template.tags.filter(([key]) => key !== DISAPPEAR_AFTER_TAG && key !== MESSAGE_EXPIRATION_TAG);
+    const tags = template.tags.filter(
+      ([key]) => key !== DISAPPEAR_AFTER_TAG && key !== MESSAGE_EXPIRATION_TAG,
+    );
     const orderTagIndex = tags.findIndex(([key]) => key === 'ms');
     tags.splice(orderTagIndex === -1 ? tags.length : orderTagIndex, 0, ...expiration);
     const rumor = buildRumor({ ...template, tags }, identity.proximityPubkey);
@@ -3421,9 +3450,20 @@ class ProximityService {
     const now = Math.floor(Date.now() / 1000);
     const queued = await db.transaction(async (tx) => {
       if (isExpiredMessage(rumor, 'proximity')) return false;
-      if (!await tx.select({ id: messages.id }).from(messages).where(and(
-        eq(messages.accountPubkey, accountPubkey), eq(messages.id, rumor.id), eq(messages.deleted, false),
-      )).get()) return false;
+      if (
+        !(await tx
+          .select({ id: messages.id })
+          .from(messages)
+          .where(
+            and(
+              eq(messages.accountPubkey, accountPubkey),
+              eq(messages.id, rumor.id),
+              eq(messages.deleted, false),
+            ),
+          )
+          .get())
+      )
+        return false;
       await tx
         .insert(outbox)
         .values({
@@ -3441,12 +3481,7 @@ class ProximityService {
       await tx
         .update(messages)
         .set({ deliveryStatus: 'queued' })
-        .where(
-          and(
-            eq(messages.accountPubkey, accountPubkey),
-            eq(messages.id, rumor.id!),
-          ),
-        );
+        .where(and(eq(messages.accountPubkey, accountPubkey), eq(messages.id, rumor.id!)));
       return true;
     });
     if (queued) {
@@ -3504,11 +3539,19 @@ class ProximityService {
       if (!existing && reaction) return null;
       if (reaction) {
         // An authenticated request can precede the target in a restored archive.
-        deleted = !!await tx.select({ id: messages.id }).from(messages).where(and(
-          eq(messages.accountPubkey, accountPubkey), eq(messages.conversationKey, peerPubkey),
-          sql`${messages.kind} = 5`, eq(messages.replyToId, rumor.id),
-          eq(messages.senderPubkey, rumor.pubkey),
-        )).get();
+        deleted = !!(await tx
+          .select({ id: messages.id })
+          .from(messages)
+          .where(
+            and(
+              eq(messages.accountPubkey, accountPubkey),
+              eq(messages.conversationKey, peerPubkey),
+              sql`${messages.kind} = 5`,
+              eq(messages.replyToId, rumor.id),
+              eq(messages.senderPubkey, rumor.pubkey),
+            ),
+          )
+          .get());
       }
       const inserted = await tx
         .insert(messages)
@@ -3541,8 +3584,14 @@ class ProximityService {
       if (reaction) {
         if (!archive && incoming && !deleted) {
           wakeSystemNotifications = await recordReactionPreview(
-            tx, { accountPubkey, conversationKey: peerPubkey }, rumor, orderAt,
-            () => ({ userPresent: !platform.notifications.shouldNotifyNow(), activeConversation: null }),
+            tx,
+            { accountPubkey, conversationKey: peerPubkey },
+            rumor,
+            orderAt,
+            () => ({
+              userPresent: !platform.notifications.shouldNotifyNow(),
+              activeConversation: null,
+            }),
             { deliveryKind: 'proximity' },
           );
         }
@@ -3618,23 +3667,45 @@ class ProximityService {
           );
       }
       if (!archive && incoming) {
-        const [after] = await tx.select().from(conversations).where(and(
-          eq(conversations.accountPubkey, accountPubkey), eq(conversations.conversationKey, peerPubkey),
-        )).limit(1);
-        if (after) await recordNotificationEvent(tx, {
-          accountPubkey, conversationKey: peerPubkey, rumor, before: existing ?? null, after,
-          eligible: true, incoming: true, userPresent: !platform.notifications.shouldNotifyNow(),
-          systemSupported: false,
-        });
+        const [after] = await tx
+          .select()
+          .from(conversations)
+          .where(
+            and(
+              eq(conversations.accountPubkey, accountPubkey),
+              eq(conversations.conversationKey, peerPubkey),
+            ),
+          )
+          .limit(1);
+        if (after)
+          await recordNotificationEvent(tx, {
+            accountPubkey,
+            conversationKey: peerPubkey,
+            rumor,
+            before: existing ?? null,
+            after,
+            eligible: true,
+            incoming: true,
+            userPresent: !platform.notifications.shouldNotifyNow(),
+            systemSupported: false,
+          });
       }
       return true;
     });
     if (wakeSystemNotifications) {
-      void Promise.resolve().then(() => {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports -- avoid initializing the notification manager from Nearby startup
-        const { notificationService } = require('@/services/notifications/notification.service') as typeof import('@/services/notifications/notification.service');
-        return notificationService.notifyNewRumors([rumor], { accountPubkey, deliveryKind: 'proximity' });
-      }).catch((error) => console.warn('[nearby] Could not deliver a reaction notification.', error));
+      void Promise.resolve()
+        .then(() => {
+          const { notificationService } =
+            // eslint-disable-next-line @typescript-eslint/no-require-imports -- avoid initializing the notification manager from Nearby startup
+            require('@/services/notifications/notification.service') as typeof import('@/services/notifications/notification.service');
+          return notificationService.notifyNewRumors([rumor], {
+            accountPubkey,
+            deliveryKind: 'proximity',
+          });
+        })
+        .catch((error) =>
+          console.warn('[nearby] Could not deliver a reaction notification.', error),
+        );
     }
     if (stored && !deleted) {
       // The write already holds every column — merge into the warm tail instead
@@ -3694,12 +3765,14 @@ class ProximityService {
       const retractionsSeen = new Set<string>();
       for (const { entry: row } of rows) {
         const payload = row.pendingPayload;
-        if (payload?.deliveryKind === 'proximity' && isExpiredMessage(payload.rumor, 'proximity')) continue;
+        if (payload?.deliveryKind === 'proximity' && isExpiredMessage(payload.rumor, 'proximity'))
+          continue;
         // An older peer may ignore a retraction. Await its acknowledgement
         // independently so it cannot hold up later chat messages.
-        const seen = payload?.deliveryKind === 'proximity' && payload.rumor.kind === KIND_MESSAGE_DELETION
-          ? retractionsSeen
-          : conversationsSeen;
+        const seen =
+          payload?.deliveryKind === 'proximity' && payload.rumor.kind === KIND_MESSAGE_DELETION
+            ? retractionsSeen
+            : conversationsSeen;
         if (seen.has(row.conversationKey)) continue;
         seen.add(row.conversationKey);
         if (row.status !== 'queued') continue;
@@ -3727,10 +3800,7 @@ class ProximityService {
               .update(messages)
               .set({ deliveryStatus: 'failed' })
               .where(
-                and(
-                  eq(messages.accountPubkey, accountPubkey),
-                  eq(messages.id, row.messageId),
-                ),
+                and(eq(messages.accountPubkey, accountPubkey), eq(messages.id, row.messageId)),
               );
           });
           continue;
@@ -3750,15 +3820,26 @@ class ProximityService {
           const attempt = { peerPubkey: row.conversationKey, endpointId: context.endpointId };
           this.pendingMessages.set(row.messageId, attempt);
           await this.sendSecure(
-            context, ProximityPacketType.Message, encodeRumor(payload.rumor),
+            context,
+            ProximityPacketType.Message,
+            encodeRumor(payload.rumor),
             async () => {
-              const current = await db.select({ id: outbox.messageId }).from(outbox).where(and(
-                eq(outbox.accountPubkey, accountPubkey),
-                eq(outbox.messageId, row.messageId),
-                eq(outbox.status, 'sending'),
-              )).get();
-              return !!current && this.pendingMessages.get(row.messageId) === attempt &&
-                !isExpiredMessage(payload.rumor, 'proximity');
+              const current = await db
+                .select({ id: outbox.messageId })
+                .from(outbox)
+                .where(
+                  and(
+                    eq(outbox.accountPubkey, accountPubkey),
+                    eq(outbox.messageId, row.messageId),
+                    eq(outbox.status, 'sending'),
+                  ),
+                )
+                .get();
+              return (
+                !!current &&
+                this.pendingMessages.get(row.messageId) === attempt &&
+                !isExpiredMessage(payload.rumor, 'proximity')
+              );
             },
           );
           const waiting = await db
@@ -3771,7 +3852,8 @@ class ProximityService {
             .where(and(eq(outbox.messageId, row.messageId), eq(outbox.status, 'sending')))
             .returning({ id: outbox.messageId });
           if (!waiting.length) {
-            if (this.pendingMessages.get(row.messageId) === attempt) this.clearPendingMessage(row.messageId);
+            if (this.pendingMessages.get(row.messageId) === attempt)
+              this.clearPendingMessage(row.messageId);
             continue;
           }
           deliveryStatusStore.getState().setProximityPhase(row.messageId, 'awaiting_ack');
@@ -3811,8 +3893,13 @@ class ProximityService {
         lastError: error ?? null,
         updatedAt: Math.floor(Date.now() / 1000),
       })
-      .where(and(eq(outbox.messageId, messageId), lte(outbox.attempts, attempts),
-        inArray(outbox.status, ['queued', 'sending', 'awaiting_ack'])))
+      .where(
+        and(
+          eq(outbox.messageId, messageId),
+          lte(outbox.attempts, attempts),
+          inArray(outbox.status, ['queued', 'sending', 'awaiting_ack']),
+        ),
+      )
       .returning({ id: outbox.messageId });
     if (this.pendingMessages.get(messageId) === pending && (updated.length > 0 || !pending)) {
       this.clearPendingMessage(messageId);

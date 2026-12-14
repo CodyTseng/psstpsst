@@ -9,10 +9,7 @@ import { QuickReactionsEditor } from '@/components/chat/QuickReactionsEditor';
 import { useCustomEmojis } from '@/hooks/use-custom-emojis';
 import { quickReactionKey } from '@/lib/nostr/quick-reaction';
 import { useActiveAccount } from '@/stores/active-account.store';
-import {
-  DEFAULT_QUICK_EMOJIS,
-  useReactionPrefsStore,
-} from '@/stores/reaction-prefs.store';
+import { DEFAULT_QUICK_EMOJIS, useReactionPrefsStore } from '@/stores/reaction-prefs.store';
 
 /**
  * Quick reactions — pick the emoji shown in a message's long-press reaction
@@ -31,18 +28,18 @@ export default function QuickReactionsSettings() {
     quickEmojis.length === DEFAULT_QUICK_EMOJIS.length &&
     quickEmojis.every(
       (reaction, index) =>
-        quickReactionKey(reaction) ===
-        quickReactionKey(DEFAULT_QUICK_EMOJIS[index]),
+        quickReactionKey(reaction) === quickReactionKey(DEFAULT_QUICK_EMOJIS[index]),
     );
 
   return (
-    <AppScreen edges={[]}
-      floatingHeader={
-        <ScreenHeader title={t('chats.quick_reactions')} />
-      }
-    >
+    <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('chats.quick_reactions')} />}>
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: titleClearance + 8, paddingBottom: 32, gap: 16 }}
+        contentContainerStyle={{
+          paddingHorizontal: 16,
+          paddingTop: titleClearance + 8,
+          paddingBottom: 32,
+          gap: 16,
+        }}
       >
         <QuickReactionsEditor
           value={quickEmojis}

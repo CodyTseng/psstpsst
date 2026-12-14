@@ -46,9 +46,7 @@ export function EmojiPackAuthorRow({
   const direction = useLanguageDirection();
   const { fontScale } = useWindowDimensions();
   const { name, profile } = useDisplayName(authorPubkey, loadRemote);
-  const avatarSize = titleVariant === 'caption'
-    ? COMPACT_AUTHOR_AVATAR_SIZE
-    : AUTHOR_AVATAR_SIZE;
+  const avatarSize = titleVariant === 'caption' ? COMPACT_AUTHOR_AVATAR_SIZE : AUTHOR_AVATAR_SIZE;
   const verticalPadding = withVerticalPadding ? spacing.sm : 0;
   // Empty text can measure shorter than a real title. Reserve the scaled line
   // box explicitly so resolving a pack name cannot resize its message card.
@@ -58,7 +56,8 @@ export function EmojiPackAuthorRow({
         typography[titleVariant].lineHeight * fontScale,
         avatarSize,
         CHEVRON_SIZE,
-      ) + verticalPadding * 2
+      ) +
+      verticalPadding * 2
     : undefined;
 
   function openAuthorPacks() {
@@ -147,11 +146,12 @@ export function EmojiPackAuthorRow({
             size={CHEVRON_SIZE}
             color={c.textMuted}
             style={{
-              transform: [{
-                translateX: direction === 'rtl'
-                  ? CHEVRON_OPTICAL_OFFSET
-                  : -CHEVRON_OPTICAL_OFFSET,
-              }],
+              transform: [
+                {
+                  translateX:
+                    direction === 'rtl' ? CHEVRON_OPTICAL_OFFSET : -CHEVRON_OPTICAL_OFFSET,
+                },
+              ],
             }}
           />
         </View>

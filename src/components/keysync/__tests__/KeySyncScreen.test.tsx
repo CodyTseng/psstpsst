@@ -14,10 +14,16 @@ const mockPublishEncryptionKey = jest.fn();
 const mockCompleteSync = jest.fn();
 const mockCompleteKeyReset = jest.fn();
 
-jest.mock('@solar-icons/react-native/category/arrows/Linear/Refresh',
-  () => ({ Refresh: () => null }), { virtual: true });
-jest.mock('@solar-icons/react-native/category/devices/Linear/Smartphone',
-  () => ({ Smartphone: () => null }), { virtual: true });
+jest.mock(
+  '@solar-icons/react-native/category/arrows/Linear/Refresh',
+  () => ({ Refresh: () => null }),
+  { virtual: true },
+);
+jest.mock(
+  '@solar-icons/react-native/category/devices/Linear/Smartphone',
+  () => ({ Smartphone: () => null }),
+  { virtual: true },
+);
 jest.mock('expo-router', () => ({ router: { replace: jest.fn() } }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 jest.mock('@/components/common/ActionRow', () => ({ ActionRow: () => null }));
@@ -42,7 +48,11 @@ jest.mock('@/services/relay/relay-list.service', () => ({
 }));
 jest.mock('@/stores/active-account.store', () => ({
   useActiveAccount: (selector: (state: Record<string, unknown>) => unknown) =>
-    selector({ syncTargetPubkey: 'a'.repeat(64), completeSync: mockCompleteSync, completeKeyReset: mockCompleteKeyReset }),
+    selector({
+      syncTargetPubkey: 'a'.repeat(64),
+      completeSync: mockCompleteSync,
+      completeKeyReset: mockCompleteKeyReset,
+    }),
 }));
 jest.mock('@/theme', () => ({
   spacing: { sm: 8, lg: 16, xl: 24, '2xl': 32 },
@@ -99,27 +109,41 @@ it('waits for an explicit request, then offers the pairing code and a manual ret
 
 it('closes the previous sync request before publishing the replacement key', async () => {
   let finishRequest!: () => void;
-  mockRequest.mockReturnValueOnce(new Promise<void>((resolve) => { finishRequest = resolve; }));
+  mockRequest.mockReturnValueOnce(
+    new Promise<void>((resolve) => {
+      finishRequest = resolve;
+    }),
+  );
   mockConfirm.mockResolvedValueOnce(true);
   mockPublishEncryptionKey.mockImplementationOnce(async () => {
     expect(mockClose).toHaveBeenCalledTimes(1);
   });
   let renderer!: ReactTestRenderer;
   try {
-    act(() => { renderer = create(<KeySyncScreen />); });
-    await act(async () => { renderer.root.findByType(AppButton).props.onPress(); });
+    act(() => {
+      renderer = create(<KeySyncScreen />);
+    });
+    await act(async () => {
+      renderer.root.findByType(AppButton).props.onPress();
+    });
     expect(renderer.root.findByType(PairingCodeBlock).props.code).toBe('1234 5678');
 
-    await act(async () => { renderer.root.findByType(ActionRow).props.confirm.onPress(); });
-    expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({
-      actionLayout: 'vertical',
-      destructive: true,
-    }));
+    await act(async () => {
+      renderer.root.findByType(ActionRow).props.confirm.onPress();
+    });
+    expect(mockConfirm).toHaveBeenCalledWith(
+      expect.objectContaining({
+        actionLayout: 'vertical',
+        destructive: true,
+      }),
+    );
     expect(mockPublishEncryptionKey).toHaveBeenCalledTimes(1);
     expect(mockCompleteKeyReset).toHaveBeenCalledWith('a'.repeat(64));
     expect(mockCompleteSync).not.toHaveBeenCalled();
 
-    await act(async () => { finishRequest(); });
+    await act(async () => {
+      finishRequest();
+    });
     expect(renderer.root.findAllByType(PairingCodeBlock)).toHaveLength(0);
     expect(renderer.root.findByType(AppButton).props.label).toBe('key_sync.request_action');
   } finally {

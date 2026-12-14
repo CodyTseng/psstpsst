@@ -51,21 +51,37 @@ function ChatComposerFrame({ children, aboveInput, composerOcclusionExtra, onPre
   } as const;
 
   return (
-    <View style={{ marginTop: -(bottomBarHeight + safe + feedbackHeight), zIndex: 1 , pointerEvents: 'box-none' }}>
-      <View style={{ position: 'absolute', top: feedbackHeight, bottom: 0, start: 0, end: 0 , pointerEvents: 'none' }}>
-        <ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight={bottomBarHeight + safe - uiDensity.composerPaddingTop} />
+    <View
+      style={{
+        marginTop: -(bottomBarHeight + safe + feedbackHeight),
+        zIndex: 1,
+        pointerEvents: 'box-none',
+      }}
+    >
+      <View
+        style={{
+          position: 'absolute',
+          top: feedbackHeight,
+          bottom: 0,
+          start: 0,
+          end: 0,
+          pointerEvents: 'none',
+        }}
+      >
+        <ChromeBackdrop
+          scrollbarOcclusion="bottom"
+          floatingFadeHeight={bottomBarHeight + safe - uiDensity.composerPaddingTop}
+        />
       </View>
       <ChatComposerFeedbackSlot
         occlusion={composerOcclusionExtra}
         height={feedbackHeight}
         onHeightChange={(height) => setFeedbackHeight((current) => Math.max(current, height))}
-      >{aboveInput}</ChatComposerFeedbackSlot>
+      >
+        {aboveInput}
+      </ChatComposerFeedbackSlot>
       {onPress ? (
-        <Pressable
-          onPress={onPress}
-          fallbackHoverOpacity={false}
-          style={bar}
-        >
+        <Pressable onPress={onPress} fallbackHoverOpacity={false} style={bar}>
           {({ pressed }) => (
             <>
               <FloatingMaterial cornerRadius={cornerRadius} />
@@ -91,7 +107,12 @@ function ChatComposerFrame({ children, aboveInput, composerOcclusionExtra, onPre
  *   - `proximity_identity_changed`: a read-only history notice.
  * Uses the resting composer's bottom clearance while allowing notices to wrap.
  */
-export function ChatComposerGate({ status, aboveInput, composerOcclusionExtra, onPressDetails }: Props) {
+export function ChatComposerGate({
+  status,
+  aboveInput,
+  composerOcclusionExtra,
+  onPressDetails,
+}: Props) {
   const { t } = useTranslation();
   const c = useThemeColors();
 

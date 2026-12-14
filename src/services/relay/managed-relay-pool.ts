@@ -1,6 +1,6 @@
 import type { Event, EventTemplate, Filter, VerifiedEvent } from 'nostr-tools';
 import {
-  AbstractRelay,
+  type AbstractRelay,
   SendingOnClosedConnection,
   type AbstractRelayConstructorOptions,
   type Subscription,
@@ -120,7 +120,9 @@ function publishFailure(error: unknown, prefix = ''): ManagedPublishOutcome {
   if (error instanceof RelayPublishRejection) {
     if (isRelayRateLimit(reason)) {
       return {
-        ok: false, reason: prefix + reason, failure: 'rate-limited',
+        ok: false,
+        reason: prefix + reason,
+        failure: 'rate-limited',
         ...(error.retryAfterMs === undefined ? {} : { retryAfterMs: error.retryAfterMs }),
       };
     }
@@ -173,7 +175,10 @@ type LogicalSubscription = {
   closed: boolean;
   eoseNotified: boolean;
   lastStatus: RelaySubscriptionStatus | null;
-  reads: Map<string, { received: number; timer: ReturnType<typeof setTimeout> | null; result?: QueryRelayResult }>;
+  reads: Map<
+    string,
+    { received: number; timer: ReturnType<typeof setTimeout> | null; result?: QueryRelayResult }
+  >;
   ended: number;
   abortCleanup?: () => void;
 };
@@ -283,7 +288,10 @@ export class ManagedRelayPool {
         this.subscriptionIdsByRelay.set(url, ids);
       }
       ids.add(id);
-      const connectionTimeout = Math.min(CONNECTION_TIMEOUT_MS, options.timeoutMs ?? DEFAULT_EOSE_TIMEOUT_MS);
+      const connectionTimeout = Math.min(
+        CONNECTION_TIMEOUT_MS,
+        options.timeoutMs ?? DEFAULT_EOSE_TIMEOUT_MS,
+      );
       const read = logical.reads.get(url)!;
       read.timer = setTimeout(() => {
         notifyQueryObserver(() => options.onerror?.(url, new Error('connection timed out')));
@@ -292,23 +300,14 @@ export class ManagedRelayPool {
       void this.ensureRelay(url, connectionTimeout)
         .then((relay) => {
           const connection = this.connections.get(url);
-          if (
-            logical.closed ||
-            connection?.relay !== relay ||
-            !relay.connected
-          ) {
+          if (logical.closed || connection?.relay !== relay || !relay.connected) {
             return;
           }
           // A query or publish may already own this connected socket, in which
           // case ensureRelay does not run its new-connection attach pass. Attach
           // only the logical subscription registered by this call: scanning all
           // demand here could resurrect a REQ the relay permanently rejected.
-          this.attachLogicalSubscription(
-            logical,
-            url,
-            relay,
-            connection.generation,
-          );
+          this.attachLogicalSubscription(logical, url, relay, connection.generation);
         })
         .catch((error) => {
           if (logical.closed) return;
@@ -324,7 +323,8 @@ export class ManagedRelayPool {
 
   async query(
     options: ManagedQueryOptions,
-    subscribe: (options: ManagedSubscribeOptions) => () => void = (options) => this.subscribe(options),
+    subscribe: (options: ManagedSubscribeOptions) => () => void = (options) =>
+      this.subscribe(options),
   ): Promise<ManagedQueryResult> {
     const urls = normalizeRelayUrls(options.relays);
     if (urls.length === 0) return { events: [], status: 'failed', relays: [] };
@@ -340,7 +340,11 @@ export class ManagedRelayPool {
       urls.map(async (url) => {
         const result = await this.enqueueRelayQuery({ url, options: context, events, subscribe });
         ended += 1;
-        if (!options.abort?.aborted && generation === this.queryGeneration && result.status !== 'closed') {
+        if (
+          !options.abort?.aborted &&
+          generation === this.queryGeneration &&
+          result.status !== 'closed'
+        ) {
           notifyQueryObserver(() => options.oneosed?.(url, ended === urls.length));
         }
         return result;
@@ -359,11 +363,7 @@ export class ManagedRelayPool {
     let relay: AbstractRelay;
     try {
       relay = await abortable(
-        withBackgroundTimeout(
-          this.ensureRelay(url, timeoutMs),
-          timeoutMs,
-          'connection timed out',
-        ),
+        withBackgroundTimeout(this.ensureRelay(url, timeoutMs), timeoutMs, 'connection timed out'),
         options.abort,
       );
     } catch (error) {
@@ -397,7 +397,10 @@ export class ManagedRelayPool {
             return publishFailure(authError, 'auth failed: ');
           }
         }
-        if (error instanceof SendingOnClosedConnection || (!(error instanceof RelayPublishRejection) && reason === 'publish timed out')) {
+        if (
+          error instanceof SendingOnClosedConnection ||
+          (!(error instanceof RelayPublishRejection) && reason === 'publish timed out')
+        ) {
           this.recycleIfCurrent(url, relay);
         }
         return publishFailure(error);
@@ -481,7 +484,12 @@ export class ManagedRelayPool {
   /** Drop only unused connection records when a bounded consumer evicts an idle destination. */
   forgetIdleRelays(relays: string[]): void {
     for (const url of normalizeRelayUrls(relays)) {
-      if (this.hasSubscriptionDemand(url) || this.activeQueriesByRelay.has(url) || this.queuedQueriesByRelay.has(url)) continue;
+      if (
+        this.hasSubscriptionDemand(url) ||
+        this.activeQueriesByRelay.has(url) ||
+        this.queuedQueriesByRelay.has(url)
+      )
+        continue;
       const connection = this.connections.get(url);
       if (!connection) continue;
       this.closeConnection(connection, false);
@@ -536,11 +544,15 @@ export class ManagedRelayPool {
         const connection = this.connections.get(url);
         const physical = logical.physical.get(url);
         return !!(
-          connection?.relay?.connected && !connection.connectPromise &&
-          physical && physical.generation === connection.generation &&
-          !physical.subscription.closed && physical.subscription.eosed &&
+          connection?.relay?.connected &&
+          !connection.connectPromise &&
+          physical &&
+          physical.generation === connection.generation &&
+          !physical.subscription.closed &&
+          physical.subscription.eosed &&
           (!allowPartial || physical.caughtUp) &&
-          !logical.retryTimers.has(url) && connection.lastReceivedAt !== null &&
+          !logical.retryTimers.has(url) &&
+          connection.lastReceivedAt !== null &&
           now - connection.lastReceivedAt >= 0 &&
           now - connection.lastReceivedAt <= HEALTH_RESPONSE_MAX_AGE_MS
         );
@@ -555,11 +567,19 @@ export class ManagedRelayPool {
     // nostr-tools calls oneose only once, even when a wire EOSE follows its
     // fallback timer. Observe the wire separately for announcement catch-up.
     let message: unknown;
-    try { message = JSON.parse(frame); } catch { return; }
+    try {
+      message = JSON.parse(frame);
+    } catch {
+      return;
+    }
     if (!Array.isArray(message) || message.length !== 2 || typeof message[1] !== 'string') return;
     for (const id of this.subscriptionIdsByRelay.get(url) ?? []) {
       const physical = this.subscriptions.get(id)?.physical.get(url);
-      if (physical?.generation === generation && physical.subscription.id === message[1] && !physical.subscription.closed) {
+      if (
+        physical?.generation === generation &&
+        physical.subscription.id === message[1] &&
+        !physical.subscription.closed
+      ) {
         physical.caughtUp = true;
         return;
       }
@@ -567,8 +587,8 @@ export class ManagedRelayPool {
   }
 
   private retryDelay(attempt: number): number {
-    const backoff = IS_ANDROID && this.appState !== 'active'
-      ? BACKGROUND_RETRY_BACKOFF_MS : RETRY_BACKOFF_MS;
+    const backoff =
+      IS_ANDROID && this.appState !== 'active' ? BACKGROUND_RETRY_BACKOFF_MS : RETRY_BACKOFF_MS;
     return Math.round(backoff[Math.min(attempt, backoff.length - 1)] * (0.8 + this.random() * 0.4));
   }
 
@@ -713,11 +733,7 @@ export class ManagedRelayPool {
     return (this.subscriptionIdsByRelay.get(url)?.size ?? 0) > 0;
   }
 
-  private attachSubscriptionsForRelay(
-    url: string,
-    relay: AbstractRelay,
-    generation: number,
-  ): void {
+  private attachSubscriptionsForRelay(url: string, relay: AbstractRelay, generation: number): void {
     const ids = this.subscriptionIdsByRelay.get(url);
     if (!ids) return;
     for (const id of ids) {
@@ -749,8 +765,13 @@ export class ManagedRelayPool {
     // Register before nostr-tools' timer to retain the timeout reason. The
     // native-backed deadline also works when Android suspends JS timers.
     physical.cancelEoseTimeout = scheduleBackgroundDeadline(() => {
-      if (logical.closed || logical.physical.get(url) !== physical || !relay.connected ||
-        this.connections.get(url)?.generation !== generation) return;
+      if (
+        logical.closed ||
+        logical.physical.get(url) !== physical ||
+        !relay.connected ||
+        this.connections.get(url)?.generation !== generation
+      )
+        return;
       timedOut = true;
       physical.subscription.receivedEose();
     }, eoseTimeout);
@@ -829,7 +850,8 @@ export class ManagedRelayPool {
             }
           })
           .catch((error) => {
-            if (logical.closed || this.connections.get(url)?.generation !== physical.generation) return;
+            if (logical.closed || this.connections.get(url)?.generation !== physical.generation)
+              return;
             const reason = `auth failed: ${errorMessage(error)}`;
             notifyQueryObserver(() => logical.options.onerror?.(url, new Error(reason)));
             this.settleSubscriptionRead(logical, url, 'eose', reason);
@@ -875,9 +897,9 @@ export class ManagedRelayPool {
     notifyQueryObserver(() => logical.options.oneosed?.(url, allEnded));
     if (allEnded) {
       notifyQueryObserver(() => logical.options.onEose?.());
-      notifyQueryObserver(() => logical.options.onEnd?.(
-        logical.urls.map((url) => logical.reads.get(url)!.result!),
-      ));
+      notifyQueryObserver(() =>
+        logical.options.onEnd?.(logical.urls.map((url) => logical.reads.get(url)!.result!)),
+      );
     }
   }
 
@@ -937,10 +959,21 @@ export class ManagedRelayPool {
     logical.physical.clear();
     if (!logical.eoseNotified) {
       logical.eoseNotified = true;
-      notifyQueryObserver(() => logical.options.onEnd?.(logical.urls.map((url) => {
-        const read = logical.reads.get(url)!;
-        return read.result ?? { url, status: 'closed', received: read.received, reason: 'query aborted' };
-      })));
+      notifyQueryObserver(() =>
+        logical.options.onEnd?.(
+          logical.urls.map((url) => {
+            const read = logical.reads.get(url)!;
+            return (
+              read.result ?? {
+                url,
+                status: 'closed',
+                received: read.received,
+                reason: 'query aborted',
+              }
+            );
+          }),
+        ),
+      );
     }
   }
 
@@ -968,11 +1001,7 @@ export class ManagedRelayPool {
       }
     }
     const status: RelaySubscriptionStatus =
-      connected === 0
-        ? 'connecting'
-        : connected === logical.urls.length
-          ? 'connected'
-          : 'degraded';
+      connected === 0 ? 'connecting' : connected === logical.urls.length ? 'connected' : 'degraded';
     if (status === logical.lastStatus) return;
     logical.lastStatus = status;
     logical.options.onStatusChange?.(status);
@@ -1020,10 +1049,7 @@ export class ManagedRelayPool {
     if (!queue) return;
 
     let active = this.activeQueriesByRelay.get(url) ?? 0;
-    while (
-      active < this.maxConcurrentQueriesPerRelay &&
-      queue.head < queue.entries.length
-    ) {
+    while (active < this.maxConcurrentQueriesPerRelay && queue.head < queue.entries.length) {
       const entry = queue.entries[queue.head++];
       entry.abortCleanup?.();
       entry.abortCleanup = null;
@@ -1120,32 +1146,38 @@ export class ManagedRelayPool {
         cancel = scheduleBackgroundDeadline(() => reject(new Error('auth timed out')), delay);
       };
       deadline(AUTH_TIMEOUT_MS);
-      void relay.auth(async template => {
-        // Human review has its own budget; the relay response still gets eight seconds.
-        deadline(AUTH_APPROVAL_TIMEOUT_MS);
-        try {
-          const signed = await signAuth(template);
-          if (settled) throw new Error('auth cancelled');
-          deadline(AUTH_TIMEOUT_MS);
-          return signed as VerifiedEvent;
-        } catch (error) {
-          // The relay SDK swallows signer rejections, so forward them to the caller here.
-          reject(error);
-          throw error;
-        }
-      }).then(resolve, reject);
-    }).catch(error => {
-      // Drop the SDK's cached failed AUTH after callers settle this connection's reads.
-      setTimeout(() => {
-        const connection = this.connections.get(relay.url);
-        if (connection?.relay !== relay) return;
-        this.closeConnection(connection, false);
-        this.scheduleRetry(connection);
-      }, 0);
-      throw error;
-    }).finally(() => {
-      settled = true; cancel(); this.authentications.delete(relay);
-    });
+      void relay
+        .auth(async (template) => {
+          // Human review has its own budget; the relay response still gets eight seconds.
+          deadline(AUTH_APPROVAL_TIMEOUT_MS);
+          try {
+            const signed = await signAuth(template);
+            if (settled) throw new Error('auth cancelled');
+            deadline(AUTH_TIMEOUT_MS);
+            return signed as VerifiedEvent;
+          } catch (error) {
+            // The relay SDK swallows signer rejections, so forward them to the caller here.
+            reject(error);
+            throw error;
+          }
+        })
+        .then(resolve, reject);
+    })
+      .catch((error) => {
+        // Drop the SDK's cached failed AUTH after callers settle this connection's reads.
+        setTimeout(() => {
+          const connection = this.connections.get(relay.url);
+          if (connection?.relay !== relay) return;
+          this.closeConnection(connection, false);
+          this.scheduleRetry(connection);
+        }, 0);
+        throw error;
+      })
+      .finally(() => {
+        settled = true;
+        cancel();
+        this.authentications.delete(relay);
+      });
     this.authentications.set(relay, pending);
     return pending;
   }
@@ -1185,19 +1217,11 @@ class ManagedAbstractPoolAdapter extends AbstractSimplePool {
     );
   }
 
-  override subscribe(
-    relays: string[],
-    filter: Filter,
-    params: SubscribeManyParams,
-  ): SubCloser {
+  override subscribe(relays: string[], filter: Filter, params: SubscribeManyParams): SubCloser {
     return this.subscribeMany(relays, filter, params);
   }
 
-  override subscribeMany(
-    relays: string[],
-    filter: Filter,
-    params: SubscribeManyParams,
-  ): SubCloser {
+  override subscribeMany(relays: string[], filter: Filter, params: SubscribeManyParams): SubCloser {
     const urls = normalizeRelayUrls(relays);
     const terminalReasons = new Map<string, string>();
     let closed = false;
@@ -1229,13 +1253,12 @@ class ManagedAbstractPoolAdapter extends AbstractSimplePool {
       // handshake subscription immediately before setting its success flag.
       queueMicrotask(() => {
         unsubscribe();
-        params.onclose?.(
-          urls.map((url) => ({ url, reason: terminalReasons.get(url) ?? reason })),
-        );
+        params.onclose?.(urls.map((url) => ({ url, reason: terminalReasons.get(url) ?? reason })));
       });
     };
 
-    if (params.maxWait != null) maxWaitHandle = setTimeout(() => close('subscription timed out'), params.maxWait);
+    if (params.maxWait != null)
+      maxWaitHandle = setTimeout(() => close('subscription timed out'), params.maxWait);
     if (params.abort) {
       const abort = () => close(String(params.abort?.reason ?? 'aborted'));
       if (params.abort.aborted) abort();

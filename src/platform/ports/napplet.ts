@@ -8,7 +8,10 @@ export const NAPPLET_FRAME_READY = 'psst.frameReady';
 export const NAPPLET_FRAME_READY_MESSAGE = JSON.stringify({ type: NAPPLET_FRAME_READY });
 
 export type ResourceProgress = { received: number; total?: number };
-export type ResourceOptions = { accept?: 'application/json' | 'application/nostr+json'; onProgress?: (progress: ResourceProgress) => void };
+export type ResourceOptions = {
+  accept?: 'application/json' | 'application/nostr+json';
+  onProgress?: (progress: ResourceProgress) => void;
+};
 
 export type ResourceValidators = { etag?: string; lastModified?: string };
 export type ResourceResponse = ResourceValidators & { status: 200 | 304; bytes: Uint8Array };
@@ -19,8 +22,18 @@ export type ApplicationNavigationState = { canGoBack: boolean; canGoForward: boo
 export interface NappletPort {
   windows?: ApplicationWindowsPort;
   tasks?: ApplicationTasksPort;
-  fetchResourceResponse?(url: string, maxBytes: number, signal?: AbortSignal, validators?: ResourceValidators): Promise<ResourceResponse>;
-  fetchResource(url: string, maxBytes: number, signal?: AbortSignal, options?: ResourceOptions): Promise<Uint8Array>;
+  fetchResourceResponse?(
+    url: string,
+    maxBytes: number,
+    signal?: AbortSignal,
+    validators?: ResourceValidators,
+  ): Promise<ResourceResponse>;
+  fetchResource(
+    url: string,
+    maxBytes: number,
+    signal?: AbortSignal,
+    options?: ResourceOptions,
+  ): Promise<Uint8Array>;
   clearPageData?(storageId: string): Promise<void>;
   openPage?(page: ExplorePage): Promise<string>;
   open(html: string): Promise<string>;
@@ -31,8 +44,15 @@ export interface NappletPort {
   goBack(id: string): Promise<boolean>;
   goForward(id: string): Promise<boolean>;
   getNavigationState(id: string): Promise<ApplicationNavigationState>;
-  addNavigationListener(listener: (id: string, state: ApplicationNavigationState) => void): () => void;
+  addNavigationListener(
+    listener: (id: string, state: ApplicationNavigationState) => void,
+  ): () => void;
   send(id: string, message: string): Promise<void>;
-  setBounds(id: string, bounds: NappletBounds, visible: boolean, interactive?: boolean): Promise<void>;
+  setBounds(
+    id: string,
+    bounds: NappletBounds,
+    visible: boolean,
+    interactive?: boolean,
+  ): Promise<void>;
   addMessageListener(listener: (id: string, message: string) => void): () => void;
 }

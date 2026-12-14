@@ -2,10 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { View } from 'react-native';
 
 import { useElectronFileDrop } from '@/hooks/use-electron-file-drop';
-import {
-  discardTemporaryComposerFiles,
-  type ComposerFile,
-} from '@/lib/attachments/composer-file';
+import { discardTemporaryComposerFiles, type ComposerFile } from '@/lib/attachments/composer-file';
 import { IS_ELECTRON } from '@/lib/platform';
 import { platform, type NativeDroppedFile } from '@/platform';
 

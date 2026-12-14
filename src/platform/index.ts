@@ -74,8 +74,10 @@ export { initPlatformAdapters } from './registry';
  */
 export const platform = new Proxy({} as Omit<PlatformAdapters, 'keyVault'>, {
   get(_target, prop: string) {
-    if (prop === 'keyVault') throw new Error('Use a signer capability; vault transport is internal');
-    if (prop === 'secureStorage') throw new Error('Raw credential storage is private; use a security operation');
+    if (prop === 'keyVault')
+      throw new Error('Use a signer capability; vault transport is internal');
+    if (prop === 'secureStorage')
+      throw new Error('Raw credential storage is private; use a security operation');
     return getPlatform()[prop as keyof PlatformAdapters];
   },
 });

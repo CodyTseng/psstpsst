@@ -17,13 +17,23 @@ it('retains a completed upload while its existing menu remains open', () => {
 
 it('cleans up unrelated completed uploads while a menu retains its own source', () => {
   const remove = jest.fn();
-  reconcileRenderedPendingAttachments([sent, { ...sent, tempId: 'other' }], rendered, new Set(['upload']), remove);
+  reconcileRenderedPendingAttachments(
+    [sent, { ...sent, tempId: 'other' }],
+    rendered,
+    new Set(['upload']),
+    remove,
+  );
   expect(remove.mock.calls).toEqual([['other']]);
 });
 
 it('does not remove an upload until its real message is displayed', () => {
   const remove = jest.fn();
   reconcileRenderedPendingAttachments([sent], new Set(), new Set(), remove);
-  reconcileRenderedPendingAttachments([{ ...sent, status: 'uploading' }], rendered, new Set(), remove);
+  reconcileRenderedPendingAttachments(
+    [{ ...sent, status: 'uploading' }],
+    rendered,
+    new Set(),
+    remove,
+  );
   expect(remove).not.toHaveBeenCalled();
 });

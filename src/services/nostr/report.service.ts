@@ -60,17 +60,19 @@ export async function reportUser(options: ReportUserOptions): Promise<Event> {
 
   // Confirm the report on the first acceptance while the remaining sends continue.
   return new Promise<Event>((resolve, reject) => {
-    void relayPool.publishEvent({
-      relays: DISCOVERY_RELAYS,
-      event,
-      signer,
-      onRelay: (_url, outcome) => {
-        if (outcome.ok) resolve(event);
-      },
-    }).then((results) => {
-      if (!results.some((result) => result.outcome.ok)) {
-        reject(new Error('No relay accepted the report.'));
-      }
-    }, reject);
+    void relayPool
+      .publishEvent({
+        relays: DISCOVERY_RELAYS,
+        event,
+        signer,
+        onRelay: (_url, outcome) => {
+          if (outcome.ok) resolve(event);
+        },
+      })
+      .then((results) => {
+        if (!results.some((result) => result.outcome.ok)) {
+          reject(new Error('No relay accepted the report.'));
+        }
+      }, reject);
   });
 }

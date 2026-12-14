@@ -1,13 +1,23 @@
 import { Compass as CompassBold } from '@solar-icons/react-native/category/map/Bold/Compass';
 import { Compass as CompassLinear } from '@solar-icons/react-native/category/map/Linear/Compass';
 import { router, Tabs } from 'expo-router';
-import { BottomTabBar, type BottomTabBarProps } from 'expo-router/build/react-navigation/bottom-tabs';
+import {
+  BottomTabBar,
+  type BottomTabBarProps,
+} from 'expo-router/build/react-navigation/bottom-tabs';
 import { PlatformPressable } from 'expo-router/build/react-navigation/elements';
 import { ChatRound as ChatRoundBold } from '@solar-icons/react-native/category/messages/Bold/ChatRound';
 import { ChatRound as ChatRoundLinear } from '@solar-icons/react-native/category/messages/Linear/ChatRound';
 import { UserCircle as UserCircleBold } from '@solar-icons/react-native/category/users/Bold/UserCircle';
 import { UserCircle as UserCircleLinear } from '@solar-icons/react-native/category/users/Linear/UserCircle';
-import { createContext, type ComponentProps, type ComponentType, useContext, useLayoutEffect, useState } from 'react';
+import {
+  createContext,
+  type ComponentProps,
+  type ComponentType,
+  useContext,
+  useLayoutEffect,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -22,7 +32,12 @@ import { FloatingMaterial } from '@/components/common/FloatingMaterial';
 import { TabIconWithBadge } from '@/components/navigation/tab-icon-with-badge';
 import { PrimaryPaneNavigationProvider } from '@/components/navigation/primary-pane-navigation';
 import { TabSearchChrome } from '@/components/search/tab-search-chrome';
-import { getFloatingTabBarHorizontalInsets, getFloatingTabBarLayout, getTabHighlightLayout, tabSlotInset } from '@/lib/layout/bottom-chrome';
+import {
+  getFloatingTabBarHorizontalInsets,
+  getFloatingTabBarLayout,
+  getTabHighlightLayout,
+  tabSlotInset,
+} from '@/lib/layout/bottom-chrome';
 import { isWideLayoutSize } from '@/lib/layout/wide-layout';
 import { useIsRTL } from '@/i18n/direction';
 import { type DesktopContextMenuEvent, IS_ANDROID, IS_ELECTRON } from '@/lib/platform';
@@ -52,7 +67,12 @@ export function AppTabs() {
   const { width, height } = useWindowDimensions();
   const wide = isWideLayoutSize(width, height);
   const [barWidth, setBarWidth] = useState(0);
-  const { left: leftInset, right: rightInset } = getFloatingTabBarHorizontalInsets(barWidth, insets, wide, isRTL);
+  const { left: leftInset, right: rightInset } = getFloatingTabBarHorizontalInsets(
+    barWidth,
+    insets,
+    wide,
+    isRTL,
+  );
   const { displayedTotalUnread, quietRequests, unreadRequests } = useTabBadges();
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [searchOwner, setSearchOwner] = useState<symbol | null>(null);
@@ -69,29 +89,42 @@ export function AppTabs() {
             tabBarLabelPosition: 'below-icon',
             tabBarIconStyle: styles.iconSlot,
             tabBarButton: FloatingTabButton,
-            tabBarStyle: [styles.tabBar, {
-              backgroundColor: 'transparent',
-              borderTopWidth: 0,
-              elevation: 0,
-              boxShadow: 'none',
-              position: 'absolute',
-              height: barHeight,
-              paddingTop: top,
-              paddingBottom: bottom,
-              paddingLeft: leftInset + tabSlotInset,
-              paddingRight: rightInset + tabSlotInset,
-              display: searchOwner ? 'none' : undefined,
-            }],
+            tabBarStyle: [
+              styles.tabBar,
+              {
+                backgroundColor: 'transparent',
+                borderTopWidth: 0,
+                elevation: 0,
+                boxShadow: 'none',
+                position: 'absolute',
+                height: barHeight,
+                paddingTop: top,
+                paddingBottom: bottom,
+                paddingLeft: leftInset + tabSlotInset,
+                paddingRight: rightInset + tabSlotInset,
+                display: searchOwner ? 'none' : undefined,
+              },
+            ],
             tabBarBackground: () => (
-              <View style={StyleSheet.absoluteFill} onLayout={({ nativeEvent }) => setBarWidth(nativeEvent.layout.width)}>
-                {supportsChromeBlurTarget ? null : <ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight={barHeight} />}
-                <View style={[styles.barSurface, {
-                  boxShadow: surfaceShadow.boxShadow,
-                  height: surfaceHeight,
-                  bottom,
-                  left: leftInset,
-                  right: rightInset,
-                }]}>
+              <View
+                style={StyleSheet.absoluteFill}
+                onLayout={({ nativeEvent }) => setBarWidth(nativeEvent.layout.width)}
+              >
+                {supportsChromeBlurTarget ? null : (
+                  <ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight={barHeight} />
+                )}
+                <View
+                  style={[
+                    styles.barSurface,
+                    {
+                      boxShadow: surfaceShadow.boxShadow,
+                      height: surfaceHeight,
+                      bottom,
+                      left: leftInset,
+                      right: rightInset,
+                    },
+                  ]}
+                >
                   <FloatingMaterial />
                   <TabSelectionIndicator surfaceHeight={surfaceHeight} />
                 </View>
@@ -126,7 +159,9 @@ export function AppTabs() {
               tabBarIcon: ({ color, focused }) => {
                 const Icon = focused ? UserCircleBold : UserCircleLinear;
                 return (
-                  <TabIconWithBadge {...(quietRequests ? { dot: unreadRequests > 0 } : { count: unreadRequests })}>
+                  <TabIconWithBadge
+                    {...(quietRequests ? { dot: unreadRequests > 0 } : { count: unreadRequests })}
+                  >
                     <Icon color={color as string} size={uiDensity.tabIconSize} />
                   </TabIconWithBadge>
                 );
@@ -231,22 +266,34 @@ function TabSelectionIndicator({ surfaceHeight }: { surfaceHeight: number }) {
     position.set(withTiming(activeIndex, TAB_SELECTION_TIMING));
   }, [activeIndex, position]);
 
-  const positionStyle = useAnimatedStyle(() => ({
-    // Measure from the centre so native RTL left/right swapping cannot
-    // change the anchor. Only the translation mirrors with the tab order.
-    transform: [{ translateX: (position.get() - (tabCount - 1) / 2) * slotWidth * (isRTL ? -1 : 1) }],
-  }), [isRTL, position, slotWidth, tabCount]);
+  const positionStyle = useAnimatedStyle(
+    () => ({
+      // Measure from the centre so native RTL left/right swapping cannot
+      // change the anchor. Only the translation mirrors with the tab order.
+      transform: [
+        { translateX: (position.get() - (tabCount - 1) / 2) * slotWidth * (isRTL ? -1 : 1) },
+      ],
+    }),
+    [isRTL, position, slotWidth, tabCount],
+  );
 
   return (
-    <View style={StyleSheet.absoluteFill} onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}>
+    <View
+      style={StyleSheet.absoluteFill}
+      onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
+    >
       <Animated.View
-        style={[styles.tabHighlight, {
-          alignSelf: 'center',
-          width: highlightWidth,
-          // Web can collapse an absolutely positioned, center-aligned empty view.
-          height: surfaceHeight - spacing.xs * 2,
-          backgroundColor: c.insetFill,
-        }, positionStyle]}
+        style={[
+          styles.tabHighlight,
+          {
+            alignSelf: 'center',
+            width: highlightWidth,
+            // Web can collapse an absolutely positioned, center-aligned empty view.
+            height: surfaceHeight - spacing.xs * 2,
+            backgroundColor: c.insetFill,
+          },
+          positionStyle,
+        ]}
       />
     </View>
   );
@@ -268,16 +315,22 @@ function FloatingTabButton({ style, children, ...props }: DesktopTabBarPressable
       // The selected pill supplies the touch feedback. Suppress Android's
       // native ripple, whose drawable can cover the rectangular item bounds.
       android_ripple={{ color: 'transparent', borderless: false }}
-      hoverEffect={IS_ELECTRON ? undefined : { color: c.interactionOverlay, hoverOpacity: 1, activeOpacity: 1 }}
+      hoverEffect={
+        IS_ELECTRON ? undefined : { color: c.interactionOverlay, hoverOpacity: 1, activeOpacity: 1 }
+      }
       style={[style, styles.tabButton]}
     >
       {IS_ELECTRON && !props.disabled ? (
         <View
           {...{ dataSet: { psstpsstTabHover: '' } }}
-          style={[styles.tabHighlight, styles.tabHover, {
-            height: floatingTabBar.desktopSurfaceHeight - spacing.xs * 2,
-            backgroundColor: c.interactionOverlay,
-          }]}
+          style={[
+            styles.tabHighlight,
+            styles.tabHover,
+            {
+              height: floatingTabBar.desktopSurfaceHeight - spacing.xs * 2,
+              backgroundColor: c.interactionOverlay,
+            },
+          ]}
         />
       ) : null}
       {children}
@@ -287,7 +340,10 @@ function FloatingTabButton({ style, children, ...props }: DesktopTabBarPressable
 
 /** The Electron Me tab button: the default tab button plus a right-click entry
  * to the account switcher, mirroring the touch long-press. */
-function MeTabBarButton({ onOpenSwitcher, ...props }: DesktopTabBarPressableProps & { onOpenSwitcher: () => void }) {
+function MeTabBarButton({
+  onOpenSwitcher,
+  ...props
+}: DesktopTabBarPressableProps & { onOpenSwitcher: () => void }) {
   return (
     <FloatingTabButton
       {...props}

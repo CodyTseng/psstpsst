@@ -43,8 +43,7 @@ export type NativeProximityResponse = {
   error?: string;
 };
 
-export type NativeProximityMessage =
-  NativeProximityEvent | NativeProximityResponse;
+export type NativeProximityMessage = NativeProximityEvent | NativeProximityResponse;
 
 const eventNames = new Set<string>(PROXIMITY_EVENT_NAMES);
 
@@ -52,9 +51,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-export function parseNativeProximityMessage(
-  line: string,
-): NativeProximityMessage | null {
+export function parseNativeProximityMessage(line: string): NativeProximityMessage | null {
   let value: unknown;
   try {
     value = JSON.parse(line) as unknown;
@@ -63,11 +60,7 @@ export function parseNativeProximityMessage(
   }
   if (!isRecord(value)) return null;
   if (value.type === 'event') {
-    if (
-      typeof value.name !== 'string' ||
-      !eventNames.has(value.name) ||
-      !isRecord(value.value)
-    ) {
+    if (typeof value.name !== 'string' || !eventNames.has(value.name) || !isRecord(value.value)) {
       return null;
     }
     return value as NativeProximityEvent;
@@ -88,9 +81,7 @@ export function validateNativeProximityHandshake(
   expectedPlatform: NodeJS.Platform,
 ): NativeProximityHandshake {
   if (!isRecord(value) || !isRecord(value.capabilities)) {
-    throw new Error(
-      'The native proximity module returned an invalid handshake',
-    );
+    throw new Error('The native proximity module returned an invalid handshake');
   }
   const handshake = value as NativeProximityHandshake;
   if (handshake.protocolVersion !== PROXIMITY_PROTOCOL_VERSION) {
@@ -106,9 +97,7 @@ export function validateNativeProximityHandshake(
     handshake.capabilities.peripheral !== true ||
     handshake.capabilities.concurrentRoles !== true
   ) {
-    throw new Error(
-      'The native proximity module does not support the required BLE roles',
-    );
+    throw new Error('The native proximity module does not support the required BLE roles');
   }
   return handshake;
 }

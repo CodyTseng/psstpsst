@@ -18,7 +18,12 @@ it.each([
 ])('preserves only valid descriptor dimensions (%j)', async (fields, expected) => {
   uploadFile.mockResolvedValue({
     status: 200,
-    body: JSON.stringify({ url: `https://files.example/${hash}`, sha256: hash, size: 12, ...fields }),
+    body: JSON.stringify({
+      url: `https://files.example/${hash}`,
+      sha256: hash,
+      size: 12,
+      ...fields,
+    }),
   });
   const result = await uploadEncryptedBlobToServer({
     signer,
@@ -35,18 +40,26 @@ it.each([
   [{ nip94: [['thumbhash', 'tagged-preview']] }, 'tagged-preview'],
   [{ thumbhash: '', nip94: [['thumbhash', 'tagged-preview']] }, 'tagged-preview'],
   [{ thumbhash: 123, nip94: [['thumbhash', '']] }, undefined],
-])('preserves descriptor placeholders independently of dimensions (%j)', async (fields, expected) => {
-  uploadFile.mockResolvedValue({
-    status: 200,
-    body: JSON.stringify({ url: `https://files.example/${hash}`, sha256: hash, size: 12, ...fields }),
-  });
-  const result = await uploadEncryptedBlobToServer({
-    signer,
-    cipherFileUri: 'file:///encrypted.bin',
-    cipherSha256Hex: hash,
-    sizeBytes: 12,
-    server: 'https://files.example',
-  });
-  expect(result.thumbhash).toBe(expected);
-  expect(result.dim).toBeUndefined();
-});
+])(
+  'preserves descriptor placeholders independently of dimensions (%j)',
+  async (fields, expected) => {
+    uploadFile.mockResolvedValue({
+      status: 200,
+      body: JSON.stringify({
+        url: `https://files.example/${hash}`,
+        sha256: hash,
+        size: 12,
+        ...fields,
+      }),
+    });
+    const result = await uploadEncryptedBlobToServer({
+      signer,
+      cipherFileUri: 'file:///encrypted.bin',
+      cipherSha256Hex: hash,
+      sizeBytes: 12,
+      server: 'https://files.example',
+    });
+    expect(result.thumbhash).toBe(expected);
+    expect(result.dim).toBeUndefined();
+  },
+);

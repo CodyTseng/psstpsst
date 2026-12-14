@@ -1,13 +1,18 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
-const mockPairingCodeBlock = jest.fn(
-  ({ children }: { children?: React.ReactNode }) => {
-    const { View } = jest.requireActual<typeof import('react-native')>('react-native');
-    return <View>{children}</View>;
-  },
-);
+const mockPairingCodeBlock = jest.fn(({ children }: { children?: React.ReactNode }) => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return <View>{children}</View>;
+});
 const mockBottomSheet = jest.fn(
-  ({ visible, children }: { visible: boolean; children?: React.ReactNode; onClose: () => void }) => {
+  ({
+    visible,
+    children,
+  }: {
+    visible: boolean;
+    children?: React.ReactNode;
+    onClose: () => void;
+  }) => {
     const { View } = jest.requireActual<typeof import('react-native')>('react-native');
     return visible ? <View>{children}</View> : null;
   },
@@ -17,9 +22,7 @@ const mockAccountPubkey = 'f'.repeat(64);
 const mockLocalProximityPubkey = '01'.repeat(32);
 const mockPeerPubkey = 'ab'.repeat(32);
 const mockProximityState = {
-  incomingChatRequests: [
-    { requestId: 'request', peerPubkey: mockPeerPubkey, displayName: 'Peer' },
-  ],
+  incomingChatRequests: [{ requestId: 'request', peerPubkey: mockPeerPubkey, displayName: 'Peer' }],
   outgoingChatRequests: { [mockPeerPubkey]: true },
 };
 
@@ -35,11 +38,8 @@ jest.mock('@/components/common/AppText', () => ({
   },
 }));
 jest.mock('@/components/common/BottomSheet', () => ({
-  BottomSheet: (props: {
-    visible: boolean;
-    children?: React.ReactNode;
-    onClose: () => void;
-  }) => mockBottomSheet(props),
+  BottomSheet: (props: { visible: boolean; children?: React.ReactNode; onClose: () => void }) =>
+    mockBottomSheet(props),
 }));
 jest.mock('@/components/keysync/PairingCodeBlock', () => ({
   PairingCodeBlock: (props: { children?: React.ReactNode }) => mockPairingCodeBlock(props),
@@ -132,7 +132,11 @@ describe('Nearby first-contact pairing code', () => {
 
       act(() => {
         renderer?.update(
-          <NearbyOutgoingRequestSheet peerPubkey={null} awaitingRequest={false} onClose={onClose} />,
+          <NearbyOutgoingRequestSheet
+            peerPubkey={null}
+            awaitingRequest={false}
+            onClose={onClose}
+          />,
         );
         renderer?.update(
           <NearbyOutgoingRequestSheet

@@ -12,7 +12,8 @@ function object(value: unknown): value is JsonObject {
 function merge(current: JsonObject, patch: JsonObject): JsonObject {
   const result = { ...current };
   for (const [key, value] of Object.entries(patch)) {
-    if (['__proto__', 'prototype', 'constructor'].includes(key)) throw new Error('invalid-json-key');
+    if (['__proto__', 'prototype', 'constructor'].includes(key))
+      throw new Error('invalid-json-key');
     result[key] = object(value) ? merge(object(result[key]) ? result[key] : {}, value) : value;
   }
   return result;
@@ -29,16 +30,21 @@ export async function updateJson(
   const encoded = JSON.stringify(patch);
   if (encoded.length > MAX_BYTES || !object(patch)) throw new Error('invalid-json-patch');
   const snapshot = JSON.parse(encoded) as JsonObject;
-  const task = (pending.get(key) ?? Promise.resolve()).catch(() => {}).then(async () => {
-    const text = await read();
-    if (text && text.length > MAX_BYTES) throw new Error('json-file-too-large');
-    const current: unknown = text ? JSON.parse(text) : {};
-    if (!object(current)) throw new Error('invalid-json-file');
-    const next = JSON.stringify(merge(current, snapshot));
-    if (next.length > MAX_BYTES) throw new Error('json-file-too-large');
-    await write(next);
-  });
+  const task = (pending.get(key) ?? Promise.resolve())
+    .catch(() => {})
+    .then(async () => {
+      const text = await read();
+      if (text && text.length > MAX_BYTES) throw new Error('json-file-too-large');
+      const current: unknown = text ? JSON.parse(text) : {};
+      if (!object(current)) throw new Error('invalid-json-file');
+      const next = JSON.stringify(merge(current, snapshot));
+      if (next.length > MAX_BYTES) throw new Error('json-file-too-large');
+      await write(next);
+    });
   pending.set(key, task);
-  try { await task; }
-  finally { if (pending.get(key) === task) pending.delete(key); }
+  try {
+    await task;
+  } finally {
+    if (pending.get(key) === task) pending.delete(key);
+  }
 }

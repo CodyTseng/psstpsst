@@ -80,11 +80,14 @@ export function KeySyncScreen() {
     }
   }, [pubkey, completeSync, t]);
 
-  useEffect(() => () => {
-    if (completionTimer.current !== null) clearTimeout(completionTimer.current);
-    sessionRef.current?.close();
-    sessionRef.current = null;
-  }, []);
+  useEffect(
+    () => () => {
+      if (completionTimer.current !== null) clearTimeout(completionTimer.current);
+      sessionRef.current?.close();
+      sessionRef.current = null;
+    },
+    [],
+  );
 
   async function doReset() {
     if (!pubkey) return;
@@ -219,9 +222,17 @@ export function KeySyncScreen() {
 
           <View style={{ marginTop: spacing.xl }}>
             <AppButton
-              label={t(state === 'idle' || state === 'publishing' ? 'key_sync.request_action' : 'key_sync.retry')}
+              label={t(
+                state === 'idle' || state === 'publishing'
+                  ? 'key_sync.request_action'
+                  : 'key_sync.retry',
+              )}
               variant="primary"
-              iconLeft={state === 'waiting' || state === 'error' ? <RefreshCw size={16} color={c.accentForeground} /> : undefined}
+              iconLeft={
+                state === 'waiting' || state === 'error' ? (
+                  <RefreshCw size={16} color={c.accentForeground} />
+                ) : undefined
+              }
               loading={state === 'publishing'}
               disabled={signingOut || resetting}
               onPress={() => void start()}

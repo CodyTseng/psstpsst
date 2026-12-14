@@ -13,7 +13,8 @@ test('the release dependency guard detects direct and transitive remote push, ML
   const report = join(directory, 'dependencies.txt');
   const check = (body) => {
     writeFileSync(report, body);
-    return spawnSync(process.execPath, [fileURLToPath(script), report], { encoding: 'utf8' }).status;
+    return spawnSync(process.execPath, [fileURLToPath(script), report], { encoding: 'utf8' })
+      .status;
   };
   try {
     assert.equal(check('releaseRuntimeClasspath\n+--- project :expo-local-notifications\n'), 0);

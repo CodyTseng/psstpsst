@@ -105,9 +105,7 @@ export function NearbyContactDetail({ pubkey, fallbackName }: Props) {
   const blocked = relationshipStatus === 'blocked';
   const trusted = relationshipStatus === 'trusted';
   const status: NearbyConnectionStatus =
-    peerLoaded && !trusted
-      ? 'disconnected'
-      : (runtimePeer?.connectionStatus ?? 'disconnected');
+    peerLoaded && !trusted ? 'disconnected' : (runtimePeer?.connectionStatus ?? 'disconnected');
   const muted = conversation?.muted ?? false;
   const hasConversationContent = !!conversation?.lastMessageId;
   const encodedPubkey = useMemo(() => {
@@ -173,9 +171,12 @@ export function NearbyContactDetail({ pubkey, fallbackName }: Props) {
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
       if (!useProximityStore.getState().discoveries[pubkey]?.signalFresh) return;
       const result = await proximityService.requestChat(accountPubkey, pubkey);
-      if (result === 'declined') showToast(t('nearby.request_declined'), { variant: 'error', target: 'detail' });
-      if (result === 'timeout') showToast(t('nearby.request_timeout'), { variant: 'error', target: 'detail' });
-      if (result === 'failed') showToast(t('nearby.request_failed'), { variant: 'error', target: 'detail' });
+      if (result === 'declined')
+        showToast(t('nearby.request_declined'), { variant: 'error', target: 'detail' });
+      if (result === 'timeout')
+        showToast(t('nearby.request_timeout'), { variant: 'error', target: 'detail' });
+      if (result === 'failed')
+        showToast(t('nearby.request_failed'), { variant: 'error', target: 'detail' });
     } catch {
       showToast(t('nearby.request_failed'), { variant: 'error', target: 'detail' });
     } finally {
@@ -216,9 +217,7 @@ export function NearbyContactDetail({ pubkey, fallbackName }: Props) {
           { name },
         ),
         message: t(
-          action === 'remove'
-            ? 'nearby.remove_connection_message'
-            : 'nearby.block_device_message',
+          action === 'remove' ? 'nearby.remove_connection_message' : 'nearby.block_device_message',
         ),
         cancelLabel: t('common.cancel'),
         confirmLabel: t(action === 'remove' ? 'nearby.remove_connection' : 'nearby.block_device'),
@@ -261,11 +260,7 @@ export function NearbyContactDetail({ pubkey, fallbackName }: Props) {
   }
 
   return (
-    <AppScreen edges={[]}
-      floatingHeader={
-        <ScreenHeader />
-      }
-    >
+    <AppScreen edges={[]} floatingHeader={<ScreenHeader />}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{
@@ -326,11 +321,7 @@ export function NearbyContactDetail({ pubkey, fallbackName }: Props) {
               />
               <ProfileAction
                 icon={
-                  muted ? (
-                    <Bell size={22} color={c.text} />
-                  ) : (
-                    <BellOff size={22} color={c.text} />
-                  )
+                  muted ? <Bell size={22} color={c.text} /> : <BellOff size={22} color={c.text} />
                 }
                 label={muted ? t('profile.unmute') : t('profile.mute')}
                 onPress={() => void toggleMute()}
@@ -364,8 +355,11 @@ export function NearbyContactDetail({ pubkey, fallbackName }: Props) {
                   />
                 ) : null}
                 <ChatWallpaperRow conversationKey={pubkey} />
-                <MessageExpirySetting accountPubkey={accountPubkey} conversationKey={pubkey}
-                  legacyDuration={conversation?.disappearAfterSeconds} />
+                <MessageExpirySetting
+                  accountPubkey={accountPubkey}
+                  conversationKey={pubkey}
+                  legacyDuration={conversation?.disappearAfterSeconds}
+                />
                 <ListRow
                   icon={<Fingerprint size={22} color={c.text} />}
                   title={t('profile.public_key')}
@@ -448,9 +442,7 @@ export function NearbyContactDetail({ pubkey, fallbackName }: Props) {
             error={nicknameSaveFailed ? t('nearby.nickname_save_failed') : undefined}
             placeholder={peerDisplayName || t('profile.petname_placeholder')}
             value={nicknameDraft}
-            onChangeText={(value) =>
-              setNicknameDraft(sanitizeProximityDisplayNameInput(value))
-            }
+            onChangeText={(value) => setNicknameDraft(sanitizeProximityDisplayNameInput(value))}
             autoCapitalize="none"
             autoCorrect={false}
             autoFocus
@@ -471,9 +463,7 @@ export function NearbyContactDetail({ pubkey, fallbackName }: Props) {
             error={nicknameSaveFailed ? t('nearby.nickname_save_failed') : undefined}
             placeholder={peerDisplayName || t('profile.petname_placeholder')}
             value={nicknameDraft}
-            onChangeText={(value) =>
-              setNicknameDraft(sanitizeProximityDisplayNameInput(value))
-            }
+            onChangeText={(value) => setNicknameDraft(sanitizeProximityDisplayNameInput(value))}
             autoCapitalize="none"
             autoCorrect={false}
           />
@@ -488,10 +478,7 @@ export function NearbyContactDetail({ pubkey, fallbackName }: Props) {
           />
         </BottomSheet>
       )}
-      <NearbyOutgoingRequestSheet
-        peerPubkey={pubkey}
-        awaitingRequest={connectAttemptPending}
-      />
+      <NearbyOutgoingRequestSheet peerPubkey={pubkey} awaitingRequest={connectAttemptPending} />
     </AppScreen>
   );
 }

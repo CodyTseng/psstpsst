@@ -17,12 +17,7 @@ describe('conversation capabilities', () => {
       'file',
       'card',
     ]);
-    expect(conversationAttachmentSources(false)).toEqual([
-      'camera',
-      'library',
-      'file',
-      'card',
-    ]);
+    expect(conversationAttachmentSources(false)).toEqual(['camera', 'library', 'file', 'card']);
   });
 
   it('classifies file MIME types for recipient filtering', () => {

@@ -122,9 +122,15 @@ export default function DataSettings() {
     if (status === 'succeeded' && operation === 'export' && exportResult) {
       acknowledgeOutcome();
       if (exportResult.messages === 0) {
-        void platform.confirmationDialog.notify({ title: t('backup.empty'), okLabel: t('common.ok') });
+        void platform.confirmationDialog.notify({
+          title: t('backup.empty'),
+          okLabel: t('common.ok'),
+        });
       } else if (exportResult.omittedAttachments > 0) {
-        void platform.confirmationDialog.notify({ title: t('backup.export_partial'), okLabel: t('common.ok') });
+        void platform.confirmationDialog.notify({
+          title: t('backup.export_partial'),
+          okLabel: t('common.ok'),
+        });
       }
       return;
     }
@@ -148,27 +154,37 @@ export default function DataSettings() {
 
     acknowledgeOutcome();
     if (errorCode === 'native_module_unavailable') {
-      void platform.confirmationDialog.notify({ title: t('backup.rebuild_required'), okLabel: t('common.ok') });
+      void platform.confirmationDialog.notify({
+        title: t('backup.rebuild_required'),
+        okLabel: t('common.ok'),
+      });
     } else if (errorCode === 'unsupported_file_type') {
-      void platform.confirmationDialog.notify({ title: t('backup.unsupported_file_type'), okLabel: t('common.ok') });
+      void platform.confirmationDialog.notify({
+        title: t('backup.unsupported_file_type'),
+        okLabel: t('common.ok'),
+      });
     } else if (errorCode === 'account_mismatch') {
-      void platform.confirmationDialog.notify({ title: t('backup.account_mismatch'), okLabel: t('common.ok') });
+      void platform.confirmationDialog.notify({
+        title: t('backup.account_mismatch'),
+        okLabel: t('common.ok'),
+      });
     } else if (errorCode === 'not_enough_space') {
-      void platform.confirmationDialog.notify({ title: t('backup.not_enough_space'), okLabel: t('common.ok') });
+      void platform.confirmationDialog.notify({
+        title: t('backup.not_enough_space'),
+        okLabel: t('common.ok'),
+      });
     } else if (operation === 'export') {
-      void platform.confirmationDialog.notify({ title: t('backup.export_failed'), okLabel: t('common.ok') });
+      void platform.confirmationDialog.notify({
+        title: t('backup.export_failed'),
+        okLabel: t('common.ok'),
+      });
     } else {
-      void platform.confirmationDialog.notify({ title: t('backup.import_failed'), okLabel: t('common.ok') });
+      void platform.confirmationDialog.notify({
+        title: t('backup.import_failed'),
+        okLabel: t('common.ok'),
+      });
     }
-  }, [
-    acknowledgeOutcome,
-    errorCode,
-    exportResult,
-    importResult,
-    operation,
-    status,
-    t,
-  ]);
+  }, [acknowledgeOutcome, errorCode, exportResult, importResult, operation, status, t]);
 
   function runExport(includeAttachments: boolean) {
     if (!activePubkey || busy) return;
@@ -200,11 +216,17 @@ export default function DataSettings() {
     try {
       const shared = await shareAccountArchive(latestArchive);
       if (!shared) {
-        void platform.confirmationDialog.notify({ title: t('backup.share_failed'), okLabel: t('common.ok') });
+        void platform.confirmationDialog.notify({
+          title: t('backup.share_failed'),
+          okLabel: t('common.ok'),
+        });
       }
     } catch (error) {
       console.error('[backup] Share failed', error);
-      void platform.confirmationDialog.notify({ title: t('backup.share_failed'), okLabel: t('common.ok') });
+      void platform.confirmationDialog.notify({
+        title: t('backup.share_failed'),
+        okLabel: t('common.ok'),
+      });
     } finally {
       sharingArchiveRef.current = false;
     }
@@ -254,16 +276,15 @@ export default function DataSettings() {
       showToast(t('backup.archive_deleted'), { target: 'detail' });
     } catch (error) {
       console.error('[backup] Delete failed', error);
-      void platform.confirmationDialog.notify({ title: t('backup.delete_failed'), okLabel: t('common.ok') });
+      void platform.confirmationDialog.notify({
+        title: t('backup.delete_failed'),
+        okLabel: t('common.ok'),
+      });
     }
   }
 
   return (
-    <AppScreen edges={[]}
-      floatingHeader={
-        <ScreenHeader title={t('backup.section')} />
-      }
-    >
+    <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('backup.section')} />}>
       <FileDropZone
         enabled={!!activePubkey && !busy && !exportOptionsOpen}
         title={t('backup.drop_title')}
@@ -332,7 +353,11 @@ export default function DataSettings() {
                   key={latestArchive.name}
                   title={t('backup.archive_title')}
                   subtitle={t('backup.archive_created', {
-                    date: formatDateTime(latestArchive.createdAt / 1000, undefined, dateTimeFormatPreferences),
+                    date: formatDateTime(
+                      latestArchive.createdAt / 1000,
+                      undefined,
+                      dateTimeFormatPreferences,
+                    ),
                   })}
                   value={formatFileSize(latestArchive.size) ?? undefined}
                   onPress={() => void handleShareArchive()}
@@ -367,7 +392,6 @@ export default function DataSettings() {
           />
         </View>
       </BottomSheet>
-
     </AppScreen>
   );
 }

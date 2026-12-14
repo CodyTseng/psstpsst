@@ -19,11 +19,19 @@ it.each([
     });
     expect(metrics.composerPaddingTop).toBe(composerPaddingTop);
     expect(metrics.composerPaddingBottom).toBe(composerPaddingBottom);
-    expect(metrics.bottomBarHeight).toBe(controlHeight + composerPaddingTop + composerPaddingBottom);
+    expect(metrics.bottomBarHeight).toBe(
+      controlHeight + composerPaddingTop + composerPaddingBottom,
+    );
   },
 );
 
 it('uses the larger Electron avatar only in conversation rows', () => {
-  expect(density.desktop).toMatchObject({ conversationRowAvatarSize: 36, conversationAvatarSize: 32 });
-  expect(density.mobile).toMatchObject({ conversationRowAvatarSize: 44, conversationAvatarSize: 44 });
+  expect(density.desktop).toMatchObject({
+    conversationRowAvatarSize: 36,
+    conversationAvatarSize: 32,
+  });
+  expect(density.mobile).toMatchObject({
+    conversationRowAvatarSize: 44,
+    conversationAvatarSize: 44,
+  });
 });

@@ -37,8 +37,7 @@ export function NearbyOutgoingRequestSheet({
       ? identity.proximityPubkey
       : getCachedProximityPubkey(accountPubkey);
   const pairingCode = useMemo(
-    () =>
-      localPubkey && peerPubkey ? proximityPairingCode(localPubkey, peerPubkey) : '',
+    () => (localPubkey && peerPubkey ? proximityPairingCode(localPubkey, peerPubkey) : ''),
     [localPubkey, peerPubkey],
   );
   useEffect(

@@ -56,7 +56,12 @@ describe('custom emoji image upload', () => {
         expect(fs.copy).toHaveBeenCalledWith(fileUri, stagedUri);
         expect(fs.delete).not.toHaveBeenCalled();
         expect(input.fileUri).toBe(stagedUri);
-        return { url: 'https://media.example/sticker.png', sha256: 'hash', size: 100, server: 'https://media.example' };
+        return {
+          url: 'https://media.example/sticker.png',
+          sha256: 'hash',
+          size: 100,
+          server: 'https://media.example',
+        };
       });
       await expect(uploadCustomEmojiImage({ ...options, fileUri })).resolves.toEqual({
         shortcode: 'test',
@@ -74,22 +79,29 @@ describe('custom emoji image upload', () => {
       metadataStripped: false,
       preserveSourceBytes: true,
     });
-    expect(upload).toHaveBeenCalledWith(expect.objectContaining({
-      fileUri: stagedUri,
-      mime: 'image/gif',
-      metadataStripped: false,
-      preserveSourceBytes: true,
-    }));
+    expect(upload).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fileUri: stagedUri,
+        mime: 'image/gif',
+        metadataStripped: false,
+        preserveSourceBytes: true,
+      }),
+    );
   });
 
-  it.each(['copy', 'upload'] as const)('cleans up on %s failure without hiding the error', async (step) => {
-    const error = new Error(`${step} failed`);
-    if (step === 'copy') fs.copy.mockRejectedValueOnce(error);
-    else upload.mockRejectedValueOnce(error);
-    await expect(uploadCustomEmojiImage({ ...options, fileUri: 'data:image/png;base64,AAAA' })).rejects.toBe(error);
-    expect(fs.delete).toHaveBeenCalledWith(stagedUri, { idempotent: true });
-    if (step === 'copy') expect(upload).not.toHaveBeenCalled();
-  });
+  it.each(['copy', 'upload'] as const)(
+    'cleans up on %s failure without hiding the error',
+    async (step) => {
+      const error = new Error(`${step} failed`);
+      if (step === 'copy') fs.copy.mockRejectedValueOnce(error);
+      else upload.mockRejectedValueOnce(error);
+      await expect(
+        uploadCustomEmojiImage({ ...options, fileUri: 'data:image/png;base64,AAAA' }),
+      ).rejects.toBe(error);
+      expect(fs.delete).toHaveBeenCalledWith(stagedUri, { idempotent: true });
+      if (step === 'copy') expect(upload).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([
     ['psstpsst-file://cache/existing.png', 'psstpsst-file://cache/existing.png'],

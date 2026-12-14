@@ -67,11 +67,13 @@ export class DesktopAppUpdater {
     });
     updater.on('download-progress', (progress: ProgressInfo) => {
       if (!this.release || this.status.state !== 'downloading') return;
-      const count = (value: number) => Number.isFinite(value) ? Math.max(0, value) : 0;
+      const count = (value: number) => (Number.isFinite(value) ? Math.max(0, value) : 0);
       this.setStatus({
-        state: 'downloading', ...this.release,
+        state: 'downloading',
+        ...this.release,
         percent: Math.min(100, count(progress.percent)),
-        transferred: count(progress.transferred), total: count(progress.total),
+        transferred: count(progress.transferred),
+        total: count(progress.total),
         bytesPerSecond: count(progress.bytesPerSecond),
       });
     });
@@ -95,27 +97,35 @@ export class DesktopAppUpdater {
   async checkIfDue(): Promise<void> {
     const now = (this.options.now ?? Date.now)();
     if (
-      this.lastCheckedAt > 0 && now >= this.lastCheckedAt &&
+      this.lastCheckedAt > 0 &&
+      now >= this.lastCheckedAt &&
       now - this.lastCheckedAt < UPDATE_CHECK_INTERVAL_MS
-    ) return;
+    )
+      return;
     await this.check().catch(() => {});
   }
 
   check(): Promise<void> {
-    if (!this.options.enabled || this.status.state === 'downloaded' ||
-        this.status.state === 'downloading' || this.status.state === 'installing' ||
-        (this.status.state === 'error' && this.status.phase === 'install')) return Promise.resolve();
+    if (
+      !this.options.enabled ||
+      this.status.state === 'downloaded' ||
+      this.status.state === 'downloading' ||
+      this.status.state === 'installing' ||
+      (this.status.state === 'error' && this.status.phase === 'install')
+    )
+      return Promise.resolve();
     if (this.checking) return this.checking;
 
     this.lastCheckedAt = (this.options.now ?? Date.now)();
     const timestamp = this.lastCheckedAt;
     this.setStatus({ state: 'checking' });
-    const task = Promise.resolve().then(async () => {
-      await this.options.saveLastCheckedAt?.(timestamp).catch((error) => {
-        console.warn('[updates] Unable to save update check time:', error);
-      });
-      return this.options.updater.checkForUpdates();
-    })
+    const task = Promise.resolve()
+      .then(async () => {
+        await this.options.saveLastCheckedAt?.(timestamp).catch((error) => {
+          console.warn('[updates] Unable to save update check time:', error);
+        });
+        return this.options.updater.checkForUpdates();
+      })
       .then(() => undefined)
       .catch((error) => {
         console.warn('[updates] Update check failed:', error);
@@ -130,10 +140,15 @@ export class DesktopAppUpdater {
   }
 
   download(): Promise<void> {
-    if (!this.options.enabled) return Promise.reject(new Error('Application updates are unavailable'));
+    if (!this.options.enabled)
+      return Promise.reject(new Error('Application updates are unavailable'));
     if (this.status.state === 'downloaded') return Promise.resolve();
     if (this.downloading) return this.downloading;
-    if ((this.status.state !== 'available' && !(this.status.state === 'error' && this.status.phase === 'download')) || !this.release) {
+    if (
+      (this.status.state !== 'available' &&
+        !(this.status.state === 'error' && this.status.phase === 'download')) ||
+      !this.release
+    ) {
       return Promise.reject(new Error('No application update is available'));
     }
 
@@ -153,7 +168,11 @@ export class DesktopAppUpdater {
   }
 
   async install(): Promise<void> {
-    if (!this.options.enabled || (this.status.state !== 'downloaded' && !(this.status.state === 'error' && this.status.phase === 'install'))) {
+    if (
+      !this.options.enabled ||
+      (this.status.state !== 'downloaded' &&
+        !(this.status.state === 'error' && this.status.phase === 'install'))
+    ) {
       throw new Error('No downloaded application update is ready to install');
     }
     this.setStatus({ state: 'installing', ...this.release! });
@@ -170,24 +189,31 @@ export class DesktopAppUpdater {
   }
 
   private readRelease(info: UpdateInfo): AppUpdateRelease {
-    const version = typeof info.version === 'string' && info.version.length <= 64 ? info.version : 'unknown';
+    const version =
+      typeof info.version === 'string' && info.version.length <= 64 ? info.version : 'unknown';
     const mode = this.options.preview ? { preview: true as const } : {};
     if (Array.isArray(info.releaseNotes) && info.releaseNotes.length > 0) {
       // The GitHub provider selects current < version <= target and sorts with
       // semver. Preserve that order and each version boundary across IPC.
       let remaining = 128 * 1024;
-      const changelog = info.releaseNotes.map(entry => {
+      const changelog = info.releaseNotes.map((entry) => {
         const source = typeof entry.note === 'string' ? entry.note : '';
         const note = source.slice(0, Math.min(remaining, 32_768));
         remaining -= note.length;
-        return { version: entry.version, note, ...(note.length < source.length ? { truncated: true } : {}) };
+        return {
+          version: entry.version,
+          note,
+          ...(note.length < source.length ? { truncated: true } : {}),
+        };
       });
       return { version, ...mode, changelog };
     }
     const previous = this.release?.version === version ? this.release : null;
     if (previous?.changelog) return { version, ...mode, changelog: previous.changelog };
-    const releaseNotes = typeof info.releaseNotes === 'string' && info.releaseNotes.trim()
-      ? info.releaseNotes.slice(0, 32_768) : previous?.releaseNotes;
+    const releaseNotes =
+      typeof info.releaseNotes === 'string' && info.releaseNotes.trim()
+        ? info.releaseNotes.slice(0, 32_768)
+        : previous?.releaseNotes;
     return releaseNotes ? { version, ...mode, releaseNotes } : { version, ...mode };
   }
 

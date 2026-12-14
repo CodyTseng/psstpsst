@@ -9,7 +9,9 @@ export function MediaSlider(props: MediaSliderProps) {
   const c = useThemeColors();
   const draft = useRef(props.value);
   const editing = useRef(false);
-  useEffect(() => { draft.current = props.value; }, [props.value]);
+  useEffect(() => {
+    draft.current = props.value;
+  }, [props.value]);
   return (
     <MediaSliderHost {...props}>
       <Slider
@@ -17,9 +19,16 @@ export function MediaSlider(props: MediaSliderProps) {
         min={0}
         max={props.max ?? 1}
         enabled={!props.disabled}
-        colors={{ activeTrackColor: c.onOverlay, inactiveTrackColor: c.overlayControl, thumbColor: c.onOverlay }}
+        colors={{
+          activeTrackColor: c.onOverlay,
+          inactiveTrackColor: c.overlayControl,
+          thumbColor: c.onOverlay,
+        }}
         onValueChange={(value) => {
-          if (!editing.current) { editing.current = true; props.onSlidingStart?.(); }
+          if (!editing.current) {
+            editing.current = true;
+            props.onSlidingStart?.();
+          }
           draft.current = value;
           props.onValueChange(value);
         }}

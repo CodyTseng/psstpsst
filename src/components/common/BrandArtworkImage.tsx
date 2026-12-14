@@ -25,9 +25,8 @@ export function prepareBrandArtworkUri(variant: BrandArtworkVariant = 'sunset'):
     // Standalone Android builds resolve bundled images to a drawable resource
     // name and mark them as downloaded even though there is no readable file.
     // Recreate that resource as a URI asset so Expo copies it into its cache.
-    const asset = await (bundledUri.includes(':')
-      ? bundledAsset
-      : Asset.fromURI(bundledUri)
+    const asset = await (
+      bundledUri.includes(':') ? bundledAsset : Asset.fromURI(bundledUri)
     ).downloadAsync();
     const sourceUri = asset.localUri ?? asset.uri;
     const cacheDirectory = await platform.fileSystem.cacheDirectoryUri();
@@ -48,7 +47,11 @@ export function prepareBrandArtworkUri(variant: BrandArtworkVariant = 'sunset'):
 }
 
 /** The shared PsstPsst atmosphere artwork, rendered as non-semantic decoration. */
-export function BrandArtworkImage({ contentPosition = 'center', style, variant = 'sunset' }: Props) {
+export function BrandArtworkImage({
+  contentPosition = 'center',
+  style,
+  variant = 'sunset',
+}: Props) {
   return (
     <Image
       source={ARTWORK_SOURCES[variant]}

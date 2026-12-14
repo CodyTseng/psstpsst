@@ -8,12 +8,18 @@ import { contacts, conversations, messages, profiles } from '@/db/schema';
 import { rememberConversationSnapshot } from '@/lib/conversation/conversation-snapshot-cache';
 import { inboxFilter, inboxOrder } from '@/services/conversation/inbox';
 import { MESSAGE_EXPIRATION_TAG } from '@/lib/nostr/disappearing-message';
-import { isConversationDeletionHidden, useConversationDeletionStore } from '@/stores/conversation-deletion.store';
+import {
+  isConversationDeletionHidden,
+  useConversationDeletionStore,
+} from '@/stores/conversation-deletion.store';
 import { useUnreadCount, useUnreadIndicatorsEnabled } from '@/stores/unread-count.store';
 
 export type ConversationWithLast = {
   conversation: typeof conversations.$inferSelect;
-  peerProfile?: Pick<typeof profiles.$inferSelect, 'pubkey' | 'name' | 'displayName' | 'picture'> | null;
+  peerProfile?: Pick<
+    typeof profiles.$inferSelect,
+    'pubkey' | 'name' | 'displayName' | 'picture'
+  > | null;
   peerContact?: Pick<typeof contacts.$inferSelect, 'accountPubkey' | 'pubkey' | 'petname'> | null;
   lastMessageContent: string | null;
   lastMessageKind: number | null;
@@ -69,11 +75,15 @@ function selectConversationsWithLast(accountPubkey: string, onlyReplied: boolean
       // Carry just the display fields to the first paint. Visible rows still
       // subscribe to subsequent changes without invalidating the entire inbox.
       peerProfile: {
-        pubkey: profiles.pubkey, name: profiles.name,
-        displayName: profiles.displayName, picture: profiles.picture,
+        pubkey: profiles.pubkey,
+        name: profiles.name,
+        displayName: profiles.displayName,
+        picture: profiles.picture,
       },
       peerContact: {
-        accountPubkey: contacts.accountPubkey, pubkey: contacts.pubkey, petname: contacts.petname,
+        accountPubkey: contacts.accountPubkey,
+        pubkey: contacts.pubkey,
+        petname: contacts.petname,
       },
       lastMessageContent: messages.content,
       lastMessageKind: messages.kind,
@@ -82,15 +92,18 @@ function selectConversationsWithLast(accountPubkey: string, onlyReplied: boolean
       reactionPreviewEvent: { content: previewReaction.content, tags: previewReaction.tags },
     })
     .from(conversations)
-    .leftJoin(profiles, and(
-      isNull(conversations.groupId),
-      eq(profiles.pubkey, conversations.conversationKey),
-    ))
-    .leftJoin(contacts, and(
-      isNull(conversations.groupId),
-      eq(contacts.accountPubkey, conversations.accountPubkey),
-      eq(contacts.pubkey, conversations.conversationKey),
-    ))
+    .leftJoin(
+      profiles,
+      and(isNull(conversations.groupId), eq(profiles.pubkey, conversations.conversationKey)),
+    )
+    .leftJoin(
+      contacts,
+      and(
+        isNull(conversations.groupId),
+        eq(contacts.accountPubkey, conversations.accountPubkey),
+        eq(contacts.pubkey, conversations.conversationKey),
+      ),
+    )
     .leftJoin(messages, conversationLastMessageJoin)
     .leftJoin(
       previewReaction,
@@ -104,7 +117,10 @@ function selectConversationsWithLast(accountPubkey: string, onlyReplied: boolean
         or(
           isNull(messages.id),
           gt(conversations.reactionPreviewOrderAt, messages.orderAt),
-          and(eq(conversations.reactionPreviewOrderAt, messages.orderAt), lt(previewReaction.id, messages.id)),
+          and(
+            eq(conversations.reactionPreviewOrderAt, messages.orderAt),
+            lt(previewReaction.id, messages.id),
+          ),
         ),
       ),
     )
@@ -189,10 +205,7 @@ function reconcileConversationList(
   const previousByKey = new Map(
     previous.map(
       (item) =>
-        [
-          `${item.conversation.accountPubkey}:${item.conversation.conversationKey}`,
-          item,
-        ] as const,
+        [`${item.conversation.accountPubkey}:${item.conversation.conversationKey}`, item] as const,
     ),
   );
   const merged = next.map((item) => {
@@ -203,16 +216,15 @@ function reconcileConversationList(
   });
 
   const unchanged =
-    merged.length === previous.length &&
-    merged.every((item, index) => item === previous[index]);
+    merged.length === previous.length && merged.every((item, index) => item === previous[index]);
   return unchanged ? previous : merged;
 }
 
 function useVisibleConversationList(list: ConversationWithLast[]): ConversationWithLast[] {
-  const hidden = useConversationDeletionStore(state => state.hidden);
+  const hidden = useConversationDeletionStore((state) => state.hidden);
   return useMemo(() => {
     if (hidden.size === 0) return list;
-    const visible = list.filter(item => !isConversationDeletionHidden(hidden, item.conversation));
+    const visible = list.filter((item) => !isConversationDeletionHidden(hidden, item.conversation));
     return visible.length === list.length ? list : visible;
   }, [hidden, list]);
 }
@@ -311,7 +323,7 @@ export function useUnreadRequestCount(accountPubkey: string, dotOnly = false): n
     [accountPubkey, enabled, dotOnly],
     { enabled },
   );
-  return enabled && isResolved ? (dotOnly ? Number(data.length > 0) : data[0]?.n ?? 0) : 0;
+  return enabled && isResolved ? (dotOnly ? Number(data.length > 0) : (data[0]?.n ?? 0)) : 0;
 }
 
 export function useConversation(

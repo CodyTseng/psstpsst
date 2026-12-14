@@ -158,7 +158,8 @@ describe('useDmSupport', () => {
       return jest.fn();
     });
     jest.mocked(dmService.getCachedDmSupport).mockResolvedValue(null);
-    jest.mocked(dmService.checkDmSupport)
+    jest
+      .mocked(dmService.checkDmSupport)
       .mockResolvedValueOnce({ encryptionKey: false, relays: true })
       .mockResolvedValueOnce({ encryptionKey: true, relays: true });
 

@@ -16,13 +16,9 @@ function normalizePubkey(pubkey: string): string {
 export function proximityPairingCode(localPubkey: string, peerPubkey: string): string {
   const pubkeys = [normalizePubkey(localPubkey), normalizePubkey(peerPubkey)].sort();
   const digest = bytesToHex(
-    sha256(
-      concatBytes(
-        PAIRING_CODE_VERSION,
-        hexToBytes(pubkeys[0]),
-        hexToBytes(pubkeys[1]),
-      ),
-    ),
-  ).slice(0, 8).toUpperCase();
+    sha256(concatBytes(PAIRING_CODE_VERSION, hexToBytes(pubkeys[0]), hexToBytes(pubkeys[1]))),
+  )
+    .slice(0, 8)
+    .toUpperCase();
   return `${digest.slice(0, 4)} ${digest.slice(4)}`;
 }

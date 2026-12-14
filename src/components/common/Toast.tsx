@@ -23,15 +23,30 @@ import { FloatingMaterial } from '@/components/common/FloatingMaterial';
 import { useFloatingMaterialBackdropColor } from '@/components/common/FloatingMaterialFallback';
 import { DangerCircle } from '@solar-icons/react-native/category/ui/Linear/DangerCircle';
 import { useIsRTL } from '@/i18n/direction';
-import { getFloatingTabBarHorizontalInsets, getFloatingTabBarLayout } from '@/lib/layout/bottom-chrome';
+import {
+  getFloatingTabBarHorizontalInsets,
+  getFloatingTabBarLayout,
+} from '@/lib/layout/bottom-chrome';
 import { toastKeyboardTranslateY } from '@/lib/layout/toast-keyboard-position';
 import { toastPaneInsets } from '@/lib/layout/toast-pane-position';
 import { isWideLayoutSize } from '@/lib/layout/wide-layout';
 import { IS_ELECTRON } from '@/lib/platform';
-import { UNDO_WINDOW_MS, undoPendingConversationDeletion, useConversationDeletionStore } from '@/stores/conversation-deletion.store';
+import {
+  UNDO_WINDOW_MS,
+  undoPendingConversationDeletion,
+  useConversationDeletionStore,
+} from '@/stores/conversation-deletion.store';
 import { usePaneLayoutStore } from '@/stores/pane-layout.store';
 import { useToastStore } from '@/stores/toast.store';
-import { iconSize, iconStrokeWidth, radius, spacing, uiDensity, useSurfaceShadow, useThemeColors } from '@/theme';
+import {
+  iconSize,
+  iconStrokeWidth,
+  radius,
+  spacing,
+  uiDensity,
+  useSurfaceShadow,
+  useThemeColors,
+} from '@/theme';
 import { accentTextOnSurface } from '@/theme/accents';
 
 const VISIBLE_MS = 1800;
@@ -75,7 +90,14 @@ function DeletionAnnouncement({ deadline }: { deadline: number | null }) {
     <View
       role="status"
       aria-live="polite"
-      style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0, pointerEvents: 'none' }}
+      style={{
+        position: 'absolute',
+        width: 1,
+        height: 1,
+        overflow: 'hidden',
+        opacity: 0,
+        pointerEvents: 'none',
+      }}
     >
       {deadline !== null ? <AppText key={deadline}>{message}</AppText> : null}
     </View>
@@ -115,21 +137,41 @@ function DeletionCountdown({ deadline, isRTL }: { deadline: number; isRTL: boole
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         style={{
-          width: COUNTDOWN_SIZE, height: COUNTDOWN_SIZE, flexShrink: 0,
-          alignItems: 'center', justifyContent: 'center',
+          width: COUNTDOWN_SIZE,
+          height: COUNTDOWN_SIZE,
+          flexShrink: 0,
+          alignItems: 'center',
+          justifyContent: 'center',
         }}
       >
         <Svg width={COUNTDOWN_SIZE} height={COUNTDOWN_SIZE} style={StyleSheet.absoluteFill}>
-          <Circle cx={center} cy={center} r={COUNTDOWN_RADIUS} fill="none" stroke={c.border} strokeWidth={1.5} />
+          <Circle
+            cx={center}
+            cy={center}
+            r={COUNTDOWN_RADIUS}
+            fill="none"
+            stroke={c.border}
+            strokeWidth={1.5}
+          />
           <CountdownArc
-            cx={center} cy={center} r={COUNTDOWN_RADIUS} fill="none" stroke={c.text} strokeWidth={1.5}
+            cx={center}
+            cy={center}
+            r={COUNTDOWN_RADIUS}
+            fill="none"
+            stroke={c.text}
+            strokeWidth={1.5}
             strokeLinecap="round"
             strokeDasharray={[COUNTDOWN_CIRCUMFERENCE, COUNTDOWN_CIRCUMFERENCE]}
             animatedProps={arcProps}
             transform={`rotate(-90 ${center} ${center})`}
           />
         </Svg>
-        <AppText variant="caption" weight="semibold" allowFontScaling={false} style={{ fontVariant: ['tabular-nums'] }}>
+        <AppText
+          variant="caption"
+          weight="semibold"
+          allowFontScaling={false}
+          style={{ fontVariant: ['tabular-nums'] }}
+        >
           {seconds}
         </AppText>
       </View>
@@ -150,8 +192,14 @@ function DeletionCountdown({ deadline, isRTL }: { deadline: number; isRTL: boole
           compact
           compactAxis="none"
           minimumSize={uiDensity.headerActionSize}
-          iconLeft={<Undo2 size={iconSize.inline} strokeWidth={iconStrokeWidth.default} color={undoColor}
-            style={{ transform: [{ scaleX: isRTL ? -1 : 1 }] }} />}
+          iconLeft={
+            <Undo2
+              size={iconSize.inline}
+              strokeWidth={iconStrokeWidth.default}
+              color={undoColor}
+              style={{ transform: [{ scaleX: isRTL ? -1 : 1 }] }}
+            />
+          }
           onPress={undoPendingConversationDeletion}
         />
       </View>
@@ -172,7 +220,7 @@ export function Toast({ managesLifetime = true }: Props = {}) {
   const id = useToastStore((s) => s.id);
   const toastTarget = useToastStore((s) => s.target);
   const variant = useToastStore((s) => s.variant);
-  const deadline = useConversationDeletionStore(state => state.deadline);
+  const deadline = useConversationDeletionStore((state) => state.deadline);
   const canUndo = deadline !== null;
   const tabs = getFloatingTabBarLayout(insets.bottom);
   const bottom = tabs.bottom + tabs.surfaceHeight + spacing.sm;
@@ -184,7 +232,9 @@ export function Toast({ managesLifetime = true }: Props = {}) {
   const isRTL = useIsRTL();
   const wide = isWideLayoutSize(width, height);
   // A visible toast uses the tab pane's width even when it is in another pane.
-  const primaryWidth = usePaneLayoutStore((s) => (passiveMessage || canUndo) && wide ? s.primaryWidth : null);
+  const primaryWidth = usePaneLayoutStore((s) =>
+    (passiveMessage || canUndo) && wide ? s.primaryWidth : null,
+  );
   const split = primaryWidth !== null && primaryWidth > 0 && primaryWidth < width;
   const paneInsets = toastPaneInsets(target, width, primaryWidth, isRTL);
   // The reported primary pane width includes the divider on its inner edge.
@@ -201,11 +251,7 @@ export function Toast({ managesLifetime = true }: Props = {}) {
       transform: [
         {
           translateY:
-            toastKeyboardTranslateY(
-              keyboard.height.value,
-              keyboard.progress.value,
-              insets.bottom,
-            ) +
+            toastKeyboardTranslateY(keyboard.height.value, keyboard.progress.value, insets.bottom) +
             (1 - visibility.value) * ENTER_OFFSET,
         },
       ],
@@ -224,72 +270,87 @@ export function Toast({ managesLifetime = true }: Props = {}) {
       reduceMotion: ReduceMotion.System,
     });
     if (canUndo) return () => cancelAnimation(visibility);
-    const timer = setTimeout(() => {
-      visibility.value = withTiming(
-        0,
-        {
-          duration: EXIT_MS,
-          easing: Easing.out(Easing.cubic),
-          reduceMotion: ReduceMotion.System,
-        },
-        (finished) => {
-          if (finished && managesLifetime && passiveId !== null) scheduleOnRN(hideToastIfCurrent, passiveId);
-        },
-      );
-    }, isError ? ERROR_VISIBLE_MS : VISIBLE_MS);
+    const timer = setTimeout(
+      () => {
+        visibility.value = withTiming(
+          0,
+          {
+            duration: EXIT_MS,
+            easing: Easing.out(Easing.cubic),
+            reduceMotion: ReduceMotion.System,
+          },
+          (finished) => {
+            if (finished && managesLifetime && passiveId !== null)
+              scheduleOnRN(hideToastIfCurrent, passiveId);
+          },
+        );
+      },
+      isError ? ERROR_VISIBLE_MS : VISIBLE_MS,
+    );
     return () => {
       clearTimeout(timer);
       cancelAnimation(visibility);
     };
   }, [canUndo, isError, managesLifetime, passiveId, passiveMessage, visibility]);
 
-  const toast = !passiveMessage && !canUndo ? null : (
-    <Reanimated.View
-      style={[
-        {
-          position: 'absolute',
-          ...paneInsets,
-          bottom,
-          zIndex: 1,
-          alignItems: 'center',
-          paddingLeft: spacing.lg + (paneInsets.left === 0 ? insets.left : primaryDivider),
-          paddingRight: spacing.lg + (paneInsets.right === 0 ? insets.right : primaryDivider),
-        },
-        animatedStyle, { pointerEvents: canUndo ? 'box-none' : 'none' }]}
-    >
-      <View
-        accessibilityRole={isError ? 'alert' : undefined}
-        accessibilityLiveRegion={canUndo ? 'none' : isError ? 'assertive' : 'polite'}
-        style={{
-          width: '100%',
-          maxWidth,
-          minHeight: uiDensity.headerActionSize,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: spacing.sm,
-          borderRadius: radius.lg,
-          ...surfaceShadow,
-          ...(canUndo ? {
-            paddingStart: COUNTDOWN_INSET,
-            paddingEnd: COUNTDOWN_INSET + spacing.md / 2,
-          } : {
-            paddingHorizontal: spacing.lg,
-            paddingVertical: spacing.sm,
-          }),
-        }}
+  const toast =
+    !passiveMessage && !canUndo ? null : (
+      <Reanimated.View
+        style={[
+          {
+            position: 'absolute',
+            ...paneInsets,
+            bottom,
+            zIndex: 1,
+            alignItems: 'center',
+            paddingLeft: spacing.lg + (paneInsets.left === 0 ? insets.left : primaryDivider),
+            paddingRight: spacing.lg + (paneInsets.right === 0 ? insets.right : primaryDivider),
+          },
+          animatedStyle,
+          { pointerEvents: canUndo ? 'box-none' : 'none' },
+        ]}
       >
-        <FloatingMaterial cornerRadius={radius.lg} />
-        {isError ? <DangerCircle size={spacing.lg} color={c.danger} style={{ flexShrink: 0 }} /> : null}
-        {deadline !== null ? (
-          <DeletionCountdown key={deadline} deadline={deadline} isRTL={isRTL} />
-        ) : (
-          <AppText variant="body" tone={isError ? 'danger' : 'default'} style={{ flexShrink: 1, minWidth: 0 }}>
-            {passiveMessage}
-          </AppText>
-        )}
-      </View>
-    </Reanimated.View>
-  );
+        <View
+          accessibilityRole={isError ? 'alert' : undefined}
+          accessibilityLiveRegion={canUndo ? 'none' : isError ? 'assertive' : 'polite'}
+          style={{
+            width: '100%',
+            maxWidth,
+            minHeight: uiDensity.headerActionSize,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.sm,
+            borderRadius: radius.lg,
+            ...surfaceShadow,
+            ...(canUndo
+              ? {
+                  paddingStart: COUNTDOWN_INSET,
+                  paddingEnd: COUNTDOWN_INSET + spacing.md / 2,
+                }
+              : {
+                  paddingHorizontal: spacing.lg,
+                  paddingVertical: spacing.sm,
+                }),
+          }}
+        >
+          <FloatingMaterial cornerRadius={radius.lg} />
+          {isError ? (
+            <DangerCircle size={spacing.lg} color={c.danger} style={{ flexShrink: 0 }} />
+          ) : null}
+          {deadline !== null ? (
+            <DeletionCountdown key={deadline} deadline={deadline} isRTL={isRTL} />
+          ) : (
+            <AppText
+              variant="body"
+              tone={isError ? 'danger' : 'default'}
+              style={{ flexShrink: 1, minWidth: 0 }}
+            >
+              {passiveMessage}
+            </AppText>
+          )}
+        </View>
+      </Reanimated.View>
+    );
   return (
     <>
       {managesLifetime ? <DeletionAnnouncement deadline={deadline} /> : null}

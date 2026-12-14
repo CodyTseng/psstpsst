@@ -49,11 +49,14 @@ if (tool === 'gradle') {
   if (process.env.TEST_CHECK_FAILURE) process.exit(Number(process.env.TEST_CHECK_FAILURE));
 }
 `;
-    for (const name of ['gradle', 'python3']) writeFileSync(join(directory, 'bin', name), mock, { mode: 0o755 });
+    for (const name of ['gradle', 'python3'])
+      writeFileSync(join(directory, 'bin', name), mock, { mode: 0o755 });
     const eventsFile = join(directory, 'events.jsonl');
     writeFileSync(eventsFile, '');
     const result = spawnSync('bash', ['scripts/build-android-artifacts.sh'], {
-      cwd: directory, encoding: 'utf8', env: {
+      cwd: directory,
+      encoding: 'utf8',
+      env: {
         ...process.env,
         PATH: `${join(directory, 'bin')}:${process.env.PATH}`,
         TEST_EVENTS: eventsFile,
@@ -64,7 +67,11 @@ if (tool === 'gradle') {
         ...options,
       },
     });
-    const events = readFileSync(eventsFile, 'utf8').trim().split('\n').filter(Boolean).map(line => JSON.parse(line));
+    const events = readFileSync(eventsFile, 'utf8')
+      .trim()
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line));
     verify(result, events, join(directory, 'release/android-artifacts'));
   } finally {
     rmSync(directory, { recursive: true, force: true });
@@ -74,12 +81,19 @@ if (tool === 'gradle') {
 test('combined releases stage all verified APKs before building the bundle without ABI splits', () => {
   fixture({ ANDROID_BUILD_BUNDLE: '1' }, (result, events, output) => {
     assert.equal(result.status, 0, result.stderr);
-    assert.deepEqual(events.map(event => event.tool), ['gradle', ...abis.map(() => 'python3'), 'gradle', 'python3']);
-    for (const event of events.filter(event => event.tool === 'gradle')) {
+    assert.deepEqual(
+      events.map((event) => event.tool),
+      ['gradle', ...abis.map(() => 'python3'), 'gradle', 'python3'],
+    );
+    for (const event of events.filter((event) => event.tool === 'gradle')) {
       assert.ok(event.args.includes('--no-daemon'));
       assert.ok(event.args.includes('--stacktrace'));
       assert.ok(event.args.includes('--console=plain'));
-      assert.ok(!event.args.some(arg => arg.startsWith('--max-workers') || arg.startsWith('-Dorg.gradle.jvmargs=')));
+      assert.ok(
+        !event.args.some(
+          (arg) => arg.startsWith('--max-workers') || arg.startsWith('-Dorg.gradle.jvmargs='),
+        ),
+      );
     }
     for (const [index, abi] of abis.entries()) {
       const name = abi === 'universal' ? 'app-release.apk' : `app-${abi}-release.apk`;
@@ -93,10 +107,10 @@ test('combined releases stage all verified APKs before building the bundle witho
 test('APK testing builds preserve debug signing without selecting a bundle', () => {
   fixture({ ANDROID_RELEASE_UNSIGNED: '0' }, (result, events) => {
     assert.equal(result.status, 0, result.stderr);
-    const builds = events.filter(event => event.tool === 'gradle');
+    const builds = events.filter((event) => event.tool === 'gradle');
     assert.equal(builds.length, 1);
     assert.ok(builds[0].args.includes('-PpsstpsstDebugSigning=true'));
-    assert.equal(events.filter(event => event.tool === 'python3').length, 5);
+    assert.equal(events.filter((event) => event.tool === 'python3').length, 5);
   });
 });
 
@@ -112,6 +126,9 @@ test('bundle-only builds disable ABI splits and verify the staged AAB', () => {
 test('an APK verification failure stops the build before bundle generation', () => {
   fixture({ ANDROID_BUILD_BUNDLE: '1', TEST_CHECK_FAILURE: '23' }, (result, events) => {
     assert.equal(result.status, 23, result.stderr);
-    assert.deepEqual(events.map(event => event.tool), ['gradle', 'python3']);
+    assert.deepEqual(
+      events.map((event) => event.tool),
+      ['gradle', 'python3'],
+    );
   });
 });

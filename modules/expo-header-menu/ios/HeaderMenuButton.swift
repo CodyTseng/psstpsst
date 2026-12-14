@@ -10,7 +10,8 @@ final class HeaderMenuButton: UIButton {
       guard leadingWidth > 0 else { return super.accessibilityFrame }
       let inset = min(leadingWidth, bounds.width)
       let isRTL = effectiveUserInterfaceLayoutDirection == .rightToLeft
-      let frame = CGRect(x: isRTL ? 0 : inset, y: 0, width: bounds.width - inset, height: bounds.height)
+      let frame = CGRect(
+        x: isRTL ? 0 : inset, y: 0, width: bounds.width - inset, height: bounds.height)
       return UIAccessibility.convertToScreenCoordinates(frame, in: self)
     }
     set { super.accessibilityFrame = newValue }
@@ -27,11 +28,14 @@ final class HeaderMenuButton: UIButton {
     // UIKit must own the visible button to use it as the menu's animation source.
     var glass = UIButton.Configuration.glass()
     glass.cornerStyle = .capsule
-    glass.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: leadingWidth, bottom: 0, trailing: 0)
+    glass.contentInsets = NSDirectionalEdgeInsets(
+      top: 0, leading: leadingWidth, bottom: 0, trailing: 0)
     glass.indicator = .none
     glass.baseForegroundColor = .label
     let weight: UIImage.SymbolWeight = symbol == "plus" ? .regular : .medium
-    glass.image = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: weight))
+    glass.image = UIImage(
+      systemName: symbol,
+      withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: weight))
     configuration = glass
   }
 
@@ -41,15 +45,18 @@ final class HeaderMenuButton: UIButton {
     animator: UIContextMenuInteractionAnimating?
   ) {
     super.contextMenuInteraction(interaction, willDisplayMenuFor: configuration, animator: animator)
-    guard dismissalShield == nil, let root = window?.rootViewController?.viewIfLoaded else { return }
+    guard dismissalShield == nil, let root = window?.rootViewController?.viewIfLoaded else {
+      return
+    }
 
     // Own touches in the app surface while UIKit presents its menu above it.
     let shield = UIControl(frame: root.bounds)
     shield.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     shield.accessibilityElementsHidden = true
-    shield.addAction(UIAction { [weak self] _ in
-      self?.contextMenuInteraction?.dismissMenu()
-    }, for: .touchUpInside)
+    shield.addAction(
+      UIAction { [weak self] _ in
+        self?.contextMenuInteraction?.dismissMenu()
+      }, for: .touchUpInside)
     root.addSubview(shield)
     dismissalShield = shield
   }

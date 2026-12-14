@@ -18,18 +18,26 @@ module.exports = function withThirdPartyNotices(config) {
     const project = config.modResults;
     const phases = project.hash.project.objects.PBXShellScriptBuildPhase ?? {};
     if (!Object.values(phases).some((phase) => phase?.name === `"${PHASE_NAME}"`)) {
-      const { buildPhase } = project.addBuildPhase([], 'PBXShellScriptBuildPhase', PHASE_NAME, null, {
-        shellPath: '/bin/sh',
-        shellScript: IOS_SCRIPT,
-        inputPaths: [
-          '"$(SRCROOT)/../licenses/third-party/common"',
-          '"$(SRCROOT)/../licenses/zxing-cpp"',
-          '"$(SRCROOT)/../licenses/third-party/snapshots.json"',
-          '"$(SRCROOT)/../THIRD_PARTY_NOTICES.md"',
-          '"$(SRCROOT)/../LICENSE"',
-        ],
-        outputPaths: ['"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/ThirdPartyNotices"'],
-      });
+      const { buildPhase } = project.addBuildPhase(
+        [],
+        'PBXShellScriptBuildPhase',
+        PHASE_NAME,
+        null,
+        {
+          shellPath: '/bin/sh',
+          shellScript: IOS_SCRIPT,
+          inputPaths: [
+            '"$(SRCROOT)/../licenses/third-party/common"',
+            '"$(SRCROOT)/../licenses/zxing-cpp"',
+            '"$(SRCROOT)/../licenses/third-party/snapshots.json"',
+            '"$(SRCROOT)/../THIRD_PARTY_NOTICES.md"',
+            '"$(SRCROOT)/../LICENSE"',
+          ],
+          outputPaths: [
+            '"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/ThirdPartyNotices"',
+          ],
+        },
+      );
       // Files within these directories can change without changing the directory.
       buildPhase.alwaysOutOfDate = 1;
     }

@@ -29,9 +29,14 @@ export function useMediaVideoPlayer(source: VideoSource, onError: () => void) {
   useEffect(() => {
     if (IS_ELECTRON) return;
     let cancelled = false;
-    void player.replaceAsync(source).then(() => {
-      if (!cancelled) player.play();
-    }).catch(() => { if (!cancelled) onError(); });
+    void player
+      .replaceAsync(source)
+      .then(() => {
+        if (!cancelled) player.play();
+      })
+      .catch(() => {
+        if (!cancelled) onError();
+      });
     return () => {
       cancelled = true;
       // useVideoPlayer owns release; native cleanup runs before this one.

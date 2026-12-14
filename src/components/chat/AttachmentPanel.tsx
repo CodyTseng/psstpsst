@@ -23,7 +23,12 @@ export const ATTACHMENT_OPTIONS = [
   { key: 'camera', panelIcon: CameraBold, menuIcon: Camera, labelKey: 'attach.camera' },
   { key: 'library', panelIcon: GalleryBold, menuIcon: Gallery, labelKey: 'attach.library' },
   { key: 'file', panelIcon: FileSendBold, menuIcon: FileSend, labelKey: 'attach.file' },
-  { key: 'invoice', panelIcon: BillListBold, menuIcon: BillList, labelKey: 'attach.create_invoice' },
+  {
+    key: 'invoice',
+    panelIcon: BillListBold,
+    menuIcon: BillList,
+    labelKey: 'attach.create_invoice',
+  },
   { key: 'card', panelIcon: UserIdBold, menuIcon: UserId, labelKey: 'attach.contact_card' },
 ] as const satisfies readonly {
   key: AttachmentSource;
@@ -45,8 +50,7 @@ const ROW_GAP = spacing.md;
 const LABEL_GAP = spacing.xs;
 const ATTACHMENT_PANEL_ICON_SIZE = 32;
 
-const tileSize = (width: number) =>
-  (width - PANEL_PADDING * 2 - COL_GAP * (COLUMNS - 1)) / COLUMNS;
+const tileSize = (width: number) => (width - PANEL_PADDING * 2 - COL_GAP * (COLUMNS - 1)) / COLUMNS;
 
 /** The tray's natural height, computed from the same metrics the
  * panel renders with — so `ChatInput` can size the slide-open without a fragile

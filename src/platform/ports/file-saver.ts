@@ -6,8 +6,5 @@
  * or the platform has no destination picker.
  */
 export interface FileSaverPort {
-  save(
-    uri: string,
-    options: { suggestedName: string; mimeType?: string },
-  ): Promise<boolean>;
+  save(uri: string, options: { suggestedName: string; mimeType?: string }): Promise<boolean>;
 }

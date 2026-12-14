@@ -16,12 +16,25 @@ jest.mock('@/stores/theme.store', () => ({
 
 // The icon package only exports ESM paths, which Jest cannot resolve here.
 for (const [category, icon] of [
-  ['messages', 'Plain'], ['food', 'CupHot'], ['ui', 'Flag'], ['ui', 'Box'], ['ui', 'CupFirst'],
-  ['users', 'UserHandUp'], ['like', 'Heart'], ['nature', 'Leaf'], ['devices', 'Lightbulb'], ['faces', 'SmileCircle'],
+  ['messages', 'Plain'],
+  ['food', 'CupHot'],
+  ['ui', 'Flag'],
+  ['ui', 'Box'],
+  ['ui', 'CupFirst'],
+  ['users', 'UserHandUp'],
+  ['like', 'Heart'],
+  ['nature', 'Leaf'],
+  ['devices', 'Lightbulb'],
+  ['faces', 'SmileCircle'],
 ]) {
-  jest.doMock(`@solar-icons/react-native/category/${category}/Linear/${icon}`, () => ({ [icon]: () => null }), { virtual: true });
+  jest.doMock(
+    `@solar-icons/react-native/category/${category}/Linear/${icon}`,
+    () => ({ [icon]: () => null }),
+    { virtual: true },
+  );
 }
-const { EmojiPickerTabs } = jest.requireActual<typeof import('../emoji-picker-tabs')>('../emoji-picker-tabs');
+const { EmojiPickerTabs } =
+  jest.requireActual<typeof import('../emoji-picker-tabs')>('../emoji-picker-tabs');
 
 it.each([
   ['light', 'native-separator'],
@@ -42,9 +55,10 @@ it.each([
     );
   });
   try {
-    const line = renderer!.root.findAllByType(View)
-      .map(view => StyleSheet.flatten(view.props.style))
-      .find(style => style?.height === StyleSheet.hairlineWidth);
+    const line = renderer!.root
+      .findAllByType(View)
+      .map((view) => StyleSheet.flatten(view.props.style))
+      .find((style) => style?.height === StyleSheet.hairlineWidth);
     expect(line?.backgroundColor).toBe(color);
   } finally {
     act(() => renderer.unmount());

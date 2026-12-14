@@ -32,7 +32,12 @@ import { AttachmentAudio } from './AttachmentAudio';
 import { AttachmentFile } from './AttachmentFile';
 import { AttachmentImage } from './AttachmentImage';
 import { AttachmentVideo } from './AttachmentVideo';
-import { BUBBLE_MAX_WIDTH, BUBBLE_PADDING_HORIZONTAL, BUBBLE_PADDING_VERTICAL, MESSAGE_META_GAP } from './bubble-layout';
+import {
+  BUBBLE_MAX_WIDTH,
+  BUBBLE_PADDING_HORIZONTAL,
+  BUBBLE_PADDING_VERTICAL,
+  MESSAGE_META_GAP,
+} from './bubble-layout';
 import { DeferredRemoteContent } from './DeferredRemoteContent';
 import { EmbeddedMediaBlock } from './embedded-media';
 import { EventReferenceCard } from './EventReferenceCard';
@@ -171,8 +176,8 @@ function BubbleBodyBase({
       }),
     [attachment, content, preparedPresentation, rumorId, tags],
   );
-  const showTimer = presentation.disappearing &&
-    (!isSelf || delivery === null || delivery.phase === 'sent');
+  const showTimer =
+    presentation.disappearing && (!isSelf || delivery === null || delivery.phase === 'sent');
   const customEmojiMap = presentation.customEmojiMap;
   const shortCustomEmojis = presentation.shortCustomEmojis;
   const shortEmoji = presentation.shortEmoji;
@@ -181,8 +186,7 @@ function BubbleBodyBase({
   const attachmentNeedsExplicitDownload = attachment
     ? attachmentExceedsAutoDownloadLimit(attachment)
     : false;
-  const attachmentAutoDownload =
-    remoteContentMode === 'auto' && !attachmentNeedsExplicitDownload;
+  const attachmentAutoDownload = remoteContentMode === 'auto' && !attachmentNeedsExplicitDownload;
   const showAttachmentLoadPrompt =
     remoteContentMode === 'request' ||
     (remoteContentMode === 'auto' && attachmentNeedsExplicitDownload);
@@ -206,19 +210,25 @@ function BubbleBodyBase({
   const iconSpacer = isSelf || showTimer ? FIG.repeat(2) : '';
   const metaWidthSpacer = `${FIG}${iconSpacer}${timeWidthSpacer}`;
   const blockMetaSpacer = `${ZWSP}${isRTL ? `${RLI}${metaWidthSpacer}${PDI}` : metaWidthSpacer}`;
-  const plainText = segments?.length === 1 && segments[0].type === 'text'
-    ? segments[0].value
-    : undefined;
+  const plainText =
+    segments?.length === 1 && segments[0].type === 'text' ? segments[0].value : undefined;
   const compactText = useCompactMessageText(
-    plainText && !hideMeta && !liftedCopy && !replyTo && !attachment && !contentBlocks &&
-      !shortCustomEmojis && !shortEmoji && customEmojiMap.size === 0 ? plainText : undefined,
+    plainText &&
+      !hideMeta &&
+      !liftedCopy &&
+      !replyTo &&
+      !attachment &&
+      !contentBlocks &&
+      !shortCustomEmojis &&
+      !shortEmoji &&
+      customEmojiMap.size === 0
+      ? plainText
+      : undefined,
     blockMetaSpacer,
     layout && layout.quoteMaxWidth - BUBBLE_PADDING_HORIZONTAL * 2,
   );
   const androidHanBaselineStyle =
-    Platform.OS === 'android' && HAN_SCRIPT.test(content)
-      ? ANDROID_HAN_BASELINE_STYLE
-      : undefined;
+    Platform.OS === 'android' && HAN_SCRIPT.test(content) ? ANDROID_HAN_BASELINE_STYLE : undefined;
   // Metadata sits inside the bubble (Signal/Telegram style). Colour matches the
   // bubble it is painted on, sharing the global accent foreground decision.
   const onBubbleColor = isSelf ? c.accentForegroundMuted : c.textMuted;
@@ -244,7 +254,12 @@ function BubbleBodyBase({
           {time}
         </AppText>
         {showTimer ? (
-          <Timer accessibilityLabel={t('chat.disappearing.title')} size={MESSAGE_DELIVERY_ICON_SIZE} color={color} strokeWidth={iconStrokeWidth.compact} />
+          <Timer
+            accessibilityLabel={t('chat.disappearing.title')}
+            size={MESSAGE_DELIVERY_ICON_SIZE}
+            color={color}
+            strokeWidth={iconStrokeWidth.compact}
+          />
         ) : isSelf ? (
           delivery ? (
             <MessageDeliveryStatus delivery={delivery} color={color} />
@@ -252,7 +267,11 @@ function BubbleBodyBase({
             // No delivery record (not yet loaded, or never tracked): show a
             // check so the status slot always has an icon — the width never
             // shifts when the real status later lands.
-            <Check strokeWidth={iconStrokeWidth.compact} size={MESSAGE_DELIVERY_ICON_SIZE} color={color} />
+            <Check
+              strokeWidth={iconStrokeWidth.compact}
+              size={MESSAGE_DELIVERY_ICON_SIZE}
+              color={color}
+            />
           )
         ) : null}
       </View>
@@ -283,9 +302,7 @@ function BubbleBodyBase({
   function renderOverlayMeta(placement: 'overlay' | 'below' = 'overlay') {
     if (hideMeta) return null;
     return (
-      <MessageMetaOverlay placement={placement}>
-        {renderMeta(c.onOverlay, true)}
-      </MessageMetaOverlay>
+      <MessageMetaOverlay placement={placement}>{renderMeta(c.onOverlay, true)}</MessageMetaOverlay>
     );
   }
 
@@ -336,11 +353,13 @@ function BubbleBodyBase({
   }
 
   function renderInlineText(bodySegments: InlineMessageSegment[], showMeta: boolean) {
-    const containsCustomEmoji = customEmojiMap.size > 0 && bodySegments.some(
-      (segment) =>
-        segment.type === 'text' &&
-        splitCustomEmojiText(segment.value, customEmojiMap).some((part) => part.type === 'emoji'),
-    );
+    const containsCustomEmoji =
+      customEmojiMap.size > 0 &&
+      bodySegments.some(
+        (segment) =>
+          segment.type === 'text' &&
+          splitCustomEmojiText(segment.value, customEmojiMap).some((part) => part.type === 'emoji'),
+      );
 
     if (containsCustomEmoji) {
       return (
@@ -374,7 +393,11 @@ function BubbleBodyBase({
               }
               if (segment.type === 'mention') {
                 return [
-                  <MentionText key={`mention:${segmentIndex}`} pubkey={segment.pubkey} color={linkColor} />,
+                  <MentionText
+                    key={`mention:${segmentIndex}`}
+                    pubkey={segment.pubkey}
+                    color={linkColor}
+                  />,
                 ];
               }
               return splitCustomEmojiText(segment.value, customEmojiMap).map((part, partIndex) =>
@@ -415,7 +438,9 @@ function BubbleBodyBase({
               );
             })}
           </View>
-          {showMeta ? <View style={{ alignSelf: 'flex-end' }}>{renderMeta(onBubbleColor)}</View> : null}
+          {showMeta ? (
+            <View style={{ alignSelf: 'flex-end' }}>{renderMeta(onBubbleColor)}</View>
+          ) : null}
         </View>
       );
     }
@@ -797,11 +822,7 @@ function BubbleBodyBase({
             ) : null;
           }
 
-          return (
-            <View key={`text:${index}`}>
-              {renderInlineText(block.segments, false)}
-            </View>
-          );
+          return <View key={`text:${index}`}>{renderInlineText(block.segments, false)}</View>;
         })}
 
         {!hideMeta ? (
@@ -850,12 +871,7 @@ function areBubbleBodyPropsEqual(a: Props, b: Props): boolean {
 
 function OwnBubbleBody(props: Props) {
   const liveDelivery = useDelivery(props.rumorId ?? '');
-  return (
-    <BubbleBodyBase
-      {...props}
-      liveDelivery={props.proximity ? liveDelivery : null}
-    />
-  );
+  return <BubbleBodyBase {...props} liveDelivery={props.proximity ? liveDelivery : null} />;
 }
 
 function BubbleBodyWithScopedDelivery(props: Props) {

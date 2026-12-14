@@ -16,7 +16,10 @@ export function parseWindowState(value: unknown): WindowState | null {
   if (!bounds || typeof maximized !== 'boolean') return null;
   if (![bounds.x, bounds.y, bounds.width, bounds.height].every(Number.isSafeInteger)) return null;
   if (bounds.width < WINDOW_MIN_WIDTH || bounds.height < WINDOW_MIN_HEIGHT) return null;
-  return { bounds: { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height }, maximized };
+  return {
+    bounds: { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height },
+    maximized,
+  };
 }
 
 /** A removed monitor or smaller work area must not strand the title bar. */
@@ -24,7 +27,8 @@ export function fitWindowBounds(bounds: Rectangle, area: Rectangle): Rectangle {
   const width = Math.max(WINDOW_MIN_WIDTH, Math.min(bounds.width, area.width));
   const height = Math.max(WINDOW_MIN_HEIGHT, Math.min(bounds.height, area.height));
   return {
-    width, height,
+    width,
+    height,
     x: Math.max(area.x, Math.min(bounds.x, area.x + area.width - width)),
     y: Math.max(area.y, Math.min(bounds.y, area.y + area.height - height)),
   };
@@ -34,7 +38,11 @@ const APPLICATION_WINDOW_GAP = 16;
 const APPLICATION_WINDOW_OFFSET = 32;
 
 /** Keep the launching window visible without moving or resizing it. */
-export function placeApplicationWindow(source: Rectangle, preferred: Rectangle, area: Rectangle): Rectangle {
+export function placeApplicationWindow(
+  source: Rectangle,
+  preferred: Rectangle,
+  area: Rectangle,
+): Rectangle {
   const fitted = fitWindowBounds(preferred, area);
   const clampX = (x: number) => Math.max(area.x, Math.min(x, area.x + area.width - fitted.width));
   const clampY = (y: number) => Math.max(area.y, Math.min(y, area.y + area.height - fitted.height));
@@ -44,8 +52,13 @@ export function placeApplicationWindow(source: Rectangle, preferred: Rectangle, 
     { x: clampX(source.x), y: source.y + source.height + APPLICATION_WINDOW_GAP },
     { x: clampX(source.x), y: source.y - fitted.height - APPLICATION_WINDOW_GAP },
   ];
-  const free = beside.find(({ x, y }) => x >= area.x && y >= area.y &&
-    x + fitted.width <= area.x + area.width && y + fitted.height <= area.y + area.height);
+  const free = beside.find(
+    ({ x, y }) =>
+      x >= area.x &&
+      y >= area.y &&
+      x + fitted.width <= area.x + area.width &&
+      y + fitted.height <= area.y + area.height,
+  );
   if (free) return { ...fitted, ...free };
 
   // Reverse the cascade at display edges instead of clamping onto the source.
@@ -132,14 +145,24 @@ export class WindowStateStore {
     }
   }
 
-  capture(window: Pick<BrowserWindow, 'isDestroyed' | 'isMinimized' | 'isFullScreen' | 'getNormalBounds' | 'isMaximized'>): void {
+  capture(
+    window: Pick<
+      BrowserWindow,
+      'isDestroyed' | 'isMinimized' | 'isFullScreen' | 'getNormalBounds' | 'isMaximized'
+    >,
+  ): void {
     if (window.isDestroyed() || window.isMinimized() || window.isFullScreen()) return;
-    const next = parseWindowState({ bounds: window.getNormalBounds(), maximized: window.isMaximized() });
+    const next = parseWindowState({
+      bounds: window.getNormalBounds(),
+      maximized: window.isMaximized(),
+    });
     if (!next || JSON.stringify(next) === JSON.stringify(this.state)) return;
     this.state = next;
     this.dirty = true;
     if (this.timer) clearTimeout(this.timer);
-    this.timer = setTimeout(() => { void this.flush(); }, 250);
+    this.timer = setTimeout(() => {
+      void this.flush();
+    }, 250);
   }
 
   flush(): Promise<void> {
@@ -148,12 +171,14 @@ export class WindowStateStore {
     if (this.dirty && this.state) {
       const serialized = JSON.stringify(this.state);
       this.dirty = false;
-      this.writes = this.writes.then(async () => {
-        await writeFileAtomic(this.filePath, serialized);
-      }).catch((error) => {
-        this.dirty = true;
-        console.warn('[window] Failed to save window state.', error);
-      });
+      this.writes = this.writes
+        .then(async () => {
+          await writeFileAtomic(this.filePath, serialized);
+        })
+        .catch((error) => {
+          this.dirty = true;
+          console.warn('[window] Failed to save window state.', error);
+        });
     }
     return this.writes;
   }

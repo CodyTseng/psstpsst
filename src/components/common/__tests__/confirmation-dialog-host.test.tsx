@@ -14,8 +14,7 @@ jest.mock('@/lib/platform', () => ({
 // The real store persists through the db (expo-sqlite), which jest-expo leaves
 // without a native binding; the host only needs a static accent.
 jest.mock('@/stores/theme.store', () => ({
-  useThemeStore: (selector: (state: { accent: 'blue' }) => unknown) =>
-    selector({ accent: 'blue' }),
+  useThemeStore: (selector: (state: { accent: 'blue' }) => unknown) => selector({ accent: 'blue' }),
 }));
 
 const CONFIRM_OPTIONS = {
@@ -106,17 +105,24 @@ describe('ConfirmationDialogHost', () => {
     Object.defineProperty(globalThis, 'document', {
       configurable: true,
       value: {
-        addEventListener: (_type: string, listener: typeof onKeyDown) => { onKeyDown = listener; },
-        removeEventListener: () => { onKeyDown = undefined; },
+        addEventListener: (_type: string, listener: typeof onKeyDown) => {
+          onKeyDown = listener;
+        },
+        removeEventListener: () => {
+          onKeyDown = undefined;
+        },
       },
     });
     try {
       const presenter = mount();
       const results: boolean[] = [];
       act(() => {
-        void presenter.confirm(CONFIRM_OPTIONS).then((value) => { results.push(value); });
-        void presenter.confirm({ ...CONFIRM_OPTIONS, destructive: false })
-          .then((value) => { results.push(value); });
+        void presenter.confirm(CONFIRM_OPTIONS).then((value) => {
+          results.push(value);
+        });
+        void presenter.confirm({ ...CONFIRM_OPTIONS, destructive: false }).then((value) => {
+          results.push(value);
+        });
       });
       const preventDefault = jest.fn();
       const enter = (overrides: Partial<KeyboardEvent> = {}) =>
@@ -126,23 +132,44 @@ describe('ConfirmationDialogHost', () => {
       });
       expect(results).toEqual([]);
       expect(preventDefault).not.toHaveBeenCalled();
-      await act(async () => { onKeyDown?.(enter()); });
+      await act(async () => {
+        onKeyDown?.(enter());
+      });
       expect(results).toEqual([false]);
-      await act(async () => { onKeyDown?.(enter({ repeat: true })); });
+      await act(async () => {
+        onKeyDown?.(enter({ repeat: true }));
+      });
       expect(results).toEqual([false]);
-      await act(async () => { onKeyDown?.(enter()); });
+      await act(async () => {
+        onKeyDown?.(enter());
+      });
       expect(results).toEqual([false, true]);
 
       act(() => {
-        void presenter.confirm(CONFIRM_OPTIONS).then((value) => { results.push(value); });
-        void presenter.confirm({ ...CONFIRM_OPTIONS, title: 'Second', confirmLabel: 'Keep' })
-          .then((value) => { results.push(value); });
+        void presenter.confirm(CONFIRM_OPTIONS).then((value) => {
+          results.push(value);
+        });
+        void presenter
+          .confirm({ ...CONFIRM_OPTIONS, title: 'Second', confirmLabel: 'Keep' })
+          .then((value) => {
+            results.push(value);
+          });
       });
-      await act(async () => { onKeyDown?.(enter({ key: 'Escape' })); });
-      expect(dialogButtons(renderer!).map((button) => button.props.label)).toEqual(['Cancel', 'Remove']);
-      await act(async () => { renderer!.root.findByType(Modal).props.onRequestClose(); });
+      await act(async () => {
+        onKeyDown?.(enter({ key: 'Escape' }));
+      });
+      expect(dialogButtons(renderer!).map((button) => button.props.label)).toEqual([
+        'Cancel',
+        'Remove',
+      ]);
+      await act(async () => {
+        renderer!.root.findByType(Modal).props.onRequestClose();
+      });
       expect(results).toEqual([false, true, false]);
-      expect(dialogButtons(renderer!).map((button) => button.props.label)).toEqual(['Cancel', 'Keep']);
+      expect(dialogButtons(renderer!).map((button) => button.props.label)).toEqual([
+        'Cancel',
+        'Keep',
+      ]);
     } finally {
       act(() => renderer?.unmount());
       renderer = undefined;
@@ -196,9 +223,7 @@ describe('ConfirmationDialogHost', () => {
     const results: boolean[] = [];
     act(() => {
       void presenter.confirm(CONFIRM_OPTIONS).then((v) => results.push(v));
-      void presenter
-        .confirm({ ...CONFIRM_OPTIONS, title: 'Second' })
-        .then((v) => results.push(v));
+      void presenter.confirm({ ...CONFIRM_OPTIONS, title: 'Second' }).then((v) => results.push(v));
     });
     const confirmButton = dialogButtons(renderer!)[1];
     await act(async () => {

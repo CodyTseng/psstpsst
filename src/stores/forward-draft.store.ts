@@ -56,8 +56,7 @@ export const useForwardDraftStore = create<State>((set) => ({
               },
       };
     }),
-  discard: (id) =>
-    set((state) => (state.draft?.id === id ? { draft: null } : state)),
+  discard: (id) => set((state) => (state.draft?.id === id ? { draft: null } : state)),
   consumeCompletion: (id) => {
     let consumed = false;
     set((state) => {

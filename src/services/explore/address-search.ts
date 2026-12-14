@@ -7,10 +7,21 @@ export { findApplicationAddress, parseApplicationAddressQuery } from './address-
 export type { ApplicationAddressQuery } from './address-query';
 
 /** Search supplies only the parsed address and optional warm metadata to the common resolver. */
-export async function resolveApplicationAddress(account: string, query: ApplicationAddressQuery,
-  entries: readonly ExploreEntry[], signal: AbortSignal): Promise<ExploreEntry> {
+export async function resolveApplicationAddress(
+  account: string,
+  query: ApplicationAddressQuery,
+  entries: readonly ExploreEntry[],
+  signal: AbortSignal,
+): Promise<ExploreEntry> {
   if (query.type === 'invalid') throw new Error('applications.invalid_manifest');
-  const address = query.type === 'website' ? query.key : naddrEncode({ kind: query.kind,
-    pubkey: query.author, identifier: query.filter['#d']?.[0] ?? '', relays: query.relays });
+  const address =
+    query.type === 'website'
+      ? query.key
+      : naddrEncode({
+          kind: query.kind,
+          pubkey: query.author,
+          identifier: query.filter['#d']?.[0] ?? '',
+          relays: query.relays,
+        });
   return resolveApplicationMetadata(account, address, signal, { known: entries });
 }

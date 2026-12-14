@@ -1,6 +1,10 @@
 import { platform } from '@/platform';
 import { computeThumbhash } from '@/lib/image/thumbhash';
-import { validMediaDim, validMediaDimensions, type MediaDimensions } from '@/lib/attachments/media-dim';
+import {
+  validMediaDim,
+  validMediaDimensions,
+  type MediaDimensions,
+} from '@/lib/attachments/media-dim';
 import { getVideoMetadata } from './video-poster.service';
 
 export type AttachmentMediaMetadata = { dim?: string; thumbhash?: string };
@@ -27,8 +31,11 @@ export async function readAttachmentMediaMetadata(
         ? await getVideoMetadata(uri, { includeThumbhash: false })
         : await getVideoMetadata(uri);
       return {
-        dim: dim ?? (metadata && validMediaDimensions(metadata)
-          ? `${metadata.width}x${metadata.height}` : undefined),
+        dim:
+          dim ??
+          (metadata && validMediaDimensions(metadata)
+            ? `${metadata.width}x${metadata.height}`
+            : undefined),
         thumbhash: thumbhash ?? metadata?.thumbhash,
       };
     }
@@ -36,12 +43,13 @@ export async function readAttachmentMediaMetadata(
     const parts = dim?.split('x');
     const dimensions = parts
       ? { width: Number(parts[0]), height: Number(parts[1]) }
-      : encodedDimensions ?? await platform.imageManipulator.getDimensions(uri);
+      : (encodedDimensions ?? (await platform.imageManipulator.getDimensions(uri)));
     if (!validMediaDimensions(dimensions)) return supplied;
     return {
       dim: dim ?? `${dimensions.width}x${dimensions.height}`,
-      thumbhash: thumbhash ?? await computeThumbhash(uri, dimensions.width, dimensions.height)
-        .catch(() => undefined),
+      thumbhash:
+        thumbhash ??
+        (await computeThumbhash(uri, dimensions.width, dimensions.height).catch(() => undefined)),
     };
   } catch {
     // Unsupported or damaged media can still be sent as a file without visual metadata.

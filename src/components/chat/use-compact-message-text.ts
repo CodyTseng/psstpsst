@@ -4,7 +4,11 @@ import { Platform, type TextLayoutEvent, type View } from 'react-native';
 const MEASUREMENT_TIMEOUT_MS = 150;
 
 /** Fit a wrapped plain-text bubble to its longest line, including the timestamp. */
-export function useCompactMessageText(text: string | undefined, spacer: string, limit: number | undefined) {
+export function useCompactMessageText(
+  text: string | undefined,
+  spacer: string,
+  limit: number | undefined,
+) {
   const ref = useRef<View>(null);
   const layoutKey = useMemo(() => ({ text, spacer, limit }), [text, spacer, limit]);
   const [measurement, setMeasurement] = useState<{
@@ -17,51 +21,79 @@ export function useCompactMessageText(text: string | undefined, spacer: string, 
   const current = measurement?.key === layoutKey ? measurement : undefined;
   const eligible = !!text && !!spacer && (limit === undefined || limit > 0);
   const pending = eligible && !measurement?.revealed;
-  const canMeasure = eligible && limit !== undefined && measurement?.key !== null && !current?.ready;
+  const canMeasure =
+    eligible && limit !== undefined && measurement?.key !== null && !current?.ready;
 
-  const measure = useCallback((width: number, lines: number, measuredAtWidth: number | undefined) => {
-    setMeasurement(previous => {
-      if (previous?.key === null) return previous;
-      const attempt = previous?.key === layoutKey ? previous : undefined;
-      if (attempt?.ready || attempt?.width !== measuredAtWidth) return previous;
-      const valid = Number.isFinite(width) && width > 0;
-      if (attempt?.width !== undefined) {
-        const fits = valid && lines <= attempt.lines && width <= attempt.width + 1;
-        return { ...attempt, width: fits ? attempt.width : undefined, ready: true, revealed: true };
-      }
-      // Leave a layout unit for differences between line metrics and Yoga rounding.
-      const rounded = Math.ceil(width) + 1;
-      if (valid && lines > 1 && limit !== undefined && rounded + 1 < limit) {
-        return { key: layoutKey, width: rounded, lines, ready: false, revealed: previous?.revealed ?? false };
-      }
-      return { key: layoutKey, width: undefined, lines, ready: true, revealed: true };
-    });
-  }, [layoutKey, limit]);
+  const measure = useCallback(
+    (width: number, lines: number, measuredAtWidth: number | undefined) => {
+      setMeasurement((previous) => {
+        if (previous?.key === null) return previous;
+        const attempt = previous?.key === layoutKey ? previous : undefined;
+        if (attempt?.ready || attempt?.width !== measuredAtWidth) return previous;
+        const valid = Number.isFinite(width) && width > 0;
+        if (attempt?.width !== undefined) {
+          const fits = valid && lines <= attempt.lines && width <= attempt.width + 1;
+          return {
+            ...attempt,
+            width: fits ? attempt.width : undefined,
+            ready: true,
+            revealed: true,
+          };
+        }
+        // Leave a layout unit for differences between line metrics and Yoga rounding.
+        const rounded = Math.ceil(width) + 1;
+        if (valid && lines > 1 && limit !== undefined && rounded + 1 < limit) {
+          return {
+            key: layoutKey,
+            width: rounded,
+            lines,
+            ready: false,
+            revealed: previous?.revealed ?? false,
+          };
+        }
+        return { key: layoutKey, width: undefined, lines, ready: true, revealed: true };
+      });
+    },
+    [layoutKey, limit],
+  );
 
   useEffect(() => {
     if (!pending) return;
     // Count viewport and text measurement against the same first-display budget.
     // A late viewport must not retighten a bubble already shown at natural width.
-    const timeout = setTimeout(() => setMeasurement(previous =>
-      previous?.revealed ? previous : { key: null, width: undefined, lines: 0, ready: true, revealed: true },
-    ), MEASUREMENT_TIMEOUT_MS);
+    const timeout = setTimeout(
+      () =>
+        setMeasurement((previous) =>
+          previous?.revealed
+            ? previous
+            : { key: null, width: undefined, lines: 0, ready: true, revealed: true },
+        ),
+      MEASUREMENT_TIMEOUT_MS,
+    );
     return () => clearTimeout(timeout);
   }, [pending]);
 
   useEffect(() => {
     if (pending || !canMeasure) return;
     // After a resize, drop an unverified candidate without hiding the bubble.
-    const timeout = setTimeout(() => setMeasurement(previous =>
-      previous?.key === layoutKey && previous.ready
-        ? previous
-        : { key: layoutKey, width: undefined, lines: 0, ready: true, revealed: true },
-    ), MEASUREMENT_TIMEOUT_MS);
+    const timeout = setTimeout(
+      () =>
+        setMeasurement((previous) =>
+          previous?.key === layoutKey && previous.ready
+            ? previous
+            : { key: layoutKey, width: undefined, lines: 0, ready: true, revealed: true },
+        ),
+      MEASUREMENT_TIMEOUT_MS,
+    );
     return () => clearTimeout(timeout);
   }, [canMeasure, layoutKey, pending]);
 
-  const onTextLayout = useCallback(({ nativeEvent: { lines } }: TextLayoutEvent) => {
-    measure(Math.max(...lines.map(line => line.width)), lines.length, current?.width);
-  }, [current?.width, measure]);
+  const onTextLayout = useCallback(
+    ({ nativeEvent: { lines } }: TextLayoutEvent) => {
+      measure(Math.max(...lines.map((line) => line.width)), lines.length, current?.width);
+    },
+    [current?.width, measure],
+  );
 
   useLayoutEffect(() => {
     if (!canMeasure || Platform.OS !== 'web') return;
@@ -108,7 +140,10 @@ export function useCompactMessageText(text: string | undefined, spacer: string, 
       lastBodyLine.left = Math.min(lastBodyLine.left, metaLine.left);
       lastBodyLine.right = Math.max(lastBodyLine.right, metaLine.right);
     }
-    const widestLine = Math.max(metaLine.width, ...Array.from(bodyLines.values(), line => line.right - line.left));
+    const widestLine = Math.max(
+      metaLine.width,
+      ...Array.from(bodyLines.values(), (line) => line.right - line.left),
+    );
     measure(widestLine, lineCount, current?.width);
   }, [canMeasure, current?.width, measure]);
 
@@ -120,8 +155,9 @@ export function useCompactMessageText(text: string | undefined, spacer: string, 
     onTextLayout: canMeasure && native ? onTextLayout : undefined,
     // Fabric deduplicates identical line metrics. A new text node guarantees
     // a report for the candidate, even when the wrapped lines are unchanged.
-    textKey: native && eligible && measurement?.key !== null
-      ? `${limit}:${current?.width ?? 'natural'}`
-      : undefined,
+    textKey:
+      native && eligible && measurement?.key !== null
+        ? `${limit}:${current?.width ?? 'natural'}`
+        : undefined,
   };
 }

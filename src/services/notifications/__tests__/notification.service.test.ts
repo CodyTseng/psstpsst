@@ -1,11 +1,16 @@
 import type { Rumor } from '@/db/schema/types';
 
-jest.mock('@/services/conversation/message-tail-cache', () => ({ invalidateAllWarmedMessageTails: jest.fn() }));
-jest.mock('@/services/dm/observed-peer-key.service', () => ({ observedPeerKeyService: { invalidateCache: jest.fn() } }));
+jest.mock('@/services/conversation/message-tail-cache', () => ({
+  invalidateAllWarmedMessageTails: jest.fn(),
+}));
+jest.mock('@/services/dm/observed-peer-key.service', () => ({
+  observedPeerKeyService: { invalidateCache: jest.fn() },
+}));
 
 jest.mock('../push-registration.service', () => ({
   pushRegistrationService: {
-    setEnabled: jest.fn(), reconcile: jest.fn(async () => {}),
+    setEnabled: jest.fn(),
+    reconcile: jest.fn(async () => {}),
   },
 }));
 
@@ -21,8 +26,10 @@ const mockRequestIds = new Set<string>();
 const mockRetractedIds = new Set<string>();
 jest.mock('../notification-events.service', () => ({
   discardNotificationEvents: jest.fn(async () => {}),
-  getLiveNotificationReactionIds: jest.fn(async (_account: string, ids: string[]) =>
-    new Set(ids.filter(id => !mockRetractedIds.has(id)))),
+  getLiveNotificationReactionIds: jest.fn(
+    async (_account: string, ids: string[]) =>
+      new Set(ids.filter((id) => !mockRetractedIds.has(id))),
+  ),
 }));
 
 let mockEnabledPref = true;
@@ -67,18 +74,20 @@ jest.mock('@/platform', () => ({
       hasPermission: jest.fn(async () => mockPermission),
       ensurePermission: jest.fn(async () => mockPermission),
       setDefaultHandler: jest.fn(),
-      present: jest.fn(async (content: {
-        title: string;
-        subtitle?: string;
-        body?: string;
-        avatarUrl?: string;
-        badgeCount: number;
-      }) => {
-        mockOps.push(`present:${content.title}`);
-        mockPresentedBadgeCounts.push(content.badgeCount);
-        mockPresentedContents.push(content);
-        return mockPresentSucceeds;
-      }),
+      present: jest.fn(
+        async (content: {
+          title: string;
+          subtitle?: string;
+          body?: string;
+          avatarUrl?: string;
+          badgeCount: number;
+        }) => {
+          mockOps.push(`present:${content.title}`);
+          mockPresentedBadgeCounts.push(content.badgeCount);
+          mockPresentedContents.push(content);
+          return mockPresentSucceeds;
+        },
+      ),
       dismissAll: jest.fn(async () => {
         mockDismissAllCount += 1;
       }),
@@ -135,15 +144,21 @@ jest.mock('@/services/conversation/unread-count.service', () => ({
 }));
 
 jest.mock('../notification-filter', () => ({
-  filterNotifiableMessages: jest.fn(async (rumors: Rumor[], _account: string, deliveryKind = 'relay') =>
-    mockFilterAllows ? rumors.filter(rumor => {
-      if (mockClaimedIds.has(rumor.id!)) return false;
-      mockClaimedIds.add(rumor.id!);
-      return true;
-    }).map(rumor => ({
-      rumor, kind: mockRequestIds.has(rumor.id!) ? 'request' : 'message',
-      conversation: { conversationKey: rumor.pubkey, deliveryKind, groupId: null },
-    })) : [],
+  filterNotifiableMessages: jest.fn(
+    async (rumors: Rumor[], _account: string, deliveryKind = 'relay') =>
+      mockFilterAllows
+        ? rumors
+            .filter((rumor) => {
+              if (mockClaimedIds.has(rumor.id!)) return false;
+              mockClaimedIds.add(rumor.id!);
+              return true;
+            })
+            .map((rumor) => ({
+              rumor,
+              kind: mockRequestIds.has(rumor.id!) ? 'request' : 'message',
+              conversation: { conversationKey: rumor.pubkey, deliveryKind, groupId: null },
+            }))
+        : [],
   ),
 }));
 
@@ -192,7 +207,10 @@ jest.mock('../notification-prefs', () => ({
 }));
 
 jest.mock('../background-task', () => ({
-  registerBackgroundPoll: jest.fn(async () => { mockRegisterCount++; await mockRegisterBarrier; }),
+  registerBackgroundPoll: jest.fn(async () => {
+    mockRegisterCount++;
+    await mockRegisterBarrier;
+  }),
   unregisterBackgroundPoll: jest.fn(async () => {
     mockUnregisterCount += 1;
   }),
@@ -232,14 +250,20 @@ async function notifyAndFlush(
 type NotificationServiceModule = typeof import('../notification.service');
 
 function receiveSession() {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports -- same fresh module graph as the service
-  return (require('@/services/dm/receive-session') as typeof import('@/services/dm/receive-session')).receiveSessionStore;
+  return (
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- same fresh module graph as the service
+    (require('@/services/dm/receive-session') as typeof import('@/services/dm/receive-session'))
+      .receiveSessionStore
+  );
 }
 
 async function setReceiveReady(ready: boolean): Promise<void> {
-  receiveSession().setState(ready
-    ? { status: 'ready', accountPubkey: 'account-pubkey' }
-    : { status: 'stopped', accountPubkey: null }, true);
+  receiveSession().setState(
+    ready
+      ? { status: 'ready', accountPubkey: 'account-pubkey' }
+      : { status: 'stopped', accountPubkey: null },
+    true,
+  );
   for (let i = 0; i < 30; i++) await Promise.resolve();
 }
 
@@ -324,7 +348,11 @@ describe('notificationService funnel', () => {
   it('provides settled settings on the first render and reuses them across visits', async () => {
     const service = await initService();
     expect(service.getCachedContentPreferences()).toEqual(mockContentPreferences);
-    expect(service.getCachedDndWindow()).toEqual({ enabled: mockDndActive, startMinutes: 0, endMinutes: 0 });
+    expect(service.getCachedDndWindow()).toEqual({
+      enabled: mockDndActive,
+      startMinutes: 0,
+      endMinutes: 0,
+    });
     expect(service.getCachedStatus()).toEqual({ enabled: true, granted: true });
     const prefs = jest.requireMock('../notification-prefs');
     prefs.getNotificationContentPreferences.mockClear();
@@ -344,14 +372,21 @@ describe('notificationService funnel', () => {
       expect(service.getCachedDndWindow()).toBeNull();
       await notifyAndFlush(service, [rumor('warm-failure')]);
       expect(mockOps).toEqual(['present:notifications.new_message']);
-    } finally { warn.mockRestore(); }
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it('does not replace the settled status with an older permission result after enabling', async () => {
     const service = await initService();
     const native = jest.requireMock('@/platform').platform.notifications;
     let complete!: (granted: boolean) => void;
-    native.hasPermission.mockImplementationOnce(() => new Promise<boolean>(resolve => { complete = resolve; }));
+    native.hasPermission.mockImplementationOnce(
+      () =>
+        new Promise<boolean>((resolve) => {
+          complete = resolve;
+        }),
+    );
     const oldRead = service.getStatus();
     await service.enable();
     complete(false);
@@ -363,11 +398,18 @@ describe('notificationService funnel', () => {
     const service = await initService();
     const prefs = jest.requireMock('../notification-prefs');
     let complete!: () => void;
-    prefs.setDndWindow.mockImplementationOnce(() => new Promise<void>(resolve => { complete = resolve; }));
+    prefs.setDndWindow.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          complete = resolve;
+        }),
+    );
     const next = { enabled: true, startMinutes: 22 * 60, endMinutes: 8 * 60 };
     const save = service.setDndWindow(next);
     let prepared = false;
-    const preparing = service.prepareSettings().then(() => { prepared = true; });
+    const preparing = service.prepareSettings().then(() => {
+      prepared = true;
+    });
     await drainMicrotasks();
     expect(prepared).toBe(false);
     complete();
@@ -486,9 +528,14 @@ describe('notificationService funnel', () => {
     await drainMicrotasks();
     const stopsBefore = mockBackgroundMessagingStopCount;
     const unregistersBefore = mockUnregisterCount;
-    receiveSession().setState({
-      status: 'key-required', accountPubkey: 'account-pubkey', encryptionPubkey: 'new-key',
-    }, true);
+    receiveSession().setState(
+      {
+        status: 'key-required',
+        accountPubkey: 'account-pubkey',
+        encryptionPubkey: 'new-key',
+      },
+      true,
+    );
     await pending;
     await flushAggregation();
     expect(mockOps).toEqual([]);
@@ -505,13 +552,19 @@ describe('notificationService funnel', () => {
   });
 
   it('suppresses a cold poll result if the key was invalidated before notification initialization', async () => {
-    receiveSession().setState({
-      status: 'key-required', accountPubkey: 'account-pubkey', encryptionPubkey: 'new-key',
-    }, true);
+    receiveSession().setState(
+      {
+        status: 'key-required',
+        accountPubkey: 'account-pubkey',
+        encryptionPubkey: 'new-key',
+      },
+      true,
+    );
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- intentionally omit init for a cold task
     const { notificationService } = require('../notification.service') as NotificationServiceModule;
     await notificationService.notifyNewRumors([rumor('stale-cold-result')], {
-      accountPubkey: 'account-pubkey', flushImmediately: true,
+      accountPubkey: 'account-pubkey',
+      flushImmediately: true,
     });
     expect(mockOps).toEqual([]);
     expect(jest.getTimerCount()).toBe(0);
@@ -519,25 +572,42 @@ describe('notificationService funnel', () => {
 
   it('delivers Nearby reactions while the Relay key requires synchronization', async () => {
     const service = await initService();
-    receiveSession().setState({
-      status: 'key-required', accountPubkey: 'account-pubkey', encryptionPubkey: 'new-key',
-    }, true);
+    receiveSession().setState(
+      {
+        status: 'key-required',
+        accountPubkey: 'account-pubkey',
+        encryptionPubkey: 'new-key',
+      },
+      true,
+    );
     const nearby = rumor('nearby-reaction', { kind: 7, tags: [['h', 'unrelated-group']] });
     await service.notifyNewRumors([nearby], {
-      accountPubkey: 'account-pubkey', deliveryKind: 'proximity', flushImmediately: true,
+      accountPubkey: 'account-pubkey',
+      deliveryKind: 'proximity',
+      flushImmediately: true,
     });
-    expect(mockPresentedContents.at(-1)).toMatchObject({ title: 'notifications.new_reaction', badgeCount: 7 });
+    expect(mockPresentedContents.at(-1)).toMatchObject({
+      title: 'notifications.new_reaction',
+      badgeCount: 7,
+    });
   });
 
   it('does not start a resident service if a key changes during periodic-task registration', async () => {
     await initService();
     let finishRegister!: () => void;
-    mockRegisterBarrier = new Promise<void>((resolve) => { finishRegister = resolve; });
+    mockRegisterBarrier = new Promise<void>((resolve) => {
+      finishRegister = resolve;
+    });
     await setReceiveReady(true);
     expect(mockRegisterCount).toBe(1);
-    receiveSession().setState({
-      status: 'key-required', accountPubkey: 'account-pubkey', encryptionPubkey: 'new-key',
-    }, true);
+    receiveSession().setState(
+      {
+        status: 'key-required',
+        accountPubkey: 'account-pubkey',
+        encryptionPubkey: 'new-key',
+      },
+      true,
+    );
     finishRegister();
     for (let i = 0; i < 40; i++) await Promise.resolve();
     expect(mockBackgroundMessagingStarts).toEqual([]);
@@ -595,18 +665,21 @@ describe('notificationService funnel', () => {
     expect(mockDismissAllCount).toBe(1);
   });
 
-  it.each([false, true])('prunes a retraction after claim and preserves ordinary alerts = %s', async (mixed) => {
-    const service = await initService();
-    const reaction = rumor('withdrawn', { kind: 7, created_at: 1_700_000_001 });
-    const pending = service.notifyNewRumors(mixed ? [rumor('ordinary'), reaction] : [reaction]);
-    await drainMicrotasks();
-    expect(mockClaimedIds.has(reaction.id)).toBe(true);
-    mockRetractedIds.add(reaction.id);
-    await flushAggregation();
-    await pending;
+  it.each([false, true])(
+    'prunes a retraction after claim and preserves ordinary alerts = %s',
+    async (mixed) => {
+      const service = await initService();
+      const reaction = rumor('withdrawn', { kind: 7, created_at: 1_700_000_001 });
+      const pending = service.notifyNewRumors(mixed ? [rumor('ordinary'), reaction] : [reaction]);
+      await drainMicrotasks();
+      expect(mockClaimedIds.has(reaction.id)).toBe(true);
+      mockRetractedIds.add(reaction.id);
+      await flushAggregation();
+      await pending;
 
-    expect(mockOps).toEqual(mixed ? ['present:notifications.new_message'] : []);
-  });
+      expect(mockOps).toEqual(mixed ? ['present:notifications.new_message'] : []);
+    },
+  );
 
   it('cancels an unflushed aggregate when the user returns', async () => {
     const service = await initService();
@@ -703,10 +776,7 @@ describe('notificationService funnel', () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- access the active per-test mock instance
     const { platform } = require('@/platform') as typeof import('@/platform');
     const shouldNotifyNow = platform.notifications.shouldNotifyNow as jest.Mock;
-    shouldNotifyNow
-      .mockReturnValueOnce(true)
-      .mockReturnValueOnce(true)
-      .mockReturnValue(false);
+    shouldNotifyNow.mockReturnValueOnce(true).mockReturnValueOnce(true).mockReturnValue(false);
 
     await notifyAndFlush(service, [rumor('r1')]);
 
@@ -772,16 +842,20 @@ describe('notificationService funnel', () => {
     expect(mockOps).toEqual([]);
   });
 
-it.each([false, true])('drops queued request alerts after quiet mode is enabled, preserving accepted messages: %s', async (includeAccepted) => {
-  const service = await initService();
-  const request = rumor('new-request');
-  mockRequestIds.add(request.id!);
-  const pending = service.notifyNewRumors(includeAccepted ? [rumor('accepted'), request] : [request]);
-  await drainMicrotasks();
-  mockQuietRequests = true;
-  await flushAggregation();
-  await pending;
-  expect(mockOps).toEqual(includeAccepted ? ['present:notifications.new_message'] : []);
-});
-
+  it.each([false, true])(
+    'drops queued request alerts after quiet mode is enabled, preserving accepted messages: %s',
+    async (includeAccepted) => {
+      const service = await initService();
+      const request = rumor('new-request');
+      mockRequestIds.add(request.id!);
+      const pending = service.notifyNewRumors(
+        includeAccepted ? [rumor('accepted'), request] : [request],
+      );
+      await drainMicrotasks();
+      mockQuietRequests = true;
+      await flushAggregation();
+      await pending;
+      expect(mockOps).toEqual(includeAccepted ? ['present:notifications.new_message'] : []);
+    },
+  );
 });

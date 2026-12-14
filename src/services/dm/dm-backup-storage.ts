@@ -3,8 +3,7 @@ import { platform } from '@/platform';
 export const BACKUP_CACHE_DIRECTORY_NAME = 'psstpsst-chat-archives';
 const PERSISTED_ARCHIVE_DIRECTORY = 'psstpsst-chat-archives';
 const ACCOUNT_PUBKEY_PATTERN = /^[0-9a-f]{64}$/;
-const MANAGED_ARCHIVE_PATTERN =
-  /^psstpsst-chat-history-\d{4}-\d{2}-\d{2}-\d{6}-[0-9a-f]{8}\.zip$/;
+const MANAGED_ARCHIVE_PATTERN = /^psstpsst-chat-history-\d{4}-\d{2}-\d{2}-\d{6}-[0-9a-f]{8}\.zip$/;
 const TEMP_ARCHIVE_PATTERN =
   /^psstpsst-chat-history-\d{4}-\d{2}-\d{2}-\d{6}-[0-9a-f]{8}\.zip\.tmp$/;
 
@@ -38,11 +37,7 @@ async function persistedArchiveFileUri(accountPubkey: string, name: string): Pro
 }
 
 async function archiveFilename(createdAt: Date): Promise<string> {
-  const timestamp = createdAt
-    .toISOString()
-    .replace(/[-:]/g, '')
-    .replace('T', '-')
-    .slice(0, 15);
+  const timestamp = createdAt.toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
   const uuid = await platform.deviceCrypto.randomUUID();
   const date = `${timestamp.slice(0, 4)}-${timestamp.slice(4, 6)}-${timestamp.slice(6)}`;
   return `psstpsst-chat-history-${date}-${uuid.slice(0, 8)}.zip`;

@@ -6,8 +6,7 @@ import { AppText } from '@/components/common/AppText';
 import { Nip05Label } from '../Nip05Label';
 
 jest.mock('@/stores/theme.store', () => ({
-  useThemeStore: (selector: (state: { accent: 'blue' }) => unknown) =>
-    selector({ accent: 'blue' }),
+  useThemeStore: (selector: (state: { accent: 'blue' }) => unknown) => selector({ accent: 'blue' }),
 }));
 
 jest.mock('@/lib/nostr/nip05', () => ({
@@ -37,29 +36,32 @@ describe('Nip05Label layout', () => {
   it.each([
     { weight: undefined, nameTone: undefined, expectedNameTone: 'muted' },
     { weight: 'semibold', nameTone: 'default', expectedNameTone: 'default' },
-  ] as const)('uses weight $weight and name tone $expectedNameTone', ({ weight, nameTone, expectedNameTone }) => {
-    act(() => {
-      renderer = create(
-        <Nip05Label
-          nip05="a-very-long-local-name@a-very-long-domain.example"
-          pubkey="pubkey"
-          weight={weight}
-          nameTone={nameTone}
-        />,
-      );
-    });
+  ] as const)(
+    'uses weight $weight and name tone $expectedNameTone',
+    ({ weight, nameTone, expectedNameTone }) => {
+      act(() => {
+        renderer = create(
+          <Nip05Label
+            nip05="a-very-long-local-name@a-very-long-domain.example"
+            pubkey="pubkey"
+            weight={weight}
+            nameTone={nameTone}
+          />,
+        );
+      });
 
-    const root = renderer!.root.findAllByType(View)[0];
-    const [local, domain] = renderer!.root.findAllByType(AppText);
-    const badgeContainer = root.findAllByType(View)[1];
+      const root = renderer!.root.findAllByType(View)[0];
+      const [local, domain] = renderer!.root.findAllByType(AppText);
+      const badgeContainer = root.findAllByType(View)[1];
 
-    expect(root.props.style).toMatchObject({ flexShrink: 1, minWidth: 0 });
-    expect(local.props.tone).toBe(expectedNameTone);
-    for (const segment of [local, domain]) {
-      expect(segment.props.weight).toBe(weight);
-      expect(segment.props).toMatchObject({ numberOfLines: 1, ellipsizeMode: 'tail' });
-      expect(segment.props.style).toMatchObject({ flexShrink: 1, minWidth: 0 });
-    }
-    expect(badgeContainer.props.style).toMatchObject({ flexShrink: 0 });
-  });
+      expect(root.props.style).toMatchObject({ flexShrink: 1, minWidth: 0 });
+      expect(local.props.tone).toBe(expectedNameTone);
+      for (const segment of [local, domain]) {
+        expect(segment.props.weight).toBe(weight);
+        expect(segment.props).toMatchObject({ numberOfLines: 1, ellipsizeMode: 'tail' });
+        expect(segment.props.style).toMatchObject({ flexShrink: 1, minWidth: 0 });
+      }
+      expect(badgeContainer.props.style).toMatchObject({ flexShrink: 0 });
+    },
+  );
 });

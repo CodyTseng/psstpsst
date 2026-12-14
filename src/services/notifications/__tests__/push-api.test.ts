@@ -9,10 +9,14 @@ let mockNonce = 0;
 jest.mock('@/platform', () => {
   const { sha256 } = jest.requireActual('@noble/hashes/sha2.js');
   const { bytesToHex } = jest.requireActual('@noble/hashes/utils.js');
-  return { platform: { deviceCrypto: {
-    randomUUID: async () => `nonce-${++mockNonce}`,
-    sha256Hex: async (body: Uint8Array) => bytesToHex(sha256(body)),
-  } } };
+  return {
+    platform: {
+      deviceCrypto: {
+        randomUUID: async () => `nonce-${++mockNonce}`,
+        sha256Hex: async (body: Uint8Array) => bytesToHex(sha256(body)),
+      },
+    },
+  };
 });
 
 const key = generateSecretKey();
@@ -24,9 +28,16 @@ const origin = 'https://relay.psstpsst.chat';
 const device = { token: '0012abcd', environment: 'sandbox' as const };
 const mockFetch = jest.fn();
 const originalFetch = global.fetch;
-beforeAll(() => { global.fetch = mockFetch; });
-afterAll(() => { global.fetch = originalFetch; });
-beforeEach(() => { mockFetch.mockReset(); mockFetch.mockResolvedValue({ status: 204 }); });
+beforeAll(() => {
+  global.fetch = mockFetch;
+});
+afterAll(() => {
+  global.fetch = originalFetch;
+});
+beforeEach(() => {
+  mockFetch.mockReset();
+  mockFetch.mockResolvedValue({ status: 204 });
+});
 
 function authEvent(call = 0) {
   const init = mockFetch.mock.calls[call][1];
@@ -44,7 +55,8 @@ it('signs the exact transmitted PUT bytes with the identity and accepts an empty
   expect(event.kind).toBe(27235);
   expect(event.content).toBe('');
   expect(event.tags).toEqual([
-    ['u', url], ['method', 'PUT'],
+    ['u', url],
+    ['method', 'PUT'],
     ['payload', bytesToHex(sha256(new TextEncoder().encode(init.body)))],
     ['nonce', expect.any(String)],
   ]);
@@ -54,14 +66,19 @@ it('hashes an empty DELETE body and gives each mutation attempt fresh authorizat
   await mutatePushDevice(signer, origin, 'installation-1', null);
   await mutatePushDevice(signer, origin, 'installation-1', null);
   expect(mockFetch.mock.calls[0][1]).not.toHaveProperty('body');
-  expect(authEvent().tags).toContainEqual(['payload', 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855']);
+  expect(authEvent().tags).toContainEqual([
+    'payload',
+    'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+  ]);
   expect(authEvent().tags).toContainEqual(['method', 'DELETE']);
   expect(authEvent().id).not.toBe(authEvent(1).id);
 });
 
 it('rejects ordinary non-JSON HTTP failures without attempting to parse them', async () => {
   mockFetch.mockResolvedValue({ status: 404 });
-  await expect(mutatePushDevice(signer, origin, 'installation', device)).rejects.toEqual(new PushApiError(404));
+  await expect(mutatePushDevice(signer, origin, 'installation', device)).rejects.toEqual(
+    new PushApiError(404),
+  );
 });
 
 it('does not send a PUT if consent is withdrawn while signing', async () => {
@@ -73,16 +90,26 @@ it('does not send a PUT if consent is withdrawn while signing', async () => {
       return finalizeEvent(template, key);
     },
   };
-  await expect(mutatePushDevice(slowSigner, origin, 'installation', device, () => consent))
-    .rejects.toThrow('Push registration cancelled');
+  await expect(
+    mutatePushDevice(slowSigner, origin, 'installation', device, () => consent),
+  ).rejects.toThrow('Push registration cancelled');
   expect(mockFetch).not.toHaveBeenCalled();
 });
 
 it('discovers the exact supported API version and NIP-98 capability', async () => {
-  mockFetch.mockResolvedValue({ ok: true, json: async () => ({ supported_nips: [98], psstpsst: { push: { version: 1 } } }) });
+  mockFetch.mockResolvedValue({
+    ok: true,
+    json: async () => ({ supported_nips: [98], psstpsst: { push: { version: 1 } } }),
+  });
   await expect(supportsPush(origin)).resolves.toBe(true);
-  expect(mockFetch.mock.calls[0]).toEqual([`${origin}/`, expect.objectContaining({ headers: { Accept: 'application/nostr+json' } })]);
-  mockFetch.mockResolvedValue({ ok: true, json: async () => ({ supported_nips: [], psstpsst: { push: { version: 1 } } }) });
+  expect(mockFetch.mock.calls[0]).toEqual([
+    `${origin}/`,
+    expect.objectContaining({ headers: { Accept: 'application/nostr+json' } }),
+  ]);
+  mockFetch.mockResolvedValue({
+    ok: true,
+    json: async () => ({ supported_nips: [], psstpsst: { push: { version: 1 } } }),
+  });
   await expect(supportsPush(origin)).resolves.toBe(false);
 });
 
@@ -94,7 +121,10 @@ it('fetches an ID from the fixed endpoint with a signed bodyless NIP-98 GET', as
   expect(url).toBe(`https://relay.psstpsst.chat/v1/events/${id}`);
   expect(init.method).toBe('GET');
   expect(init).not.toHaveProperty('body');
-  expect(authEvent().tags).toEqual([['u', url], ['method', 'GET']]);
+  expect(authEvent().tags).toEqual([
+    ['u', url],
+    ['method', 'GET'],
+  ]);
   expect(verifyEvent(authEvent())).toBe(true);
 });
 

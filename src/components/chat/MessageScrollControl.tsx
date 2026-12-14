@@ -1,10 +1,18 @@
 import {
-  useCallback, useImperativeHandle, useLayoutEffect, useRef, useState,
-  type ReactNode, type Ref,
+  useCallback,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
 } from 'react';
 import { Platform } from 'react-native';
 import Animated, {
-  useAnimatedStyle, useSharedValue, withTiming, type SharedValue,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
 
 import { isNearMessageTail } from '@/lib/chat/message-tail-follow';
@@ -18,7 +26,15 @@ export interface MessageScrollControlHandle {
 }
 
 /** Keep per-scroll animation updates outside the message list's render state. */
-export function MessageScrollControl({ ref, pinned, hasNewer = false, bottomInset, composerInset, composerRowExtra, children }: {
+export function MessageScrollControl({
+  ref,
+  pinned,
+  hasNewer = false,
+  bottomInset,
+  composerInset,
+  composerRowExtra,
+  children,
+}: {
   ref: Ref<MessageScrollControlHandle>;
   pinned: boolean;
   hasNewer?: boolean;
@@ -34,38 +50,46 @@ export function MessageScrollControl({ ref, pinned, hasNewer = false, bottomInse
   const autoScroll = useRef(false);
   const visibleRef = useRef(pinned);
   const [visible, setVisible] = useState(pinned);
-  const update = useCallback((show: boolean) => {
-    if (visibleRef.current === show) return;
-    visibleRef.current = show;
-    setVisible(show);
-    if (!isIOS) progress.set(withTiming(Number(show), manipulationTiming));
-  }, [isIOS, progress]);
+  const update = useCallback(
+    (show: boolean) => {
+      if (visibleRef.current === show) return;
+      visibleRef.current = show;
+      setVisible(show);
+      if (!isIOS) progress.set(withTiming(Number(show), manipulationTiming));
+    },
+    [isIOS, progress],
+  );
 
   const reconcileVisibility = useCallback(() => {
-    update(pinned || (
-      !autoScroll.current &&
-      towardNewer.current &&
-      (hasNewer || !isNearMessageTail(previousOffset.current))
-    ));
+    update(
+      pinned ||
+        (!autoScroll.current &&
+          towardNewer.current &&
+          (hasNewer || !isNearMessageTail(previousOffset.current))),
+    );
   }, [pinned, hasNewer, update]);
 
-  useImperativeHandle(ref, () => ({
-    suppressForAutoScroll() {
-      autoScroll.current = true;
-      reconcileVisibility();
-    },
-    beginUserScroll() {
-      autoScroll.current = false;
-    },
-    updateOffset(offsetY) {
-      const y = Math.max(0, offsetY);
-      // Inverted coordinates decrease when moving toward newer messages.
-      const delta = previousOffset.current - y;
-      previousOffset.current = y;
-      if (delta !== 0) towardNewer.current = delta > 0;
-      reconcileVisibility();
-    },
-  }), [reconcileVisibility]);
+  useImperativeHandle(
+    ref,
+    () => ({
+      suppressForAutoScroll() {
+        autoScroll.current = true;
+        reconcileVisibility();
+      },
+      beginUserScroll() {
+        autoScroll.current = false;
+      },
+      updateOffset(offsetY) {
+        const y = Math.max(0, offsetY);
+        // Inverted coordinates decrease when moving toward newer messages.
+        const delta = previousOffset.current - y;
+        previousOffset.current = y;
+        if (delta !== 0) towardNewer.current = delta > 0;
+        reconcileVisibility();
+      },
+    }),
+    [reconcileVisibility],
+  );
 
   useLayoutEffect(reconcileVisibility, [reconcileVisibility]);
 
@@ -85,13 +109,16 @@ export function MessageScrollControl({ ref, pinned, hasNewer = false, bottomInse
       aria-hidden={!visible}
       accessibilityElementsHidden={!visible}
       importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}
-      style={[{
-        position: 'absolute',
-        end: spacing.lg,
-        // The reserved composer height includes padding above the visible controls.
-        bottom: bottomInset - uiDensity.composerPaddingTop + spacing.md,
-        pointerEvents: visible ? 'auto' : 'none',
-      }, style]}
+      style={[
+        {
+          position: 'absolute',
+          end: spacing.lg,
+          // The reserved composer height includes padding above the visible controls.
+          bottom: bottomInset - uiDensity.composerPaddingTop + spacing.md,
+          pointerEvents: visible ? 'auto' : 'none',
+        },
+        style,
+      ]}
     >
       {children}
     </Animated.View>

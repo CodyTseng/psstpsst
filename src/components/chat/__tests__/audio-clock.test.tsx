@@ -23,9 +23,7 @@ describe('AudioClock', () => {
 
   it('uses monospaced tabular text with fixed player digits', () => {
     act(() => {
-      renderer = create(
-        <AudioClock seconds={7} totalSeconds={720} color="test-color" />,
-      );
+      renderer = create(<AudioClock seconds={7} totalSeconds={720} color="test-color" />);
     });
 
     const text = renderer!.root.findByType(Text);

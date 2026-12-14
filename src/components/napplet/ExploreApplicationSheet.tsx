@@ -9,7 +9,7 @@ import { showToast } from '@/stores/toast.store';
 import { NappletPanel, NappletPanelActions } from './NappletPanel';
 import { SigningAccountAvatar } from './SigningRequestDetails';
 import { exploreService } from '@/services/explore/service';
-import { applicationPresentation,type ExploreEntry } from '@/services/explore/model';
+import { applicationPresentation, type ExploreEntry } from '@/services/explore/model';
 import { ApplicationOpenSetting } from './ApplicationOpenSetting';
 import { ApplicationPanel } from './ApplicationPanel';
 import { ApplicationSettings } from './ApplicationSettings';
@@ -17,52 +17,165 @@ import { ApplicationAccessControls } from './ApplicationAccessControls';
 import { useExploreShare } from '@/hooks/use-explore-share';
 import { contentWidth, spacing } from '@/theme';
 
-export function ExploreApplicationSheet({ entry, account, runId, runtime, page, onPageChange, onClosed, onOpenWindow }: {
-  entry: ExploreEntry; account: string; page: 'about'|'settings'|null;
-  onPageChange(page: 'about'|'settings'|null): void;
+export function ExploreApplicationSheet({
+  entry,
+  account,
+  runId,
+  runtime,
+  page,
+  onPageChange,
+  onClosed,
+  onOpenWindow,
+}: {
+  entry: ExploreEntry;
+  account: string;
+  page: 'about' | 'settings' | null;
+  onPageChange(page: 'about' | 'settings' | null): void;
   onClosed?(): void;
   onOpenWindow?(): void;
-} & ({ runId: number; runtime?: never } | { runId?: never; runtime: {
-  isCurrent(): boolean; reload(): Promise<void>; configure(): Promise<void>;
-} })) {
-  const {t}=useTranslation();
-  const openPublisher=useOpenPublisher();
-  const share=useExploreShare(account);
-  const pending=useRef<(()=>void)|null>(null);
-  const close=()=>onPageChange(null);
-  const schedule=(action:()=>void)=>{pending.current=()=>{
-    if(runtime ? runtime.isCurrent() : exploreService.isCurrentRun(account,runId!))action();
-  };close();};
-  const sourceId=exploreService.signingSource(entry);
-  return <BottomSheet visible={page!==null} onClose={close}
-    onClosed={()=>{const action=pending.current;pending.current=null;onClosed?.();action?.();}}
-    title={t(page==='settings'?'applications.permissions_manage':'applications.details')}
-    headerAction={page==='settings'?<SigningAccountAvatar pubkey={account}/>:undefined}
-    scrollResetKey={page??'closed'} maxWidth={contentWidth.focused}
-    fixedFooter={page==='about'?<NappletPanelActions entry={entry} account={account}
-      onOpenExternal={entry.kind === 'website' ? () => schedule(() => {
-        void platform.urlOpener.openExternalUrl(entry.address)
-          .then(opened => { if (!opened) showToast(t('applications.request_failed'), { variant: 'error' }); })
-          .catch(() => showToast(t('applications.request_failed'), { variant: 'error' }));
-      }) : undefined}
-      onAction={action=>{
-      if(action==='settings')onPageChange('settings');
-      else if(action==='share')schedule(()=>share(entry));
-      else schedule(()=>{
-        if (runtime) void runtime.reload().catch(() => showToast(t('applications.request_failed'), { variant: 'error' }));
-        else if (runId !== undefined) exploreService.reload(runId);
-      });
-    }}/>:undefined}>
-    {entry.release ? <NappletPanel release={entry.release} page={page??'about'} accountPubkey={account}
-      onAction={() => schedule(() => openPublisher(entry.release!.event.pubkey))} /> : <ApplicationPanel application={applicationPresentation(entry)} page={page??'about'}
-      settings={<ApplicationSettings accountPubkey={account} access={entry.required.length ? <View style={{ gap: spacing.lg }}>
-        <ApplicationAccessControls required={entry.required} selected={entry.required}/>
-        {entry.kind === 'napp' && entry.required.includes('config') ? <AppButton variant="secondary" corner="full" label={t('applications.settings')}
-          onPress={() => schedule(() => { void (runtime ? runtime.configure() : exploreService.configure(runId!)).catch(() => showToast(t('applications.request_failed'), { variant: 'error' })); })}/> : null}
-      </View> : undefined} sourceId={sourceId} onReset={async()=>{await exploreService.reset(entry,account);close();}}
-        onUninstall={entry.local ? async()=>{await exploreService.uninstallLocal(entry,account);close();} : undefined}/>}
-      onPublisher={()=>{if(entry.manifest)schedule(()=>openPublisher(entry.manifest!.pubkey));}}/>}
-    {page === 'about' ? <ApplicationOpenSetting entry={entry} account={account}
-      onOpenWindow={onOpenWindow ? () => schedule(onOpenWindow) : undefined} /> : null}
-  </BottomSheet>;
+} & (
+  | { runId: number; runtime?: never }
+  | {
+      runId?: never;
+      runtime: {
+        isCurrent(): boolean;
+        reload(): Promise<void>;
+        configure(): Promise<void>;
+      };
+    }
+)) {
+  const { t } = useTranslation();
+  const openPublisher = useOpenPublisher();
+  const share = useExploreShare(account);
+  const pending = useRef<(() => void) | null>(null);
+  const close = () => onPageChange(null);
+  const schedule = (action: () => void) => {
+    pending.current = () => {
+      if (runtime ? runtime.isCurrent() : exploreService.isCurrentRun(account, runId!)) action();
+    };
+    close();
+  };
+  const sourceId = exploreService.signingSource(entry);
+  return (
+    <BottomSheet
+      visible={page !== null}
+      onClose={close}
+      onClosed={() => {
+        const action = pending.current;
+        pending.current = null;
+        onClosed?.();
+        action?.();
+      }}
+      title={t(page === 'settings' ? 'applications.permissions_manage' : 'applications.details')}
+      headerAction={page === 'settings' ? <SigningAccountAvatar pubkey={account} /> : undefined}
+      scrollResetKey={page ?? 'closed'}
+      maxWidth={contentWidth.focused}
+      fixedFooter={
+        page === 'about' ? (
+          <NappletPanelActions
+            entry={entry}
+            account={account}
+            onOpenExternal={
+              entry.kind === 'website'
+                ? () =>
+                    schedule(() => {
+                      void platform.urlOpener
+                        .openExternalUrl(entry.address)
+                        .then((opened) => {
+                          if (!opened)
+                            showToast(t('applications.request_failed'), { variant: 'error' });
+                        })
+                        .catch(() =>
+                          showToast(t('applications.request_failed'), { variant: 'error' }),
+                        );
+                    })
+                : undefined
+            }
+            onAction={(action) => {
+              if (action === 'settings') onPageChange('settings');
+              else if (action === 'share') schedule(() => share(entry));
+              else
+                schedule(() => {
+                  if (runtime)
+                    void runtime
+                      .reload()
+                      .catch(() =>
+                        showToast(t('applications.request_failed'), { variant: 'error' }),
+                      );
+                  else if (runId !== undefined) exploreService.reload(runId);
+                });
+            }}
+          />
+        ) : undefined
+      }
+    >
+      {entry.release ? (
+        <NappletPanel
+          release={entry.release}
+          page={page ?? 'about'}
+          accountPubkey={account}
+          onAction={() => schedule(() => openPublisher(entry.release!.event.pubkey))}
+        />
+      ) : (
+        <ApplicationPanel
+          application={applicationPresentation(entry)}
+          page={page ?? 'about'}
+          settings={
+            <ApplicationSettings
+              accountPubkey={account}
+              access={
+                entry.required.length ? (
+                  <View style={{ gap: spacing.lg }}>
+                    <ApplicationAccessControls
+                      required={entry.required}
+                      selected={entry.required}
+                    />
+                    {entry.kind === 'napp' && entry.required.includes('config') ? (
+                      <AppButton
+                        variant="secondary"
+                        corner="full"
+                        label={t('applications.settings')}
+                        onPress={() =>
+                          schedule(() => {
+                            void (
+                              runtime ? runtime.configure() : exploreService.configure(runId!)
+                            ).catch(() =>
+                              showToast(t('applications.request_failed'), { variant: 'error' }),
+                            );
+                          })
+                        }
+                      />
+                    ) : null}
+                  </View>
+                ) : undefined
+              }
+              sourceId={sourceId}
+              onReset={async () => {
+                await exploreService.reset(entry, account);
+                close();
+              }}
+              onUninstall={
+                entry.local
+                  ? async () => {
+                      await exploreService.uninstallLocal(entry, account);
+                      close();
+                    }
+                  : undefined
+              }
+            />
+          }
+          onPublisher={() => {
+            if (entry.manifest) schedule(() => openPublisher(entry.manifest!.pubkey));
+          }}
+        />
+      )}
+      {page === 'about' ? (
+        <ApplicationOpenSetting
+          entry={entry}
+          account={account}
+          onOpenWindow={onOpenWindow ? () => schedule(onOpenWindow) : undefined}
+        />
+      ) : null}
+    </BottomSheet>
+  );
 }

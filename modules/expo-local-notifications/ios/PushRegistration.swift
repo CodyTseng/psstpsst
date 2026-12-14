@@ -16,9 +16,12 @@ final class PushRegistration {
     pending.append(promise)
     if pending.count == 1 {
       let deadline = DispatchWorkItem { [weak self] in
-        self?.fail(NSError(domain: "PsstPsstPush", code: 1, userInfo: [
-          NSLocalizedDescriptionKey: "APNs registration timed out",
-        ]))
+        self?.fail(
+          NSError(
+            domain: "PsstPsstPush", code: 1,
+            userInfo: [
+              NSLocalizedDescriptionKey: "APNs registration timed out"
+            ]))
       }
       timeout = deadline
       DispatchQueue.main.asyncAfter(deadline: .now() + 15, execute: deadline)
@@ -50,9 +53,12 @@ final class PushRegistration {
   func unregister() {
     enabled = false
     token = nil
-    fail(NSError(domain: "PsstPsstPush", code: 2, userInfo: [
-      NSLocalizedDescriptionKey: "APNs registration cancelled",
-    ]))
+    fail(
+      NSError(
+        domain: "PsstPsstPush", code: 2,
+        userInfo: [
+          NSLocalizedDescriptionKey: "APNs registration cancelled"
+        ]))
     UIApplication.shared.unregisterForRemoteNotifications()
   }
 }

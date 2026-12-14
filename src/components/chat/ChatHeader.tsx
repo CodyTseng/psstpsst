@@ -93,16 +93,18 @@ export function ChatHeader({
 
   const name = isGroup
     ? groupPresentation.title
-    : isSelf ? t('conversations.note_to_self') : resolveDisplayName(
-        counterpartyPubkey ?? '',
-        identityKind === 'relay'
-          ? { petname: contact?.petname, displayName: profile?.displayName, name: profile?.name }
-          : {
-              petname: proximityNickname,
-              displayName: proximityDisplayName,
-            },
-        fallbackName || undefined,
-      );
+    : isSelf
+      ? t('conversations.note_to_self')
+      : resolveDisplayName(
+          counterpartyPubkey ?? '',
+          identityKind === 'relay'
+            ? { petname: contact?.petname, displayName: profile?.displayName, name: profile?.name }
+            : {
+                petname: proximityNickname,
+                displayName: proximityDisplayName,
+              },
+          fallbackName || undefined,
+        );
 
   function openDetails() {
     if (isGroup && conversationKey) {
@@ -131,12 +133,19 @@ export function ChatHeader({
     <View style={[styles.header, { height }]}>
       <ChromeBackdrop scrollbarOcclusion="top" floatingFadeHeight={height} />
 
-      <View style={[styles.backSlot, { top: insets.top }]}
-        onLayout={({ nativeEvent: { layout } }) => setBackWidth(layout.width)}>
+      <View
+        style={[styles.backSlot, { top: insets.top }]}
+        onLayout={({ nativeEvent: { layout } }) => setBackWidth(layout.width)}
+      >
         <HeaderBackButton onBack={backSafely} unreadCount={otherUnreadOverride ?? otherUnread} />
       </View>
 
-      <View style={[styles.titleSlot, { top: insets.top, start: titleSideClearance, end: titleSideClearance }]}>
+      <View
+        style={[
+          styles.titleSlot,
+          { top: insets.top, start: titleSideClearance, end: titleSideClearance },
+        ]}
+      >
         <InteractivePressable
           accessibilityRole={canOpenDetails ? 'button' : undefined}
           onPress={canOpenDetails ? openDetails : undefined}
@@ -144,7 +153,13 @@ export function ChatHeader({
           style={styles.title}
         >
           <View style={styles.titleRow}>
-            <AppText variant="subtitle" weight="semibold" align="center" numberOfLines={1} style={styles.titleName}>
+            <AppText
+              variant="subtitle"
+              weight="semibold"
+              align="center"
+              numberOfLines={1}
+              style={styles.titleName}
+            >
               {name}
             </AppText>
             {isSelf ? <SelfBadge iconOnly /> : null}
@@ -170,14 +185,19 @@ export function ChatHeader({
       <View style={[styles.avatarSlot, { top: insets.top }]}>
         <InteractivePressable
           accessibilityRole={canOpenDetails ? 'button' : undefined}
-          accessibilityLabel={canOpenDetails ? t(isGroup ? 'group.info_title' : 'chat.view_profile') : undefined}
+          accessibilityLabel={
+            canOpenDetails ? t(isGroup ? 'group.info_title' : 'chat.view_profile') : undefined
+          }
           onPress={canOpenDetails ? openDetails : undefined}
           disabled={!canOpenDetails}
           style={styles.avatarButton}
         >
           <FloatingMaterial />
           {isGroup ? (
-            <GroupAvatar members={groupPresentation.avatarMembers} size={HEADER_GROUP_AVATAR_SIZE} />
+            <GroupAvatar
+              members={groupPresentation.avatarMembers}
+              size={HEADER_GROUP_AVATAR_SIZE}
+            />
           ) : isSelf ? (
             <NoteToSelfAvatar size={HEADER_AVATAR_SIZE} />
           ) : (

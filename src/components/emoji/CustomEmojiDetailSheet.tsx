@@ -67,8 +67,7 @@ export function CustomEmojiDetailSheet() {
     };
   }, [emoji?.setAddress]);
 
-  const pack =
-    emoji?.setAddress && packState.address === emoji.setAddress ? packState.pack : null;
+  const pack = emoji?.setAddress && packState.address === emoji.setAddress ? packState.pack : null;
   const loading = !!emoji?.setAddress && packState.address !== emoji.setAddress;
   const packCollected =
     !!pack && collection.packs.some((item) => item.coordinate === pack.coordinate);
@@ -190,7 +189,11 @@ export function CustomEmojiDetailSheet() {
       }
       modalOverlay={
         lightboxUri ? (
-          <SingleImageLightbox inModal uri={lightboxUri} onClose={() => setLightboxUri(undefined)} />
+          <SingleImageLightbox
+            inModal
+            uri={lightboxUri}
+            onClose={() => setLightboxUri(undefined)}
+          />
         ) : undefined
       }
     >
@@ -253,9 +256,7 @@ function EmojiDetailContent({
           size={emojiSize.detailImage}
           onPress={() => onOpenImage(emoji)}
           accessibilityLabel={`${t('emoji.view_emoji_image')} ${emoji.shortcode}`}
-          icon={(
-            <CustomEmojiImage emoji={emoji} size={emojiSize.detailImage} clickable={false} />
-          )}
+          icon={<CustomEmojiImage emoji={emoji} size={emojiSize.detailImage} clickable={false} />}
         />
         <View style={{ alignSelf: 'center' }}>
           <AppButton
@@ -278,12 +279,7 @@ function EmojiDetailContent({
             }}
           />
           {loading ? (
-            <AppText
-              variant="body"
-              tone="muted"
-              align="center"
-              style={{ paddingTop: spacing.lg }}
-            >
+            <AppText variant="body" tone="muted" align="center" style={{ paddingTop: spacing.lg }}>
               {t('emoji.loading_pack')}
             </AppText>
           ) : pack ? (
@@ -303,12 +299,7 @@ function EmojiDetailContent({
               />
             </View>
           ) : (
-            <AppText
-              variant="body"
-              tone="muted"
-              align="center"
-              style={{ paddingTop: spacing.lg }}
-            >
+            <AppText variant="body" tone="muted" align="center" style={{ paddingTop: spacing.lg }}>
               {t('emoji.pack_unavailable')}
             </AppText>
           )}

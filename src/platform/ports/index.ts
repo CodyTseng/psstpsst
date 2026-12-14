@@ -44,14 +44,8 @@ export type { AppStatePort, AppStateStatus } from './app-state';
 export type { BundledNoticesPort } from './bundled-notices';
 export type { AppUpdatePort, AppUpdateStatus } from './app-update';
 export type { AudioSessionPort } from './audio-session';
-export type {
-  BackgroundTaskExecution,
-  BackgroundTaskPort,
-} from './background-task';
-export type {
-  BackgroundMessagingContent,
-  BackgroundMessagingPort,
-} from './background-messaging';
+export type { BackgroundTaskExecution, BackgroundTaskPort } from './background-task';
+export type { BackgroundMessagingContent, BackgroundMessagingPort } from './background-messaging';
 export type { CryptoAcceleratorPort } from './crypto-accelerator';
 export type {
   ConfirmationDialogOptions,
@@ -83,27 +77,14 @@ export type {
   NativeDroppedFile,
 } from './file-drop';
 export type { FileSaverPort } from './file-saver';
-export type {
-  ImageEncodeFormat,
-  ImageManipulatorPort,
-  RenderedImage,
-} from './image-manipulator';
+export type { ImageEncodeFormat, ImageManipulatorPort, RenderedImage } from './image-manipulator';
 export type { LocalizationPort } from './localization';
 export type { MediaLibraryPort } from './media-library';
 export type { NetworkStatePort, NetworkStateSnapshot } from './network-state';
-export type {
-  NoiseKeyPair,
-  NoiseOpenResult,
-  NoisePort,
-  NoiseRole,
-  NoiseSession,
-} from './noise';
+export type { NoiseKeyPair, NoiseOpenResult, NoisePort, NoiseRole, NoiseSession } from './noise';
 export type { NotificationsPort } from './notifications';
 export type { PushDevice, PushNotificationsPort } from './push-notifications';
-export type {
-  ProximityTransportPort,
-  ProximityTransportSubscription,
-} from './proximity-transport';
+export type { ProximityTransportPort, ProximityTransportSubscription } from './proximity-transport';
 export type { SecurityPort, SecuritySelection, StorageAccess } from './security';
 export type { SharingPort } from './sharing';
 export type { UrlOpenerPort } from './url-opener';

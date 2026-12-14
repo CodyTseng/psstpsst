@@ -27,7 +27,8 @@ export async function compareAndroidBuilds(first, second) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
-    if (process.argv.length !== 4) throw new Error('Usage: compare-android-builds.mjs <first-build> <second-build>');
+    if (process.argv.length !== 4)
+      throw new Error('Usage: compare-android-builds.mjs <first-build> <second-build>');
     await compareAndroidBuilds(process.argv[2], process.argv[3]);
     console.log('All five APKs match the independent rebuild byte for byte.');
   } catch (error) {

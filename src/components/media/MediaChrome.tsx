@@ -7,8 +7,7 @@ import { manipulationTiming } from '@/theme/motion';
 import { mediaChromePointerStyles } from './media-chrome-styles';
 
 /** Layout changes run natively without subscribing the pager to animation frames. */
-export const mediaChromeLayout = LinearTransition
-  .duration(manipulationTiming.duration)
+export const mediaChromeLayout = LinearTransition.duration(manipulationTiming.duration)
   .easing(manipulationTiming.easing)
   .reduceMotion(manipulationTiming.reduceMotion);
 
@@ -31,14 +30,24 @@ export function MediaChromeProvider({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     let active = true;
-    void AccessibilityInfo.isScreenReaderEnabled().then((enabled) => {
-      if (active) setScreenReaderEnabled(enabled);
-    }).catch(() => {});
-    const subscription = AccessibilityInfo.addEventListener('screenReaderChanged', setScreenReaderEnabled);
-    return () => { active = false; subscription.remove(); };
+    void AccessibilityInfo.isScreenReaderEnabled()
+      .then((enabled) => {
+        if (active) setScreenReaderEnabled(enabled);
+      })
+      .catch(() => {});
+    const subscription = AccessibilityInfo.addEventListener(
+      'screenReaderChanged',
+      setScreenReaderEnabled,
+    );
+    return () => {
+      active = false;
+      subscription.remove();
+    };
   }, []);
   return (
-    <MediaChromeContext.Provider value={{ visible, screenReaderEnabled, interactionVersion, setVisible, touchControls }}>
+    <MediaChromeContext.Provider
+      value={{ visible, screenReaderEnabled, interactionVersion, setVisible, touchControls }}
+    >
       {children}
     </MediaChromeContext.Provider>
   );

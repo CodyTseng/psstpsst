@@ -19,7 +19,8 @@ export class PromptQueue {
 
   ask(value: RuntimePrompt, signal?: AbortSignal): Promise<string | false> {
     if (signal?.aborted || Date.now() < this.blockedUntil) return Promise.resolve(false);
-    if (this.entries.length + (this.dismissing ? 1 : 0) >= 16) return Promise.reject(new Error('quota-exceeded'));
+    if (this.entries.length + (this.dismissing ? 1 : 0) >= 16)
+      return Promise.reject(new Error('quota-exceeded'));
     return new Promise((resolve) => {
       const id = `approval:${++this.serial}`;
       const abort = () => this.remove(id, false);
@@ -66,7 +67,10 @@ export class PromptQueue {
     const closing = this.dismissing;
     this.dismissing = undefined;
     closing?.entry.finish(false);
-    for (const entry of entries) { entry.cleanup(); entry.finish(false); }
+    for (const entry of entries) {
+      entry.cleanup();
+      entry.finish(false);
+    }
     this.emit();
   }
   rejectAll(): void {
@@ -85,7 +89,10 @@ export class PromptQueue {
   }
 
   private emit() {
-    if (this.paused || this.dismissing) { this.changed(null, !!this.dismissing); return; }
+    if (this.paused || this.dismissing) {
+      this.changed(null, !!this.dismissing);
+      return;
+    }
     const first = this.entries[0];
     if (first) first.presented = true;
     this.changed(first ? { ...first.prompt, queued: this.entries.length - 1 } : null, false);

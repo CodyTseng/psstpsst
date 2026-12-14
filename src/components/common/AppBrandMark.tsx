@@ -25,7 +25,14 @@ export function AppBrandMark({ size = 72, tone = 'accent' }: Props) {
   const c = useThemeColors();
   const shadowId = useId();
   const shadowScale = 1024 / size;
-  const color = tone === 'artwork' ? c.brandArtworkForeground : tone === 'muted' ? c.textMuted : tone === 'overlay' ? c.onOverlay : c.accent;
+  const color =
+    tone === 'artwork'
+      ? c.brandArtworkForeground
+      : tone === 'muted'
+        ? c.textMuted
+        : tone === 'overlay'
+          ? c.onOverlay
+          : c.accent;
   return (
     <Svg width={size} height={size} viewBox="0 0 1024 1024">
       {tone === 'artwork' ? (

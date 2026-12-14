@@ -21,10 +21,7 @@ import { mediaViewer } from '@/stores/media-viewer.store';
 import { iconStrokeWidth } from '@/theme/icons';
 import { radius, shadow, spacing, useThemeColors } from '@/theme';
 
-import {
-  ATTACHMENT_IMAGE_DEFAULT_ASPECT,
-  fitAttachmentMediaBox,
-} from './attachment-layout';
+import { ATTACHMENT_IMAGE_DEFAULT_ASPECT, fitAttachmentMediaBox } from './attachment-layout';
 import { AttachmentTransferProgress } from './AttachmentTransferProgress';
 
 type Props = {
@@ -85,8 +82,13 @@ export function AttachmentImage({
   const transfer = useAttachmentTransfer(accountPubkey, undefined, meta.url);
   const sharedActive = !!transfer && !transfer.paused && state.status !== 'ready';
   const integrityFailure = state.status === 'error' && state.kind === 'integrity';
-  const isDownloading = !integrityFailure && !transfer?.paused && (state.status === 'loading' || sharedActive);
-  const isPaused = !integrityFailure && !isDownloading && state.status !== 'ready' && (state.status === 'paused' || !!transfer?.paused);
+  const isDownloading =
+    !integrityFailure && !transfer?.paused && (state.status === 'loading' || sharedActive);
+  const isPaused =
+    !integrityFailure &&
+    !isDownloading &&
+    state.status !== 'ready' &&
+    (state.status === 'paused' || !!transfer?.paused);
   const canPromptLoad = !autoDownload && showLoadPrompt && state.status === 'idle';
   // Cache-warmed route and long-press copies must not show the placeholder again.
   const localUri = state.status === 'ready' ? state.localUri : undefined;
@@ -126,44 +128,53 @@ export function AttachmentImage({
       >
         <Pressable
           hoverFeedback={false}
-          onPress={isScreenshotAttachment ? undefined : () => {
-            if (isDownloading) {
-              if (sharedActive) pauseAttachmentDownload(accountPubkey, meta.url);
-              pause();
-              return;
-            }
-            if (isPaused) { resume(); return; }
-            if (state.status === 'error') {
-              retryOrShowIntegrityFailure(state.kind, t, retry);
-              return;
-            }
-            if (state.status === 'idle') {
-              if (canPromptLoad) load();
-              return;
-            }
-            if (state.status !== 'ready') return;
-            if (conversationKey && messageId && orderAt != null) {
-              mediaViewer.openConversation({
-                conversationKey,
-                focusMessageId: messageId,
-                focusOrderAt: orderAt,
-                focusUrl: meta.url,
-                preview: { uri: state.localUri },
-              });
-            } else {
-              mediaViewer.open(state.localUri);
-            }
-          }}
-          disabled={isScreenshotAttachment || (state.status === 'idle' && !canPromptLoad && !isDownloading && !isPaused)}
+          onPress={
+            isScreenshotAttachment
+              ? undefined
+              : () => {
+                  if (isDownloading) {
+                    if (sharedActive) pauseAttachmentDownload(accountPubkey, meta.url);
+                    pause();
+                    return;
+                  }
+                  if (isPaused) {
+                    resume();
+                    return;
+                  }
+                  if (state.status === 'error') {
+                    retryOrShowIntegrityFailure(state.kind, t, retry);
+                    return;
+                  }
+                  if (state.status === 'idle') {
+                    if (canPromptLoad) load();
+                    return;
+                  }
+                  if (state.status !== 'ready') return;
+                  if (conversationKey && messageId && orderAt != null) {
+                    mediaViewer.openConversation({
+                      conversationKey,
+                      focusMessageId: messageId,
+                      focusOrderAt: orderAt,
+                      focusUrl: meta.url,
+                      preview: { uri: state.localUri },
+                    });
+                  } else {
+                    mediaViewer.open(state.localUri);
+                  }
+                }
+          }
+          disabled={
+            isScreenshotAttachment ||
+            (state.status === 'idle' && !canPromptLoad && !isDownloading && !isPaused)
+          }
           style={{ width: '100%', height: '100%' }}
           accessibilityRole={
-            !isScreenshotAttachment && (
-              state.status === 'error' ||
+            !isScreenshotAttachment &&
+            (state.status === 'error' ||
               state.status === 'ready' ||
               isDownloading ||
               isPaused ||
-              canPromptLoad
-            )
+              canPromptLoad)
               ? 'button'
               : undefined
           }
@@ -179,7 +190,12 @@ export function AttachmentImage({
         >
           {placeholder && (!localUri || displayedUri !== localUri) ? (
             <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}>
-              <Image placeholder={placeholder} placeholderContentFit="fill" contentFit="fill" style={StyleSheet.absoluteFill} />
+              <Image
+                placeholder={placeholder}
+                placeholderContentFit="fill"
+                contentFit="fill"
+                style={StyleSheet.absoluteFill}
+              />
             </View>
           ) : null}
           <VisibilityAwareImage
@@ -248,7 +264,11 @@ export function AttachmentImage({
                   backgroundColor: c.overlay,
                 }}
               >
-                <Download strokeWidth={iconStrokeWidth.default} size={PAUSED_DOWNLOAD_ICON_SIZE} color={c.onOverlay} />
+                <Download
+                  strokeWidth={iconStrokeWidth.default}
+                  size={PAUSED_DOWNLOAD_ICON_SIZE}
+                  color={c.onOverlay}
+                />
               </View>
             </View>
           ) : null}
@@ -271,7 +291,11 @@ export function AttachmentImage({
                   backgroundColor: c.overlay,
                 }}
               >
-                <Download strokeWidth={iconStrokeWidth.default} size={spacing.lg} color={c.onOverlay} />
+                <Download
+                  strokeWidth={iconStrokeWidth.default}
+                  size={spacing.lg}
+                  color={c.onOverlay}
+                />
                 <AppText
                   variant="caption"
                   weight="semibold"

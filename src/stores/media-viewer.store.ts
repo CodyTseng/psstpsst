@@ -53,8 +53,16 @@ type State = {
 export const useMediaViewerStore = create<State>((set) => ({
   target: null,
   sessionId: 0,
-  open: (uri) => set((state) => ({ target: { mode: 'single', uri }, sessionId: state.sessionId + 1 })),
-  openConversation: ({ conversationKey, focusMessageId, focusOrderAt, focusUrl, fromGallery, preview }) =>
+  open: (uri) =>
+    set((state) => ({ target: { mode: 'single', uri }, sessionId: state.sessionId + 1 })),
+  openConversation: ({
+    conversationKey,
+    focusMessageId,
+    focusOrderAt,
+    focusUrl,
+    fromGallery,
+    preview,
+  }) =>
     set((state) => ({
       sessionId: state.sessionId + 1,
       target: {

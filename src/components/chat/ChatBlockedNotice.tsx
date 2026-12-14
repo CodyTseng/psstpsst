@@ -33,7 +33,12 @@ export function ChatBlockedNotice({ onUnblock }: Props) {
       }}
     >
       <Ban size={16} color={c.danger} />
-      <AppText variant="caption" weight="semibold" numberOfLines={1} style={{ flex: 1, color: c.danger }}>
+      <AppText
+        variant="caption"
+        weight="semibold"
+        numberOfLines={1}
+        style={{ flex: 1, color: c.danger }}
+      >
         {t('chat.blocked_notice')}
       </AppText>
       <Pressable onPress={onUnblock} hitSlop={8}>

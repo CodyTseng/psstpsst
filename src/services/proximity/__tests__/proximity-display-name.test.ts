@@ -64,11 +64,7 @@ describe('proximity display names', () => {
     for (let adjective = 0; adjective < 32; adjective += 1) {
       for (let animal = 0; animal < 32; animal += 1) {
         names.add(
-          randomProximityDisplayName(
-            undefined,
-            () => Uint8Array.of(adjective, animal),
-            language,
-          ),
+          randomProximityDisplayName(undefined, () => Uint8Array.of(adjective, animal), language),
         );
       }
     }
@@ -130,7 +126,9 @@ describe('proximity display names', () => {
     const result = randomProximityDisplayName(excluded, source, language);
 
     expect(result).not.toBe(excluded);
-    expect(result).toBe(randomProximityDisplayName(undefined, () => Uint8Array.of(31, 0), language));
+    expect(result).toBe(
+      randomProximityDisplayName(undefined, () => Uint8Array.of(31, 0), language),
+    );
     expect(source).toHaveBeenCalledTimes(4);
   });
 

@@ -10,7 +10,8 @@ export function useInlineApplicationLaunch() {
     const unsubscribe = subscribeInlineApplicationLaunch(async ({ entry, account }) => {
       const current = () => {
         const active = useActiveAccount.getState();
-        if (!mounted || active.status !== 'ready' || active.activePubkey !== account) throw new Error('session-closed');
+        if (!mounted || active.status !== 'ready' || active.activePubkey !== account)
+          throw new Error('session-closed');
       };
       current();
       await exploreService.activate(account);
@@ -18,6 +19,9 @@ export function useInlineApplicationLaunch() {
       const runId = exploreService.prepare(entry, account);
       pushOnce({ pathname: '/explore-run', params: { runId } });
     });
-    return () => { mounted = false; unsubscribe(); };
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
   }, []);
 }

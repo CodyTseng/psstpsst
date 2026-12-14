@@ -37,30 +37,36 @@ export function useClipboard<Key extends string = string>({
     };
   }, [clearTimer]);
 
-  const copyWith = useCallback(async (write: () => Promise<void | boolean>, key?: Key): Promise<boolean> => {
-    const currentRequest = ++request.current;
-    try {
-      if (await write() === false) return false;
-      if (trackCopied && mounted.current && currentRequest === request.current) {
-        clearTimer();
-        setConfirmation({ key: key ?? null });
-        timer.current = setTimeout(() => {
-          timer.current = null;
-          setConfirmation(null);
-        }, COPIED_DURATION_MS);
+  const copyWith = useCallback(
+    async (write: () => Promise<void | boolean>, key?: Key): Promise<boolean> => {
+      const currentRequest = ++request.current;
+      try {
+        if ((await write()) === false) return false;
+        if (trackCopied && mounted.current && currentRequest === request.current) {
+          clearTimer();
+          setConfirmation({ key: key ?? null });
+          timer.current = setTimeout(() => {
+            timer.current = null;
+            setConfirmation(null);
+          }, COPIED_DURATION_MS);
+        }
+        return true;
+      } catch {
+        if (mounted.current && currentRequest === request.current) {
+          resetCopied();
+          showToast(t('common.copy_failed'), { variant: 'error', target: toastTarget });
+        }
+        return false;
       }
-      return true;
-    } catch {
-      if (mounted.current && currentRequest === request.current) {
-        resetCopied();
-        showToast(t('common.copy_failed'), { variant: 'error', target: toastTarget });
-      }
-      return false;
-    }
-  }, [clearTimer, resetCopied, t, toastTarget, trackCopied]);
+    },
+    [clearTimer, resetCopied, t, toastTarget, trackCopied],
+  );
 
-  const copyText = useCallback((text: string, key?: Key): Promise<boolean> =>
-    copyWith(() => platform.clipboard.writeText(text), key), [copyWith]);
+  const copyText = useCallback(
+    (text: string, key?: Key): Promise<boolean> =>
+      copyWith(() => platform.clipboard.writeText(text), key),
+    [copyWith],
+  );
 
   const readText = useCallback(async (): Promise<string | null> => {
     try {

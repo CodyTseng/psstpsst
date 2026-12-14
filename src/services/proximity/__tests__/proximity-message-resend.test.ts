@@ -6,8 +6,12 @@ import { proximityService } from '../proximity-runtime.service';
 jest.mock('@/db/client', () => ({ db: { transaction: jest.fn() } }));
 
 const rumor = {
-  id: 'original-id', pubkey: 'nearby-self', kind: 14, content: 'original',
-  tags: [['p', 'peer']], created_at: 100,
+  id: 'original-id',
+  pubkey: 'nearby-self',
+  kind: 14,
+  content: 'original',
+  tags: [['p', 'peer']],
+  created_at: 100,
 };
 
 function setup(status: string | null, author = 'nearby-self') {
@@ -22,14 +26,18 @@ function setup(status: string | null, author = 'nearby-self') {
   harness.accountPubkey = 'account';
   jest.spyOn(harness, 'drain').mockResolvedValue(undefined);
   const query = {
-    from: jest.fn().mockReturnThis(), where: jest.fn().mockReturnThis(),
-    get: jest.fn().mockResolvedValueOnce({ rumor: { ...rumor, pubkey: author } })
+    from: jest.fn().mockReturnThis(),
+    where: jest.fn().mockReturnThis(),
+    get: jest
+      .fn()
+      .mockResolvedValueOnce({ rumor: { ...rumor, pubkey: author } })
       .mockResolvedValueOnce(status ? { status } : undefined),
   };
   const onConflictDoUpdate = jest.fn().mockResolvedValue(undefined);
   const values = jest.fn(() => ({ onConflictDoUpdate }));
   const tx = {
-    select: jest.fn(() => query), insert: jest.fn(() => ({ values })),
+    select: jest.fn(() => query),
+    insert: jest.fn(() => ({ values })),
     update: jest.fn(() => ({ set: jest.fn(() => ({ where: jest.fn() })) })),
   };
   jest.mocked(db.transaction).mockImplementation(async (run) => run(tx as never));
@@ -38,29 +46,46 @@ function setup(status: string | null, author = 'nearby-self') {
 
 afterEach(() => {
   jest.restoreAllMocks();
-  const harness = proximityService as unknown as { accountPubkey: string | null; identity: unknown };
+  const harness = proximityService as unknown as {
+    accountPubkey: string | null;
+    identity: unknown;
+  };
   harness.accountPubkey = null;
   harness.identity = null;
   deliveryStatusStore.setState({ byId: {} });
 });
 
 it.each([null, 'sent', 'failed'])(
-  'requeues the identical Nearby rumor with %s delivery', async (status) => {
+  'requeues the identical Nearby rumor with %s delivery',
+  async (status) => {
     const { tx, values } = setup(status);
-    await proximityService.resendMessage({ accountPubkey: 'account', peerPubkey: 'peer', rumorId: rumor.id });
+    await proximityService.resendMessage({
+      accountPubkey: 'account',
+      peerPubkey: 'peer',
+      rumorId: rumor.id,
+    });
     expect(tx.insert).toHaveBeenCalledWith(outbox);
-    expect(values).toHaveBeenCalledWith(expect.objectContaining({
-      messageId: rumor.id, status: 'queued', attempts: 0,
-      pendingPayload: { version: 1, deliveryKind: 'proximity', rumor },
-    }));
+    expect(values).toHaveBeenCalledWith(
+      expect.objectContaining({
+        messageId: rumor.id,
+        status: 'queued',
+        attempts: 0,
+        pendingPayload: { version: 1, deliveryKind: 'proximity', rumor },
+      }),
+    );
     expect(deliveryStatusStore.getState().byId[rumor.id].phase).toBe('queued');
   },
 );
 
 it.each(['queued', 'sending', 'awaiting_ack'])(
-  'retains an unfinished Nearby attempt in %s state', async (status) => {
+  'retains an unfinished Nearby attempt in %s state',
+  async (status) => {
     const { tx } = setup(status);
-    await proximityService.resendMessage({ accountPubkey: 'account', peerPubkey: 'peer', rumorId: rumor.id });
+    await proximityService.resendMessage({
+      accountPubkey: 'account',
+      peerPubkey: 'peer',
+      rumorId: rumor.id,
+    });
     expect(tx.insert).not.toHaveBeenCalled();
     expect(tx.update).not.toHaveBeenCalled();
   },
@@ -68,8 +93,12 @@ it.each(['queued', 'sending', 'awaiting_ack'])(
 
 it('rejects a rumor authored by a different proximity identity', async () => {
   const { tx } = setup('sent', 'other-identity');
-  await expect(proximityService.resendMessage({
-    accountPubkey: 'account', peerPubkey: 'peer', rumorId: rumor.id,
-  })).rejects.toThrow('Own Nearby message not found');
+  await expect(
+    proximityService.resendMessage({
+      accountPubkey: 'account',
+      peerPubkey: 'peer',
+      rumorId: rumor.id,
+    }),
+  ).rejects.toThrow('Own Nearby message not found');
   expect(tx.insert).not.toHaveBeenCalled();
 });

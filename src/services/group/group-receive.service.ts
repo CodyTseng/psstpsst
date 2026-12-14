@@ -26,15 +26,8 @@ import { isMessageOrderNewer, messageOrderAt } from '@/lib/nostr/message-order';
 import { getReplyToId } from '@/lib/nostr/tags';
 import { normalizeRelayUrls } from '@/lib/nostr/relay-url';
 import { findFileMeta } from '@/lib/nostr/file-tags';
-import {
-  KIND_CHAT,
-  KIND_FILE,
-  KIND_REACTION,
-} from '@/services/crypto/nip17-gift-wrap';
-import {
-  recordAttachmentMedia,
-  recordEmbeddedMedia,
-} from '@/services/files/media-index.service';
+import { KIND_CHAT, KIND_FILE, KIND_REACTION } from '@/services/crypto/nip17-gift-wrap';
+import { recordAttachmentMedia, recordEmbeddedMedia } from '@/services/files/media-index.service';
 import { canReceiveForAccount } from '@/services/account/account-receive-guard';
 import { getSyncCursor, type SyncCursor } from '@/services/dm/sync-store';
 import type { ConversationPresence } from '@/services/dm/active-conversation';
@@ -43,10 +36,7 @@ import { isClearedConversationMessage } from '@/services/conversation/conversati
 import { mergeStoredMessageIntoTail } from '@/services/conversation/message-tail-cache';
 import { recordReactionPreview } from '@/services/conversation/reaction-preview.service';
 
-import {
-  replayMembershipActions,
-  type MembershipActionRecord,
-} from './group-membership';
+import { replayMembershipActions, type MembershipActionRecord } from './group-membership';
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export type GroupRumorIntake = 'live' | 'recovery' | 'history' | 'archive' | 'local';
@@ -167,9 +157,7 @@ async function insertGroupMessage(
       tags: rumor.tags,
       rumor,
       deliveryStatus:
-        enqueueRelay && (rumor.kind === KIND_CHAT || rumor.kind === KIND_FILE)
-          ? 'queued'
-          : null,
+        enqueueRelay && (rumor.kind === KIND_CHAT || rumor.kind === KIND_FILE) ? 'queued' : null,
       sourceRelays: sourceRelays?.length ? normalizeRelayUrls(sourceRelays).sort() : null,
     })
     .onConflictDoNothing()
@@ -230,7 +218,9 @@ async function quarantine(
       ),
     )
     .orderBy(
-      asc(sql`CASE WHEN ${pendingGroupRumors.pendingReason} IN ('pre_bootstrap', 'pre_bootstrap_archive') THEN 1 ELSE 0 END`),
+      asc(
+        sql`CASE WHEN ${pendingGroupRumors.pendingReason} IN ('pre_bootstrap', 'pre_bootstrap_archive') THEN 1 ELSE 0 END`,
+      ),
       desc(pendingGroupRumors.orderAt),
       asc(pendingGroupRumors.messageId),
     );
@@ -239,7 +229,10 @@ async function quarantine(
     await tx.delete(pendingGroupRumors).where(
       and(
         eq(pendingGroupRumors.accountPubkey, accountPubkey),
-        inArray(pendingGroupRumors.messageId, groupOverflow.map((row) => row.messageId)),
+        inArray(
+          pendingGroupRumors.messageId,
+          groupOverflow.map((row) => row.messageId),
+        ),
       ),
     );
   }
@@ -249,7 +242,9 @@ async function quarantine(
     .from(pendingGroupRumors)
     .where(eq(pendingGroupRumors.accountPubkey, accountPubkey))
     .orderBy(
-      asc(sql`CASE WHEN ${pendingGroupRumors.pendingReason} IN ('pre_bootstrap', 'pre_bootstrap_archive') THEN 1 ELSE 0 END`),
+      asc(
+        sql`CASE WHEN ${pendingGroupRumors.pendingReason} IN ('pre_bootstrap', 'pre_bootstrap_archive') THEN 1 ELSE 0 END`,
+      ),
       desc(pendingGroupRumors.orderAt),
       asc(pendingGroupRumors.messageId),
     );
@@ -258,7 +253,10 @@ async function quarantine(
     await tx.delete(pendingGroupRumors).where(
       and(
         eq(pendingGroupRumors.accountPubkey, accountPubkey),
-        inArray(pendingGroupRumors.messageId, accountOverflow.map((row) => row.messageId)),
+        inArray(
+          pendingGroupRumors.messageId,
+          accountOverflow.map((row) => row.messageId),
+        ),
       ),
     );
   }
@@ -273,17 +271,14 @@ function newestCursor(
 
 async function isSavedGroup(tx: Tx, accountPubkey: string, groupId: string): Promise<boolean> {
   return (
-    await tx
-      .select({ groupId: savedGroups.groupId })
-      .from(savedGroups)
-      .where(
-        and(
-          eq(savedGroups.accountPubkey, accountPubkey),
-          eq(savedGroups.groupId, groupId),
-        ),
-      )
-      .limit(1)
-  ).length > 0;
+    (
+      await tx
+        .select({ groupId: savedGroups.groupId })
+        .from(savedGroups)
+        .where(and(eq(savedGroups.accountPubkey, accountPubkey), eq(savedGroups.groupId, groupId)))
+        .limit(1)
+    ).length > 0
+  );
 }
 
 async function refreshConversationMessageState(
@@ -307,7 +302,8 @@ async function refreshConversationMessageState(
   const eventOrderAt = messageOrderAt(rumor);
   const canResurrect =
     !conversation.deleted ||
-    (!hidden && (conversation.deletedOrderAt == null || eventOrderAt > conversation.deletedOrderAt));
+    (!hidden &&
+      (conversation.deletedOrderAt == null || eventOrderAt > conversation.deletedOrderAt));
   if (!canResurrect) return;
 
   const newest = await tx
@@ -332,11 +328,12 @@ async function refreshConversationMessageState(
       : { orderAt: conversation.lastReadOrderAt, id: conversation.lastReadMessageId ?? '' };
   const readCursor = ownOrActive ? newestCursor(previousCursor, eventCursor) : previousCursor;
   const unread = await countUnread(tx, accountPubkey, conversationKey, readCursor);
-  const acceptedByOwnActivity = !hidden && (options.intake === 'local' || rumor.pubkey === accountPubkey);
+  const acceptedByOwnActivity =
+    !hidden && (options.intake === 'local' || rumor.pubkey === accountPubkey);
   const acceptedBySavedGroup =
     !acceptedByOwnActivity &&
     !conversation.hasReplied &&
-    await isSavedGroup(tx, accountPubkey, conversation.groupId!);
+    (await isSavedGroup(tx, accountPubkey, conversation.groupId!));
 
   await tx
     .update(conversations)
@@ -348,8 +345,7 @@ async function refreshConversationMessageState(
       updatedOrderAt: newest[0]?.orderAt ?? conversation.createdOrderAt,
       unreadCount: unread,
       deleted: false,
-      hasReplied:
-        acceptedByOwnActivity || acceptedBySavedGroup || conversation.hasReplied,
+      hasReplied: acceptedByOwnActivity || acceptedBySavedGroup || conversation.hasReplied,
       ...(readCursor
         ? {
             lastReadOrderAt: readCursor.orderAt,
@@ -452,9 +448,7 @@ async function replayKnownMembership(
       tx,
       options,
       conversationKey,
-      options.intake === 'archive'
-        ? 'membership_candidate_archive'
-        : 'membership_candidate',
+      options.intake === 'archive' ? 'membership_candidate_archive' : 'membership_candidate',
     );
     return { stored: false, promoted: [] };
   }
@@ -505,9 +499,7 @@ async function replayKnownMembership(
         tx,
         options,
         conversationKey,
-        options.intake === 'archive'
-          ? 'membership_candidate_archive'
-          : 'membership_candidate',
+        options.intake === 'archive' ? 'membership_candidate_archive' : 'membership_candidate',
       );
     }
     await tx
@@ -531,16 +523,20 @@ async function replayKnownMembership(
     tx,
     options,
     conversationKey,
-    options.intake === 'archive'
-      ? 'membership_candidate_archive'
-      : 'membership_candidate',
+    options.intake === 'archive' ? 'membership_candidate_archive' : 'membership_candidate',
   );
   let initialMembers = conversation.membersBootstrapPubkeys;
   if (!initialMembers) {
-    const bootstrap = await tx.select({ rumor: messages.rumor }).from(messages).where(and(
-      eq(messages.accountPubkey, accountPubkey),
-      eq(messages.id, conversation.membersBootstrapEventId),
-    )).get();
+    const bootstrap = await tx
+      .select({ rumor: messages.rumor })
+      .from(messages)
+      .where(
+        and(
+          eq(messages.accountPubkey, accountPubkey),
+          eq(messages.id, conversation.membersBootstrapEventId),
+        ),
+      )
+      .get();
     if (!bootstrap) return { stored: false, promoted: [] };
     initialMembers = bootstrapMembers(bootstrap.rumor.pubkey, bootstrap.rumor.tags);
   }
@@ -582,14 +578,16 @@ async function replayKnownMembership(
     ...pending.flatMap((row): MembershipActionRecord[] => {
       const action = parseGroupAction(row.rumor.tags);
       return action.status === 'valid' && actionIsMembership(action.action)
-        ? [{
-            id: row.messageId,
-            orderAt: row.orderAt,
-            authorPubkey: row.senderPubkey,
-            memberPubkey: action.action.memberPubkey,
-            action: action.action.type,
-            everApplied: false,
-          }]
+        ? [
+            {
+              id: row.messageId,
+              orderAt: row.orderAt,
+              authorPubkey: row.senderPubkey,
+              memberPubkey: action.action.memberPubkey,
+              action: action.action.type,
+              everApplied: false,
+            },
+          ]
         : [];
     }),
   ];
@@ -654,13 +652,7 @@ async function replayKnownMembership(
     ) {
       promoted.push(pendingRow.rumor);
       arrivalCandidates.set(pendingRow.rumor, pendingRow.arrivalEligible);
-      await updateNameState(
-        tx,
-        accountPubkey,
-        conversationKey,
-        pendingRow.rumor,
-        false,
-      );
+      await updateNameState(tx, accountPubkey, conversationKey, pendingRow.rumor, false);
     }
   }
 
@@ -712,14 +704,16 @@ async function releasePrebootstrapRumors(
   const actionCandidates = pending.flatMap((row): MembershipActionRecord[] => {
     const parsed = parseGroupAction(row.rumor.tags);
     return parsed.status === 'valid' && actionIsMembership(parsed.action)
-      ? [{
-          id: row.messageId,
-          orderAt: row.orderAt,
-          authorPubkey: row.senderPubkey,
-          memberPubkey: parsed.action.memberPubkey,
-          action: parsed.action.type,
-          everApplied: false,
-        }]
+      ? [
+          {
+            id: row.messageId,
+            orderAt: row.orderAt,
+            authorPubkey: row.senderPubkey,
+            memberPubkey: parsed.action.memberPubkey,
+            action: parsed.action.type,
+            everApplied: false,
+          },
+        ]
       : [];
   });
   const replay = replayMembershipActions(
@@ -850,18 +844,16 @@ class GroupReceiveService {
     if (rumor.pubkey !== accountPubkey && !pTags.includes(accountPubkey)) {
       return { handled: true, stored: false, conversationKey, promoted: [] };
     }
-    if (
-      action.status === 'valid' &&
-      !actionIsStructurallyValid(rumor, action.action, pTags)
-    ) {
+    if (action.status === 'valid' && !actionIsStructurallyValid(rumor, action.action, pTags)) {
       return { handled: true, stored: false, conversationKey, promoted: [] };
     }
 
-    const cursor = intake === 'archive' || intake === 'local'
-      ? null
-      : options.syncCursor === undefined
-        ? await getSyncCursor(accountPubkey)
-        : options.syncCursor;
+    const cursor =
+      intake === 'archive' || intake === 'local'
+        ? null
+        : options.syncCursor === undefined
+          ? await getSyncCursor(accountPubkey)
+          : options.syncCursor;
     const finalized = cursor
       ? isFinalizedNetworkEvent(
           { orderAt: messageOrderAt(rumor) },
@@ -878,8 +870,9 @@ class GroupReceiveService {
     const transactionResult = await db.transaction(async (tx) => {
       let before: typeof conversations.$inferSelect | null = null;
       const persist = async (): Promise<ReceiveGroupRumorResult> => {
-        if (options.isCurrent?.() === false) return { handled: true, stored: false, conversationKey, promoted: [] };
-        if (options.checkAccountOwnership && !await canReceiveForAccount(accountPubkey, tx)) {
+        if (options.isCurrent?.() === false)
+          return { handled: true, stored: false, conversationKey, promoted: [] };
+        if (options.checkAccountOwnership && !(await canReceiveForAccount(accountPubkey, tx))) {
           return { handled: true, stored: false, conversationKey, promoted: [] };
         }
         const [conversation] = await tx
@@ -892,7 +885,8 @@ class GroupReceiveService {
             ),
           )
           .limit(1);
-        if (options.isCurrent?.() === false) return { handled: true, stored: false, conversationKey, promoted: [] };
+        if (options.isCurrent?.() === false)
+          return { handled: true, stored: false, conversationKey, promoted: [] };
         before = conversation ?? null;
         if (conversation?.groupId && conversation.groupId !== groupId) {
           return { handled: true, stored: false, conversationKey, promoted: [] };
@@ -926,17 +920,18 @@ class GroupReceiveService {
           const subject = parseGroupSubject(rumor.tags);
           const orderAt = messageOrderAt(rumor);
           const acceptedSavedGroup = await isSavedGroup(tx, accountPubkey, groupId);
-          const senderIsContact = acceptedSavedGroup || rumor.pubkey === accountPubkey ||
-            (await tx
-              .select({ pubkey: contacts.pubkey })
-              .from(contacts)
-              .where(
-                and(
-                  eq(contacts.accountPubkey, accountPubkey),
-                  eq(contacts.pubkey, rumor.pubkey),
-                ),
-              )
-              .limit(1)).length > 0;
+          const senderIsContact =
+            acceptedSavedGroup ||
+            rumor.pubkey === accountPubkey ||
+            (
+              await tx
+                .select({ pubkey: contacts.pubkey })
+                .from(contacts)
+                .where(
+                  and(eq(contacts.accountPubkey, accountPubkey), eq(contacts.pubkey, rumor.pubkey)),
+                )
+                .limit(1)
+            ).length > 0;
           await tx.insert(conversations).values({
             accountPubkey,
             conversationKey,
@@ -977,7 +972,12 @@ class GroupReceiveService {
               arrivalCandidates,
               hiddenIds,
             );
-            await refreshConversationMessageState(tx, options, conversationKey, hiddenIds.has(rumor.id));
+            await refreshConversationMessageState(
+              tx,
+              options,
+              conversationKey,
+              hiddenIds.has(rumor.id),
+            );
             return { handled: true, stored, conversationKey, promoted };
           }
           return { handled: true, stored, conversationKey, promoted: [] };
@@ -986,15 +986,18 @@ class GroupReceiveService {
         if (!conversation.groupId) {
           return { handled: true, stored: false, conversationKey, promoted: [] };
         }
-        if (isClearedConversationMessage(conversation, rumor.id, messageOrderAt(rumor)) &&
-          !(action.status === 'valid' && actionIsMembership(action.action))) {
+        if (
+          isClearedConversationMessage(conversation, rumor.id, messageOrderAt(rumor)) &&
+          !(action.status === 'valid' && actionIsMembership(action.action))
+        ) {
           return { handled: true, stored: false, conversationKey, promoted: [] };
         }
         const members = parseMembers(conversation.memberPubkeys);
 
         if (
           (conversation.membersBootstrapOrderAt == null || !conversation.membersBootstrapEventId) &&
-          action.status === 'none' && hasBootstrapContent(rumor)
+          action.status === 'none' &&
+          hasBootstrapContent(rumor)
         ) {
           if (intake !== 'local' || rumor.pubkey !== accountPubkey) {
             return { handled: true, stored: false, conversationKey, promoted: [] };
@@ -1073,32 +1076,54 @@ class GroupReceiveService {
       const result = await persist();
       const arrival = intake === 'live' || intake === 'recovery';
       if ((arrival || options.recoveryPreview) && (result.stored || result.promoted.length > 0)) {
-        const [after] = await tx.select().from(conversations).where(and(
-          eq(conversations.accountPubkey, accountPubkey), eq(conversations.conversationKey, conversationKey),
-        )).limit(1);
+        const [after] = await tx
+          .select()
+          .from(conversations)
+          .where(
+            and(
+              eq(conversations.accountPubkey, accountPubkey),
+              eq(conversations.conversationKey, conversationKey),
+            ),
+          )
+          .limit(1);
         if (after) {
-          const delivered = new Map([
-            ...(result.stored ? [rumor] : []), ...result.promoted,
-          ].map(candidate => [candidate.id!, candidate]));
+          const delivered = new Map(
+            [...(result.stored ? [rumor] : []), ...result.promoted].map((candidate) => [
+              candidate.id!,
+              candidate,
+            ]),
+          );
           for (const candidate of delivered.values()) {
             if (hiddenIds.has(candidate.id)) continue;
             const current = candidate.id === rumor.id;
             if (candidate.kind === KIND_REACTION) {
-              if (current) await recordReactionPreview(
-                tx, { accountPubkey, conversationKey }, candidate, messageOrderAt(candidate),
-                options.reactionPresence ?? (() => ({
-                  userPresent: options.active || options.userPresent === true,
-                  activeConversation: options.active ? { accountPubkey, conversationKey } : null,
-                })),
-                { notify: arrival },
-              );
+              if (current)
+                await recordReactionPreview(
+                  tx,
+                  { accountPubkey, conversationKey },
+                  candidate,
+                  messageOrderAt(candidate),
+                  options.reactionPresence ??
+                    (() => ({
+                      userPresent: options.active || options.userPresent === true,
+                      activeConversation: options.active
+                        ? { accountPubkey, conversationKey }
+                        : null,
+                    })),
+                  { notify: arrival },
+                );
               continue;
             }
             if (!arrival) continue;
             await recordNotificationEvent(tx, {
-              accountPubkey, conversationKey, rumor: candidate,
-              before: current ? before : { ...after, lastMessageId: after.lastMessageId ?? candidate.id! },
-              after, incoming: candidate.pubkey !== accountPubkey,
+              accountPubkey,
+              conversationKey,
+              rumor: candidate,
+              before: current
+                ? before
+                : { ...after, lastMessageId: after.lastMessageId ?? candidate.id! },
+              after,
+              incoming: candidate.pubkey !== accountPubkey,
               eligible: current || arrivalCandidates.get(candidate) === true,
               userPresent: options.userPresent ?? false,
             });

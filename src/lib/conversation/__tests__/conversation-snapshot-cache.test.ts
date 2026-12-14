@@ -22,9 +22,7 @@ describe('conversation snapshot cache', () => {
     const row = snapshot('account-a', `group:${'a'.repeat(64)}`, 'Warm group');
     rememberConversationSnapshot(row);
 
-    expect(
-      getSessionCachedConversation(row.accountPubkey, row.conversationKey),
-    ).toBe(row);
+    expect(getSessionCachedConversation(row.accountPubkey, row.conversationKey)).toBe(row);
   });
 
   it('keeps equal conversation keys isolated by account', () => {

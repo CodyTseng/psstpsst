@@ -74,7 +74,8 @@ private final class HeaderMenuView: ExpoView {
 
   func updateGlass() {
     let leadingWidth = CGFloat(glassGroup?.leadingWidth ?? 0)
-    let direction: UISemanticContentAttribute = glassGroup.map { $0.rtl ? .forceRightToLeft : .forceLeftToRight } ?? .unspecified
+    let direction: UISemanticContentAttribute =
+      glassGroup.map { $0.rtl ? .forceRightToLeft : .forceLeftToRight } ?? .unspecified
     button.semanticContentAttribute = direction
     guard glassSymbol != drawnSymbol || leadingWidth != drawnLeadingWidth else { return }
     drawnSymbol = glassSymbol
@@ -91,17 +92,21 @@ private final class HeaderMenuView: ExpoView {
       var attributes: UIMenuElement.Attributes = []
       if item.disabled { attributes.insert(.disabled) }
       if item.destructive { attributes.insert(.destructive) }
-      sections[sections.count - 1].append(UIAction(
-        title: item.title,
-        image: item.systemImage.flatMap { UIImage(systemName: $0) },
-        attributes: attributes
-      ) { [weak self] _ in
-        self?.button.runAfterDismissal { [weak self] in self?.onSelect(["key": item.key]) }
-      })
+      sections[sections.count - 1].append(
+        UIAction(
+          title: item.title,
+          image: item.systemImage.flatMap { UIImage(systemName: $0) },
+          attributes: attributes
+        ) { [weak self] _ in
+          self?.button.runAfterDismissal { [weak self] in self?.onSelect(["key": item.key]) }
+        })
     }
-    let children = sections.count == 1 ? sections[0] : sections.map {
-      UIMenu(options: .displayInline, children: $0)
-    }
+    let children =
+      sections.count == 1
+      ? sections[0]
+      : sections.map {
+        UIMenu(options: .displayInline, children: $0)
+      }
     button.menu = UIMenu(children: children)
   }
 }

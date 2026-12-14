@@ -10,10 +10,13 @@ import {
 
 /** Reuse settled service snapshots before the first paint; never reset them for a refresh. */
 export function useNotificationPreferences() {
-  const [contentPreferences, setContentPreferences] = useState<NotificationContentPreferences | null>(
-    () => notificationService.getCachedContentPreferences(),
+  const [contentPreferences, setContentPreferences] =
+    useState<NotificationContentPreferences | null>(() =>
+      notificationService.getCachedContentPreferences(),
+    );
+  const [dndWindow, setDndWindow] = useState<DndWindow | null>(() =>
+    notificationService.getCachedDndWindow(),
   );
-  const [dndWindow, setDndWindow] = useState<DndWindow | null>(() => notificationService.getCachedDndWindow());
 
   useEffect(() => {
     let active = true;

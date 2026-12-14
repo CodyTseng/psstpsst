@@ -39,11 +39,9 @@ jest.mock(
   () => ({ Clapperboard: () => null }),
   { virtual: true },
 );
-jest.mock(
-  '@solar-icons/react-native/category/video/Linear/Play',
-  () => ({ Play: () => null }),
-  { virtual: true },
-);
+jest.mock('@solar-icons/react-native/category/video/Linear/Play', () => ({ Play: () => null }), {
+  virtual: true,
+});
 jest.mock(
   '@solar-icons/react-native/category/ui/Linear/DangerTriangle',
   () => ({ DangerTriangle: () => null }),
@@ -159,7 +157,15 @@ describe('pending attachment transfer controls', () => {
       renderer = create(
         <PendingAttachmentBubble
           pending={pending}
-          replyTo={quoted ? { senderPubkey: 'sender', senderDisplayName: 'Cody', contentPreview: 'A long quote. '.repeat(40) } : undefined}
+          replyTo={
+            quoted
+              ? {
+                  senderPubkey: 'sender',
+                  senderDisplayName: 'Cody',
+                  contentPreview: 'A long quote. '.repeat(40),
+                }
+              : undefined
+          }
           onStop={onStop}
           onRetry={onRetry}
           onCancel={onCancel}
@@ -169,58 +175,77 @@ describe('pending attachment transfer controls', () => {
   }
 
   it('retains the original card width when rendering a lifted pending copy', () => {
-    act(() => { renderer = create(<PendingAttachmentBubble
-      pending={{ ...BASE, mime: 'application/pdf', status: 'paused' }}
-      onStop={onStop} onRetry={onRetry} onCancel={onCancel} lifted
-      layout={{ quoteMaxWidth: 204, attachmentMaxWidth: 204 }}
-    />); });
-    const row = renderer!.root.findAllByType(View).find(node => !!node.props.onLayout)!;
-    act(() => { row.props.onLayout({ nativeEvent: { layout: { width: 204 } } }); });
-    const card = renderer!.root.findAllByType(InteractivePressable).find(node => node.props.accessibilityLabel === 'common.resume')!;
+    act(() => {
+      renderer = create(
+        <PendingAttachmentBubble
+          pending={{ ...BASE, mime: 'application/pdf', status: 'paused' }}
+          onStop={onStop}
+          onRetry={onRetry}
+          onCancel={onCancel}
+          lifted
+          layout={{ quoteMaxWidth: 204, attachmentMaxWidth: 204 }}
+        />,
+      );
+    });
+    const row = renderer!.root.findAllByType(View).find((node) => !!node.props.onLayout)!;
+    act(() => {
+      row.props.onLayout({ nativeEvent: { layout: { width: 204 } } });
+    });
+    const card = renderer!.root
+      .findAllByType(InteractivePressable)
+      .find((node) => node.props.accessibilityLabel === 'common.resume')!;
     expect(StyleSheet.flatten(card.props.style).width).toBe(204);
   });
 
-  it.each(['image/png', 'video/mp4', 'application/pdf', 'audio/mp4'])('reserves cancellation space for a quoted %s in a narrow pane', mime => {
-    render({ ...BASE, mime, status: 'paused' }, true);
-    const row = renderer!.root.findAllByType(View).find(node => !!node.props.onLayout)!;
-    act(() => { row.props.onLayout({ nativeEvent: { layout: { width: 280 } } }); });
-    const card = renderer!.root.findAllByType(InteractivePressable).find(node => node.props.accessibilityLabel === 'common.resume')!;
-    const width = StyleSheet.flatten(card.props.style).width;
-    expect(width).toBe(204);
-    expect(width + 44).toBe(280 - 32);
-    const quoteWidth = StyleSheet.flatten(renderer!.root.findByType(QuotedReply).props.style).maxWidth;
-    expect(quoteWidth).toBeLessThanOrEqual(280 - 32 - 44);
-  });
+  it.each(['image/png', 'video/mp4', 'application/pdf', 'audio/mp4'])(
+    'reserves cancellation space for a quoted %s in a narrow pane',
+    (mime) => {
+      render({ ...BASE, mime, status: 'paused' }, true);
+      const row = renderer!.root.findAllByType(View).find((node) => !!node.props.onLayout)!;
+      act(() => {
+        row.props.onLayout({ nativeEvent: { layout: { width: 280 } } });
+      });
+      const card = renderer!.root
+        .findAllByType(InteractivePressable)
+        .find((node) => node.props.accessibilityLabel === 'common.resume')!;
+      const width = StyleSheet.flatten(card.props.style).width;
+      expect(width).toBe(204);
+      expect(width + 44).toBe(280 - 32);
+      const quoteWidth = StyleSheet.flatten(
+        renderer!.root.findByType(QuotedReply).props.style,
+      ).maxWidth;
+      expect(quoteWidth).toBeLessThanOrEqual(280 - 32 - 44);
+    },
+  );
 
-  it.each(['light', 'dark'] as const)('keeps pause and quiet discard separate in %s mode', (scheme) => {
-    mockThemePreference = scheme;
-    const palette = scheme === 'dark' ? darkPalette : lightPalette;
-    render(BASE);
+  it.each(['light', 'dark'] as const)(
+    'keeps pause and quiet discard separate in %s mode',
+    (scheme) => {
+      mockThemePreference = scheme;
+      const palette = scheme === 'dark' ? darkPalette : lightPalette;
+      render(BASE);
 
-    expect(renderer!.root.findByProps({ testID: 'upload-progress' })).toBeTruthy();
-    const discard = renderer!.root
-      .findAllByProps({ accessibilityLabel: 'attach.discard_upload' })
-      .find((node) => typeof node.props.style === 'function')!;
-    expect(discard.props.style({ pressed: false })).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ backgroundColor: palette.dangerSoft }),
-      ]),
-    );
-    expect(renderer!.root.findByProps({ testID: 'discard-x' }).props.color).toBe(
-      palette.danger,
-    );
-    act(() => {
-      void renderer!.root.findByProps({ accessibilityLabel: 'common.pause' }).props.onPress();
-    });
-    act(() => {
-      void renderer!.root
-        .findByProps({ accessibilityLabel: 'attach.discard_upload' })
-        .props.onPress();
-    });
+      expect(renderer!.root.findByProps({ testID: 'upload-progress' })).toBeTruthy();
+      const discard = renderer!.root
+        .findAllByProps({ accessibilityLabel: 'attach.discard_upload' })
+        .find((node) => typeof node.props.style === 'function')!;
+      expect(discard.props.style({ pressed: false })).toEqual(
+        expect.arrayContaining([expect.objectContaining({ backgroundColor: palette.dangerSoft })]),
+      );
+      expect(renderer!.root.findByProps({ testID: 'discard-x' }).props.color).toBe(palette.danger);
+      act(() => {
+        void renderer!.root.findByProps({ accessibilityLabel: 'common.pause' }).props.onPress();
+      });
+      act(() => {
+        void renderer!.root
+          .findByProps({ accessibilityLabel: 'attach.discard_upload' })
+          .props.onPress();
+      });
 
-    expect(onStop).toHaveBeenCalledWith('pending');
-    expect(onCancel).toHaveBeenCalledWith('pending');
-  });
+      expect(onStop).toHaveBeenCalledWith('pending');
+      expect(onCancel).toHaveBeenCalledWith('pending');
+    },
+  );
 
   it('starts with a centred ring and no preparation label', () => {
     render({ ...BASE, status: 'preparing' });
@@ -230,20 +255,21 @@ describe('pending attachment transfer controls', () => {
       pauseAvailable: true,
     });
     expect(
-      renderer!.root.findAll(
-        (node) => node.children.includes('attach.upload_preparing'),
-      ),
+      renderer!.root.findAll((node) => node.children.includes('attach.upload_preparing')),
     ).toHaveLength(0);
   });
 
-  it.each(['light', 'dark'] as const)('uses a cached poster without a video player in %s mode', (scheme) => {
-    mockThemePreference = scheme;
-    jest.mocked(useVideoPoster).mockReturnValue('file:///poster.jpg');
-    render({ ...BASE, mime: 'video/quicktime', width: 2056, height: 1576 });
-    expect(renderer!.root.findByType(Image).props.source).toEqual({ uri: 'file:///poster.jpg' });
-    expect(useVideoPlayer).not.toHaveBeenCalled();
-    jest.mocked(useVideoPoster).mockReturnValue(undefined);
-  });
+  it.each(['light', 'dark'] as const)(
+    'uses a cached poster without a video player in %s mode',
+    (scheme) => {
+      mockThemePreference = scheme;
+      jest.mocked(useVideoPoster).mockReturnValue('file:///poster.jpg');
+      render({ ...BASE, mime: 'video/quicktime', width: 2056, height: 1576 });
+      expect(renderer!.root.findByType(Image).props.source).toEqual({ uri: 'file:///poster.jpg' });
+      expect(useVideoPlayer).not.toHaveBeenCalled();
+      jest.mocked(useVideoPoster).mockReturnValue(undefined);
+    },
+  );
 
   it('keeps the message row transparent over the conversation canvas', () => {
     render(BASE);

@@ -8,11 +8,7 @@ import { spacing } from '@/theme';
 export function AppFormScrollView({ style, ...props }: ScrollViewProps) {
   if (IS_ELECTRON) {
     return (
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        {...props}
-        style={[{ flex: 1 }, style]}
-      />
+      <ScrollView keyboardShouldPersistTaps="handled" {...props} style={[{ flex: 1 }, style]} />
     );
   }
 

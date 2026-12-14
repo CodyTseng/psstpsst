@@ -14,7 +14,9 @@ export const contacts = sqliteTable(
     pubkey: text('pubkey').notNull(),
     addedAt: integer('added_at').notNull(),
     /** `manual` = added via the contacts UI; `auto` = first reply to a DM. */
-    source: text('source', { enum: ['manual', 'auto'] }).notNull().default('manual'),
+    source: text('source', { enum: ['manual', 'auto'] })
+      .notNull()
+      .default('manual'),
     /** Local nickname set by the user — synced via the NIP-51 p-tag petname
      * slot (`["p", pubkey, relay, petname]`). Null when unset. */
     petname: text('petname'),

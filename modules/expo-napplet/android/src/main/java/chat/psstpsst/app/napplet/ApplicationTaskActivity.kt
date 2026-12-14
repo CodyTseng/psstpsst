@@ -5,8 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.view.View
 import android.view.MotionEvent
+import android.view.View
 import com.facebook.react.ReactActivity
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
 import com.facebook.react.defaults.DefaultReactActivityDelegate
@@ -22,16 +22,22 @@ internal object ApplicationTasks {
     require(id.length in 1..128 && title.length <= 200 && admitted.size < 16) { "quota-exceeded" }
     require(admitted.add(id)) { "task-already-open" }
     try {
-      context.startActivity(Intent(context, ApplicationTaskActivity::class.java)
-        .setData(Uri.parse("psst-task://application/$id"))
-        .putExtra("taskId", id).putExtra("taskTitle", title)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK or Intent.FLAG_ACTIVITY_NEW_TASK))
-    } catch (error: Exception) { admitted.remove(id); throw error }
+      context.startActivity(
+        Intent(context, ApplicationTaskActivity::class.java)
+          .setData(Uri.parse("psst-task://application/$id"))
+          .putExtra("taskId", id).putExtra("taskTitle", title)
+          .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK or Intent.FLAG_ACTIVITY_NEW_TASK),
+      )
+    } catch (error: Exception) {
+      admitted.remove(id)
+      throw error
+    }
   }
   fun close(context: Context, id: String) {
     val activity = activities[id]?.get()
-    if (activity != null) activity.finishAndRemoveTask()
-    else {
+    if (activity != null) {
+      activity.finishAndRemoveTask()
+    } else {
       val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
       manager.appTasks.firstOrNull { it.taskInfo.baseIntent.getStringExtra("taskId") == id }?.finishAndRemoveTask()
       admitted.remove(id)
@@ -59,7 +65,8 @@ class ApplicationTaskActivity : ReactActivity() {
   }
   internal fun releaseDrawer(viewTag: Int) {
     if (drawer?.view?.id != viewTag) return
-    drawer?.dispose(); drawer = null
+    drawer?.dispose()
+    drawer = null
   }
   override fun dispatchTouchEvent(event: MotionEvent): Boolean = if (drawer?.touch(event) == true) true else super.dispatchTouchEvent(event)
   override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
@@ -87,9 +94,12 @@ class ApplicationTaskActivity : ReactActivity() {
     super.onResume()
     ApplicationTasks.foreground(applicationTaskId)
   }
-  override fun invokeDefaultOnBackPressed() { finishAndRemoveTask() }
+  override fun invokeDefaultOnBackPressed() {
+    finishAndRemoveTask()
+  }
   override fun onDestroy() {
-    drawer?.dispose(); drawer = null
+    drawer?.dispose()
+    drawer = null
     if (isFinishing) {
       ApplicationTasks.activities.remove(applicationTaskId)
       ApplicationTasks.admitted.remove(applicationTaskId)

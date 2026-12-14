@@ -32,10 +32,7 @@ type Props = {
 
 type HorizontalEdge = 'left' | 'right';
 
-const HorizontalSafeAreaEdgesContext = createContext<readonly HorizontalEdge[]>([
-  'left',
-  'right',
-]);
+const HorizontalSafeAreaEdgesContext = createContext<readonly HorizontalEdge[]>(['left', 'right']);
 
 export function useAppScreenHorizontalEdges() {
   return useContext(HorizontalSafeAreaEdgesContext);
@@ -75,29 +72,41 @@ export function AppScreen({
   const horizontalEdges = useAppScreenHorizontalEdges();
   const blurTarget = useRef<View>(null);
   const blurFloatingTabBar = supportsChromeBlurTarget && floatingTabBar;
-  const useBlurTarget = supportsChromeBlurTarget && (!!floatingHeader || !!floatingFooter || blurFloatingTabBar);
+  const useBlurTarget =
+    supportsChromeBlurTarget && (!!floatingHeader || !!floatingFooter || blurFloatingTabBar);
   const dark = statusBarFollowsAppearance && appearance ? appearance.dark : scheme === 'dark';
-  const backgroundColor = transparent ? 'transparent' : appearance?.background ?? c.background;
+  const backgroundColor = transparent ? 'transparent' : (appearance?.background ?? c.background);
   return (
     <View style={{ flex: 1, backgroundColor }}>
       {statusBarActive ? (
-        <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} translucent backgroundColor="transparent" />
+        <StatusBar
+          barStyle={dark ? 'light-content' : 'dark-content'}
+          translucent
+          backgroundColor="transparent"
+        />
       ) : null}
       <SafeAreaView style={{ flex: 1 }} edges={[...horizontalEdges, ...edges]}>
         {useBlurTarget ? (
           <BlurTargetView ref={blurTarget} style={{ flex: 1 }}>
             <View style={{ flex: 1, backgroundColor }}>{children}</View>
           </BlurTargetView>
-        ) : children}
+        ) : (
+          children
+        )}
         <ChromeBlurTarget.Provider value={useBlurTarget ? blurTarget : undefined}>
           {floatingHeader}
           {floatingFooter}
         </ChromeBlurTarget.Provider>
       </SafeAreaView>
       {blurFloatingTabBar ? <TabEdgeBlur target={blurTarget} /> : null}
-      {windowOverlay ? <SafeAreaView edges={edges} style={[StyleSheet.absoluteFill, { pointerEvents: 'box-none' }]}>
-        <View style={{ flex: 1, pointerEvents: 'box-none' }}>{windowOverlay}</View>
-      </SafeAreaView> : null}
+      {windowOverlay ? (
+        <SafeAreaView
+          edges={edges}
+          style={[StyleSheet.absoluteFill, { pointerEvents: 'box-none' }]}
+        >
+          <View style={{ flex: 1, pointerEvents: 'box-none' }}>{windowOverlay}</View>
+        </SafeAreaView>
+      ) : null}
     </View>
   );
 }
@@ -107,7 +116,16 @@ function TabEdgeBlur({ target }: { target: RefObject<View | null> }) {
   const { height } = getFloatingTabBarLayout(bottom);
   return (
     <ChromeBlurTarget.Provider value={target}>
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height, pointerEvents: 'none' }}>
+      <View
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height,
+          pointerEvents: 'none',
+        }}
+      >
         <ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight={height} />
       </View>
     </ChromeBlurTarget.Provider>

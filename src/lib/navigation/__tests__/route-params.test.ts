@@ -28,9 +28,7 @@ describe('route parameter validation', () => {
   it('validates opaque ids and emoji coordinates', () => {
     expect(routeOpaqueIdParam('wallet:device_1')).toBe('wallet:device_1');
     expect(routeOpaqueIdParam('../wallet')).toBeNull();
-    expect(routeEmojiCoordinateParam(`30030:${PUBKEY}:pack`)).toBe(
-      `30030:${PUBKEY}:pack`,
-    );
+    expect(routeEmojiCoordinateParam(`30030:${PUBKEY}:pack`)).toBe(`30030:${PUBKEY}:pack`);
     expect(routeEmojiCoordinateParam(`30030:${PUBKEY}:`)).toBeNull();
   });
 

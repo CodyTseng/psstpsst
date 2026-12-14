@@ -3,14 +3,14 @@ import type { Event } from 'nostr-tools';
 
 import { db } from '@/db/client';
 import { relayLists, replaceableEvents } from '@/db/schema';
-import {
-  DISCOVERY_RELAYS,
-  normalizeRelayUrl,
-  normalizeRelayUrls,
-} from '@/lib/nostr/relay-url';
+import { DISCOVERY_RELAYS, normalizeRelayUrl, normalizeRelayUrls } from '@/lib/nostr/relay-url';
 
 import { KIND_DM_RELAY_LIST, KIND_RELAY_LIST_METADATA } from '../crypto/nip17-gift-wrap';
-import { canApplyConfigurationEvent, publishConfiguration, saveRoutingSettings } from './configuration-publish.service';
+import {
+  canApplyConfigurationEvent,
+  publishConfiguration,
+  saveRoutingSettings,
+} from './configuration-publish.service';
 import { persistRoutingSettingsEvent, readRoutingSettingsEdit } from './routing-settings-edits';
 import type { Signer } from '../signer/signer.interface';
 import { loadAccountDmRelays } from './local-relay-settings';
@@ -36,16 +36,11 @@ export { loadAccountDmRelays } from './local-relay-settings';
  * (newer wins for live updates); `at` is the fetch time (for TTL). Kept fresh by
  * the peer subscription via `applyDmRelayListEvent`. */
 const DM_RELAYS_TTL_MS = 10 * 60 * 1000;
-const dmRelaysCache = new Map<
-  string,
-  { relays: string[]; createdAt: number; at: number }
->();
+const dmRelaysCache = new Map<string, { relays: string[]; createdAt: number; at: number }>();
 
 /** Parse relay URLs out of a kind-10050 event's `relay` tags. */
 function parseRelayTags(event: Event): string[] {
-  return normalizeRelayUrls(event.tags
-    .filter((t) => t[0] === 'relay' && t[1])
-    .map((t) => t[1]));
+  return normalizeRelayUrls(event.tags.filter((t) => t[0] === 'relay' && t[1]).map((t) => t[1]));
 }
 
 /** Apply a kind-10050 event observed live (peer subscription) to the cache,
@@ -88,8 +83,12 @@ export async function applyOwnDmRelayListEvent(
     .orderBy(sql`rowid`);
   const currentUpdatedAt = rows.reduce((max, r) => Math.max(max, r.updatedAt), 0);
   const relays = parseRelayTags(event);
-  if (currentUpdatedAt > event.created_at || (currentUpdatedAt === event.created_at &&
-    normalizeRelayUrls(rows.map(row => row.relayUrl)).join('\n') === relays.join('\n'))) return false;
+  if (
+    currentUpdatedAt > event.created_at ||
+    (currentUpdatedAt === event.created_at &&
+      normalizeRelayUrls(rows.map((row) => row.relayUrl)).join('\n') === relays.join('\n'))
+  )
+    return false;
   const applied = await db.transaction(async (tx) => {
     if (!(await canApplyConfigurationEvent(accountPubkey, event.kind, '', event, tx))) return false;
     await persistRoutingSettingsEvent(event, tx);
@@ -234,7 +233,10 @@ export async function loadAccountWriteRelays(accountPubkey: string): Promise<str
 export async function loadLocalWriteRelays(accountPubkey: string): Promise<string[]> {
   const edit = await readRoutingSettingsEdit(accountPubkey, KIND_RELAY_LIST_METADATA);
   if (edit) return edit.urls;
-  const event = await getReplaceableEvent({ pubkey: accountPubkey, kind: KIND_RELAY_LIST_METADATA });
+  const event = await getReplaceableEvent({
+    pubkey: accountPubkey,
+    kind: KIND_RELAY_LIST_METADATA,
+  });
   const write = event ? parseRelayListMetadata(event).write : [];
   return write.length > 0 ? write : [...NORMALIZED_DISCOVERY];
 }
@@ -304,11 +306,23 @@ export async function saveDmRelays(accountPubkey: string, urls: string[]): Promi
 }
 
 /** Initial account setup queues a signed declaration immediately. */
-export async function queueInitialDmRelays(opts: { accountPubkey: string; signer: Signer; relays: string[] }): Promise<void> {
+export async function queueInitialDmRelays(opts: {
+  accountPubkey: string;
+  signer: Signer;
+  relays: string[];
+}): Promise<void> {
   const relays = Array.from(new Set(opts.relays.map(normalizeRelayUrl)));
   if (!relays.length) throw new Error('At least one relay is required.');
-  await publishConfiguration(opts.accountPubkey, opts.signer, {
-    kind: KIND_DM_RELAY_LIST, content: '', tags: relays.map(url => ['relay', url]), created_at: Math.floor(Date.now() / 1000),
-  }, persistRoutingSettingsEvent);
+  await publishConfiguration(
+    opts.accountPubkey,
+    opts.signer,
+    {
+      kind: KIND_DM_RELAY_LIST,
+      content: '',
+      tags: relays.map((url) => ['relay', url]),
+      created_at: Math.floor(Date.now() / 1000),
+    },
+    persistRoutingSettingsEvent,
+  );
   void pushRegistrationService.reconcile();
 }

@@ -80,10 +80,8 @@ export function ForwardRecipientScreen({
     () =>
       conversations.filter(({ conversation }) => {
         if (!supportedDeliveryKinds.has(conversation.deliveryKind)) return false;
-        if (
-          conversation.groupId &&
-          !conversation.memberPubkeys?.includes(accountPubkey)
-        ) return false;
+        if (conversation.groupId && !conversation.memberPubkeys?.includes(accountPubkey))
+          return false;
         return !(
           excludedRelayPubkey &&
           conversation.deliveryKind === 'relay' &&
@@ -97,10 +95,7 @@ export function ForwardRecipientScreen({
       [...selected.values()].filter((target) => supportedDeliveryKinds.has(target.deliveryKind)),
     [selected, supportedDeliveryKinds],
   );
-  const selectedIds = useMemo(
-    () => new Set(selectedTargets.map(shareTargetId)),
-    [selectedTargets],
-  );
+  const selectedIds = useMemo(() => new Set(selectedTargets.map(shareTargetId)), [selectedTargets]);
   const selectedRelayPubkeys = useMemo(
     () =>
       new Set(
@@ -207,7 +202,8 @@ export function ForwardRecipientScreen({
   ) : null;
 
   return (
-    <AppScreen edges={['bottom']}
+    <AppScreen
+      edges={['bottom']}
       floatingHeader={
         <ScreenHeader
           title={creatingConversation ? t('new_chat.title') : title}

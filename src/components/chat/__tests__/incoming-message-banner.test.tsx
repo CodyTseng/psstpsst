@@ -32,10 +32,18 @@ jest.mock('react-native-gesture-handler', () => ({
 jest.mock('react-native-reanimated', () => {
   const React = jest.requireActual('react') as typeof import('react');
   const animation = () => ({
-    duration() { return this; },
-    easing() { return this; },
-    withInitialValues() { return this; },
-    reduceMotion() { return this; },
+    duration() {
+      return this;
+    },
+    easing() {
+      return this;
+    },
+    withInitialValues() {
+      return this;
+    },
+    reduceMotion() {
+      return this;
+    },
   });
   return {
     __esModule: true,
@@ -48,19 +56,28 @@ jest.mock('react-native-reanimated', () => {
     FadeInUp: animation(),
     ReduceMotion: { System: 'system', Never: 'never' },
     useReducedMotion: () => false,
-    useSharedValue: <T,>(initial: T) => React.useRef({
-      value: initial,
-      get() { return this.value; },
-      set(next: T) { this.value = next; },
-    }).current,
+    useSharedValue: <T,>(initial: T) =>
+      React.useRef({
+        value: initial,
+        get() {
+          return this.value;
+        },
+        set(next: T) {
+          this.value = next;
+        },
+      }).current,
     useAnimatedStyle: (factory: () => { transform: unknown }) => ({
-      get transform() { return factory().transform; },
+      get transform() {
+        return factory().transform;
+      },
     }),
     cancelAnimation: jest.fn(),
-    withSpring: jest.fn((value: number, _config: unknown, callback?: (finished: boolean) => void) => {
-      if (callback) mockSpringCompletions.push(callback);
-      return value;
-    }),
+    withSpring: jest.fn(
+      (value: number, _config: unknown, callback?: (finished: boolean) => void) => {
+        if (callback) mockSpringCompletions.push(callback);
+        return value;
+      },
+    ),
   };
 });
 jest.mock('@/hooks/use-message-arrivals', () => ({ useIncomingMessageArrival: () => mockArrival }));
@@ -72,25 +89,41 @@ jest.mock('@/components/common/Avatar', () => ({ Avatar: () => null }));
 jest.mock('@/components/common/useNativeGlass', () => ({ useNativeGlass: () => mockNativeGlass }));
 jest.mock('@/components/chat/MessagePreviewText', () => ({ MessagePreviewText: () => null }));
 jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string, options?: { emoji: string }) =>
-    options ? `${key} ${options.emoji}` : key }),
+  useTranslation: () => ({
+    t: (key: string, options?: { emoji: string }) => (options ? `${key} ${options.emoji}` : key),
+  }),
 }));
 jest.mock('@/stores/theme.store', () => ({
-  useThemeStore: (selector: (state: unknown) => unknown) => selector({ accent: 'blue', preference: mockPreference }),
+  useThemeStore: (selector: (state: unknown) => unknown) =>
+    selector({ accent: 'blue', preference: mockPreference }),
 }));
 
 let fixtureEpoch = 0;
 const fixtureOrders = new Map<string, number>();
 
-function message(id: string, unreadCount: number, hasReplied = true, conversationKey = 'alice'): ConversationWithLast {
+function message(
+  id: string,
+  unreadCount: number,
+  hasReplied = true,
+  conversationKey = 'alice',
+): ConversationWithLast {
   const messageId = `${fixtureEpoch}:${id}`;
   if (!fixtureOrders.has(messageId)) fixtureOrders.set(messageId, fixtureOrders.size + 1);
   const row = {
     conversation: {
-      accountPubkey: 'self', conversationKey, deliveryKind: 'relay', lastMessageId: messageId,
-      unreadCount, hasReplied, muted: false, lastMessageOrderAt: fixtureOrders.get(messageId)!,
+      accountPubkey: 'self',
+      conversationKey,
+      deliveryKind: 'relay',
+      lastMessageId: messageId,
+      unreadCount,
+      hasReplied,
+      muted: false,
+      lastMessageOrderAt: fixtureOrders.get(messageId)!,
     },
-    lastMessageSenderPubkey: 'alice', lastMessageKind: 14, lastMessageContent: 'Hello', lastMessageTags: [],
+    lastMessageSenderPubkey: 'alice',
+    lastMessageKind: 14,
+    lastMessageContent: 'Hello',
+    lastMessageTags: [],
   } as unknown as ConversationWithLast;
 
   return row;
@@ -98,10 +131,20 @@ function message(id: string, unreadCount: number, hasReplied = true, conversatio
 
 let renderer: ReactTestRenderer;
 const onOpen = jest.fn();
-function render(enabled = true, activeConversationKey: string | null = null,
-  requestOptions: { quietRequests?: boolean; chatsVisible?: boolean } = {}) {
-  const element = <IncomingMessageBanner accountPubkey="self"
-    activeConversationKey={activeConversationKey} enabled={enabled} onOpen={onOpen} {...requestOptions} />;
+function render(
+  enabled = true,
+  activeConversationKey: string | null = null,
+  requestOptions: { quietRequests?: boolean; chatsVisible?: boolean } = {},
+) {
+  const element = (
+    <IncomingMessageBanner
+      accountPubkey="self"
+      activeConversationKey={activeConversationKey}
+      enabled={enabled}
+      onOpen={onOpen}
+      {...requestOptions}
+    />
+  );
   act(() => {
     if (renderer) renderer.update(element);
     else renderer = create(element);
@@ -145,7 +188,9 @@ function beginDrag(y: number) {
   });
 }
 function finishSpring() {
-  act(() => { mockSpringCompletions.pop()?.(true); });
+  act(() => {
+    mockSpringCompletions.pop()?.(true);
+  });
 }
 
 it('gives one notification-style haptic per appearance without repeating it for visible updates', () => {
@@ -176,9 +221,13 @@ it('tracks upward travel, snaps back below the threshold, and does not open the 
   beginDrag(-20);
   const draggable = renderer.root.findAllByType(View).find((node) => node.props.onLayout)!;
   expect(StyleSheet.flatten(draggable.props.style).transform).toEqual([{ translateY: -20 }]);
-  act(() => { pan().onFinalize({ velocityY: -1000 }, true); });
+  act(() => {
+    pan().onFinalize({ velocityY: -1000 }, true);
+  });
   expect(withSpring).toHaveBeenLastCalledWith(0, expect.anything(), expect.any(Function));
-  act(() => { renderer.root.findByType(InteractivePressable).props.onPress(); });
+  act(() => {
+    renderer.root.findByType(InteractivePressable).props.onPress();
+  });
   expect(onOpen).not.toHaveBeenCalled();
   finishSpring();
   expect(renderer.root.findAllByType(InteractivePressable)).toHaveLength(1);
@@ -187,9 +236,13 @@ it('tracks upward travel, snaps back below the threshold, and does not open the 
 it('animates fully offscreen past the threshold and removes the notice only on completion', () => {
   arrive();
   const draggable = renderer.root.findAllByType(View).find((node) => node.props.onLayout)!;
-  act(() => { draggable.props.onLayout({ nativeEvent: { layout: { height: 80 } } }); });
+  act(() => {
+    draggable.props.onLayout({ nativeEvent: { layout: { height: 80 } } });
+  });
   beginDrag(-noticeDismissal.threshold);
-  act(() => { pan().onFinalize({ velocityY: -300 }, true); });
+  act(() => {
+    pan().onFinalize({ velocityY: -300 }, true);
+  });
   const [target, config] = jest.mocked(withSpring).mock.calls.at(-1)!;
   expect(target).toBeLessThan(-80);
   expect(config).toMatchObject({ velocity: -300, overshootClamping: true });
@@ -202,21 +255,31 @@ it('animates fully offscreen past the threshold and removes the notice only on c
 it('returns canceled drags even past the threshold and pauses expiry until settling', () => {
   arrive();
   beginDrag(-60);
-  act(() => { jest.advanceTimersByTime(5000); });
+  act(() => {
+    jest.advanceTimersByTime(5000);
+  });
   expect(renderer.root.findAllByType(InteractivePressable)).toHaveLength(1);
-  act(() => { pan().onFinalize({ velocityY: 0 }, false); });
+  act(() => {
+    pan().onFinalize({ velocityY: 0 }, false);
+  });
   expect(withSpring).toHaveBeenLastCalledWith(0, expect.anything(), expect.any(Function));
   finishSpring();
-  act(() => { jest.advanceTimersByTime(3999); });
+  act(() => {
+    jest.advanceTimersByTime(3999);
+  });
   expect(renderer.root.findAllByType(InteractivePressable)).toHaveLength(1);
-  act(() => { jest.advanceTimersByTime(1); });
+  act(() => {
+    jest.advanceTimersByTime(1);
+  });
   expect(renderer.toJSON()).toBeNull();
 });
 
 it('preserves a newer arrival if an older dismissal completes late', () => {
   arrive();
   beginDrag(-50);
-  act(() => { pan().onFinalize({ velocityY: -200 }, true); });
+  act(() => {
+    pan().onFinalize({ velocityY: -200 }, true);
+  });
   mockArrival = message('newer', 3);
   render();
   finishSpring();
@@ -228,8 +291,12 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-it.each([['light', false], ['dark', true]] as const)(
-  'shows a %s floating banner with native glass set to %s and opens its conversation', (preference, nativeGlass) => {
+it.each([
+  ['light', false],
+  ['dark', true],
+] as const)(
+  'shows a %s floating banner with native glass set to %s and opens its conversation',
+  (preference, nativeGlass) => {
     mockPreference = preference;
     mockNativeGlass = nativeGlass;
     render();
@@ -244,7 +311,9 @@ it.each([['light', false], ['dark', true]] as const)(
     const feedback = card.props.children({ pressed: true }).props.children[1];
     expect(feedback.type).toBe(InteractionOverlay);
     expect(feedback.props.borderRadius).toBe(radius.lg);
-    act(() => { card.props.onPress(); });
+    act(() => {
+      card.props.onPress();
+    });
     expect(onOpen).toHaveBeenCalledWith('/chat/alice');
     expect(renderer.toJSON()).toBeNull();
   },
@@ -274,13 +343,14 @@ it('allows request notices on Chats and clears them when quiet mode is enabled',
   expect(renderer.toJSON()).toBeNull();
 });
 
-
 it('shows the reaction copy for a notification with zero unread messages', async () => {
   render();
   mockArrival = { ...message('reaction', 0), lastMessageKind: 7, lastMessageContent: '👍' };
   render();
   const notice = renderer.root.findByType(InteractivePressable);
   expect(notice.props.accessibilityLabel).toBe('Alice: conversations.reaction_preview_emoji 👍');
-  await act(() => { notice.props.onPress(); });
+  await act(() => {
+    notice.props.onPress();
+  });
   expect(onOpen).toHaveBeenCalledWith('/chat/alice');
 });

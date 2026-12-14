@@ -13,8 +13,12 @@ export function HeaderSearchButton({ onPress, label, variant }: Props) {
   const { t } = useTranslation();
   const c = useThemeColors();
   return (
-    <FloatingIconButton size={uiDensity.headerActionSize} variant={variant}
+    <FloatingIconButton
+      size={uiDensity.headerActionSize}
+      variant={variant}
       icon={<Search size={uiDensity.headerActionIconSize} color={c.text} />}
-      accessibilityLabel={label ?? t('search.placeholder')} onPress={onPress} />
+      accessibilityLabel={label ?? t('search.placeholder')}
+      onPress={onPress}
+    />
   );
 }

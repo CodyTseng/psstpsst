@@ -65,7 +65,7 @@ export function AppTabs() {
   const { displayedTotalUnread, quietRequests, unreadRequests } = useTabBadges();
   const notifyQuietRequests = quietRequests && unreadRequests > 0;
   const contactsTitle = t('tabs.contacts');
-  const pubkey = useActiveAccount(state => state.activePubkey);
+  const pubkey = useActiveAccount((state) => state.activePubkey);
   const profile = useProfile(pubkey);
   const previewAvatar = useScreenshotPreviewAvatar();
   const picture = previewAvatar ?? profile?.picture;
@@ -73,32 +73,55 @@ export function AppTabs() {
   const [avatar, setAvatar] = useState<{ key: string; source: ImageURISource }>();
   const [searchOwner, setSearchOwner] = useState<symbol | null>(null);
   const { bottom: bottomInset } = useSafeAreaInsets();
-  const onAvatarCapture = useCallback((source: ImageURISource) => {
-    setAvatar({ key: avatarKey, source });
-  }, [avatarKey]);
+  const onAvatarCapture = useCallback(
+    (source: ImageURISource) => {
+      setAvatar({ key: avatarKey, source });
+    },
+    [avatarKey],
+  );
 
   return (
     <PrimaryPaneNavigationProvider>
-      {pubkey ? <NativeTabAvatar key={avatarKey} pubkey={pubkey} picture={picture} onCapture={onAvatarCapture} /> : null}
+      {pubkey ? (
+        <NativeTabAvatar
+          key={avatarKey}
+          pubkey={pubkey}
+          picture={picture}
+          onCapture={onAvatarCapture}
+        />
+      ) : null}
       <TabSearchChrome.Provider value={{ setOwner: setSearchOwner, bottomInset }}>
         <NativeTabs hidden={searchOwner !== null} unstable_nativeProps={{ colorScheme, direction }}>
           <NativeTabs.Trigger name="index" disableAutomaticContentInsets disableScrollToTop>
             <NativeTabs.Trigger.Label>{t('tabs.conversations')}</NativeTabs.Trigger.Label>
             <NativeTabs.Trigger.Icon src={icons.chats} renderingMode="template" />
             {displayedTotalUnread > 0 ? (
-              <NativeTabs.Trigger.Badge>{formatBadgeCount(displayedTotalUnread)}</NativeTabs.Trigger.Badge>
+              <NativeTabs.Trigger.Badge>
+                {formatBadgeCount(displayedTotalUnread)}
+              </NativeTabs.Trigger.Badge>
             ) : null}
           </NativeTabs.Trigger>
-          <NativeTabs.Trigger name="contacts" disableAutomaticContentInsets disableScrollToTop
-            accessibilityLabel={notifyQuietRequests
-              ? [contactsTitle, t('contacts.requests_title'), t('conversations.unread')].join(', ')
-              : undefined}>
+          <NativeTabs.Trigger
+            name="contacts"
+            disableAutomaticContentInsets
+            disableScrollToTop
+            accessibilityLabel={
+              notifyQuietRequests
+                ? [contactsTitle, t('contacts.requests_title'), t('conversations.unread')].join(
+                    ', ',
+                  )
+                : undefined
+            }
+          >
             <NativeTabs.Trigger.Label>{contactsTitle}</NativeTabs.Trigger.Label>
             <NativeTabs.Trigger.Icon
               src={notifyQuietRequests ? quietContacts[colorScheme][direction] : icons.contacts}
-              renderingMode={notifyQuietRequests ? 'original' : 'template'} />
+              renderingMode={notifyQuietRequests ? 'original' : 'template'}
+            />
             {!quietRequests && unreadRequests > 0 ? (
-              <NativeTabs.Trigger.Badge>{formatBadgeCount(unreadRequests)}</NativeTabs.Trigger.Badge>
+              <NativeTabs.Trigger.Badge>
+                {formatBadgeCount(unreadRequests)}
+              </NativeTabs.Trigger.Badge>
             ) : null}
           </NativeTabs.Trigger>
           <NativeTabs.Trigger name="explore" disableAutomaticContentInsets disableScrollToTop>
@@ -109,7 +132,9 @@ export function AppTabs() {
             <NativeTabs.Trigger.Label>{t('tabs.me')}</NativeTabs.Trigger.Label>
             {avatar?.key === avatarKey ? (
               <NativeTabs.Trigger.Icon src={avatar.source} renderingMode="original" />
-            ) : <NativeTabs.Trigger.Icon sf="person.fill" />}
+            ) : (
+              <NativeTabs.Trigger.Icon sf="person.fill" />
+            )}
           </NativeTabs.Trigger>
         </NativeTabs>
       </TabSearchChrome.Provider>

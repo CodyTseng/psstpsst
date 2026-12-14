@@ -18,7 +18,9 @@ let scheduled = false;
 /** Share a bounded subscription for profile and command requests queued together.
  * Each consumer retains its filters, streamed events and completion outcome. */
 export function queryMetadataRelay(
-  relay: string, filters: Filter[], onEvent?: (event: Event) => void,
+  relay: string,
+  filters: Filter[],
+  onEvent?: (event: Event) => void,
   onComplete?: (result: QueryCompletion) => void,
 ): Promise<Event[]> {
   return new Promise((resolve, reject) => {
@@ -46,7 +48,10 @@ function flush(): void {
 async function run(relay: string, requests: Request[]): Promise<void> {
   // Only union authors for otherwise identical filters. Kinds keep separate
   // limits, and batching never adds an unrequested kind/author combination.
-  const groups = new Map<string, { filter: Filter; authors: Set<string>; limitPerAuthor?: number }>();
+  const groups = new Map<
+    string,
+    { filter: Filter; authors: Set<string>; limitPerAuthor?: number }
+  >();
   for (const request of requests) {
     for (const filter of request.filters) {
       const { authors = [], limit, ...rest } = filter;
@@ -61,20 +66,27 @@ async function run(relay: string, requests: Request[]): Promise<void> {
     }
   }
   const filters = [...groups.values()].map(({ filter, authors, limitPerAuthor }) => ({
-    ...filter, authors: [...authors],
+    ...filter,
+    authors: [...authors],
     ...(limitPerAuthor === undefined ? {} : { limit: limitPerAuthor * authors.size }),
   }));
   try {
     const events = await relayPool.query({
-      relays: [relay], filters, timeoutMs: 10_000, label: 'peer-metadata',
-      onComplete: result => { for (const request of requests) request.onComplete?.(result); },
-      onEvent: event => {
+      relays: [relay],
+      filters,
+      timeoutMs: 10_000,
+      label: 'peer-metadata',
+      onComplete: (result) => {
+        for (const request of requests) request.onComplete?.(result);
+      },
+      onEvent: (event) => {
         for (const request of requests) {
           if (request.onEvent && matchFilters(request.filters, event)) request.onEvent(event);
         }
       },
     });
-    for (const request of requests) request.resolve(events.filter(event => matchFilters(request.filters, event)));
+    for (const request of requests)
+      request.resolve(events.filter((event) => matchFilters(request.filters, event)));
   } catch (error) {
     for (const request of requests) request.reject(error);
   }

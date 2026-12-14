@@ -5,7 +5,10 @@ import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { HeaderSearchButton } from '@/components/search/HeaderSearchButton';
-import { HeaderActionMenuButton, type HeaderActionMenuButtonItem } from '@/components/common/HeaderActionMenuButton';
+import {
+  HeaderActionMenuButton,
+  type HeaderActionMenuButtonItem,
+} from '@/components/common/HeaderActionMenuButton';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { spacing, uiDensity, useThemeColors } from '@/theme';
 
@@ -19,7 +22,15 @@ type Props = {
   children?: ReactNode;
 };
 
-export function ConversationsHeader({ title, frosted, proximityEnabled, onSearch, onNearby, actions, children }: Props) {
+export function ConversationsHeader({
+  title,
+  frosted,
+  proximityEnabled,
+  onSearch,
+  onNearby,
+  actions,
+  children,
+}: Props) {
   const { t } = useTranslation();
   const c = useThemeColors();
   const NearbyIcon = proximityEnabled ? Radar2 : Radar;
@@ -30,7 +41,7 @@ export function ConversationsHeader({ title, frosted, proximityEnabled, onSearch
         tabRoot
         frosted={frosted}
         title={title}
-        right={(
+        right={
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
             <HeaderSearchButton onPress={onSearch} />
             <HeaderActionMenuButton
@@ -43,7 +54,7 @@ export function ConversationsHeader({ title, frosted, proximityEnabled, onSearch
               }}
             />
           </View>
-        )}
+        }
       />
       {children}
     </>

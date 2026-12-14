@@ -22,8 +22,6 @@ describe('proximity pairing code', () => {
   });
 
   test('rejects malformed public keys', () => {
-    expect(() => proximityPairingCode('not-a-key', second)).toThrow(
-      'Invalid proximity public key',
-    );
+    expect(() => proximityPairingCode('not-a-key', second)).toThrow('Invalid proximity public key');
   });
 });

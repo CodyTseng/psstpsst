@@ -10,9 +10,21 @@ import { InteractivePressable } from '../InteractivePressable';
 import { NoteToSelfAvatar } from '../NoteToSelfAvatar';
 import { SelfBadge } from '../SelfBadge';
 
-jest.mock('@solar-icons/react-native/category/notes/Linear/Notebook', () => ({ Notebook: () => null }), { virtual: true });
-jest.mock('@solar-icons/react-native/category/money/Bold/VerifiedCheck', () => ({ VerifiedCheck: () => null }), { virtual: true });
-jest.mock('@solar-icons/react-native/category/money/Linear/VerifiedCheck', () => ({ VerifiedCheck: () => null }), { virtual: true });
+jest.mock(
+  '@solar-icons/react-native/category/notes/Linear/Notebook',
+  () => ({ Notebook: () => null }),
+  { virtual: true },
+);
+jest.mock(
+  '@solar-icons/react-native/category/money/Bold/VerifiedCheck',
+  () => ({ VerifiedCheck: () => null }),
+  { virtual: true },
+);
+jest.mock(
+  '@solar-icons/react-native/category/money/Linear/VerifiedCheck',
+  () => ({ VerifiedCheck: () => null }),
+  { virtual: true },
+);
 
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
@@ -28,7 +40,10 @@ jest.mock('@/i18n/direction', () => ({
 }));
 
 jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: 'en', language: 'en' } }),
+  useTranslation: () => ({
+    t: (key: string) => key,
+    i18n: { resolvedLanguage: 'en', language: 'en' },
+  }),
 }));
 
 jest.mock('@/stores/theme.store', () => ({
@@ -53,7 +68,7 @@ describe('IdentityListItem layout', () => {
     act(() => {
       renderer = create(
         <IdentityListItem
-          leading={(
+          leading={
             <View
               testID="leading"
               style={{
@@ -61,7 +76,7 @@ describe('IdentityListItem layout', () => {
                 height: uiDensity.contactAvatarSize,
               }}
             />
-          )}
+          }
           title="Group chats"
           onPress={jest.fn()}
         />,
@@ -90,14 +105,25 @@ describe('IdentityListItem layout', () => {
 
   it('draws the Solar Bold verification badge over the accent foreground backing', () => {
     act(() => {
-      renderer = create(<IdentityListItem leading={<NoteToSelfAvatar size={36} />}
-        title="Note to Self" titleSuffix={<SelfBadge iconOnly />} onPress={jest.fn()} />);
+      renderer = create(
+        <IdentityListItem
+          leading={<NoteToSelfAvatar size={36} />}
+          title="Note to Self"
+          titleSuffix={<SelfBadge iconOnly />}
+          onPress={jest.fn()}
+        />,
+      );
     });
 
     const notebook = renderer!.root.findByType(Notebook);
     expect(notebook.props).toMatchObject({ color: darkPalette.accentForeground, size: 21 });
     const avatar = StyleSheet.flatten(notebook.parent?.props.style);
-    expect(avatar).toMatchObject({ width: 36, height: 36, borderRadius: 18, backgroundColor: darkPalette.accent });
+    expect(avatar).toMatchObject({
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      backgroundColor: darkPalette.accent,
+    });
     expect(avatar).not.toHaveProperty('borderWidth');
     const badge = renderer!.root.findByType(SolidBadgeCheck);
     expect(badge.props).toMatchObject({ size: 16, color: darkPalette.accent });

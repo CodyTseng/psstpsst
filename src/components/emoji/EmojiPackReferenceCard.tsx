@@ -29,22 +29,34 @@ const PREVIEW_COLUMN_COUNT = 5;
 const PREVIEW_ROWS = [0, 1] as const;
 const PREVIEW_COLUMNS = [0, 1, 2, 3, 4] as const;
 
-export function EmojiPackReferenceCard({ authorPubkey, identifier, metaSlot, loadRemote = true, downloadMode = 'auto' }: Props) {
+export function EmojiPackReferenceCard({
+  authorPubkey,
+  identifier,
+  metaSlot,
+  loadRemote = true,
+  downloadMode = 'auto',
+}: Props) {
   const { t } = useTranslation();
   const coordinate = emojiSetCoordinate(authorPubkey, identifier);
   const [pack, setPack] = useState<EmojiPack | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [openedCoordinate, setOpenedCoordinate] = useState<string | null>(null);
   const [downloadAttempt, setDownloadAttempt] = useState(0);
-  const downloadAllowed = loadRemote && downloadMode !== 'hold' &&
+  const downloadAllowed =
+    loadRemote &&
+    downloadMode !== 'hold' &&
     (downloadMode === 'auto' || openedCoordinate === coordinate);
   const previewImages = useCachedImages(
-    pack?.emojis.slice(0, PREVIEW_COLUMN_COUNT * PREVIEW_ROWS.length).map((emoji) => emoji.url) ?? [],
+    pack?.emojis.slice(0, PREVIEW_COLUMN_COUNT * PREVIEW_ROWS.length).map((emoji) => emoji.url) ??
+      [],
     downloadAllowed,
     downloadAttempt,
   );
-  const showLoadPrompt = loadRemote && downloadMode === 'request' &&
-    (openedCoordinate !== coordinate || previewImages.some((image) => image.failed)) && previewImages.every((image) => image.checked) &&
+  const showLoadPrompt =
+    loadRemote &&
+    downloadMode === 'request' &&
+    (openedCoordinate !== coordinate || previewImages.some((image) => image.failed)) &&
+    previewImages.every((image) => image.checked) &&
     previewImages.some((image) => !image.uri);
 
   useEffect(() => {
@@ -76,23 +88,34 @@ export function EmojiPackReferenceCard({ authorPubkey, identifier, metaSlot, loa
         })
       }
       metaSlot={metaSlot}
-      header={<MessageCardHeader title={pack?.title || t('emoji.untitled_pack')}
-        subtitle={<MessageCardSource pubkey={pack?.authorPubkey ?? authorPubkey} loadRemote={loadRemote && !!pack} />} />}
+      header={
+        <MessageCardHeader
+          title={pack?.title || t('emoji.untitled_pack')}
+          subtitle={
+            <MessageCardSource
+              pubkey={pack?.authorPubkey ?? authorPubkey}
+              loadRemote={loadRemote && !!pack}
+            />
+          }
+        />
+      }
     >
       <View style={{ gap: spacing.sm }}>
         {PREVIEW_ROWS.map((rowIndex) => (
-          <View
-            key={rowIndex}
-            style={{ flexDirection: 'row', gap: spacing.sm }}
-          >
+          <View key={rowIndex} style={{ flexDirection: 'row', gap: spacing.sm }}>
             {PREVIEW_COLUMNS.map((columnIndex) => {
               const emoji = pack?.emojis[rowIndex * PREVIEW_COLUMN_COUNT + columnIndex];
               return (
                 <View key={columnIndex} style={styles.previewCell}>
                   {emoji ? (
                     <CustomEmojiImage
-                      sourceUri={previewImages[rowIndex * PREVIEW_COLUMN_COUNT + columnIndex]?.uri ?? null}
-                      loadRemote={downloadAllowed && !previewImages[rowIndex * PREVIEW_COLUMN_COUNT + columnIndex]?.failed}
+                      sourceUri={
+                        previewImages[rowIndex * PREVIEW_COLUMN_COUNT + columnIndex]?.uri ?? null
+                      }
+                      loadRemote={
+                        downloadAllowed &&
+                        !previewImages[rowIndex * PREVIEW_COLUMN_COUNT + columnIndex]?.failed
+                      }
                       emoji={emoji}
                       size="100%"
                       clickable={false}
@@ -103,11 +126,22 @@ export function EmojiPackReferenceCard({ authorPubkey, identifier, metaSlot, loa
             })}
           </View>
         ))}
-        {!pack ? <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', padding: spacing.sm }]}>
-          <AppText variant="caption" tone="muted">{t(loaded ? 'emoji.pack_unavailable' : 'emoji.loading_pack')}</AppText>
-        </View> : null}
+        {!pack ? (
+          <View
+            style={[
+              StyleSheet.absoluteFill,
+              { alignItems: 'center', justifyContent: 'center', padding: spacing.sm },
+            ]}
+          >
+            <AppText variant="caption" tone="muted">
+              {t(loaded ? 'emoji.pack_unavailable' : 'emoji.loading_pack')}
+            </AppText>
+          </View>
+        ) : null}
         {showLoadPrompt ? (
-          <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
+          <View
+            style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}
+          >
             <View style={{ maxWidth: '100%' }}>
               <AppButton
                 variant="ghost"

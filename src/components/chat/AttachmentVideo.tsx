@@ -45,7 +45,17 @@ import {
 } from './attachment-layout';
 import { AttachmentTransferProgress } from './AttachmentTransferProgress';
 
-function PlayingVideo({ uri, posterUri, thumbhash, onError }: { uri: string; posterUri?: string; thumbhash?: string; onError: () => void }) {
+function PlayingVideo({
+  uri,
+  posterUri,
+  thumbhash,
+  onError,
+}: {
+  uri: string;
+  posterUri?: string;
+  thumbhash?: string;
+  onError: () => void;
+}) {
   const player = useVideoPlayer(uri, (p) => {
     p.loop = false;
   });
@@ -135,13 +145,18 @@ export function AttachmentVideo({
   const transfer = useAttachmentTransfer(accountPubkey, undefined, meta.url);
   const sharedActive = !!transfer && !transfer.paused && !localUri;
   const integrityFailure = failKind === 'integrity';
-  const isDownloading = !integrityFailure && !localUri && !transfer?.paused && (loading || sharedActive);
-  const isPaused = !integrityFailure && !isDownloading && (paused || !!transfer?.paused) && !localUri;
+  const isDownloading =
+    !integrityFailure && !localUri && !transfer?.paused && (loading || sharedActive);
+  const isPaused =
+    !integrityFailure && !isDownloading && (paused || !!transfer?.paused) && !localUri;
 
-  useEffect(() => () => {
-    downloadController.current?.abort();
-    downloadController.current = null;
-  }, []);
+  useEffect(
+    () => () => {
+      downloadController.current?.abort();
+      downloadController.current = null;
+    },
+    [],
+  );
 
   function openVideo() {
     if (conversationKey && messageId && orderAt != null) {
@@ -317,19 +332,25 @@ export function AttachmentVideo({
             )}
           </Pressable>
         ) : started && localUri ? (
-          <PlayingVideo uri={localUri} posterUri={posterUri} thumbhash={meta.thumbhash} onError={() => setPlaybackFailed(true)} />
+          <PlayingVideo
+            uri={localUri}
+            posterUri={posterUri}
+            thumbhash={meta.thumbhash}
+            onError={() => setPlaybackFailed(true)}
+          />
         ) : (
           <Pressable
             hoverFeedback={false}
             onPress={onTap}
             accessibilityLabel={
-              isDownloading
-                ? t('common.pause')
-                : isPaused
-                  ? t('common.resume')
-                  : t('voice.play')
+              isDownloading ? t('common.pause') : isPaused ? t('common.resume') : t('voice.play')
             }
-            style={{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }}
+            style={{
+              width: '100%',
+              height: '100%',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
           >
             {posterUri || meta.thumbhash ? (
               <Image
@@ -371,7 +392,11 @@ export function AttachmentVideo({
                   justifyContent: 'center',
                 }}
               >
-                <Download strokeWidth={iconStrokeWidth.default} size={ATTACHMENT_MEDIA_ICON_SIZE} color={c.onOverlay} />
+                <Download
+                  strokeWidth={iconStrokeWidth.default}
+                  size={ATTACHMENT_MEDIA_ICON_SIZE}
+                  color={c.onOverlay}
+                />
               </View>
             ) : (
               <View
@@ -384,11 +409,7 @@ export function AttachmentVideo({
                   justifyContent: 'center',
                 }}
               >
-                <Play
-                  size={ATTACHMENT_MEDIA_ICON_SIZE}
-                  color={c.onOverlay}
-                  fill={c.onOverlay}
-                />
+                <Play size={ATTACHMENT_MEDIA_ICON_SIZE} color={c.onOverlay} fill={c.onOverlay} />
               </View>
             )}
           </Pressable>

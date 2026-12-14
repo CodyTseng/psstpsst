@@ -39,8 +39,9 @@ describe('NsecSigner key isolation', () => {
     await first.destroy();
     expect(getPublicKey(input)).toBe(pubkey);
     expect(await second.getPublicKey()).toBe(pubkey);
-    await expect(first.signEvent({ kind: 1, content: '', tags: [], created_at: 1 }))
-      .rejects.toThrow('destroyed');
+    await expect(
+      first.signEvent({ kind: 1, content: '', tags: [], created_at: 1 }),
+    ).rejects.toThrow('destroyed');
     await second.destroy();
   });
 });

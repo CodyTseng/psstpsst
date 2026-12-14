@@ -89,11 +89,17 @@ export class SecureStorageService {
     }
     const salt = randomBytes(16);
     const key = await derivePasswordKey(password, salt);
-    if (!active()) { key.fill(0); throw new Error('Unlock cancelled'); }
+    if (!active()) {
+      key.fill(0);
+      throw new Error('Unlock cancelled');
+    }
     try {
       await this.writePasswordValues({}, key, salt);
       if (!active()) throw new Error('Unlock cancelled');
-    } catch (error) { key.fill(0); throw error; }
+    } catch (error) {
+      key.fill(0);
+      throw error;
+    }
     this.passwordKey = key;
     this.passwordSalt = salt;
   }
@@ -110,16 +116,26 @@ export class SecureStorageService {
       const envelope = await this.readPasswordEnvelope();
       const salt = Buffer.from(envelope.salt, 'base64');
       const key = await derivePasswordKey(password, salt);
-      try { await this.decryptPasswordValues(envelope, key); } catch (error) { key.fill(0); throw error; }
-      if (!active()) { key.fill(0); return false; }
+      try {
+        await this.decryptPasswordValues(envelope, key);
+      } catch (error) {
+        key.fill(0);
+        throw error;
+      }
+      if (!active()) {
+        key.fill(0);
+        return false;
+      }
       this.passwordKey?.fill(0);
       this.passwordKey = key;
       this.passwordSalt = salt;
-      this.unlockFailures = 0; this.unlockAfter = 0;
+      this.unlockFailures = 0;
+      this.unlockAfter = 0;
       return true;
     } catch {
       this.unlockFailures++;
-      this.unlockAfter = Date.now() + Math.min(30_000, 1_000 * 2 ** Math.min(this.unlockFailures - 1, 5));
+      this.unlockAfter =
+        Date.now() + Math.min(30_000, 1_000 * 2 ** Math.min(this.unlockFailures - 1, 5));
       return false;
     }
   }
@@ -190,7 +206,11 @@ export class SecureStorageService {
       decipher.final(),
     ]);
     let parsed: unknown;
-    try { parsed = JSON.parse(plain.toString('utf8')); } finally { plain.fill(0); }
+    try {
+      parsed = JSON.parse(plain.toString('utf8'));
+    } finally {
+      plain.fill(0);
+    }
     if (
       !parsed ||
       typeof parsed !== 'object' ||

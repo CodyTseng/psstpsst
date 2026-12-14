@@ -9,7 +9,11 @@ import { useThemeColors } from '@/theme';
  * search-user button when requests are waiting). Position it with `style`
  * (absolute, over the target icon's top-right corner). No border.
  */
-export function NotificationDot({ size = 8, style, tone = 'notification' }: {
+export function NotificationDot({
+  size = 8,
+  style,
+  tone = 'notification',
+}: {
   size?: number;
   style?: ViewStyle;
   tone?: 'notification' | 'neutral';

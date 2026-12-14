@@ -21,8 +21,13 @@ jest.mock('../push-api', () => ({
 const account = 'a'.repeat(64);
 const eventId = 'b'.repeat(64);
 const event = {
-  id: eventId, kind: 1059, pubkey: 'c'.repeat(64), created_at: 100,
-  sig: 'd'.repeat(128), content: 'encrypted', tags: [['p', account]],
+  id: eventId,
+  kind: 1059,
+  pubkey: 'c'.repeat(64),
+  created_at: 100,
+  sig: 'd'.repeat(128),
+  content: 'encrypted',
+  tags: [['p', account]],
 };
 const signer = { destroy: mockDestroy };
 const idPayload = { type: 'id', data: { id: eventId, p: account } };
@@ -45,8 +50,9 @@ it('skips a processed ID before reading the account, opening a signer, or fetchi
 });
 
 it('resolves a new ID using its recipient account and the fixed APNs relay source', async () => {
-  await expect(resolveApnsGiftWrap({ ...idPayload, relay: 'https://untrusted.example' }))
-    .resolves.toEqual([{ accountPubkey: account, event, sourceRelay: APNS_RELAY_URL }]);
+  await expect(
+    resolveApnsGiftWrap({ ...idPayload, relay: 'https://untrusted.example' }),
+  ).resolves.toEqual([{ accountPubkey: account, event, sourceRelay: APNS_RELAY_URL }]);
   expect(mockSigner).toHaveBeenCalledWith(account);
   expect(mockFetch).toHaveBeenCalledWith(signer, eventId);
   expect(mockDestroy).toHaveBeenCalledTimes(1);
@@ -59,8 +65,9 @@ it('skips shared intake if the live receiver processed the event during the fetc
 });
 
 it('passes an inline event without fetching or opening a signer', async () => {
-  await expect(resolveApnsGiftWrap({ type: 'event', data: event }))
-    .resolves.toEqual([{ accountPubkey: account, event, sourceRelay: APNS_RELAY_URL }]);
+  await expect(resolveApnsGiftWrap({ type: 'event', data: event })).resolves.toEqual([
+    { accountPubkey: account, event, sourceRelay: APNS_RELAY_URL },
+  ]);
   expect(mockFetch).not.toHaveBeenCalled();
   expect(mockSigner).not.toHaveBeenCalled();
 });
@@ -77,8 +84,12 @@ it('does not fetch for an account that is no longer installed', async () => {
   expect(mockFetch).not.toHaveBeenCalled();
 });
 
-it.each([null, { type: 'unknown', data: event }, { type: 'id', data: { id: '../events', p: account } },
-  { type: 'event', data: { ...event, tags: [null] } }])('ignores malformed payload %j', async (payload) => {
+it.each([
+  null,
+  { type: 'unknown', data: event },
+  { type: 'id', data: { id: '../events', p: account } },
+  { type: 'event', data: { ...event, tags: [null] } },
+])('ignores malformed payload %j', async (payload) => {
   await expect(resolveApnsGiftWrap(payload)).resolves.toEqual([]);
   expect(mockProcessed).not.toHaveBeenCalled();
   expect(mockFetch).not.toHaveBeenCalled();

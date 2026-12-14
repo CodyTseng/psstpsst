@@ -20,17 +20,34 @@ function nativeProbe(extension, source, compiler, flags) {
   }
 }
 
-test('long-press delay remains readable and delayed activation can be cancelled', {
-  skip: process.platform !== 'darwin',
-}, () => {
-  const source = readFileSync(new URL('../node_modules/react-native-gesture-handler/apple/Handlers/RNPanHandler.m', import.meta.url), 'utf8');
-  const property = source.match(/@property \(nonatomic\) CGFloat activateAfterLongPress;/)?.[0];
-  const callback = source.match(/- \(void\)activateAfterLongPress\w*\n\{[^]*?\n\}/)?.[0];
-  const schedule = source.match(/\[self performSelector:@selector\(activateAfterLongPress\w*\)[^;]+;/)?.[0];
-  const cancellations = [...source.matchAll(/\[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector\(activateAfterLongPress\w*\)[^;]+;/g)];
-  assert.ok(property && callback && schedule);
-  assert.equal(cancellations.length, 2);
-  nativeProbe('m', `
+test(
+  'long-press delay remains readable and delayed activation can be cancelled',
+  {
+    skip: process.platform !== 'darwin',
+  },
+  () => {
+    const source = readFileSync(
+      new URL(
+        '../node_modules/react-native-gesture-handler/apple/Handlers/RNPanHandler.m',
+        import.meta.url,
+      ),
+      'utf8',
+    );
+    const property = source.match(/@property \(nonatomic\) CGFloat activateAfterLongPress;/)?.[0];
+    const callback = source.match(/- \(void\)activateAfterLongPress\w*\n\{[^]*?\n\}/)?.[0];
+    const schedule = source.match(
+      /\[self performSelector:@selector\(activateAfterLongPress\w*\)[^;]+;/,
+    )?.[0];
+    const cancellations = [
+      ...source.matchAll(
+        /\[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector\(activateAfterLongPress\w*\)[^;]+;/g,
+      ),
+    ];
+    assert.ok(property && callback && schedule);
+    assert.equal(cancellations.length, 2);
+    nativeProbe(
+      'm',
+      `
 #import <Foundation/Foundation.h>
 enum { UIGestureRecognizerStateBegan = 1, RNGestureHandlerStateActive = 4 };
 @interface Handler : NSObject
@@ -68,16 +85,31 @@ int main(void) { @autoreleasepool {
   if (p.state != 0) return 4;
   return 0;
 }}
-`, 'clang', ['-fobjc-arc', '-framework', 'Foundation']);
-});
+`,
+      'clang',
+      ['-fobjc-arc', '-framework', 'Foundation'],
+    );
+  },
+);
 
-test('binary data dynamic types compare equal without matching unrelated types', {
-  skip: process.platform !== 'darwin',
-}, () => {
-  const source = readFileSync(new URL('../node_modules/expo-modules-core/ios/Core/DynamicTypes/DynamicDataType.swift', import.meta.url), 'utf8');
-  const methods = source.match(/  func wraps<[^]*?(?=  \/\*\*)/)?.[0];
-  assert.ok(methods?.includes('func equals'));
-  nativeProbe('swift', `
+test(
+  'binary data dynamic types compare equal without matching unrelated types',
+  {
+    skip: process.platform !== 'darwin',
+  },
+  () => {
+    const source = readFileSync(
+      new URL(
+        '../node_modules/expo-modules-core/ios/Core/DynamicTypes/DynamicDataType.swift',
+        import.meta.url,
+      ),
+      'utf8',
+    );
+    const methods = source.match(/  func wraps<[^]*?(?=  \/\*\*)/)?.[0];
+    assert.ok(methods?.includes('func equals'));
+    nativeProbe(
+      'swift',
+      `
 import Foundation
 protocol AnyDynamicType {}
 struct DynamicDataType: AnyDynamicType {
@@ -89,5 +121,9 @@ if !data.equals(data) { exit(1) }
 if !data.equals(DynamicDataType()) { exit(2) }
 if data.equals(OtherType()) { exit(3) }
 if !data.wraps(Data.self) || data.wraps(String.self) { exit(4) }
-`, 'swiftc', ['-module-cache-path', join(tmpdir(), 'psstpsst-swift-module-cache')]);
-});
+`,
+      'swiftc',
+      ['-module-cache-path', join(tmpdir(), 'psstpsst-swift-module-cache')],
+    );
+  },
+);

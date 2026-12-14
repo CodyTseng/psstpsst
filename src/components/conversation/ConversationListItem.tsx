@@ -5,10 +5,25 @@ import { BellOff as BellOffBold } from '@solar-icons/react-native/category/notif
 import { BellOff } from '@solar-icons/react-native/category/notifications/Linear/BellOff';
 import { Pin } from '@solar-icons/react-native/category/ui/Linear/Pin';
 import { TrashBinTrash as Trash2 } from '@solar-icons/react-native/category/ui/Linear/TrashBinTrash';
-import type { ComponentProps, ComponentType } from 'react';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ComponentProps,
+  type ComponentType,
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
-import { Animated as RNAnimated, Platform, StyleSheet, View, type GestureResponderEvent, type TextStyle } from 'react-native';
+import {
+  Animated as RNAnimated,
+  Platform,
+  StyleSheet,
+  View,
+  type GestureResponderEvent,
+  type TextStyle,
+} from 'react-native';
 
 import {
   InteractivePressable as Pressable,
@@ -27,16 +42,17 @@ import { Avatar } from '@/components/common/Avatar';
 import { GroupAvatar } from '@/components/common/GroupAvatar';
 import { MessagePreviewText } from '@/components/chat/MessagePreviewText';
 import { AppText } from '@/components/common/AppText';
-import {
-  ContextMenu,
-  type ContextMenuAnchor,
-} from '@/components/common/ContextMenu';
+import { ContextMenu, type ContextMenuAnchor } from '@/components/common/ContextMenu';
 import { CountBadge } from '@/components/common/CountBadge';
 import { InteractionOverlay } from '@/components/common/InteractionOverlay';
 import { NearbyBadge } from '@/components/common/NearbyBadge';
 import { NoteToSelfAvatar } from '@/components/common/NoteToSelfAvatar';
 import { SelfBadge } from '@/components/common/SelfBadge';
-import { SwipeAction, SwipeActionSurface, SWIPE_ACTION_WIDTH } from '@/components/common/swipe-action';
+import {
+  SwipeAction,
+  SwipeActionSurface,
+  SWIPE_ACTION_WIDTH,
+} from '@/components/common/swipe-action';
 import { useIsBlocked } from '@/hooks/use-blocked';
 import { useContact, useContactResult } from '@/hooks/use-contacts';
 import type { ConversationWithLast } from '@/hooks/use-conversations';
@@ -216,7 +232,13 @@ function TrailingActions({
           inset
           disabled={confirming}
           onPress={onToggleMute}
-          icon={muted ? <Bell size={20} color={mute.foreground} /> : <BellOff size={20} color={mute.foreground} />}
+          icon={
+            muted ? (
+              <Bell size={20} color={mute.foreground} />
+            ) : (
+              <BellOff size={20} color={mute.foreground} />
+            )
+          }
           label={muteLabel}
           color={mute.foreground}
           bgRest={mute.fill}
@@ -302,11 +324,21 @@ function ConversationListItemBase({
     onTogglePin ? 'pin' : 'no-pin',
     rowActionsEnabled ? 'trailing' : 'no-trailing',
   ].join(':');
-  const [swipe, setSwipe] = useState({ key: swipeActionsKey, active: false, confirming: false, revision: 0 });
+  const [swipe, setSwipe] = useState({
+    key: swipeActionsKey,
+    active: false,
+    confirming: false,
+    revision: 0,
+  });
   // Closed rows remeasure the action slots via Swipeable's layout callbacks.
   // Only an active swipe needs a reset when the action widths change.
   if (swipe.active && swipe.key !== swipeActionsKey) {
-    setSwipe({ key: swipeActionsKey, active: false, confirming: false, revision: swipe.revision + 1 });
+    setSwipe({
+      key: swipeActionsKey,
+      active: false,
+      confirming: false,
+      revision: swipe.revision + 1,
+    });
   }
   const [highlight] = useState(() => new RNAnimated.Value(0));
   const accountPubkey = useActiveAccount((s) => s.activePubkey) ?? '';
@@ -315,7 +347,8 @@ function ConversationListItemBase({
       ? (state.peers[conversationKey]?.connectionStatus ?? 'disconnected')
       : 'disconnected',
   );
-  const profile = useProfile(counterpartyPubkey, liveDataEnabled) ??
+  const profile =
+    useProfile(counterpartyPubkey, liveDataEnabled) ??
     (peerProfile?.pubkey === counterpartyPubkey ? peerProfile : null);
   const isGroup = Array.isArray(groupMemberPubkeys);
   const groupPresentation = useGroupPresentation(
@@ -324,27 +357,23 @@ function ConversationListItemBase({
     groupMemberPubkeys,
     liveDataEnabled && isGroup,
   );
-  const parsedGroupAction = isGroup && lastMessageTags
-    ? parseGroupAction(lastMessageTags)
-    : { status: 'none' as const };
+  const parsedGroupAction =
+    isGroup && lastMessageTags ? parseGroupAction(lastMessageTags) : { status: 'none' as const };
   const actionTargetPubkey =
     parsedGroupAction.status === 'valid' &&
     (parsedGroupAction.action.type === 'invite' || parsedGroupAction.action.type === 'remove')
       ? parsedGroupAction.action.memberPubkey
       : '';
   const actionSenderProfile = useProfile(
-    isGroup ? lastMessageSenderPubkey ?? null : null,
+    isGroup ? (lastMessageSenderPubkey ?? null) : null,
     liveDataEnabled && isGroup,
   );
   const actionSenderContact = useContact(
     accountPubkey,
-    isGroup ? lastMessageSenderPubkey ?? '' : '',
+    isGroup ? (lastMessageSenderPubkey ?? '') : '',
     liveDataEnabled && isGroup,
   );
-  const actionTargetProfile = useProfile(
-    actionTargetPubkey || null,
-    liveDataEnabled && isGroup,
-  );
+  const actionTargetProfile = useProfile(actionTargetPubkey || null, liveDataEnabled && isGroup);
   const actionTargetContact = useContact(
     accountPubkey,
     actionTargetPubkey,
@@ -363,10 +392,7 @@ function ConversationListItemBase({
       ? t('common.you')
       : resolvedGroupSenderName;
   const actionPreview = (() => {
-    if (
-      parsedGroupAction.status !== 'valid' ||
-      !lastMessageSenderPubkey
-    ) return null;
+    if (parsedGroupAction.status !== 'valid' || !lastMessageSenderPubkey) return null;
     const actor = resolvedGroupSenderName ?? resolveDisplayName(lastMessageSenderPubkey);
     const member = actionTargetPubkey
       ? resolveDisplayName(actionTargetPubkey, {
@@ -387,14 +413,18 @@ function ConversationListItemBase({
       ? t('group.renamed', { actor, name: parsedGroupAction.action.name })
       : t('group.cleared_name', { actor });
   })();
-  const [contextMenuAnchor, setContextMenuAnchor] =
-    useState<ContextMenuAnchor | null>(null);
+  const [contextMenuAnchor, setContextMenuAnchor] = useState<ContextMenuAnchor | null>(null);
   // Private petname (1:1 alias) wins over the published name, matching the
   // profile/contacts screens.
-  const { contact, resolved } = useContactResult(accountPubkey, counterpartyPubkey ?? '', liveDataEnabled);
+  const { contact, resolved } = useContactResult(
+    accountPubkey,
+    counterpartyPubkey ?? '',
+    liveDataEnabled,
+  );
   // A fresh list snapshot can supersede a cached nickname or its absence.
   // Once this row resolves, its live result wins, including a deletion.
-  const hasSnapshot = peerContact === null ||
+  const hasSnapshot =
+    peerContact === null ||
     (peerContact?.accountPubkey === accountPubkey && peerContact.pubkey === counterpartyPubkey);
   const petname = !resolved && hasSnapshot ? peerContact?.petname : contact?.petname;
   const blocked = useIsBlocked(accountPubkey, counterpartyPubkey ?? '', liveDataEnabled) === true;
@@ -405,15 +435,18 @@ function ConversationListItemBase({
   // Stable identity (not a per-render closure) so the single-open registry's
   // identity checks hold across re-renders.
   const closeSwipe = useCallback(() => swipeableRef.current?.close(), []);
-  const attachSwipeable = useCallback((instance: Swipeable | null) => {
-    swipeableRef.current = instance;
-    if (!instance) return;
-    return () => {
-      swipeableRef.current = null;
-      clearOpenSwipeable(closeSwipe);
-      suppressDesktopSwipeReleaseRef.current = false;
-    };
-  }, [closeSwipe]);
+  const attachSwipeable = useCallback(
+    (instance: Swipeable | null) => {
+      swipeableRef.current = instance;
+      if (!instance) return;
+      return () => {
+        swipeableRef.current = null;
+        clearOpenSwipeable(closeSwipe);
+        suppressDesktopSwipeReleaseRef.current = false;
+      };
+    },
+    [closeSwipe],
+  );
 
   const closeContextMenu = useCallback(() => {
     setContextMenuAnchor(null);
@@ -428,11 +461,10 @@ function ConversationListItemBase({
     },
     [closeContextMenu, conversationKey, conversationName, identityKind, onDropFiles],
   );
-  const { targetRef: fileDropTargetRef, active: fileDragActive } =
-    useElectronFileDrop({
-      enabled: !!onDropFiles,
-      onDropFiles: handleDropFiles,
-    });
+  const { targetRef: fileDropTargetRef, active: fileDragActive } = useElectronFileDrop({
+    enabled: !!onDropFiles,
+    onDropFiles: handleDropFiles,
+  });
 
   const handleContextMenu = useCallback((event: DesktopContextMenuEvent) => {
     if (!IS_ELECTRON) return;
@@ -462,16 +494,21 @@ function ConversationListItemBase({
     [],
   );
 
-  const isSelf = !isGroup && identityKind === 'relay' &&
-    !!counterpartyPubkey && counterpartyPubkey === accountPubkey;
+  const isSelf =
+    !isGroup &&
+    identityKind === 'relay' &&
+    !!counterpartyPubkey &&
+    counterpartyPubkey === accountPubkey;
   const displayName = isGroup
     ? groupPresentation.title
-    : isSelf ? t('conversations.note_to_self') : conversationName ||
-      resolveDisplayName(counterpartyPubkey ?? '', {
-        petname,
-        displayName: profile?.displayName,
-        name: profile?.name,
-      });
+    : isSelf
+      ? t('conversations.note_to_self')
+      : conversationName ||
+        resolveDisplayName(counterpartyPubkey ?? '', {
+          petname,
+          displayName: profile?.displayName,
+          name: profile?.name,
+        });
 
   const unread = unreadCount > 0;
 
@@ -566,7 +603,9 @@ function ConversationListItemBase({
           closeSwipe();
           onToggleMute(conversationKey, muted);
         }}
-        onRequestConfirm={() => setSwipe({ ...swipe, key: swipeActionsKey, active: true, confirming: true })}
+        onRequestConfirm={() =>
+          setSwipe({ ...swipe, key: swipeActionsKey, active: true, confirming: true })
+        }
         onConfirmDelete={() => {
           closeSwipe();
           onDelete(conversationKey);
@@ -578,7 +617,9 @@ function ConversationListItemBase({
   // Measure from touch-down even when the native pressed fill is delayed.
   const startOpenTrace = () => beginChatOpenTrace(conversationKey);
   const startSwipeDrag = () => {
-    setSwipe((current) => current.active ? current : { ...current, key: swipeActionsKey, active: true });
+    setSwipe((current) =>
+      current.active ? current : { ...current, key: swipeActionsKey, active: true },
+    );
     if (IS_ELECTRON) suppressDesktopSwipeReleaseRef.current = true;
   };
 
@@ -686,8 +727,8 @@ function ConversationListItemBase({
         }}
       >
         {(state) => {
-          const pointerFeedback = !swipe.active &&
-            (showPressedFill ? state.pressed : isInteractiveHovered(state));
+          const pointerFeedback =
+            !swipe.active && (showPressedFill ? state.pressed : isInteractiveHovered(state));
           return (
             <>
               {active || pointerFeedback || fileDragActive ? <InteractionOverlay /> : null}
@@ -770,22 +811,24 @@ function ConversationListItemBase({
                       </>
                     </AppText>
                   ) : reactionPreview ? (
-                    <AppText variant="body" numberOfLines={1} style={{ flex: 1, color: c.notification }}>
+                    <AppText
+                      variant="body"
+                      numberOfLines={1}
+                      style={{ flex: 1, color: c.notification }}
+                    >
                       {reactionPreviewText(t, reactionPreview)}
                     </AppText>
+                  ) : actionPreview ? (
+                    <AppText variant="body" tone="muted" numberOfLines={1} style={{ flex: 1 }}>
+                      {actionPreview}
+                    </AppText>
                   ) : (
-                    actionPreview ? (
-                      <AppText variant="body" tone="muted" numberOfLines={1} style={{ flex: 1 }}>
-                        {actionPreview}
-                      </AppText>
-                    ) : (
-                      <MessagePreviewText
-                        content={lastMessagePreview ?? ''}
-                        tags={lastMessageTags}
-                        invoiceRole={lastMessageFromSelf ? 'sent' : 'received'}
-                        senderName={isGroup ? groupPreviewSenderName : undefined}
-                      />
-                    )
+                    <MessagePreviewText
+                      content={lastMessagePreview ?? ''}
+                      tags={lastMessageTags}
+                      invoiceRole={lastMessageFromSelf ? 'sent' : 'received'}
+                      senderName={isGroup ? groupPreviewSenderName : undefined}
+                    />
                   )}
                   {unreadCount > 0 ? (
                     <CountBadge
@@ -821,9 +864,13 @@ function ConversationListItemBase({
             unread,
             pinned: !!pinned,
             muted,
-            onToggleUnread: onToggleUnread ? () => onToggleUnread(conversationKey, unreadCount) : undefined,
+            onToggleUnread: onToggleUnread
+              ? () => onToggleUnread(conversationKey, unreadCount)
+              : undefined,
             onTogglePin: onTogglePin ? () => onTogglePin(conversationKey, !!pinned) : undefined,
-            onToggleMute: rowActionsEnabled ? () => onToggleMute(conversationKey, muted) : undefined,
+            onToggleMute: rowActionsEnabled
+              ? () => onToggleMute(conversationKey, muted)
+              : undefined,
             onDelete: rowActionsEnabled ? () => onDelete(conversationKey) : undefined,
           })}
           onClose={closeContextMenu}

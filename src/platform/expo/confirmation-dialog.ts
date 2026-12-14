@@ -28,9 +28,7 @@ export const confirmationDialogAdapter: ConfirmationDialogPort = {
   },
   notify(options) {
     if (Platform.OS === 'web') {
-      globalThis.alert(
-        options.message ? `${options.title}\n\n${options.message}` : options.title,
-      );
+      globalThis.alert(options.message ? `${options.title}\n\n${options.message}` : options.title);
       return Promise.resolve();
     }
 

@@ -54,10 +54,15 @@ export function MediaViewerTopBar({ disabled, extraAction, imageZoom, onClose, o
         size={uiDensity.headerActionSize}
         onPress={onClose}
         hitSlop={spacing.sm}
-        icon={<X {...insetIconViewBox(18)} size={uiDensity.headerActionIconSize} color={c.onOverlay} />}
+        icon={
+          <X {...insetIconViewBox(18)} size={uiDensity.headerActionIconSize} color={c.onOverlay} />
+        }
         accessibilityLabel={t('common.close')}
       />
-      <Animated.View layout={mediaChromeLayout} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+      <Animated.View
+        layout={mediaChromeLayout}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}
+      >
         {IS_ELECTRON && imageZoom ? (
           <>
             <IconButton
@@ -66,7 +71,13 @@ export function MediaViewerTopBar({ disabled, extraAction, imageZoom, onClose, o
               onPress={imageZoom.zoomOut}
               disabled={imageZoom.scale <= 1}
               hitSlop={spacing.sm}
-              icon={<Minus strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={c.onOverlay} />}
+              icon={
+                <Minus
+                  strokeWidth={iconStrokeWidth.default}
+                  size={uiDensity.headerActionIconSize}
+                  color={c.onOverlay}
+                />
+              }
               accessibilityLabel={t('emoji.zoom_out')}
             />
             <IconButton
@@ -75,7 +86,13 @@ export function MediaViewerTopBar({ disabled, extraAction, imageZoom, onClose, o
               onPress={imageZoom.zoomIn}
               disabled={imageZoom.scale === 0 || imageZoom.scale >= IMAGE_MAX_SCALE}
               hitSlop={spacing.sm}
-              icon={<Plus strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={c.onOverlay} />}
+              icon={
+                <Plus
+                  strokeWidth={iconStrokeWidth.default}
+                  size={uiDensity.headerActionIconSize}
+                  color={c.onOverlay}
+                />
+              }
               accessibilityLabel={t('emoji.zoom_in')}
             />
           </>

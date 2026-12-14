@@ -98,7 +98,13 @@ function generateAvatarSvg(pubkey: string, circularLayers: boolean): string {
   return svg;
 }
 
-export function Avatar({ pubkey, picture, size = 44, onArtworkReady, transitionDuration = 150 }: Props) {
+export function Avatar({
+  pubkey,
+  picture,
+  size = 44,
+  onArtworkReady,
+  transitionDuration = 150,
+}: Props) {
   const c = useThemeColors();
   const gradientId = `avatar-${useId().replace(/:/g, '')}`;
   const pictureUrl = typeof picture === 'string' ? picture : null;
@@ -124,7 +130,8 @@ export function Avatar({ pubkey, picture, size = 44, onArtworkReady, transitionD
         currentPictureUrl.current !== pictureUrl ||
         failedUrl.current !== pictureUrl ||
         retryCount.current >= MAX_SHARED_CACHE_RETRIES
-      ) return;
+      )
+        return;
       failedUrl.current = null;
       retryCount.current += 1;
       // Remount only the failed image view. The shared Expo cache now has the
@@ -140,8 +147,10 @@ export function Avatar({ pubkey, picture, size = 44, onArtworkReady, transitionD
       const svg = generateAvatarSvg(pubkey, false);
       return { imageSource: { uri: `data:image/svg+xml,${encodeURIComponent(svg)}` } };
     }
-    const svg = generateAvatarSvg(pubkey, true)
-      .replaceAll('avatar-gradient-', `${gradientId}-gradient-`);
+    const svg = generateAvatarSvg(pubkey, true).replaceAll(
+      'avatar-gradient-',
+      `${gradientId}-gradient-`,
+    );
     return { svg };
   }, [gradientId, pubkey, showGradient]);
 

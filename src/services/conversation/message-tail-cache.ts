@@ -6,10 +6,7 @@ import {
 } from '@/lib/chat/message-presentation';
 import { MESSAGES_PAGE_SIZE } from '@/lib/message-window';
 import { isMessageOrderNewer } from '@/lib/nostr/message-order';
-import {
-  aggregateReactionsByTarget,
-  type ReactionAggregate,
-} from '@/lib/nostr/reactions';
+import { aggregateReactionsByTarget, type ReactionAggregate } from '@/lib/nostr/reactions';
 import { isDifferentDay } from '@/lib/time';
 import { platform } from '@/platform';
 
@@ -127,13 +124,9 @@ function decodeRow(row: RawMessageRow): MessageRow {
   };
 }
 
-function prepareTail(
-  accountPubkey: string,
-  rowsNewestFirst: MessageRow[],
-): PreparedMessageTail {
+function prepareTail(accountPubkey: string, rowsNewestFirst: MessageRow[]): PreparedMessageTail {
   const rowsAscending = [...rowsNewestFirst].reverse();
-  const presentationsByMessageId: Record<string, PreparedMessagePresentation> =
-    {};
+  const presentationsByMessageId: Record<string, PreparedMessagePresentation> = {};
   for (const row of rowsAscending) {
     if (row.kind === 7) continue;
     presentationsByMessageId[row.id] = prepareMessagePresentation({
@@ -145,10 +138,7 @@ function prepareTail(
     });
   }
   const messagesAscending = rowsAscending.filter((row) => row.kind !== 7);
-  const reactionsByMessageId = aggregateReactionsByTarget(
-    rowsAscending,
-    accountPubkey,
-  );
+  const reactionsByMessageId = aggregateReactionsByTarget(rowsAscending, accountPubkey);
   return {
     rowsNewestFirst,
     rowsAscending,
@@ -168,9 +158,7 @@ export function buildBubbleRenderItems(
   presentationsByMessageId: Record<string, PreparedMessagePresentation>,
   reactionsByMessageId: Record<string, ReactionAggregate[]>,
 ): Record<string, PreparedBubbleRenderItem> {
-  const messageById = new Map(
-    messagesAscending.map((message) => [message.id, message] as const),
-  );
+  const messageById = new Map(messagesAscending.map((message) => [message.id, message] as const));
   const items: Record<string, PreparedBubbleRenderItem> = {};
   for (let index = 0; index < messagesAscending.length; index += 1) {
     const message = messagesAscending[index];
@@ -190,43 +178,30 @@ export function buildBubbleRenderItems(
       reactions: reactionsByMessageId[message.id] ?? [],
       olderMessageId: older?.id ?? null,
       groupStart: older == null || older.senderPubkey !== message.senderPubkey,
-      showDate:
-        older == null || isDifferentDay(message.createdAt, older.createdAt),
-      replyTarget: message.replyToId
-        ? (messageById.get(message.replyToId) ?? null)
-        : null,
+      showDate: older == null || isDifferentDay(message.createdAt, older.createdAt),
+      replyTarget: message.replyToId ? (messageById.get(message.replyToId) ?? null) : null,
     };
   }
   return items;
 }
 
-function storeSnapshot(
-  key: string,
-  accountPubkey: string,
-  rows: MessageRow[],
-): void {
+function storeSnapshot(key: string, accountPubkey: string, rows: MessageRow[]): void {
   // The cache is the navigation-time tail, never the screen's expanded paging
   // window. Keeping this invariant here protects every current and future writer.
-  const boundedRows =
-    rows.length > MESSAGES_PAGE_SIZE
-      ? rows.slice(0, MESSAGES_PAGE_SIZE)
-      : rows;
+  const boundedRows = rows.length > MESSAGES_PAGE_SIZE ? rows.slice(0, MESSAGES_PAGE_SIZE) : rows;
   const prepared = prepareTail(accountPubkey, boundedRows);
   cache.delete(key);
   cache.set(key, {
     accountPubkey,
     prepared,
-    reactionsBySelfPubkey: new Map([
-      [accountPubkey, prepared.reactionsByMessageId],
-    ]),
+    reactionsBySelfPubkey: new Map([[accountPubkey, prepared.reactionsByMessageId]]),
   });
   if (cache.size <= MAX_WARM_TAILS) return;
 
   const oldestKey = cache.keys().next().value;
   if (oldestKey !== undefined) {
     cache.delete(oldestKey);
-    if (inFlight.has(oldestKey) || queue.has(oldestKey))
-      advanceGeneration(oldestKey);
+    if (inFlight.has(oldestKey) || queue.has(oldestKey)) advanceGeneration(oldestKey);
     else generations.delete(oldestKey);
   }
 }
@@ -250,7 +225,13 @@ export function getWarmedMessageTailPresentation(
 ): PreparedMessageTail | null {
   if (!accountPubkey || !conversationKey) return null;
   const entry = cache.get(cacheKey(accountPubkey, conversationKey));
-  if (!entry || entry.prepared.rowsNewestFirst.some(row => row.expiresAt != null && row.expiresAt <= Date.now())) return null;
+  if (
+    !entry ||
+    entry.prepared.rowsNewestFirst.some(
+      (row) => row.expiresAt != null && row.expiresAt <= Date.now(),
+    )
+  )
+    return null;
   if (!proximity && (!selfPubkey || selfPubkey === entry.accountPubkey)) {
     return entry.prepared;
   }
@@ -289,10 +270,7 @@ export function replaceWarmedMessageTail(
 }
 
 /** Delete the whole snapshot and make every older native read stale. */
-export function invalidateWarmedMessageTail(
-  accountPubkey: string,
-  conversationKey: string,
-): void {
+export function invalidateWarmedMessageTail(accountPubkey: string, conversationKey: string): void {
   if (!accountPubkey || !conversationKey) return;
   const key = cacheKey(accountPubkey, conversationKey);
   advanceGeneration(key);
@@ -300,7 +278,9 @@ export function invalidateWarmedMessageTail(
 }
 
 type MessageDeadlineListener = (
-  accountPubkey: string, conversationKey: string, updated: { id: string; expiresAt: number | null }[],
+  accountPubkey: string,
+  conversationKey: string,
+  updated: { id: string; expiresAt: number | null }[],
 ) => void;
 
 const deadlineListeners = new Set<MessageDeadlineListener>();
@@ -311,13 +291,19 @@ export function subscribeToMessageDeadlines(listener: MessageDeadlineListener): 
 }
 
 export function emitMessageDeadlines(
-  accountPubkey: string, conversationKey: string, updated: { id: string; expiresAt: number | null }[],
+  accountPubkey: string,
+  conversationKey: string,
+  updated: { id: string; expiresAt: number | null }[],
 ): void {
   invalidateWarmedMessageTail(accountPubkey, conversationKey);
   for (const listener of deadlineListeners) listener(accountPubkey, conversationKey, updated);
 }
 
-type MessageDeletionListener = (accountPubkey: string, conversationKey: string, messageId: string) => void;
+type MessageDeletionListener = (
+  accountPubkey: string,
+  conversationKey: string,
+  messageId: string,
+) => void;
 
 const deletionListeners = new Set<MessageDeletionListener>();
 
@@ -326,27 +312,40 @@ export function subscribeToMessageDeletions(listener: MessageDeletionListener): 
   return () => deletionListeners.delete(listener);
 }
 
-export function emitMessageDeletion(accountPubkey: string, conversationKey: string, messageId: string): void {
+export function emitMessageDeletion(
+  accountPubkey: string,
+  conversationKey: string,
+  messageId: string,
+): void {
   invalidateWarmedMessageTail(accountPubkey, conversationKey);
   for (const listener of deletionListeners) listener(accountPubkey, conversationKey, messageId);
 }
 
 type ConversationHistoryDeletionListener = (
-  accountPubkey: string, conversationKey: string, cutoff: number, futureIds: string[],
+  accountPubkey: string,
+  conversationKey: string,
+  cutoff: number,
+  futureIds: string[],
 ) => void;
 
 const historyDeletionListeners = new Set<ConversationHistoryDeletionListener>();
 
-export function subscribeToConversationHistoryDeletions(listener: ConversationHistoryDeletionListener): () => void {
+export function subscribeToConversationHistoryDeletions(
+  listener: ConversationHistoryDeletionListener,
+): () => void {
   historyDeletionListeners.add(listener);
   return () => historyDeletionListeners.delete(listener);
 }
 
 export function emitConversationHistoryDeletion(
-  accountPubkey: string, conversationKey: string, cutoff: number, futureIds: string[],
+  accountPubkey: string,
+  conversationKey: string,
+  cutoff: number,
+  futureIds: string[],
 ): void {
   invalidateWarmedMessageTail(accountPubkey, conversationKey);
-  for (const listener of historyDeletionListeners) listener(accountPubkey, conversationKey, cutoff, futureIds);
+  for (const listener of historyDeletionListeners)
+    listener(accountPubkey, conversationKey, cutoff, futureIds);
 }
 
 /** Independent extension writes invalidate only the bounded warm windows. */
@@ -397,10 +396,7 @@ export async function warmMessageTail(
 }
 
 /** Queue one whole-window rebuild. Work is serialized with a macrotask yield. */
-export function scheduleMessageTailWarm(
-  accountPubkey: string,
-  conversationKey: string,
-): void {
+export function scheduleMessageTailWarm(accountPubkey: string, conversationKey: string): void {
   if (!accountPubkey || !conversationKey) return;
   const key = cacheKey(accountPubkey, conversationKey);
   if (cache.has(key) || queue.has(key)) return;
@@ -444,8 +440,7 @@ export function mergeStoredMessageIntoTail(accountPubkey: string, row: MessageRo
   if (rows.some((existing) => existing.id === row.id)) return;
 
   // Window order matches the SQLite query: order_at DESC, id ASC.
-  const comesBefore = (a: MessageRow, b: MessageRow): boolean =>
-    isMessageOrderNewer(a, b);
+  const comesBefore = (a: MessageRow, b: MessageRow): boolean => isMessageOrderNewer(a, b);
 
   // A row older than the whole window cannot enter it — the common case once a
   // history backfill moves past the cached newest page.
@@ -466,8 +461,7 @@ export function mergeStoredMessageIntoTail(accountPubkey: string, row: MessageRo
 }
 
 function drainQueue(): void {
-  const next = queue.entries().next().value as
-    [string, WarmRequest] | undefined;
+  const next = queue.entries().next().value as [string, WarmRequest] | undefined;
   if (!next) {
     queueRunning = false;
     return;
@@ -475,9 +469,7 @@ function drainQueue(): void {
 
   const [key, request] = next;
   queue.delete(key);
-  void warmMessageTail(request.accountPubkey, request.conversationKey).finally(
-    () => {
-      setTimeout(drainQueue, 0);
-    },
-  );
+  void warmMessageTail(request.accountPubkey, request.conversationKey).finally(() => {
+    setTimeout(drainQueue, 0);
+  });
 }

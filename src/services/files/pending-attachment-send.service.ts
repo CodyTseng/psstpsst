@@ -19,7 +19,9 @@ const UPLOAD_BYTES_END_PERCENT = 99;
 function uploadByteProgress(sentBytes: number, totalBytes: number): number {
   if (totalBytes <= 0) return UPLOAD_BYTES_START_PERCENT;
   const fraction = Math.max(0, Math.min(1, sentBytes / totalBytes));
-  return Math.floor(UPLOAD_BYTES_START_PERCENT + fraction * (UPLOAD_BYTES_END_PERCENT - UPLOAD_BYTES_START_PERCENT));
+  return Math.floor(
+    UPLOAD_BYTES_START_PERCENT + fraction * (UPLOAD_BYTES_END_PERCENT - UPLOAD_BYTES_START_PERCENT),
+  );
 }
 
 export type PendingAttachmentTarget = { item: PendingAttachment; target: ConversationTarget };
@@ -43,7 +45,9 @@ export const pendingAttachmentSendService = {
   detachAttempt(tempId: string): void {
     const controller = this.controllers.get(tempId);
     if (!controller) return;
-    const shared = [...this.controllers].some(([id, attempt]) => id !== tempId && attempt === controller);
+    const shared = [...this.controllers].some(
+      ([id, attempt]) => id !== tempId && attempt === controller,
+    );
     if (shared) this.controllers.delete(tempId);
     else controller.abort();
   },
@@ -62,19 +66,28 @@ export const pendingAttachmentSendService = {
   },
 
   pause(tempId: string): void {
-    const item = pendingAttachmentsStore.getState().items.find((candidate) => candidate.tempId === tempId);
+    const item = pendingAttachmentsStore
+      .getState()
+      .items.find((candidate) => candidate.tempId === tempId);
     if (!item || !['preparing', 'encrypting', 'uploading'].includes(item.status)) return;
     pendingAttachmentsStore.getState().markPaused(tempId);
     this.detachAttempt(tempId);
     attachmentTransferStore.getState().clear(attachmentTransferKey(item.accountPubkey, tempId));
     const key = this.nearbyUploadKeys.get(tempId);
-    if (key && !this.committedUploadKeys.has(`${item.accountPubkey}:${key}`) && ![...this.nearbyUploadKeys].some(([id, value]) =>
-      id !== tempId && value === key && this.controllers.has(id),
-    )) void nearbyFileUploadService.pause(item.accountPubkey, key);
+    if (
+      key &&
+      !this.committedUploadKeys.has(`${item.accountPubkey}:${key}`) &&
+      ![...this.nearbyUploadKeys].some(
+        ([id, value]) => id !== tempId && value === key && this.controllers.has(id),
+      )
+    )
+      void nearbyFileUploadService.pause(item.accountPubkey, key);
   },
 
   cancel(tempId: string): void {
-    const item = pendingAttachmentsStore.getState().items.find((candidate) => candidate.tempId === tempId);
+    const item = pendingAttachmentsStore
+      .getState()
+      .items.find((candidate) => candidate.tempId === tempId);
     if (!item) return;
     this.detachAttempt(tempId);
     this.preparedFiles.delete(tempId);
@@ -89,7 +102,11 @@ export const pendingAttachmentSendService = {
   },
 
   /** Upload one file once and correlate its pending bubbles across all targets. */
-  async upload(entries: PendingAttachmentTarget[], controller: AbortController, options: Options = {}): Promise<boolean> {
+  async upload(
+    entries: PendingAttachmentTarget[],
+    controller: AbortController,
+    options: Options = {},
+  ): Promise<boolean> {
     const first = entries[0]?.item;
     if (!first) return false;
     const accountPubkey = first.accountPubkey;
@@ -110,18 +127,24 @@ export const pendingAttachmentSendService = {
       }
       return currentById.get(item.tempId);
     };
-    const pending = () => entries.filter(({ item }) => {
-      const value = current(item);
-      return value && value.status !== 'sent';
-    });
+    const pending = () =>
+      entries.filter(({ item }) => {
+        const value = current(item);
+        return value && value.status !== 'sent';
+      });
     const store = pendingAttachmentsStore.getState();
     let localFile: { uri: string; mime: string } | undefined;
     let preparedFile = this.preparedFiles.get(first.tempId);
-    const retained = () => pendingAttachmentsStore.getState().items.filter((item) => {
-      const owner = this.controllers.get(item.tempId);
-      return item.accountPubkey === accountPubkey && entryIds.has(item.tempId)
-        && (!owner || owner === controller) && item.status !== 'sent';
-    });
+    const retained = () =>
+      pendingAttachmentsStore.getState().items.filter((item) => {
+        const owner = this.controllers.get(item.tempId);
+        return (
+          item.accountPubkey === accountPubkey &&
+          entryIds.has(item.tempId) &&
+          (!owner || owner === controller) &&
+          item.status !== 'sent'
+        );
+      });
     try {
       throwIfAborted(controller.signal);
       const active = pending();
@@ -145,24 +168,38 @@ export const pendingAttachmentSendService = {
         durationSec: first.durationSec,
         waveform: first.waveform,
         imageQuality: first.imageQuality,
-        timestamp: first.messageOrderAt == null ? undefined : rumorTimestampFromOrderAt(first.messageOrderAt),
+        timestamp:
+          first.messageOrderAt == null
+            ? undefined
+            : rumorTimestampFromOrderAt(first.messageOrderAt),
         replyToId: first.replyToId,
         subject: options.subject,
         onStep: (step) => {
           if (controller.signal.aborted || step === 'publishing') return;
-          const percent = step === 'encrypting' ? UPLOAD_ENCRYPTING_PERCENT
-            : step === 'uploading' ? UPLOAD_BYTES_START_PERCENT : null;
+          const percent =
+            step === 'encrypting'
+              ? UPLOAD_ENCRYPTING_PERCENT
+              : step === 'uploading'
+                ? UPLOAD_BYTES_START_PERCENT
+                : null;
           for (const { item } of pending()) {
-            if (percent !== null) attachmentTransferStore.getState().update(
-              attachmentTransferKey(accountPubkey, item.tempId), 'upload', percent, 100,
-            );
+            if (percent !== null)
+              attachmentTransferStore
+                .getState()
+                .update(attachmentTransferKey(accountPubkey, item.tempId), 'upload', percent, 100);
             store.setStatus(item.tempId, step);
           }
         },
         onUploadProgress: (sentBytes, totalBytes) => {
-          for (const { item } of pending()) attachmentTransferStore.getState().update(
-            attachmentTransferKey(accountPubkey, item.tempId), 'upload', uploadByteProgress(sentBytes, totalBytes), 100,
-          );
+          for (const { item } of pending())
+            attachmentTransferStore
+              .getState()
+              .update(
+                attachmentTransferKey(accountPubkey, item.tempId),
+                'upload',
+                uploadByteProgress(sentBytes, totalBytes),
+                100,
+              );
         },
         onMediaDimensions: (dimensions) => {
           if (controller.signal.aborted) return;
@@ -177,7 +214,12 @@ export const pendingAttachmentSendService = {
           if (committed) return;
           if (!consumers.length) {
             void nearbyFileUploadService.discard(accountPubkey, cipherSha256Hex);
-          } else if (!consumers.some((item) => item.status !== 'paused' && this.controllers.get(item.tempId) === controller)) {
+          } else if (
+            !consumers.some(
+              (item) =>
+                item.status !== 'paused' && this.controllers.get(item.tempId) === controller,
+            )
+          ) {
             void nearbyFileUploadService.pause(accountPubkey, cipherSha256Hex);
           }
         },
@@ -223,15 +265,16 @@ export const pendingAttachmentSendService = {
       }
       const failures = pending();
       if (!failures.length) return false;
-      for (const { item } of failures) store.markFailed(
-        item.tempId, error instanceof Error ? error.message : String(error),
-      );
+      for (const { item } of failures)
+        store.markFailed(item.tempId, error instanceof Error ? error.message : String(error));
       options.onFailed?.();
       return true;
     } finally {
       for (const { item } of entries) {
         if (this.controllers.get(item.tempId) === controller) {
-          attachmentTransferStore.getState().clear(attachmentTransferKey(accountPubkey, item.tempId));
+          attachmentTransferStore
+            .getState()
+            .clear(attachmentTransferKey(accountPubkey, item.tempId));
           this.controllers.delete(item.tempId);
         }
       }

@@ -19,7 +19,10 @@ import { useMessageExpirySettings } from '@/hooks/use-message-expiry-settings';
 import { useLanguageDirection } from '@/i18n/direction';
 import { DISAPPEARING_DURATIONS, validExpiryDuration } from '@/lib/nostr/disappearing-message';
 import { IS_ELECTRON } from '@/lib/platform';
-import { DEFAULT_MESSAGE_EXPIRY_SLOT, messageExpiryDuration } from '@/services/conversation/message-expiry-preference';
+import {
+  DEFAULT_MESSAGE_EXPIRY_SLOT,
+  messageExpiryDuration,
+} from '@/services/conversation/message-expiry-preference';
 import { setMessageExpirySetting } from '@/services/conversation/message-expiry-sync';
 import { spacing, uiDensity, useThemeColors } from '@/theme';
 
@@ -31,14 +34,17 @@ const UNITS = [
   { name: 'second', seconds: 1 },
 ] as const;
 
-type Unit = typeof UNITS[number];
+type Unit = (typeof UNITS)[number];
 
 function durationParts(seconds: number): Unit {
-  return UNITS.find(unit => seconds % unit.seconds === 0) ?? UNITS[UNITS.length - 1];
+  return UNITS.find((unit) => seconds % unit.seconds === 0) ?? UNITS[UNITS.length - 1];
 }
 
 export function MessageExpirySetting({
-  accountPubkey, conversationKey, legacyDuration, disabled,
+  accountPubkey,
+  conversationKey,
+  legacyDuration,
+  disabled,
 }: {
   accountPubkey: string;
   conversationKey?: string;
@@ -51,7 +57,9 @@ export function MessageExpirySetting({
   const insets = useSafeAreaInsets();
   const { values, loaded } = useMessageExpirySettings(accountPubkey);
   const fallback = values?.get(DEFAULT_MESSAGE_EXPIRY_SLOT) ?? 0;
-  const duration = conversationKey ? messageExpiryDuration(values, conversationKey, legacyDuration) : fallback;
+  const duration = conversationKey
+    ? messageExpiryDuration(values, conversationKey, legacyDuration)
+    : fallback;
   const title = t(conversationKey ? 'chat.disappearing.title' : 'chat.disappearing.default_title');
   const locale = i18n.resolvedLanguage ?? i18n.language;
   const [open, setOpen] = useState(false);
@@ -64,11 +72,19 @@ export function MessageExpirySetting({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
 
-  const formatUnit = (entry: Unit) => new Intl.NumberFormat(locale, { style: 'unit', unit: entry.name, unitDisplay: 'long' });
-  const unitLabel = (entry: Unit) => formatUnit(entry).formatToParts(1).find(part => part.type === 'unit')?.value ?? entry.name;
+  const formatUnit = (entry: Unit) =>
+    new Intl.NumberFormat(locale, { style: 'unit', unit: entry.name, unitDisplay: 'long' });
+  const unitLabel = (entry: Unit) =>
+    formatUnit(entry)
+      .formatToParts(1)
+      .find((part) => part.type === 'unit')?.value ?? entry.name;
   function openUnitMenu() {
     unitTrigger.current?.measureInWindow((x, y, width, height) => {
-      setUnitMenu({ x: direction === 'rtl' ? x : x + width, y: y + (Platform.OS === 'android' ? insets.top : 0), height });
+      setUnitMenu({
+        x: direction === 'rtl' ? x : x + width,
+        y: y + (Platform.OS === 'android' ? insets.top : 0),
+        height,
+      });
     });
   }
   function formatDuration(seconds: number): string {
@@ -104,12 +120,15 @@ export function MessageExpirySetting({
   function saveCustom() {
     if (canSaveCustom && !unitMenu) void save(customSeconds);
   }
-  const hasPreset = duration === null || duration === 0 || DISAPPEARING_DURATIONS.some(seconds => seconds === duration);
+  const hasPreset =
+    duration === null ||
+    duration === 0 ||
+    DISAPPEARING_DURATIONS.some((seconds) => seconds === duration);
   const showDefault = !!conversationKey && fallback > 0;
   const offValue = conversationKey && !showDefault && duration !== 0 ? null : 0;
   const defaultValue = t('chat.disappearing.use_default', { duration: formatDuration(fallback) });
   const options = [
-    ...DISAPPEARING_DURATIONS.map(seconds => ({ seconds, title: formatDuration(seconds) })),
+    ...DISAPPEARING_DURATIONS.map((seconds) => ({ seconds, title: formatDuration(seconds) })),
     { seconds: offValue, title: formatDuration(0) },
     ...(showDefault ? [{ seconds: null, title: defaultValue }] : []),
   ];
@@ -120,71 +139,120 @@ export function MessageExpirySetting({
         title={title}
         value={duration === null && showDefault ? defaultValue : formatDuration(duration ?? 0)}
         trailing={<DirectionalChevron size={18} color={c.textMuted} />}
-        onPress={loaded && !!accountPubkey && !disabled ? () => {
-          setError(false);
-          setEditingCustom(false);
-          setOpen(true);
-        } : undefined}
+        onPress={
+          loaded && !!accountPubkey && !disabled
+            ? () => {
+                setError(false);
+                setEditingCustom(false);
+                setOpen(true);
+              }
+            : undefined
+        }
       />
-      <BottomSheet visible={open} title={editingCustom ? t('chat.disappearing.custom') : title}
-        onHeaderBack={editingCustom ? () => {
-          if (saving) return;
-          closeUnitMenu();
-          setError(false);
-          setEditingCustom(false);
-        } : undefined}
+      <BottomSheet
+        visible={open}
+        title={editingCustom ? t('chat.disappearing.custom') : title}
+        onHeaderBack={
+          editingCustom
+            ? () => {
+                if (saving) return;
+                closeUnitMenu();
+                setError(false);
+                setEditingCustom(false);
+              }
+            : undefined
+        }
         scrollResetKey={editingCustom ? 'custom' : 'presets'}
         onClose={unitMenu ? closeUnitMenu : () => setOpen(false)}
-        modalOverlay={unitMenu && (
-          <ContextMenuOverlay anchor={unitMenu} align={direction === 'rtl' ? 'start' : 'end'} placement="auto"
-            density={IS_ELECTRON ? 'pointer' : 'touch'} onClose={closeUnitMenu}
-            items={UNITS.map(entry => ({
-              key: entry.name,
-              title: unitLabel(entry),
-              selected: unit === entry,
-              icon: <RadioIndicator selected={unit === entry} />,
-              onPress: () => setUnit(entry),
-            }))}
-          />
-        )}
-        contentStyle={{ gap: spacing.md }}>
+        modalOverlay={
+          unitMenu && (
+            <ContextMenuOverlay
+              anchor={unitMenu}
+              align={direction === 'rtl' ? 'start' : 'end'}
+              placement="auto"
+              density={IS_ELECTRON ? 'pointer' : 'touch'}
+              onClose={closeUnitMenu}
+              items={UNITS.map((entry) => ({
+                key: entry.name,
+                title: unitLabel(entry),
+                selected: unit === entry,
+                icon: <RadioIndicator selected={unit === entry} />,
+                onPress: () => setUnit(entry),
+              }))}
+            />
+          )
+        }
+        contentStyle={{ gap: spacing.md }}
+      >
         {editingCustom ? (
           <>
-            <AppInput label={t('message_detail.duration')} value={amount}
-              onChangeText={value => {
+            <AppInput
+              label={t('message_detail.duration')}
+              value={amount}
+              onChangeText={(value) => {
                 const digits = value
-                  .replace(/[\u0660-\u0669]/g, digit => String(digit.charCodeAt(0) - 0x0660))
-                  .replace(/[\u06f0-\u06f9]/g, digit => String(digit.charCodeAt(0) - 0x06f0));
+                  .replace(/[\u0660-\u0669]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
+                  .replace(/[\u06f0-\u06f9]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0));
                 if (digits === '' || (!/\D/.test(digits) && Number(digits) > 0)) setAmount(digits);
               }}
-              inputMode="numeric" keyboardType="number-pad" selectTextOnFocus returnKeyType="done"
-              onSubmitEditing={saveCustom} editable={!saving}
+              inputMode="numeric"
+              keyboardType="number-pad"
+              selectTextOnFocus
+              returnKeyType="done"
+              onSubmitEditing={saveCustom}
+              editable={!saving}
               trailingAccessory={
-                <View ref={unitTrigger} collapsable={false} style={{ width: '40%', alignSelf: 'center' }}>
-                  <AppButton variant="secondary" minimumSize={uiDensity.inputHeight}
-                    contentJustify="between" label={unitLabel(unit)} labelWeight="regular"
+                <View
+                  ref={unitTrigger}
+                  collapsable={false}
+                  style={{ width: '40%', alignSelf: 'center' }}
+                >
+                  <AppButton
+                    variant="secondary"
+                    minimumSize={uiDensity.inputHeight}
+                    contentJustify="between"
+                    label={unitLabel(unit)}
+                    labelWeight="regular"
                     iconRight={<ChevronDown size={spacing.lg} color={c.textMuted} />}
                     accessibilityState={{ expanded: unitMenu !== null }}
-                    disabled={saving} onPress={openUnitMenu} />
+                    disabled={saving}
+                    onPress={openUnitMenu}
+                  />
                 </View>
-              } />
-            <ActionRow layout="vertical" confirm={{
-              label: t('common.save'), loading: saving, disabled: !canSaveCustom, onPress: saveCustom,
-            }} />
+              }
+            />
+            <ActionRow
+              layout="vertical"
+              confirm={{
+                label: t('common.save'),
+                loading: saving,
+                disabled: !canSaveCustom,
+                onPress: saveCustom,
+              }}
+            />
           </>
         ) : (
           <>
-            <AppText variant="caption" tone="muted">{t('chat.disappearing.hint')}</AppText>
+            <AppText variant="caption" tone="muted">
+              {t('chat.disappearing.hint')}
+            </AppText>
             <ListGroup>
-              {options.map(option => (
-                <ListRow key={option.seconds ?? 'default'} title={option.title}
-                  active={duration === option.seconds} selectionMode="single"
+              {options.map((option) => (
+                <ListRow
+                  key={option.seconds ?? 'default'}
+                  title={option.title}
+                  active={duration === option.seconds}
+                  selectionMode="single"
                   trailing={<RadioIndicator selected={duration === option.seconds} />}
-                  onPress={saving ? undefined : () => void save(option.seconds)} />
+                  onPress={saving ? undefined : () => void save(option.seconds)}
+                />
               ))}
-              <ListRow title={t('chat.disappearing.custom')} value={!hasPreset && duration !== null ? formatDuration(duration) : undefined}
+              <ListRow
+                title={t('chat.disappearing.custom')}
+                value={!hasPreset && duration !== null ? formatDuration(duration) : undefined}
                 trailing={<DirectionalChevron size={18} color={c.textMuted} />}
-                onPress={saving ? undefined : startCustom} />
+                onPress={saving ? undefined : startCustom}
+              />
             </ListGroup>
           </>
         )}

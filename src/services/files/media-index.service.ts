@@ -1,8 +1,7 @@
 import { db } from '@/db/client';
 import { messageMedia, type MessageMediaKind } from '@/db/schema';
 import type { Rumor } from '@/db/schema/types';
-import type { EmbeddedMedia } from '@/lib/nostr/embedded-media';
-import { embeddedMediaByUrl } from '@/lib/nostr/embedded-media';
+import { type EmbeddedMedia, embeddedMediaByUrl } from '@/lib/nostr/embedded-media';
 import { findFileMeta } from '@/lib/nostr/file-tags';
 import { messageOrderAt } from '@/lib/nostr/message-order';
 import { parseMessageSegments } from '@/lib/text/message-segments';

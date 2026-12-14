@@ -18,9 +18,11 @@ type State = {
 };
 
 function isValidPrimaryWidth(width: number): boolean {
-  return Number.isSafeInteger(width) &&
+  return (
+    Number.isSafeInteger(width) &&
     width >= wideLayout.primaryMinWidth &&
-    width <= wideLayout.primaryMaxWidth;
+    width <= wideLayout.primaryMaxWidth
+  );
 }
 
 export const useTouchLayoutStore = create<State>((set, get) => ({

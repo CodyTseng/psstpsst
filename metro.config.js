@@ -21,7 +21,9 @@ if (developmentBuild) {
     if (name === '@/components/design-gallery/DesignGallery' || name === '@/i18n/design-gallery') {
       return { type: 'empty' };
     }
-    return resolveRequest?.(context, name, platform) ?? context.resolveRequest(context, name, platform);
+    return (
+      resolveRequest?.(context, name, platform) ?? context.resolveRequest(context, name, platform)
+    );
   };
 }
 

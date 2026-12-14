@@ -31,7 +31,11 @@ test('the Drizzle TypeScript loader transforms modules with the root esbuild', a
 
 // A missing patch must fail the test rather than hang the test runner or CI.
 function bounded(source) {
-  const result = spawnSync(process.execPath, ['--max-old-space-size=128', '-e', source], { cwd: root, timeout: 3000, encoding: 'utf8' });
+  const result = spawnSync(process.execPath, ['--max-old-space-size=128', '-e', source], {
+    cwd: root,
+    timeout: 3000,
+    encoding: 'utf8',
+  });
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
 }
@@ -45,9 +49,15 @@ test('URI decoding preserves query-string behavior and valid UTF-8', () => {
   assert.equal(decode('%FE%FF'), '\uFFFD\uFFFD');
   assert.equal(decode('%FF%41%E2%82%AC%'), '%FFA€%');
   assert.throws(() => decode(null), TypeError);
-  assert.deepEqual({ ...queryString.parse('q=hello+world&tag=%E4%BD%A0&tag=%F0%9F%98%80&empty=&flag') }, {
-    empty: '', flag: null, q: 'hello world', tag: ['你', '😀'],
-  });
+  assert.deepEqual(
+    { ...queryString.parse('q=hello+world&tag=%E4%BD%A0&tag=%F0%9F%98%80&empty=&flag') },
+    {
+      empty: '',
+      flag: null,
+      q: 'hello world',
+      tag: ['你', '😀'],
+    },
+  );
 });
 
 test('malformed percent-encoded URLs finish within a bounded time', () => {

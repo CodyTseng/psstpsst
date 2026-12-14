@@ -127,11 +127,13 @@ private final class FileDropController: NSObject, UIDropInteractionDelegate {
         [weak self] sourceURL, _ in
         defer { group.leave() }
         guard let self, let sourceURL else { return }
-        guard let file = self.copyToCache(
-          sourceURL: sourceURL,
-          suggestedName: suggestedName,
-          type: type
-        ) else { return }
+        guard
+          let file = self.copyToCache(
+            sourceURL: sourceURL,
+            suggestedName: suggestedName,
+            type: type
+          )
+        else { return }
         lock.lock()
         results[index] = file
         lock.unlock()
@@ -141,8 +143,9 @@ private final class FileDropController: NSObject, UIDropInteractionDelegate {
       let files = results.compactMap { $0 }
       guard !files.isEmpty else { return }
       guard let self,
-            dropGeneration == self.generation,
-            self.interaction != nil else {
+        dropGeneration == self.generation,
+        self.interaction != nil
+      else {
         Self.removeTemporaryFiles(files)
         return
       }
@@ -151,12 +154,12 @@ private final class FileDropController: NSObject, UIDropInteractionDelegate {
   }
 
   private func preferredType(for provider: NSItemProvider) -> UTType? {
-    let representsFile = provider.suggestedName?.isEmpty == false ||
-      provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier)
+    let representsFile =
+      provider.suggestedName?.isEmpty == false
+      || provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier)
     guard representsFile else { return nil }
     return provider.registeredContentTypes.first { type in
-      !type.conforms(to: .directory) &&
-        (type.conforms(to: .data) || type.conforms(to: .content))
+      !type.conforms(to: .directory) && (type.conforms(to: .data) || type.conforms(to: .content))
     }
   }
 

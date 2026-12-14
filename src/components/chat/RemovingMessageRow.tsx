@@ -5,7 +5,12 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { messageRemovalTiming } from '@/theme/motion';
 
-export function RemovingMessageRow({ id, play, onFinished, children }: {
+export function RemovingMessageRow({
+  id,
+  play,
+  onFinished,
+  children,
+}: {
   id: string;
   play: boolean;
   onFinished: (id: string) => void;
@@ -15,9 +20,11 @@ export function RemovingMessageRow({ id, play, onFinished, children }: {
   const progress = useSharedValue(1);
   useEffect(() => {
     if (!play || height === undefined) return;
-    progress.set(withTiming(0, messageRemovalTiming, (finished) => {
-      if (finished) scheduleOnRN(onFinished, id);
-    }));
+    progress.set(
+      withTiming(0, messageRemovalTiming, (finished) => {
+        if (finished) scheduleOnRN(onFinished, id);
+      }),
+    );
   }, [height, id, onFinished, play, progress]);
 
   const collapseStyle = useAnimatedStyle(() => ({

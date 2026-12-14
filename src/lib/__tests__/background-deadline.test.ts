@@ -8,17 +8,25 @@ jest.mock('@/platform', () => ({
   platform: {
     backgroundMessaging: {
       isAvailable: () => true,
-      addPulseListener: (listener: () => void) => { mockPulse = listener; return () => {}; },
+      addPulseListener: (listener: () => void) => {
+        mockPulse = listener;
+        return () => {};
+      },
       schedulePulse: (at: number | null) => mockSchedule(at),
     },
     appState: {
       currentState: () => mockState,
-      addChangeListener: (listener: () => void) => { mockStateChanged = listener; return () => {}; },
+      addChangeListener: (listener: () => void) => {
+        mockStateChanged = listener;
+        return () => {};
+      },
     },
   },
 }));
 
-async function flush() { for (let i = 0; i < 12; i++) await Promise.resolve(); }
+async function flush() {
+  for (let i = 0; i < 12; i++) await Promise.resolve();
+}
 
 beforeEach(() => {
   jest.useFakeTimers();

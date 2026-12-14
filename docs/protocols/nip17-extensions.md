@@ -9,14 +9,14 @@ encryption keys, millisecond timestamps, and stable group conversations. Key
 announcement and synchronization are specified separately in the
 [NIP-4E profile](./nip4e.md).
 
-| Event | Extension | Purpose |
-| --- | --- | --- |
-| kind `13` seal | `n` tag | Identify the sender's encryption key |
-| kind `1059` gift wrap | identity-key `p` tag | Route a split-key envelope |
-| message rumor | `ms` tag | Add the millisecond component of creation time |
-| direct chat, file, and reaction rumors | NIP-40 `expiration` tag | Set an absolute expiry deadline |
-| group rumor | `h` tag | Keep one group identity across membership changes |
-| group rumor | `action` tag | Express creation, membership changes, and renaming |
+| Event                                  | Extension               | Purpose                                            |
+| -------------------------------------- | ----------------------- | -------------------------------------------------- |
+| kind `13` seal                         | `n` tag                 | Identify the sender's encryption key               |
+| kind `1059` gift wrap                  | identity-key `p` tag    | Route a split-key envelope                         |
+| message rumor                          | `ms` tag                | Add the millisecond component of creation time     |
+| direct chat, file, and reaction rumors | NIP-40 `expiration` tag | Set an absolute expiry deadline                    |
+| group rumor                            | `h` tag                 | Keep one group identity across membership changes  |
+| group rumor                            | `action` tag            | Express creation, membership changes, and renaming |
 
 Kind `14` chat messages, kind `15` file messages, kind `7` reactions, and their
 NIP-17/NIP-59 envelopes otherwise retain their standard meanings.

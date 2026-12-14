@@ -7,7 +7,10 @@ jest.mock('../../notifications/push-registration.service', () => ({
 }));
 
 jest.mock('../../profile/profile.service', () => ({ cacheProfileEvent: jest.fn(async () => {}) }));
-jest.mock('@/services/explore/favorites', () => ({ applyFavoritesEvent: jest.fn(async () => {}), queueFavoritesPublication: jest.fn() }));
+jest.mock('@/services/explore/favorites', () => ({
+  applyFavoritesEvent: jest.fn(async () => {}),
+  queueFavoritesPublication: jest.fn(),
+}));
 
 const SELF = 'self-pubkey';
 const PRIVATE_SET_D_TAGS = [
@@ -64,7 +67,9 @@ jest.mock('../../conversation/message-expiry-sync', () => ({
   cacheMessageExpirySettingsEvent: jest.fn(async () => {}),
   resumeMessageExpiryPublication: jest.fn(async () => {}),
 }));
-jest.mock('../../relay/configuration-publish.service', () => ({ canApplyConfigurationEvent: async () => true }));
+jest.mock('../../relay/configuration-publish.service', () => ({
+  canApplyConfigurationEvent: async () => true,
+}));
 
 jest.mock('@/platform', () => ({
   platform: {
@@ -143,9 +148,7 @@ jest.mock('../../relay/relay-list.service', () => {
   return {
     ...actual,
     loadAccountDmRelays: jest.fn((pubkey: string) => mockLoadAccountDmRelays(pubkey)),
-    loadAccountWriteRelays: jest.fn((pubkey: string) =>
-      mockLoadAccountWriteRelays(pubkey),
-    ),
+    loadAccountWriteRelays: jest.fn((pubkey: string) => mockLoadAccountWriteRelays(pubkey)),
   };
 });
 
@@ -178,24 +181,15 @@ jest.mock('../../dm/block.service', () => ({
 
 jest.mock('../../files/media-server.service', () => ({
   KIND_BLOSSOM_SERVER_LIST: 10063,
-  applyMediaServersEvent: jest.fn((...args: unknown[]) =>
-    mockApplyMediaServersEvent(...args),
-  ),
+  applyMediaServersEvent: jest.fn((...args: unknown[]) => mockApplyMediaServersEvent(...args)),
 }));
 
 jest.mock('../../emoji/custom-emoji.service', () => ({
-  applyUserEmojiListEvent: jest.fn((...args: unknown[]) =>
-    mockApplyUserEmojiListEvent(...args),
-  ),
+  applyUserEmojiListEvent: jest.fn((...args: unknown[]) => mockApplyUserEmojiListEvent(...args)),
 }));
 
 let eventSerial = 0;
-function makeEvent(
-  kind: number,
-  createdAt: number,
-  tags: string[][] = [],
-  id?: string,
-): Event {
+function makeEvent(kind: number, createdAt: number, tags: string[][] = [], id?: string): Event {
   eventSerial += 1;
   return {
     id: id ?? `event-${eventSerial}`,
@@ -266,7 +260,10 @@ describe('selfEventStream', () => {
     mockSubscribeCalls = [];
     mockUnsubscribes = [];
     mockLoadAccountDmRelays = jest.fn(async () => ['wss://dm-a.example/', 'wss://shared.example/']);
-    mockLoadAccountWriteRelays = jest.fn(async () => ['wss://shared.example/', 'wss://write-b.example/']);
+    mockLoadAccountWriteRelays = jest.fn(async () => [
+      'wss://shared.example/',
+      'wss://write-b.example/',
+    ]);
     mockGetSigner = jest.fn(async () => fakeSigner);
     mockApplyMutedEvent = jest.fn(async () => {});
     mockApplyContactsEvent = jest.fn(async () => {});
@@ -356,7 +353,9 @@ describe('selfEventStream', () => {
 
     const expiry = findSub('self.message-expiry')!;
     expect(expiry.relays).toEqual(['wss://shared.example/', 'wss://write-b.example/']);
-    expect(expiry.filters).toEqual([{ kinds: [30078], authors: [SELF], '#d': ['psstpsst-message-expiry'] }]);
+    expect(expiry.filters).toEqual([
+      { kinds: [30078], authors: [SELF], '#d': ['psstpsst-message-expiry'] },
+    ]);
 
     const discovery = findSub('self.discovery')!;
     expect(discovery.relays).toEqual([...DISCOVERY_RELAYS]);
@@ -378,10 +377,17 @@ describe('selfEventStream', () => {
     await startStream();
 
     expect(mockSubscribeCalls.map((c) => c.label)).toEqual(['self.dm', 'self.message-expiry']);
-    expect(findSub('self.dm')!.filters).toContainEqual({ kinds: [30267], authors: [SELF], '#d': ['psstpsst-my-apps'] });
+    expect(findSub('self.dm')!.filters).toContainEqual({
+      kinds: [30267],
+      authors: [SELF],
+      '#d': ['psstpsst-my-apps'],
+    });
     const favorites = makeEvent(30267, 100, [['d', 'psstpsst-my-apps']]);
-    deliver('self.dm', favorites); await flush();
-    expect(jest.requireMock('@/services/explore/favorites').applyFavoritesEvent).toHaveBeenCalledWith(SELF, favorites, fakeSigner);
+    deliver('self.dm', favorites);
+    await flush();
+    expect(
+      jest.requireMock('@/services/explore/favorites').applyFavoritesEvent,
+    ).toHaveBeenCalledWith(SELF, favorites, fakeSigner);
   });
 
   it('dispatches a key change synchronously without waiting for a UI timer', async () => {
@@ -449,27 +455,39 @@ describe('selfEventStream', () => {
     }
     await flush();
 
-    expect(jest.requireMock('@/services/explore/favorites').applyFavoritesEvent).toHaveBeenCalledWith(SELF, favorites, fakeSigner);
+    expect(
+      jest.requireMock('@/services/explore/favorites').applyFavoritesEvent,
+    ).toHaveBeenCalledWith(SELF, favorites, fakeSigner);
     expect(mockApplyMutedEvent).toHaveBeenCalledWith(SELF, muted, fakeSigner);
     expect(mockApplyContactsEvent).toHaveBeenCalledWith(SELF, contacts, fakeSigner);
     expect(mockApplyBlockedEvent).toHaveBeenCalledWith(SELF, blocked, fakeSigner);
-    expect(jest.requireMock('../../conversation/conversation-prefs.service').applyPinnedEvent)
-      .toHaveBeenCalledWith(SELF, pinned, fakeSigner);
-    expect(mockReplStore.get(JSON.stringify([SELF, 30000, 'psstpsst-pinned']))?.event).toEqual(pinned);
+    expect(
+      jest.requireMock('../../conversation/conversation-prefs.service').applyPinnedEvent,
+    ).toHaveBeenCalledWith(SELF, pinned, fakeSigner);
+    expect(mockReplStore.get(JSON.stringify([SELF, 30000, 'psstpsst-pinned']))?.event).toEqual(
+      pinned,
+    );
     expect(mockApplyContactsEvent).toHaveBeenCalledTimes(1);
     expect(mockReplStore.has(JSON.stringify([SELF, 30078, 'psstpsst-saved-groups']))).toBe(false);
     expect(mockApplyUserEmojiListEvent).toHaveBeenCalledWith(SELF, emoji);
-    expect(jest.requireMock('../../conversation/message-expiry-sync').applyMessageExpirySettingsEvent)
-      .toHaveBeenCalledWith(SELF, expiry, fakeSigner);
+    expect(
+      jest.requireMock('../../conversation/message-expiry-sync').applyMessageExpirySettingsEvent,
+    ).toHaveBeenCalledWith(SELF, expiry, fakeSigner);
     expect(mockApplyMediaServersEvent).toHaveBeenCalledWith(SELF, media);
   });
 
   it('registers a live expiry snapshot before waiting for the signer', async () => {
     await startStream();
-    const { cacheMessageExpirySettingsEvent, applyMessageExpirySettingsEvent } =
-      jest.requireMock('../../conversation/message-expiry-sync');
+    const { cacheMessageExpirySettingsEvent, applyMessageExpirySettingsEvent } = jest.requireMock(
+      '../../conversation/message-expiry-sync',
+    );
     let release!: () => void;
-    cacheMessageExpirySettingsEvent.mockImplementationOnce(() => new Promise<void>(resolve => { release = resolve; }));
+    cacheMessageExpirySettingsEvent.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+    );
     const expiry = makeEvent(30078, 100, [['d', 'psstpsst-message-expiry']]);
     deliver('self.message-expiry', expiry);
     expect(cacheMessageExpirySettingsEvent).toHaveBeenCalledWith(expiry);
@@ -688,7 +706,7 @@ describe('selfEventStream', () => {
     { kinds: [10030], authors: [SELF] },
     { kinds: [10063], authors: [SELF] },
     { kinds: [10002, 10050], authors: [SELF] },
-  ])('retains metadata filters when every relay is shared: %j', async filter => {
+  ])('retains metadata filters when every relay is shared: %j', async (filter) => {
     mockLoadAccountDmRelays = jest.fn(async () => [...DISCOVERY_RELAYS]);
     mockLoadAccountWriteRelays = jest.fn(async () => [...DISCOVERY_RELAYS]);
     await startStream();
@@ -700,7 +718,8 @@ describe('selfEventStream', () => {
     const incoming = makeEvent(0, 200);
     deliver('self.write', incoming);
     await flush();
-    expect(jest.requireMock('../../profile/profile.service').cacheProfileEvent).toHaveBeenCalledWith(incoming);
+    expect(
+      jest.requireMock('../../profile/profile.service').cacheProfileEvent,
+    ).toHaveBeenCalledWith(incoming);
   });
-
 });

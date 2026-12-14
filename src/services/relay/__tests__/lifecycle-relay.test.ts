@@ -15,12 +15,21 @@ class Socket {
   send = jest.fn((_message: string) => {
     if (this.readyState !== Socket.OPEN) throw new Error('write after close');
   });
-  constructor() { Socket.latest = this; }
-  close() { this.readyState = Socket.CLOSING; }
+  constructor() {
+    Socket.latest = this;
+  }
+  close() {
+    this.readyState = Socket.CLOSING;
+  }
 }
 
-beforeEach(() => { jest.useFakeTimers(); });
-afterEach(() => { jest.clearAllTimers(); jest.useRealTimers(); });
+beforeEach(() => {
+  jest.useFakeTimers();
+});
+afterEach(() => {
+  jest.clearAllTimers();
+  jest.useRealTimers();
+});
 
 async function connectedRelay() {
   const relay = new LifecycleRelay('wss://relay.example/', {
@@ -43,7 +52,10 @@ it('finishes queued subscription cleanup before closing the socket', async () =>
   relay.close();
   await Promise.resolve();
   expect(socket.send.mock.calls.map((args) => JSON.parse(args[0] as string).slice(0, 2))).toEqual([
-    ['REQ', 'first'], ['REQ', 'second'], ['CLOSE', 'first'], ['CLOSE', 'second'],
+    ['REQ', 'first'],
+    ['REQ', 'second'],
+    ['CLOSE', 'first'],
+    ['CLOSE', 'second'],
   ]);
   expect(socket.readyState).toBe(Socket.CLOSING);
 });
@@ -77,7 +89,9 @@ it('retires a closing socket after subscribe returns instead of rejecting an uno
 
 it('recovers from synchronous subscription write failures on an apparently open socket', async () => {
   const relay = await connectedRelay();
-  Socket.latest.send.mockImplementation(() => { throw new Error('socket write failed'); });
+  Socket.latest.send.mockImplementation(() => {
+    throw new Error('socket write failed');
+  });
   const onclose = jest.fn();
   relay.onclose = onclose;
   relay.subscribe([{ kinds: [1] }], { id: 'write-failure' });
@@ -98,16 +112,34 @@ it('handles failed AUTH frames without an unobserved rejection', async () => {
 
 it('preserves a negative OK as an explicit rejection even with timeout text', async () => {
   const relay = await connectedRelay();
-  const event: Event = { id: 'a'.repeat(64), pubkey: 'b'.repeat(64), kind: 1, created_at: 1, tags: [], content: '', sig: '' };
+  const event: Event = {
+    id: 'a'.repeat(64),
+    pubkey: 'b'.repeat(64),
+    kind: 1,
+    created_at: 1,
+    tags: [],
+    content: '',
+    sig: '',
+  };
   const pending = expect(relay.publish(event)).rejects.toBeInstanceOf(RelayPublishRejection);
-  relay._onmessage({ data: JSON.stringify(['OK', event.id, false, 'publish timed out']) } as MessageEvent);
+  relay._onmessage({
+    data: JSON.stringify(['OK', event.id, false, 'publish timed out']),
+  } as MessageEvent);
   await pending;
   relay.close();
 });
 
 it('leaves socket closure retryable without a negative OK', async () => {
   const relay = await connectedRelay();
-  const event: Event = { id: 'a'.repeat(64), pubkey: 'b'.repeat(64), kind: 1, created_at: 1, tags: [], content: '', sig: '' };
+  const event: Event = {
+    id: 'a'.repeat(64),
+    pubkey: 'b'.repeat(64),
+    kind: 1,
+    created_at: 1,
+    tags: [],
+    content: '',
+    sig: '',
+  };
   const pending = expect(relay.publish(event)).rejects.not.toBeInstanceOf(RelayPublishRejection);
   relay.close();
   await pending;
@@ -122,9 +154,19 @@ it.each([
   ['9007199254740992', undefined],
 ])('decodes the optional NIP-01 retry parameter %s', async (params, retryAfterMs) => {
   const relay = await connectedRelay();
-  const event: Event = { id: 'a'.repeat(64), pubkey: 'b'.repeat(64), kind: 1, created_at: 1, tags: [], content: '', sig: '' };
+  const event: Event = {
+    id: 'a'.repeat(64),
+    pubkey: 'b'.repeat(64),
+    kind: 1,
+    created_at: 1,
+    tags: [],
+    content: '',
+    sig: '',
+  };
   const pending = expect(relay.publish(event)).rejects.toMatchObject({ retryAfterMs });
-  relay._onmessage({ data: JSON.stringify(['OK', event.id, false, 'rate-limited: slow down', params]) } as MessageEvent);
+  relay._onmessage({
+    data: JSON.stringify(['OK', event.id, false, 'rate-limited: slow down', params]),
+  } as MessageEvent);
   await pending;
   relay.close();
 });

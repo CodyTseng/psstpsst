@@ -7,7 +7,9 @@ const listeners = new Set<LaunchListener>();
 
 export function subscribeInlineApplicationLaunch(listener: LaunchListener) {
   listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 /** Android tasks return navigation to the main router; Electron uses its current host router. */

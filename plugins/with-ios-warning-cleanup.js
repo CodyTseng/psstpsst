@@ -7,7 +7,11 @@ function removeDuplicateCppRuntimeFlag(project) {
   const configurations = project.pbxXCBuildConfigurationSection();
 
   for (const configuration of Object.values(configurations)) {
-    if (!configuration || typeof configuration !== 'object' || configuration.isa !== 'XCBuildConfiguration') {
+    if (
+      !configuration ||
+      typeof configuration !== 'object' ||
+      configuration.isa !== 'XCBuildConfiguration'
+    ) {
       continue;
     }
 
@@ -16,7 +20,9 @@ function removeDuplicateCppRuntimeFlag(project) {
       continue;
     }
 
-    configuration.buildSettings.OTHER_LDFLAGS = flags.filter((flag) => flag !== '"-lc++"' && flag !== '-lc++');
+    configuration.buildSettings.OTHER_LDFLAGS = flags.filter(
+      (flag) => flag !== '"-lc++"' && flag !== '-lc++',
+    );
   }
 
   return project;
@@ -59,7 +65,9 @@ const withIosWarningCleanup = (config) => {
   });
 
   config = withPodfile(config, (config) => {
-    config.modResults.contents = addViewShotPrivacyDeploymentTargetPatch(config.modResults.contents);
+    config.modResults.contents = addViewShotPrivacyDeploymentTargetPatch(
+      config.modResults.contents,
+    );
     return config;
   });
 

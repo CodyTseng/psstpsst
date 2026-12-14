@@ -6,12 +6,18 @@ import {
   fetchAndDecryptAttachment,
   getCachedAttachmentUri,
   getSessionCachedUri,
+  type AttachmentFetchOptions,
 } from '@/services/files/file-attachment.service';
 
-import { attachmentDownloadTaskKey, runAttachmentDownload } from '@/services/files/attachment-download-task';
-import type { AttachmentFetchOptions } from '@/services/files/file-attachment.service';
+import {
+  attachmentDownloadTaskKey,
+  runAttachmentDownload,
+} from '@/services/files/attachment-download-task';
 
-import { attachmentDownloadKey, attachmentTransferStore } from '@/services/files/attachment-transfer-state';
+import {
+  attachmentDownloadKey,
+  attachmentTransferStore,
+} from '@/services/files/attachment-transfer-state';
 import { useAttachmentTransfer } from '@/stores/attachment-transfer.store';
 
 import { useAttachment, type UseAttachment } from '../use-attachment';
@@ -29,7 +35,8 @@ jest.mock('@/services/files/file-attachment.service', () => ({
     const task = jest.requireActual('@/services/files/attachment-download-task');
     return task.runAttachmentDownload(
       task.attachmentDownloadTaskKey(options.accountPubkey ?? null, meta),
-      options.signal, (signal: AbortSignal) => mockDownload(meta, { ...options, signal }),
+      options.signal,
+      (signal: AbortSignal) => mockDownload(meta, { ...options, signal }),
     );
   }),
   getCachedAttachmentUri: jest.fn(),
@@ -70,9 +77,13 @@ describe('useAttachment download controls', () => {
         <Harness />
       </ScreenshotAttachmentContext.Provider>
     );
-    await act(async () => { renderer = create(context(null)); });
+    await act(async () => {
+      renderer = create(context(null));
+    });
     expect(result!.state.status).toBe('checking');
-    await act(async () => { renderer!.update(context('file:///fixture.jpg')); });
+    await act(async () => {
+      renderer!.update(context('file:///fixture.jpg'));
+    });
     expect(result!.state).toEqual({ status: 'ready', localUri: 'file:///fixture.jpg' });
     expect(getSessionCachedUri).not.toHaveBeenCalled();
     expect(getCachedAttachmentUri).not.toHaveBeenCalled();
@@ -85,12 +96,16 @@ describe('useAttachment download controls', () => {
       result = useAttachment(META, { autoLoad: false });
       return null;
     }
-    await act(async () => { renderer = create(<Harness />); });
+    await act(async () => {
+      renderer = create(<Harness />);
+    });
     expect(getCachedAttachmentUri).toHaveBeenCalledWith(META);
     expect(fetchAndDecryptAttachment).not.toHaveBeenCalled();
     expect(result!.state.status).toBe('idle');
 
-    await act(async () => { result!.load(); });
+    await act(async () => {
+      result!.load();
+    });
     expect(fetchAndDecryptAttachment).toHaveBeenCalledTimes(1);
     expect(result!.state).toEqual({ status: 'ready', localUri: '/attachments/ready.jpg' });
   });
@@ -101,26 +116,44 @@ describe('useAttachment download controls', () => {
       result = useAttachment(META, { autoLoad: false });
       return null;
     }
-    await act(async () => { renderer = create(<Harness />); });
+    await act(async () => {
+      renderer = create(<Harness />);
+    });
     expect(fetchAndDecryptAttachment).not.toHaveBeenCalled();
     expect(result!.state).toEqual({ status: 'ready', localUri: '/attachments/cached.jpg' });
   });
 
   it('passes a sender for fallback while sharing the same attachment across senders', async () => {
-    const first = 'd'.repeat(64), second = 'e'.repeat(64);
+    const first = 'd'.repeat(64),
+      second = 'e'.repeat(64);
     let finish!: (uri: string) => void;
-    mockDownload.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+    mockDownload.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
     const states: Record<string, UseAttachment> = {};
     function Harness({ senderPubkey, autoLoad }: { senderPubkey: string; autoLoad: boolean }) {
       states[senderPubkey] = useAttachment(META, { senderPubkey, autoLoad });
       return null;
     }
     await act(async () => {
-      renderer = create(<><Harness senderPubkey={first} autoLoad /><Harness senderPubkey={second} autoLoad={false} /></>);
+      renderer = create(
+        <>
+          <Harness senderPubkey={first} autoLoad />
+          <Harness senderPubkey={second} autoLoad={false} />
+        </>,
+      );
     });
     expect(fetchAndDecryptAttachment).toHaveBeenCalledTimes(1);
-    expect(fetchAndDecryptAttachment).toHaveBeenCalledWith(META, expect.objectContaining({ accountPubkey: 'account', senderPubkey: first }));
-    await act(async () => { finish('/attachments/first.jpg'); });
+    expect(fetchAndDecryptAttachment).toHaveBeenCalledWith(
+      META,
+      expect.objectContaining({ accountPubkey: 'account', senderPubkey: first }),
+    );
+    await act(async () => {
+      finish('/attachments/first.jpg');
+    });
     expect(states[first].state.status).toBe('ready');
     expect(states[second].state).toEqual(states[first].state);
     expect(mockDownload).toHaveBeenCalledTimes(1);
@@ -128,18 +161,30 @@ describe('useAttachment download controls', () => {
 
   it('keeps local lookup separate from a missing attachment and never discards a ready URI', async () => {
     let resolve!: (uri: string | null) => void;
-    jest.mocked(getCachedAttachmentUri).mockReturnValue(new Promise((done) => { resolve = done; }));
+    jest.mocked(getCachedAttachmentUri).mockReturnValue(
+      new Promise((done) => {
+        resolve = done;
+      }),
+    );
     function Harness({ autoLoad }: { autoLoad: boolean }) {
       result = useAttachment(META, { autoLoad });
       return null;
     }
-    act(() => { renderer = create(<Harness autoLoad={false} />); });
+    act(() => {
+      renderer = create(<Harness autoLoad={false} />);
+    });
     expect(result!.state.status).toBe('checking');
     expect(fetchAndDecryptAttachment).not.toHaveBeenCalled();
-    await act(async () => { resolve('/attachments/local.jpg'); });
+    await act(async () => {
+      resolve('/attachments/local.jpg');
+    });
     expect(result!.state).toEqual({ status: 'ready', localUri: '/attachments/local.jpg' });
-    await act(async () => { renderer!.update(<Harness autoLoad />); });
-    await act(async () => { renderer!.update(<Harness autoLoad={false} />); });
+    await act(async () => {
+      renderer!.update(<Harness autoLoad />);
+    });
+    await act(async () => {
+      renderer!.update(<Harness autoLoad={false} />);
+    });
     expect(result!.state).toEqual({ status: 'ready', localUri: '/attachments/local.jpg' });
     expect(fetchAndDecryptAttachment).not.toHaveBeenCalled();
     expect(getCachedAttachmentUri).toHaveBeenCalledTimes(1);
@@ -147,7 +192,12 @@ describe('useAttachment download controls', () => {
 
   it('shares one URL download and its progress across two different messages', async () => {
     let finish!: (uri: string) => void;
-    mockDownload.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    mockDownload.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
     const states: Record<string, UseAttachment> = {};
     const percents: Record<string, number | null> = {};
     function Harness({ id }: { id: string }) {
@@ -156,19 +206,32 @@ describe('useAttachment download controls', () => {
       return null;
     }
     await act(async () => {
-      renderer = create(<><Harness id="first" /><Harness id="second" /></>);
+      renderer = create(
+        <>
+          <Harness id="first" />
+          <Harness id="second" />
+        </>,
+      );
     });
     expect(fetchAndDecryptAttachment).toHaveBeenCalledTimes(1);
     const key = attachmentDownloadKey('account', META.url);
     try {
-      await act(async () => { attachmentTransferStore.getState().update(key, 'network', 25, 100); });
+      await act(async () => {
+        attachmentTransferStore.getState().update(key, 'network', 25, 100);
+      });
       expect(percents).toEqual({ first: 25, second: 25 });
-      await act(async () => { attachmentTransferStore.getState().update(key, 'network', 75, 100); });
+      await act(async () => {
+        attachmentTransferStore.getState().update(key, 'network', 75, 100);
+      });
       expect(percents).toEqual({ first: 75, second: 75 });
-      await act(async () => { finish('/attachments/shared.jpg'); });
+      await act(async () => {
+        finish('/attachments/shared.jpg');
+      });
       expect(states.first.state).toEqual({ status: 'ready', localUri: '/attachments/shared.jpg' });
       expect(states.second.state).toEqual(states.first.state);
-    } finally { act(() => attachmentTransferStore.getState().clear(key)); }
+    } finally {
+      act(() => attachmentTransferStore.getState().clear(key));
+    }
   });
 
   it('does not merge different attachment URLs even when the ciphertext hash matches', async () => {
@@ -178,30 +241,39 @@ describe('useAttachment download controls', () => {
       return null;
     }
     await act(async () => {
-      renderer = create(<><Harness url="https://first.example/file" /><Harness url="https://second.example/file" /></>);
+      renderer = create(
+        <>
+          <Harness url="https://first.example/file" />
+          <Harness url="https://second.example/file" />
+        </>,
+      );
     });
     expect(fetchAndDecryptAttachment).toHaveBeenCalledTimes(2);
   });
 
   it('pauses an active fetch and starts a fresh resumable attempt', async () => {
     let resumeDownload: ((uri: string) => void) | undefined;
-    mockDownload.mockImplementationOnce((_meta, options) =>
-      new Promise((_resolve, reject) => {
-        options?.signal?.addEventListener(
-          'abort',
-          () => {
-            const error = new Error('paused');
-            error.name = 'AbortError';
-            reject(error);
-          },
-          { once: true },
-        );
-      }),
-    ).mockImplementationOnce(
-      () => new Promise((resolve) => {
-        resumeDownload = resolve;
-      }),
-    );
+    mockDownload
+      .mockImplementationOnce(
+        (_meta, options) =>
+          new Promise((_resolve, reject) => {
+            options?.signal?.addEventListener(
+              'abort',
+              () => {
+                const error = new Error('paused');
+                error.name = 'AbortError';
+                reject(error);
+              },
+              { once: true },
+            );
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resumeDownload = resolve;
+          }),
+      );
 
     function Harness() {
       result = useAttachment(META, {
@@ -239,26 +311,58 @@ describe('useAttachment download controls', () => {
   });
   it('reconnects paused and deferred consumers when a sibling resumes', async () => {
     let finish!: (uri: string) => void;
-    mockDownload.mockImplementationOnce((_meta, options) => new Promise((_resolve, reject) => {
-      options.signal?.addEventListener('abort', () => {
-        const error = new Error('paused'); error.name = 'AbortError'; reject(error);
-      });
-    })).mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    mockDownload
+      .mockImplementationOnce(
+        (_meta, options) =>
+          new Promise((_resolve, reject) => {
+            options.signal?.addEventListener('abort', () => {
+              const error = new Error('paused');
+              error.name = 'AbortError';
+              reject(error);
+            });
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+      );
     const consumers: Record<string, UseAttachment> = {};
     function Harness({ id, autoLoad = true }: { id: string; autoLoad?: boolean }) {
       consumers[id] = useAttachment(META, { autoLoad });
       return null;
     }
     await act(async () => {
-      renderer = create(<><Harness id="image" /><Harness id="viewer" /><Harness id="deferred" autoLoad={false} /></>);
+      renderer = create(
+        <>
+          <Harness id="image" />
+          <Harness id="viewer" />
+          <Harness id="deferred" autoLoad={false} />
+        </>,
+      );
     });
     expect(mockDownload).toHaveBeenCalledTimes(1);
-    await act(async () => { consumers.image.pause(); });
-    expect(Object.values(consumers).map((consumer) => consumer.state.status)).toEqual(['paused', 'paused', 'paused']);
-    await act(async () => { consumers.image.resume(); });
+    await act(async () => {
+      consumers.image.pause();
+    });
+    expect(Object.values(consumers).map((consumer) => consumer.state.status)).toEqual([
+      'paused',
+      'paused',
+      'paused',
+    ]);
+    await act(async () => {
+      consumers.image.resume();
+    });
     expect(mockDownload).toHaveBeenCalledTimes(2);
-    expect(Object.values(consumers).map((consumer) => consumer.state.status)).toEqual(['loading', 'loading', 'loading']);
-    await act(async () => { finish('/attachments/resumed.jpg'); });
+    expect(Object.values(consumers).map((consumer) => consumer.state.status)).toEqual([
+      'loading',
+      'loading',
+      'loading',
+    ]);
+    await act(async () => {
+      finish('/attachments/resumed.jpg');
+    });
     for (const consumer of Object.values(consumers)) {
       expect(consumer.state).toEqual({ status: 'ready', localUri: '/attachments/resumed.jpg' });
     }
@@ -267,27 +371,61 @@ describe('useAttachment download controls', () => {
   it('observes a replacement started outside the hook and ignores late aborted results', async () => {
     let finishOld!: (uri: string) => void;
     let finishNew!: (uri: string) => void;
-    mockDownload.mockImplementationOnce(() => new Promise((resolve) => { finishOld = resolve; }));
-    function Harness() { result = useAttachment(META); return null; }
-    await act(async () => { renderer = create(<Harness />); });
-    await act(async () => { result.pause(); });
+    mockDownload.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishOld = resolve;
+        }),
+    );
+    function Harness() {
+      result = useAttachment(META);
+      return null;
+    }
+    await act(async () => {
+      renderer = create(<Harness />);
+    });
+    await act(async () => {
+      result.pause();
+    });
     const key = attachmentDownloadTaskKey('account', META);
     let replacement!: Promise<string>;
     await act(async () => {
-      replacement = runAttachmentDownload(key, undefined, () => new Promise((resolve) => { finishNew = resolve; }));
+      replacement = runAttachmentDownload(
+        key,
+        undefined,
+        () =>
+          new Promise((resolve) => {
+            finishNew = resolve;
+          }),
+      );
     });
     expect(result.state.status).toBe('loading');
-    await act(async () => { finishOld('/attachments/old.jpg'); });
+    await act(async () => {
+      finishOld('/attachments/old.jpg');
+    });
     expect(result.state.status).toBe('loading');
-    await act(async () => { finishNew('/attachments/new.jpg'); await replacement; });
+    await act(async () => {
+      finishNew('/attachments/new.jpg');
+      await replacement;
+    });
     expect(result.state).toEqual({ status: 'ready', localUri: '/attachments/new.jpg' });
   });
 
   it('keeps an integrity rejection terminal for the download controls', async () => {
     mockDownload.mockRejectedValueOnce({ kind: 'integrity' });
     const consumers: Record<string, UseAttachment> = {};
-    function Harness({ id }: { id: string }) { consumers[id] = useAttachment(META); return null; }
-    await act(async () => { renderer = create(<><Harness id="original" /><Harness id="sibling" /></>); });
+    function Harness({ id }: { id: string }) {
+      consumers[id] = useAttachment(META);
+      return null;
+    }
+    await act(async () => {
+      renderer = create(
+        <>
+          <Harness id="original" />
+          <Harness id="sibling" />
+        </>,
+      );
+    });
     expect(consumers.original.state).toEqual({ status: 'error', kind: 'integrity' });
     expect(consumers.sibling.state).toEqual({ status: 'error', kind: 'integrity' });
     await act(async () => {
@@ -299,5 +437,4 @@ describe('useAttachment download controls', () => {
     expect(consumers.sibling.state).toEqual({ status: 'error', kind: 'integrity' });
     expect(mockDownload).toHaveBeenCalledTimes(1);
   });
-
 });

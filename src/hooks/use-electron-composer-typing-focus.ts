@@ -35,8 +35,7 @@ export function useElectronComposerTypingFocus({ enabled, inputRef }: Options) {
       const activeModal = document.querySelector('[aria-modal="true"]');
       if (
         activeModal &&
-        (!inputRef.current ||
-          !activeModal.contains(inputRef.current as unknown as Node))
+        (!inputRef.current || !activeModal.contains(inputRef.current as unknown as Node))
       ) {
         return;
       }

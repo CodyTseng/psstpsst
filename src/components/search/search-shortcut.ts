@@ -36,7 +36,5 @@ export function resolveSearchPlaceholder(
   shortcutHint: string | undefined,
   focused: boolean,
 ): string {
-  return shortcutHint && !focused
-    ? `${placeholder} (${shortcutHint})`
-    : placeholder;
+  return shortcutHint && !focused ? `${placeholder} (${shortcutHint})` : placeholder;
 }

@@ -61,7 +61,8 @@ final class ProgressiveEdgeBlur: UIView {
     }
     animator.fractionComplete = 0.10
     self.animator = animator
-    material.contentView.backgroundColor = usesDarkMaterial
+    material.contentView.backgroundColor =
+      usesDarkMaterial
       ? UIColor.black.withAlphaComponent(0.08)
       : .clear
   }

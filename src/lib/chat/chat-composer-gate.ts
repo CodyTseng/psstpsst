@@ -1,11 +1,7 @@
 import type { DmSupportStatus } from '@/hooks/use-dm-support';
 
 export type ChatComposerGateStatus =
-  | 'checking'
-  | 'unsupported'
-  | 'proximity_identity_changed'
-  | 'group_read_only'
-  | null;
+  'checking' | 'unsupported' | 'proximity_identity_changed' | 'group_read_only' | null;
 
 export function resolveChatComposerGate({
   isProximity,

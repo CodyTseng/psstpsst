@@ -113,9 +113,7 @@ export function SettingsHub() {
     <AppScreen
       edges={[]}
       floatingTabBar
-      floatingHeader={
-        <ScreenHeader tabRoot title={t('tabs.me')} />
-      }
+      floatingHeader={<ScreenHeader tabRoot title={t('tabs.me')} />}
     >
       <ScrollView
         ref={scrollRef}
@@ -146,9 +144,7 @@ export function SettingsHub() {
         >
           {({ pressed }) => (
             <>
-              {pressed || profileActive ? (
-                <InteractionOverlay />
-              ) : null}
+              {pressed || profileActive ? <InteractionOverlay /> : null}
               <Avatar
                 pubkey={activePubkey ?? ''}
                 picture={previewAvatar ?? profile?.picture}
@@ -162,11 +158,7 @@ export function SettingsHub() {
                 {profile?.nip05 && activePubkey ? (
                   <Nip05Label nip05={profile.nip05} pubkey={activePubkey} />
                 ) : null}
-                <MiddleEllipsizedText
-                  value={npub}
-                  color={c.textMuted}
-                  variant="caption"
-                />
+                <MiddleEllipsizedText value={npub} color={c.textMuted} variant="caption" />
               </View>
               <IconButton
                 variant="plain"
@@ -225,8 +217,11 @@ export function SettingsHub() {
             title={t('settings.notifications')}
             trailing={chevron}
             onPress={() => {
-              void notificationService.prepareSettings()
-                .catch(error => console.warn('[notifications] Unable to prepare settings.', error))
+              void notificationService
+                .prepareSettings()
+                .catch((error) =>
+                  console.warn('[notifications] Unable to prepare settings.', error),
+                )
                 .then(() => openInDetailPane('/notifications'));
             }}
             active={selection.settingsItem === 'notifications'}
@@ -239,14 +234,18 @@ export function SettingsHub() {
             active={selection.settingsItem === 'appearance'}
           />
           <ListRow
-            icon={<Languages size={iconSize.row} strokeWidth={iconStrokeWidth.default} color={c.text} />}
+            icon={
+              <Languages size={iconSize.row} strokeWidth={iconStrokeWidth.default} color={c.text} />
+            }
             title={t('settings.language')}
             trailing={chevron}
             onPress={() => openInDetailPane('/language')}
             active={selection.settingsItem === 'language'}
           />
           <ListRow
-            icon={<Clock size={iconSize.row} strokeWidth={iconStrokeWidth.default} color={c.text} />}
+            icon={
+              <Clock size={iconSize.row} strokeWidth={iconStrokeWidth.default} color={c.text} />
+            }
             title={t('date_time.title')}
             trailing={chevron}
             onPress={() => openInDetailPane('/date-time')}
@@ -325,7 +324,6 @@ export function SettingsHub() {
             active={selection.settingsItem === 'about'}
           />
         </ListGroup>
-
       </ScrollView>
 
       <NpubQrSheet

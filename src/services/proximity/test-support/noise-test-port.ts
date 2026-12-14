@@ -10,7 +10,7 @@ import {
   PROXIMITY_MAX_SESSION_AGE_MS,
   PROXIMITY_MAX_SESSION_BYTES,
   PROXIMITY_VERSION,
-  ProximityPacketType,
+  type ProximityPacketType,
 } from '../proximity-protocol';
 
 const crypto = wrapCrypto(pureJsCrypto);
@@ -94,7 +94,10 @@ export function createNoiseTestPort(): NoisePort {
   return {
     async ensureIdentity(account) {
       let pair = identities.get(account);
-      if (!pair) { pair = pureJsCrypto.generateX25519KeyPair(); identities.set(account, pair); }
+      if (!pair) {
+        pair = pureJsCrypto.generateX25519KeyPair();
+        identities.set(account, pair);
+      }
       return pair.publicKey.slice();
     },
     async createAccountHandshake(account, role) {
@@ -102,7 +105,10 @@ export function createNoiseTestPort(): NoisePort {
       if (!pair) throw new Error('Noise credential unavailable');
       return this.createHandshake(role, pair.privateKey);
     },
-    async removeIdentity(account) { identities.get(account)?.privateKey.fill(0); identities.delete(account); },
+    async removeIdentity(account) {
+      identities.get(account)?.privateKey.fill(0);
+      identities.delete(account);
+    },
     async generateKeyPair(seed) {
       return seed ? keyPair(seed) : pureJsCrypto.generateX25519KeyPair();
     },
@@ -211,7 +217,11 @@ export function createNoiseTestPort(): NoisePort {
         throw new Error('Invalid secure record size');
       }
       const recordHeader = record.subarray(0, 48);
-      const view = new DataView(recordHeader.buffer, recordHeader.byteOffset, recordHeader.byteLength);
+      const view = new DataView(
+        recordHeader.buffer,
+        recordHeader.byteOffset,
+        recordHeader.byteLength,
+      );
       if (!equal(recordHeader.subarray(4, 36), value.sessionId)) {
         throw new Error('Mismatched secure session');
       }

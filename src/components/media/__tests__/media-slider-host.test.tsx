@@ -5,7 +5,10 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import { MediaSliderHost } from '../MediaSliderHost';
 
 jest.mock('@expo/ui', () => ({ Host: ({ children }: { children: React.ReactNode }) => children }));
-jest.mock('@/theme', () => ({ uiDensity: { inputHeight: 48 }, useThemeColors: () => ({ onOverlay: 'white' }) }));
+jest.mock('@/theme', () => ({
+  uiDensity: { inputHeight: 48 },
+  useThemeColors: () => ({ onOverlay: 'white' }),
+}));
 jest.mock('react-native-gesture-handler', () => ({
   ...jest.requireActual('react-native-gesture-handler'),
   GestureDetector: ({ children }: { children: React.ReactNode }) => children,
@@ -17,8 +20,18 @@ it('retains a native scrub outside its bounds and keeps accessibility seeking av
   const complete = jest.fn();
   let renderer!: ReactTestRenderer;
   act(() => {
-    renderer = create(<MediaSliderHost value={20} max={100} accessibilityLabel="Seek"
-      onSlidingStart={start} onValueChange={change} onSlidingComplete={complete}>{null}</MediaSliderHost>);
+    renderer = create(
+      <MediaSliderHost
+        value={20}
+        max={100}
+        accessibilityLabel="Seek"
+        onSlidingStart={start}
+        onValueChange={change}
+        onSlidingComplete={complete}
+      >
+        {null}
+      </MediaSliderHost>,
+    );
   });
   expect(renderer.root.findByType(GestureDetector).props.gesture.config).toMatchObject({
     shouldCancelWhenOutside: false,
@@ -26,7 +39,9 @@ it('retains a native scrub outside its bounds and keeps accessibility seeking av
     disallowInterruption: true,
   });
   act(() => {
-    renderer.root.findByType(View).props.onAccessibilityAction({ nativeEvent: { actionName: 'increment' } });
+    renderer.root
+      .findByType(View)
+      .props.onAccessibilityAction({ nativeEvent: { actionName: 'increment' } });
   });
   expect(start).toHaveBeenCalledTimes(1);
   expect(change).toHaveBeenCalledWith(25);

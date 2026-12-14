@@ -11,8 +11,14 @@ it('does not read history until opened and coalesces overlapping page requests',
   const history = new ExploreHistory('account');
   expect(readHistoryPage).not.toHaveBeenCalled();
   let finish!: (page: HistoryPage) => void;
-  jest.mocked(readHistoryPage).mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
-  const first = history.open(), repeated = history.loadMore();
+  jest.mocked(readHistoryPage).mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const first = history.open(),
+    repeated = history.loadMore();
   expect(readHistoryPage).toHaveBeenCalledTimes(1);
   expect(history.store.getState().loaded).toBe(false);
   const cursor = { key: entry.key, lastUsedAt: 100 };
@@ -29,7 +35,12 @@ it('does not read history until opened and coalesces overlapping page requests',
 it('ignores requests completing after the page is closed', async () => {
   const history = new ExploreHistory('account');
   let finish!: (page: HistoryPage) => void;
-  jest.mocked(readHistoryPage).mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  jest.mocked(readHistoryPage).mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
   const pending = history.open();
   history.reset();
   finish({ entries: [entry], hasMore: false });
@@ -40,12 +51,19 @@ it('ignores requests completing after the page is closed', async () => {
 });
 
 it('retains previous pages after a failure and retries the same cursor', async () => {
-  const history = new ExploreHistory('account'), cursor = { key: entry.key, lastUsedAt: 100 };
-  jest.mocked(readHistoryPage).mockResolvedValueOnce({ entries: [entry], cursor, hasMore: true })
-    .mockRejectedValueOnce(new Error('busy')).mockResolvedValueOnce({ entries: [], hasMore: false });
+  const history = new ExploreHistory('account'),
+    cursor = { key: entry.key, lastUsedAt: 100 };
+  jest
+    .mocked(readHistoryPage)
+    .mockResolvedValueOnce({ entries: [entry], cursor, hasMore: true })
+    .mockRejectedValueOnce(new Error('busy'))
+    .mockResolvedValueOnce({ entries: [], hasMore: false });
   await history.open();
   await history.loadMore();
-  expect(history.store.getState()).toMatchObject({ entries: [entry], error: 'applications.request_failed' });
+  expect(history.store.getState()).toMatchObject({
+    entries: [entry],
+    error: 'applications.request_failed',
+  });
   await history.loadMore();
   expect(readHistoryPage).toHaveBeenLastCalledWith('account', cursor);
   expect(history.store.getState().error).toBeNull();
@@ -54,7 +72,12 @@ it('retains previous pages after a failure and retries the same cursor', async (
 it('does not resurrect a removed row when a pending page returns it', async () => {
   const history = new ExploreHistory('account');
   let finish!: (page: HistoryPage) => void;
-  jest.mocked(readHistoryPage).mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  jest.mocked(readHistoryPage).mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
   const pending = history.open();
   await history.remove(entry);
   finish({ entries: [entry], hasMore: false });
@@ -65,22 +88,48 @@ it('does not resurrect a removed row when a pending page returns it', async () =
 
 it('updates only the changed item across loaded pages and keeps the next-page cursor', async () => {
   const history = new ExploreHistory('account');
-  const entries = Array.from({ length: 100 }, (_, index) => ({ ...websiteEntry(`https://app-${index}.example/`), lastUsedAt: 1000 - index }));
+  const entries = Array.from({ length: 100 }, (_, index) => ({
+    ...websiteEntry(`https://app-${index}.example/`),
+    lastUsedAt: 1000 - index,
+  }));
   const cursor = { key: entries[99].key, lastUsedAt: entries[99].lastUsedAt };
-  jest.mocked(readHistoryPage).mockResolvedValueOnce({ entries: entries.slice(0, 50), cursor: { key: entries[49].key, lastUsedAt: entries[49].lastUsedAt }, hasMore: true })
+  jest
+    .mocked(readHistoryPage)
+    .mockResolvedValueOnce({
+      entries: entries.slice(0, 50),
+      cursor: { key: entries[49].key, lastUsedAt: entries[49].lastUsedAt },
+      hasMore: true,
+    })
     .mockResolvedValueOnce({ entries: entries.slice(50), cursor, hasMore: true })
     .mockResolvedValueOnce({ entries: [], cursor, hasMore: false });
-  await history.open(); await history.loadMore();
+  await history.open();
+  await history.loadMore();
   const before = history.store.getState();
-  notifyApplicationChange({ ...entries[73], title: 'Updated title', description: 'Updated description', lastUsedAt: 9999, desktopPosition: 0 });
+  notifyApplicationChange({
+    ...entries[73],
+    title: 'Updated title',
+    description: 'Updated description',
+    lastUsedAt: 9999,
+    desktopPosition: 0,
+  });
   const after = history.store.getState();
   expect(after).toMatchObject({ loaded: true, loading: false, hasMore: true });
   expect(after.entries).toHaveLength(100);
   entries.forEach((entry, index) => {
-    if (index === 73) expect(after.entries[index]).toMatchObject({ title: 'Updated title', description: 'Updated description', lastUsedAt: entry.lastUsedAt, desktopPosition: null });
+    if (index === 73)
+      expect(after.entries[index]).toMatchObject({
+        title: 'Updated title',
+        description: 'Updated description',
+        lastUsedAt: entry.lastUsedAt,
+        desktopPosition: null,
+      });
     else expect(after.entries[index]).toBe(before.entries[index]);
   });
-  notifyApplicationChange({ ...entries[73], title: 'Updated title', description: 'Updated description' });
+  notifyApplicationChange({
+    ...entries[73],
+    title: 'Updated title',
+    description: 'Updated description',
+  });
   expect(history.store.getState()).toBe(after);
   await history.loadMore();
   expect(readHistoryPage).toHaveBeenLastCalledWith('account', cursor);

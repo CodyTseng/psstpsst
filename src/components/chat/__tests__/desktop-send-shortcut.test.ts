@@ -19,12 +19,8 @@ describe('desktop send shortcut', () => {
   });
 
   it.each(['win32', 'linux'])('uses Ctrl+Enter on %s', (platform) => {
-    expect(
-      shouldSendOnDesktopKeyPress({ key: 'Enter', ctrlKey: true, platform }),
-    ).toBe(true);
-    expect(
-      shouldSendOnDesktopKeyPress({ key: 'Enter', metaKey: true, platform }),
-    ).toBe(false);
+    expect(shouldSendOnDesktopKeyPress({ key: 'Enter', ctrlKey: true, platform })).toBe(true);
+    expect(shouldSendOnDesktopKeyPress({ key: 'Enter', metaKey: true, platform })).toBe(false);
   });
 
   it('leaves Shift+Enter to insert a newline', () => {

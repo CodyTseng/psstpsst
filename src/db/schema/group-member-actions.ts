@@ -18,11 +18,6 @@ export const groupMemberActions = sqliteTable(
   },
   (t) => [
     primaryKey({ columns: [t.accountPubkey, t.eventId] }),
-    index('idx_group_action_order').on(
-      t.accountPubkey,
-      t.conversationKey,
-      t.orderAt,
-      t.eventId,
-    ),
+    index('idx_group_action_order').on(t.accountPubkey, t.conversationKey, t.orderAt, t.eventId),
   ],
 );

@@ -1,14 +1,12 @@
 import { and, eq } from 'drizzle-orm';
 
 import { db } from '@/db/client';
-import {
-  conversations,
-  messages,
-  proximityFilePartials,
-  storedFiles,
-} from '@/db/schema';
+import { conversations, messages, proximityFilePartials, storedFiles } from '@/db/schema';
 import { platform } from '@/platform';
-import { commitMessageAttachment, resolveDownloaded } from '@/services/files/attachment-index.service';
+import {
+  commitMessageAttachment,
+  resolveDownloaded,
+} from '@/services/files/attachment-index.service';
 import {
   attachmentName,
   attachmentPath,
@@ -171,7 +169,11 @@ function transferKey(connectionId: string, transferId: Uint8Array): string {
 }
 
 function cancellationError(reason: ProximityFileCancelReason, retryable: boolean): Error {
-  return new ProximityFileTransferError(`Nearby file transfer stopped (${reason})`, retryable, reason);
+  return new ProximityFileTransferError(
+    `Nearby file transfer stopped (${reason})`,
+    retryable,
+    reason,
+  );
 }
 
 class ProximityFileTransferService {
@@ -222,12 +224,7 @@ class ProximityFileTransferService {
       this.incoming.set(key, transfer);
       this.activeIncomingPeers.add(opts.connection.peerPubkey);
       const abort = () => {
-        void this.cancelIncoming(
-          transfer,
-          ProximityFileCancelReason.UserCancelled,
-          false,
-          true,
-        );
+        void this.cancelIncoming(transfer, ProximityFileCancelReason.UserCancelled, false, true);
       };
       opts.signal?.addEventListener('abort', abort, { once: true });
       const finish = () => opts.signal?.removeEventListener('abort', abort);
@@ -254,7 +251,9 @@ class ProximityFileTransferService {
             desiredWindow: DEFAULT_WINDOW,
           }),
         )
-        .catch(() => this.failIncoming(transfer, cancellationError(ProximityFileCancelReason.Timeout, true)));
+        .catch(() =>
+          this.failIncoming(transfer, cancellationError(ProximityFileCancelReason.Timeout, true)),
+        );
     });
   }
 
@@ -290,10 +289,7 @@ class ProximityFileTransferService {
   disconnect(connectionId: string): void {
     for (const transfer of Array.from(this.incoming.values())) {
       if (transfer.connection.id !== connectionId) continue;
-      void this.failIncoming(
-        transfer,
-        cancellationError(ProximityFileCancelReason.Timeout, true),
-      );
+      void this.failIncoming(transfer, cancellationError(ProximityFileCancelReason.Timeout, true));
     }
     for (const transfer of Array.from(this.outgoing.values())) {
       if (transfer.connection.id !== connectionId) continue;
@@ -303,10 +299,7 @@ class ProximityFileTransferService {
 
   stop(): void {
     for (const transfer of Array.from(this.incoming.values())) {
-      void this.failIncoming(
-        transfer,
-        cancellationError(ProximityFileCancelReason.Timeout, true),
-      );
+      void this.failIncoming(transfer, cancellationError(ProximityFileCancelReason.Timeout, true));
     }
     for (const transfer of Array.from(this.outgoing.values())) void this.finishOutgoing(transfer);
   }
@@ -395,7 +388,12 @@ class ProximityFileTransferService {
         existing.request.desiredChunkSize === request.desiredChunkSize &&
         existing.request.desiredWindow === request.desiredWindow;
       if (!same) {
-        await this.sendCancel(connection, request.transferId, ProximityFileCancelReason.InvalidRequest, false);
+        await this.sendCancel(
+          connection,
+          request.transferId,
+          ProximityFileCancelReason.InvalidRequest,
+          false,
+        );
         return;
       }
       await connection.send(
@@ -421,7 +419,8 @@ class ProximityFileTransferService {
       );
       return;
     }
-    const acceptedOffset = request.resumeOffset <= authorized.offer.plainSize ? request.resumeOffset : 0;
+    const acceptedOffset =
+      request.resumeOffset <= authorized.offer.plainSize ? request.resumeOffset : 0;
     const chunkSize = Math.min(request.desiredChunkSize, DEFAULT_CHUNK_SIZE);
     const windowChunks = Math.min(request.desiredWindow, DEFAULT_WINDOW);
     const reader = await platform.fileSystem.openReadHandle(authorized.fileUri, {
@@ -446,7 +445,10 @@ class ProximityFileTransferService {
     this.outgoing.set(key, transfer);
     this.activeOutgoingPeers.add(connection.peerPubkey);
     this.armOutgoingTimeout(transfer);
-    await connection.send(ProximityPacketType.FileAccept, encodeFileAccept(this.acceptance(transfer)));
+    await connection.send(
+      ProximityPacketType.FileAccept,
+      encodeFileAccept(this.acceptance(transfer)),
+    );
     void this.pump(transfer);
   }
 
@@ -569,12 +571,7 @@ class ProximityFileTransferService {
       ) {
         return;
       }
-      await this.cancelIncoming(
-        transfer,
-        ProximityFileCancelReason.InvalidRequest,
-        false,
-        true,
-      );
+      await this.cancelIncoming(transfer, ProximityFileCancelReason.InvalidRequest, false, true);
       return;
     }
     if (
@@ -584,12 +581,7 @@ class ProximityFileTransferService {
       accepted.chunkSize > transfer.chunkSize ||
       accepted.windowChunks > transfer.windowChunks
     ) {
-      await this.cancelIncoming(
-        transfer,
-        ProximityFileCancelReason.InvalidRequest,
-        false,
-        true,
-      );
+      await this.cancelIncoming(transfer, ProximityFileCancelReason.InvalidRequest, false, true);
       return;
     }
     transfer.offset = accepted.acceptedOffset;
@@ -625,12 +617,7 @@ class ProximityFileTransferService {
       chunk.data.length > transfer.chunkSize ||
       chunk.offset + chunk.data.length > transfer.offer.plainSize
     ) {
-      await this.cancelIncoming(
-        transfer,
-        ProximityFileCancelReason.InvalidRequest,
-        false,
-        true,
-      );
+      await this.cancelIncoming(transfer, ProximityFileCancelReason.InvalidRequest, false, true);
       return;
     }
     await transfer.writer.writeBytes(chunk.data);
@@ -659,30 +646,23 @@ class ProximityFileTransferService {
     transfer.writer = undefined;
     const stat = await platform.fileSystem.stat(transfer.partialUri);
     if (stat.size !== transfer.offer.plainSize) {
-      await this.cancelIncoming(
-        transfer,
-        ProximityFileCancelReason.IntegrityFailure,
-        false,
-        true,
-      );
+      await this.cancelIncoming(transfer, ProximityFileCancelReason.IntegrityFailure, false, true);
       return;
     }
     const plain = await platform.fileSystem.readBytes(transfer.partialUri);
     if ((await sha256Hex(plain)) !== transfer.offer.plainSha256Hex) {
-      await this.cancelIncoming(
-        transfer,
-        ProximityFileCancelReason.IntegrityFailure,
-        false,
-        true,
-      );
+      await this.cancelIncoming(transfer, ProximityFileCancelReason.IntegrityFailure, false, true);
       return;
     }
     const mime = sniffMime(plain) ?? transfer.offer.mime;
     await ensureAttachmentDir();
     const ox = transfer.offer.plainSha256Hex;
     const result = await commitMessageAttachment(
-      transfer.offer.url, ox, mime, transfer.offer.plainSize,
-      async storedMime => {
+      transfer.offer.url,
+      ox,
+      mime,
+      transfer.offer.plainSize,
+      async (storedMime) => {
         const path = await attachmentPath(attachmentName(ox, storedMime));
         if (!(await platform.fileSystem.stat(path)).exists) {
           try {
@@ -789,23 +769,14 @@ class ProximityFileTransferService {
     retryable: boolean,
   ): Promise<void> {
     await connection
-      .send(
-        ProximityPacketType.FileCancel,
-        encodeFileCancel({ transferId, reason, retryable }),
-      )
+      .send(ProximityPacketType.FileCancel, encodeFileCancel({ transferId, reason, retryable }))
       .catch(() => {});
   }
 
   private armIncomingTimeout(transfer: IncomingTransfer): void {
     if (transfer.timer) clearTimeout(transfer.timer);
     transfer.timer = setTimeout(
-      () =>
-        void this.cancelIncoming(
-          transfer,
-          ProximityFileCancelReason.Timeout,
-          true,
-          false,
-        ),
+      () => void this.cancelIncoming(transfer, ProximityFileCancelReason.Timeout, true, false),
       TRANSFER_TIMEOUT_MS,
     );
   }
@@ -836,11 +807,7 @@ class ProximityFileTransferService {
       if (reason === ProximityFileCancelReason.UserCancelled) {
         await removeNearbyFilePartials(transfer.connection.accountPubkey, transfer.rumorId);
       } else {
-        await removeNearbyFilePartial(
-          transfer.connection.accountPubkey,
-          transfer.rumorId,
-          'plain',
-        );
+        await removeNearbyFilePartial(transfer.connection.accountPubkey, transfer.rumorId, 'plain');
       }
     }
     await this.failIncoming(transfer, cancellationError(reason, retryable));

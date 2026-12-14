@@ -94,32 +94,50 @@ export function ScreenHeader({
       numberOfLines={1}
       align={tabRoot ? 'start' : 'center'}
       ellipsizeMode="tail"
-      style={{ color: overMedia ? c.onOverlay : c.text, userSelect: 'none', maxWidth: '100%', flexShrink: 1 }}
+      style={{
+        color: overMedia ? c.onOverlay : c.text,
+        userSelect: 'none',
+        maxWidth: '100%',
+        flexShrink: 1,
+      }}
     >
       {title}
     </AppText>
   ) : null;
   const leadingActions = (
-    <View style={[styles.passThrough, styles.leadingActions]}
-      onLayout={!tabRoot && (back || left) ? ({ nativeEvent: { layout } }) => setLeadingWidth(layout.width) : undefined}>
+    <View
+      style={[styles.passThrough, styles.leadingActions]}
+      onLayout={
+        !tabRoot && (back || left)
+          ? ({ nativeEvent: { layout } }) => setLeadingWidth(layout.width)
+          : undefined
+      }
+    >
       {back ? <HeaderBackButton onBack={onBack ?? backSafely} overMedia={overMedia} /> : null}
       {left}
     </View>
   );
   const trailingActions = right ? (
-    <View style={styles.trailingActions}
-      onLayout={tabRoot ? undefined : ({ nativeEvent: { layout } }) => setTrailingWidth(layout.width)}>
+    <View
+      style={styles.trailingActions}
+      onLayout={
+        tabRoot ? undefined : ({ nativeEvent: { layout } }) => setTrailingWidth(layout.width)
+      }
+    >
       {right}
     </View>
   ) : null;
 
   return (
     <View
-      style={[tabRoot && styles.passThrough, {
-        height,
-        ...(!inFlow && { position: 'absolute', top: 0, start: 0, end: 0 }),
-        zIndex: 1,
-      }]}
+      style={[
+        tabRoot && styles.passThrough,
+        {
+          height,
+          ...(!inFlow && { position: 'absolute', top: 0, start: 0, end: 0 }),
+          zIndex: 1,
+        },
+      ]}
     >
       {overMedia ? null : (
         <ChromeBackdrop
@@ -129,14 +147,17 @@ export function ScreenHeader({
         />
       )}
       <View
-        style={[styles.passThrough, {
-          position: 'absolute',
-          top: topInset,
-          start: 0,
-          end: 0,
-          height: headerHeight,
-          justifyContent: 'center',
-        }]}
+        style={[
+          styles.passThrough,
+          {
+            position: 'absolute',
+            top: topInset,
+            start: 0,
+            end: 0,
+            height: headerHeight,
+            justifyContent: 'center',
+          },
+        ]}
       >
         {tabRoot ? (
           <View style={[styles.passThrough, styles.actionRow, styles.tabRow]}>
@@ -149,11 +170,22 @@ export function ScreenHeader({
         ) : (
           <>
             {titleContent ? (
-              <CenteredHeaderTitle sideInset={centeredInset} interactive={hasTitleControl} onContentLayout={onTitleLayout}>
+              <CenteredHeaderTitle
+                sideInset={centeredInset}
+                interactive={hasTitleControl}
+                onContentLayout={onTitleLayout}
+              >
                 {titleContent}
               </CenteredHeaderTitle>
             ) : null}
-            <View style={[StyleSheet.absoluteFill, styles.passThrough, styles.actionRow, styles.pushedRow]}>
+            <View
+              style={[
+                StyleSheet.absoluteFill,
+                styles.passThrough,
+                styles.actionRow,
+                styles.pushedRow,
+              ]}
+            >
               {leadingActions}
               {trailingActions}
             </View>
@@ -168,7 +200,12 @@ export function ScreenHeader({
 // registered styles; an inline box-none value leaves the overlay hit-testable.
 const styles = StyleSheet.create({
   passThrough: { pointerEvents: 'box-none' },
-  actionRow: { flexDirection: 'row', alignItems: 'center', paddingStart: spacing.lg, paddingEnd: spacing.lg },
+  actionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingStart: spacing.lg,
+    paddingEnd: spacing.lg,
+  },
   leadingActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   trailingActions: { height: uiDensity.headerActionSize, justifyContent: 'center', flexShrink: 0 },
   pushedRow: { justifyContent: 'space-between' },

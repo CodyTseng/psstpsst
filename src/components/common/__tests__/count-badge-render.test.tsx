@@ -12,8 +12,7 @@ const mockThemeState: {
 } = { accent: 'blue', preference: 'light' };
 
 jest.mock('@/stores/theme.store', () => ({
-  useThemeStore: (selector: (state: typeof mockThemeState) => unknown) =>
-    selector(mockThemeState),
+  useThemeStore: (selector: (state: typeof mockThemeState) => unknown) => selector(mockThemeState),
 }));
 
 jest.mock('react-i18next', () => ({

@@ -22,7 +22,9 @@ export class ClipboardSnapshots {
     await this.cleanup();
     // External clipboard changes can invalidate the last snapshot without
     // another copy in this app. Poll only while the process is alive.
-    this.timer = setInterval(() => { void this.cleanup(); }, 60_000);
+    this.timer = setInterval(() => {
+      void this.cleanup();
+    }, 60_000);
     this.timer.unref();
   }
 
@@ -37,30 +39,42 @@ export class ClipboardSnapshots {
   }
 
   private async clean(): Promise<void> {
-    const entries = await fs.readdir(this.root, { withFileTypes: true }).catch((error: NodeJS.ErrnoException) => {
-      if (error.code === 'ENOENT') return [];
-      throw error;
-    });
+    const entries = await fs
+      .readdir(this.root, { withFileTypes: true })
+      .catch((error: NodeJS.ErrnoException) => {
+        if (error.code === 'ENOENT') return [];
+        throw error;
+      });
     if (!entries.length) return;
     // If the OS clipboard is temporarily inaccessible, preserve every file;
     // the next sweep retries instead of breaking an existing paste operation.
     const paths = await this.readClipboardPaths();
-    const retained = new Set(paths.flatMap((file) => {
-      const relative = path.relative(this.root, file);
-      return relative && !relative.startsWith('..') && !path.isAbsolute(relative)
-        ? [relative.split(path.sep)[0]] : [];
-    }));
+    const retained = new Set(
+      paths.flatMap((file) => {
+        const relative = path.relative(this.root, file);
+        return relative && !relative.startsWith('..') && !path.isAbsolute(relative)
+          ? [relative.split(path.sep)[0]]
+          : [];
+      }),
+    );
     for (const entry of entries) {
       if (retained.has(entry.name)) continue;
       await fs.rm(path.join(this.root, entry.name), { recursive: true, force: true });
     }
   }
 
-  copy(source: string, originalName: string, publish: (file: string) => Promise<void>): Promise<void> {
+  copy(
+    source: string,
+    originalName: string,
+    publish: (file: string) => Promise<void>,
+  ): Promise<void> {
     return this.serialize(async () => {
       const name = originalName.replace(/[\\/\x00-\x1f<>:"|?*]/g, '_').slice(0, 180);
       const directory = path.join(this.root, randomUUID());
-      const destination = path.join(directory, name && name !== '.' && name !== '..' ? name : 'file');
+      const destination = path.join(
+        directory,
+        name && name !== '.' && name !== '..' ? name : 'file',
+      );
       let publishing = false;
       try {
         await fs.mkdir(directory, { recursive: true });

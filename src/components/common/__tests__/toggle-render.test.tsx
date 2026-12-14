@@ -37,43 +37,74 @@ const { Toggle } = jest.requireActual<typeof import('../Toggle')>('../Toggle.tsx
 describe('Toggle material', () => {
   let renderer: ReactTestRenderer | undefined;
 
-  afterEach(() => { act(() => renderer?.unmount()); });
-
-  it.each([false, true])('keeps one material track and switch semantics when checked is %s', checked => {
-    const onValueChange = jest.fn();
-    act(() => { renderer = create(<Toggle value={checked} onValueChange={onValueChange} accessibilityLabel="Notifications" />); });
-    const track = renderer!.root.findByType(FloatingMaterial).parent!;
-    expect(StyleSheet.flatten(track.props.style)).toMatchObject({
-      width: uiDensity.toggleTrackWidth,
-      height: uiDensity.toggleTrackHeight,
-    });
-    const pressable = renderer!.root.findByType(InteractivePressable);
-    expect(pressable.props.accessibilityState.checked).toBe(checked);
-    act(() => { pressable.props.onPress(); });
-    expect(onValueChange).toHaveBeenCalledWith(!checked);
+  afterEach(() => {
+    act(() => renderer?.unmount());
   });
 
+  it.each([false, true])(
+    'keeps one material track and switch semantics when checked is %s',
+    (checked) => {
+      const onValueChange = jest.fn();
+      act(() => {
+        renderer = create(
+          <Toggle
+            value={checked}
+            onValueChange={onValueChange}
+            accessibilityLabel="Notifications"
+          />,
+        );
+      });
+      const track = renderer!.root.findByType(FloatingMaterial).parent!;
+      expect(StyleSheet.flatten(track.props.style)).toMatchObject({
+        width: uiDensity.toggleTrackWidth,
+        height: uiDensity.toggleTrackHeight,
+      });
+      const pressable = renderer!.root.findByType(InteractivePressable);
+      expect(pressable.props.accessibilityState.checked).toBe(checked);
+      act(() => {
+        pressable.props.onPress();
+      });
+      expect(onValueChange).toHaveBeenCalledWith(!checked);
+    },
+  );
+
   it('keeps the track visible when disabled or owned by a parent row', () => {
-    act(() => { renderer = create(<Toggle value disabled onValueChange={jest.fn()} accessibilityLabel="Notifications" />); });
+    act(() => {
+      renderer = create(
+        <Toggle value disabled onValueChange={jest.fn()} accessibilityLabel="Notifications" />,
+      );
+    });
     expect(renderer!.root.findByType(FloatingMaterial)).toBeDefined();
     expect(renderer!.root.findByType(InteractivePressable).props.disabled).toBe(true);
-    act(() => { renderer!.update(<Toggle value />); });
+    act(() => {
+      renderer!.update(<Toggle value />);
+    });
     expect(renderer!.root.findByType(FloatingMaterial)).toBeDefined();
     expect(renderer!.root.findAllByType(InteractivePressable)).toHaveLength(0);
   });
 
   it('uses the native iOS switch and leaves passive interaction with the row', () => {
     const onValueChange = jest.fn();
-    act(() => { renderer = create(<IOSToggle value accessibilityLabel="Notifications" onValueChange={onValueChange} />); });
+    act(() => {
+      renderer = create(
+        <IOSToggle value accessibilityLabel="Notifications" onValueChange={onValueChange} />,
+      );
+    });
     const host = () => renderer!.root.findByType(Host);
     const nativeSwitch = () => renderer!.root.findByType(NativeToggle);
     expect(nativeSwitch().props).toMatchObject({ label: 'Notifications', isOn: true });
     expect(host().props).toMatchObject({ matchContents: true, pointerEvents: undefined });
-    act(() => { nativeSwitch().props.onIsOnChange(false); });
+    act(() => {
+      nativeSwitch().props.onIsOnChange(false);
+    });
     expect(onValueChange).toHaveBeenCalledWith(false);
-    act(() => { renderer!.update(<IOSToggle value disabled />); });
+    act(() => {
+      renderer!.update(<IOSToggle value disabled />);
+    });
     expect(host().props.pointerEvents).toBe('none');
     expect(nativeSwitch().props.onIsOnChange).toBeUndefined();
-    expect(nativeSwitch().props.modifiers).toEqual(expect.arrayContaining([{ hidden: true }, { disabled: true }]));
+    expect(nativeSwitch().props.modifiers).toEqual(
+      expect.arrayContaining([{ hidden: true }, { disabled: true }]),
+    );
   });
 });

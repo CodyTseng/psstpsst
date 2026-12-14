@@ -64,9 +64,7 @@ export default function SearchUser() {
     if (result.status === 'resolved') return result.pubkey;
     throw new Error(
       t(
-        result.status === 'nip05_not_found'
-          ? 'add_contact.nip05_not_found'
-          : 'add_contact.invalid',
+        result.status === 'nip05_not_found' ? 'add_contact.nip05_not_found' : 'add_contact.invalid',
       ),
     );
   }
@@ -108,15 +106,8 @@ export default function SearchUser() {
   }
 
   return (
-    <AppScreen edges={['bottom']}
-      floatingHeader={
-        <ScreenHeader title={t('add_contact.title')} />
-      }
-    >
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={KEYBOARD_AVOIDING_BEHAVIOR}
-      >
+    <AppScreen edges={['bottom']} floatingHeader={<ScreenHeader title={t('add_contact.title')} />}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_AVOIDING_BEHAVIOR}>
         <FlatList
           data={requestItems}
           style={{ flex: 1 }}
@@ -130,7 +121,11 @@ export default function SearchUser() {
               <Pressable
                 onPress={() => closeOpenSwipeable()}
                 accessible={false}
-                style={{ paddingHorizontal: spacing.lg, paddingTop: titleClearance + spacing.sm, gap: spacing.xl }}
+                style={{
+                  paddingHorizontal: spacing.lg,
+                  paddingTop: titleClearance + spacing.sm,
+                  gap: spacing.xl,
+                }}
               >
                 <AppInput
                   ref={inputRef}

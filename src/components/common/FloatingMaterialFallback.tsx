@@ -41,25 +41,41 @@ export function useFloatingMaterialBackdropColor() {
 }
 
 export function GlassSurface({ color, borderColor, cornerRadius, style }: GlassSurfaceProps) {
-  return <View style={[StyleSheet.absoluteFill, {
-    backgroundColor: color,
-    borderRadius: cornerRadius,
-    borderColor,
-    borderWidth: borderColor ? StyleSheet.hairlineWidth : 0,
-    pointerEvents: 'none',
-  }, style]} />;
+  return (
+    <View
+      style={[
+        StyleSheet.absoluteFill,
+        {
+          backgroundColor: color,
+          borderRadius: cornerRadius,
+          borderColor,
+          borderWidth: borderColor ? StyleSheet.hairlineWidth : 0,
+          pointerEvents: 'none',
+        },
+        style,
+      ]}
+    />
+  );
 }
 
 export function FloatingMaterial({
-  style, cornerRadius = radius.full, solid = false, fillColor, outlineColor,
+  style,
+  cornerRadius = radius.full,
+  solid = false,
+  fillColor,
+  outlineColor,
 }: FloatingMaterialProps) {
   const scheme = useEffectiveColorScheme();
   const c = useThemeColors();
   const appearance = c.materialColorScheme ?? scheme;
   const tone = MATERIAL_TONES[appearance];
   const neutral = !solid && fillColor === undefined && (IS_ELECTRON || IS_ANDROID);
-  const backgroundColor = neutral ? tone.fill : fillColor ?? c.surfaceElevated;
-  const borderColor = solid ? c.border : neutral ? tone.border : quietOutline(outlineColor) ?? c.border;
+  const backgroundColor = neutral ? tone.fill : (fillColor ?? c.surfaceElevated);
+  const borderColor = solid
+    ? c.border
+    : neutral
+      ? tone.border
+      : (quietOutline(outlineColor) ?? c.border);
   const borderWidth = IS_ANDROID && !solid ? 1 : StyleSheet.hairlineWidth;
 
   return (

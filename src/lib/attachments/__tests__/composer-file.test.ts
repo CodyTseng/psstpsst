@@ -60,9 +60,9 @@ describe('composerFilesFromClipboard', () => {
   });
 
   it('leaves ordinary text paste untouched', () => {
-    expect(
-      composerFilesFromClipboard({ clipboardData: { items: [{ kind: 'string' }] } }),
-    ).toEqual([]);
+    expect(composerFilesFromClipboard({ clipboardData: { items: [{ kind: 'string' }] } })).toEqual(
+      [],
+    );
     expect(composerFilesFromClipboard(null)).toEqual([]);
   });
 });

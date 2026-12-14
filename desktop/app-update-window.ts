@@ -19,7 +19,9 @@ export class AppUpdateWindow {
 
   constructor(private readonly options: Options) {}
 
-  get isOpen(): boolean { return this.window !== null && !this.window.isDestroyed(); }
+  get isOpen(): boolean {
+    return this.window !== null && !this.window.isDestroyed();
+  }
 
   owns(contents: WebContents): boolean {
     return this.window?.webContents === contents;
@@ -39,30 +41,42 @@ export class AppUpdateWindow {
     const window = this.options.create();
     this.window = window;
     window.on('close', () => {
-      void this.options.preferences.defer(this.options.status()).catch(error => {
+      void this.options.preferences.defer(this.options.status()).catch((error) => {
         console.warn('[updates] Unable to save reminder:', error);
       });
     });
-    window.once('closed', () => { if (this.window === window) this.window = null; });
-    const opening: Promise<void> = window.loadURL(this.options.url).then(() => {
-      if (!window.isDestroyed()) this.sendStatus(this.options.status());
-    }).catch(error => {
-      if (!window.isDestroyed()) window.destroy();
-      throw error;
-    }).finally(() => { if (this.opening === opening) this.opening = null; });
+    window.once('closed', () => {
+      if (this.window === window) this.window = null;
+    });
+    const opening: Promise<void> = window
+      .loadURL(this.options.url)
+      .then(() => {
+        if (!window.isDestroyed()) this.sendStatus(this.options.status());
+      })
+      .catch((error) => {
+        if (!window.isDestroyed()) window.destroy();
+        throw error;
+      })
+      .finally(() => {
+        if (this.opening === opening) this.opening = null;
+      });
     this.opening = opening;
     return opening;
   }
 
   setAppearance(appearance: WindowAppearance): void {
-    if (this.window && !this.window.isDestroyed()) this.window.webContents.send(IPC.windowChromeAppearance, appearance);
+    if (this.window && !this.window.isDestroyed())
+      this.window.webContents.send(IPC.windowChromeAppearance, appearance);
   }
 
-  close(): void { this.window?.close(); }
+  close(): void {
+    this.window?.close();
+  }
 
   async skipVersion(): Promise<void> {
     const status = this.options.status();
-    if (status.state !== 'available') throw new Error('Only an undownloaded version can be skipped');
+    if (status.state !== 'available')
+      throw new Error('Only an undownloaded version can be skipped');
     await this.options.preferences.skip(status.version);
     // A concurrent download must not be dismissed as a skipped release.
     const current = this.options.status();
@@ -73,10 +87,15 @@ export class AppUpdateWindow {
     const previous = this.previousStatus;
     this.previousStatus = status;
     this.sendStatus(status);
-    const newError = status.state === 'error' && (previous.state !== 'error' ||
-      previous.version !== status.version || previous.phase !== status.phase);
+    const newError =
+      status.state === 'error' &&
+      (previous.state !== 'error' ||
+        previous.version !== status.version ||
+        previous.phase !== status.phase);
     if (this.options.preferences.shouldPrompt(status) || newError) {
-      void this.open(false).catch(error => console.warn('[updates] Unable to open update window:', error));
+      void this.open(false).catch((error) =>
+        console.warn('[updates] Unable to open update window:', error),
+      );
     }
   }
 

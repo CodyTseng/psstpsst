@@ -1,6 +1,5 @@
 import { and, desc, eq } from 'drizzle-orm';
-import { generateSecretKey } from 'nostr-tools';
-import { nip19, type Event } from 'nostr-tools';
+import { generateSecretKey, nip19, type Event } from 'nostr-tools';
 
 import { db } from '@/db/client';
 import { replaceableEvents } from '@/db/schema';
@@ -22,7 +21,10 @@ import {
   type EmojiPack,
 } from '@/lib/nostr/custom-emoji';
 import { buildSigner } from '@/services/account/account.service';
-import { enqueueConfigurationEvent, publishConfiguration } from '@/services/relay/configuration-publish.service';
+import {
+  enqueueConfigurationEvent,
+  publishConfiguration,
+} from '@/services/relay/configuration-publish.service';
 import { relayPool } from '@/services/relay/relay-pool';
 import { peerMetaRelays } from '@/services/relay/relay-router';
 import {
@@ -85,10 +87,7 @@ function standaloneDisplayOrder(emojis: CustomEmoji[]): CustomEmoji[] {
   return [...emojis].reverse();
 }
 
-function packDisplayOrder(
-  coordinates: string[],
-  packs: Map<string, EmojiPack>,
-): EmojiPack[] {
+function packDisplayOrder(coordinates: string[], packs: Map<string, EmojiPack>): EmojiPack[] {
   return [...coordinates]
     .reverse()
     .map((coordinate) => packs.get(coordinate))
@@ -233,10 +232,7 @@ async function persistUserListMutation(
       kind: KIND_USER_EMOJI_LIST,
       content: local?.content ?? '',
       tags,
-      created_at: Math.max(
-        Math.floor(Date.now() / 1000),
-        (local?.created_at ?? 0) + 1,
-      ),
+      created_at: Math.max(Math.floor(Date.now() / 1000), (local?.created_at ?? 0) + 1),
     });
     if (await enqueueConfigurationEvent(candidate)) {
       event = candidate;
@@ -309,10 +305,7 @@ export function removeEmojiPack(accountPubkey: string, coordinate: string): Prom
 }
 
 function sameStandaloneEmoji(left: CustomEmoji, right: CustomEmoji): boolean {
-  return (
-    left.shortcode.toLowerCase() === right.shortcode.toLowerCase() &&
-    left.url === right.url
-  );
+  return left.shortcode.toLowerCase() === right.shortcode.toLowerCase() && left.url === right.url;
 }
 
 function matchesStandaloneEmojiTag(tag: string[], emoji: CustomEmoji): boolean {
@@ -320,10 +313,7 @@ function matchesStandaloneEmojiTag(tag: string[], emoji: CustomEmoji): boolean {
   return !!parsed && sameStandaloneEmoji(parsed, emoji);
 }
 
-export function addStandaloneEmoji(
-  accountPubkey: string,
-  emoji: CustomEmoji,
-): Promise<void> {
+export function addStandaloneEmoji(accountPubkey: string, emoji: CustomEmoji): Promise<void> {
   const revision = updateCollection(accountPubkey, (current) => {
     if (current.standalone.some((item) => sameStandaloneEmoji(item, emoji))) {
       return null;
@@ -338,17 +328,10 @@ export function addStandaloneEmoji(
   });
 }
 
-export function removeStandaloneEmoji(
-  accountPubkey: string,
-  emoji: CustomEmoji,
-): Promise<void> {
+export function removeStandaloneEmoji(accountPubkey: string, emoji: CustomEmoji): Promise<void> {
   const revision = updateCollection(accountPubkey, (current) => {
-    const standalone = current.standalone.filter(
-      (item) => !sameStandaloneEmoji(item, emoji),
-    );
-    return standalone.length === current.standalone.length
-      ? null
-      : { ...current, standalone };
+    const standalone = current.standalone.filter((item) => !sameStandaloneEmoji(item, emoji));
+    return standalone.length === current.standalone.length ? null : { ...current, standalone };
   });
   return enqueueUserListMutation(accountPubkey, revision, async () => {
     await persistUserListMutation(accountPubkey, (tags) => {
@@ -369,15 +352,12 @@ export function renameStandaloneEmoji(
   }
 
   const current = getEmojiCollectionSnapshot(accountPubkey);
-  const targetIndex = current.standalone.findIndex((item) =>
-    sameStandaloneEmoji(item, emoji),
-  );
+  const targetIndex = current.standalone.findIndex((item) => sameStandaloneEmoji(item, emoji));
   if (targetIndex < 0) return Promise.resolve();
   if (
     current.standalone.some(
       (item, index) =>
-        index !== targetIndex &&
-        item.shortcode.toLowerCase() === shortcode.toLowerCase(),
+        index !== targetIndex && item.shortcode.toLowerCase() === shortcode.toLowerCase(),
     )
   ) {
     return Promise.reject(new Error('That custom emoji shortcode is already in use.'));
@@ -457,20 +437,13 @@ export function reorderStandaloneEmojis(
       if (reordered.every((tag, index) => tag === current[index])) return null;
 
       let standaloneIndex = 0;
-      return tags.map((tag) =>
-        parseEmojiTag(tag) ? reordered[standaloneIndex++] : tag,
-      );
+      return tags.map((tag) => (parseEmojiTag(tag) ? reordered[standaloneIndex++] : tag));
     });
   });
 }
 
-export function reorderEmojiPacks(
-  accountPubkey: string,
-  coordinates: string[],
-): Promise<void> {
-  const displayOrder = new Map(
-    coordinates.map((coordinate, index) => [coordinate, index]),
-  );
+export function reorderEmojiPacks(accountPubkey: string, coordinates: string[]): Promise<void> {
+  const displayOrder = new Map(coordinates.map((coordinate, index) => [coordinate, index]));
   const revision = updateCollection(accountPubkey, (current) => ({
     ...current,
     packs: [...current.packs].sort(
@@ -518,8 +491,7 @@ export async function saveEmojiPack(opts: {
   if (opts.existing && opts.existing.authorPubkey !== opts.accountPubkey) {
     throw new Error('Only the pack owner can edit it.');
   }
-  const identifier =
-    opts.existing?.identifier ?? bytesToHex(generateSecretKey()).slice(0, 32);
+  const identifier = opts.existing?.identifier ?? bytesToHex(generateSecretKey()).slice(0, 32);
   const preservedTags =
     opts.existing?.event.tags.filter(
       (tag) => tag[0] !== 'd' && tag[0] !== 'title' && tag[0] !== 'emoji',
@@ -553,9 +525,7 @@ export async function getEmojiPack(
   return (await fetchPacksByCoordinates([coordinate]))[0] ?? null;
 }
 
-export async function loadCachedEmojiPacksByAuthor(
-  authorPubkey: string,
-): Promise<EmojiPack[]> {
+export async function loadCachedEmojiPacksByAuthor(authorPubkey: string): Promise<EmojiPack[]> {
   const rows = await db
     .select({ event: replaceableEvents.event })
     .from(replaceableEvents)

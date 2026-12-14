@@ -12,10 +12,7 @@ import {
   conversationSupportsIncomingShareItem,
   type ConversationDeliveryKind,
 } from '@/lib/conversation/capabilities';
-import {
-  MAX_INCOMING_SHARE_ITEMS,
-  normalizeIncomingShare,
-} from '@/lib/share/incoming-share';
+import { MAX_INCOMING_SHARE_ITEMS, normalizeIncomingShare } from '@/lib/share/incoming-share';
 import type { ShareTarget } from '@/lib/share/share-target';
 import { platform } from '@/platform';
 import { prepareIncomingShareSend } from '@/services/conversation/incoming-share-send.service';
@@ -68,10 +65,10 @@ export function IncomingShareForwardScreen() {
     else router.replace('/');
   }, []);
 
-  useEffect(() => navigation.addListener('beforeRemove', clearIncomingShare), [
-    clearIncomingShare,
-    navigation,
-  ]);
+  useEffect(
+    () => navigation.addListener('beforeRemove', clearIncomingShare),
+    [clearIncomingShare, navigation],
+  );
 
   useEffect(() => {
     if (isResolving || alertShown.current || sending || stagingImport) return;
@@ -88,7 +85,15 @@ export function IncomingShareForwardScreen() {
         clearIncomingShare();
         leaveForward();
       });
-  }, [clearIncomingShare, isResolving, leaveForward, sending, sharedPayloads.length, stagingImport, t]);
+  }, [
+    clearIncomingShare,
+    isResolving,
+    leaveForward,
+    sending,
+    sharedPayloads.length,
+    stagingImport,
+    t,
+  ]);
 
   const send = useCallback(
     (targets: ShareTarget[]) => {
@@ -104,17 +109,27 @@ export function IncomingShareForwardScreen() {
             await staged.cleanup();
             return;
           }
-          const task = prepareIncomingShareSend(accountPubkey, targets, staged.items, async ({ uri, mime }) => {
-            if (mime.startsWith('image/')) await ExpoImage.prefetch(uri, 'memory-disk');
-          });
+          const task = prepareIncomingShareSend(
+            accountPubkey,
+            targets,
+            staged.items,
+            async ({ uri, mime }) => {
+              if (mime.startsWith('image/')) await ExpoImage.prefetch(uri, 'memory-disk');
+            },
+          );
           clearIncomingShare();
           openSharedConversation(targets[0]);
 
           setTimeout(() => {
-            void task.run()
-              .then((failed) => {
-                if (failed) showToast(t('share.send_failed'), { variant: 'error', target: 'detail' });
-              }, () => showToast(t('share.send_failed'), { variant: 'error', target: 'detail' }))
+            void task
+              .run()
+              .then(
+                (failed) => {
+                  if (failed)
+                    showToast(t('share.send_failed'), { variant: 'error', target: 'detail' });
+                },
+                () => showToast(t('share.send_failed'), { variant: 'error', target: 'detail' }),
+              )
               .finally(() => task.releaseSource(staged.cleanup));
           }, 0);
         } catch {
@@ -161,7 +176,15 @@ export function IncomingShareForwardScreen() {
         });
       }
     })();
-  }, [accountPubkey, backupBusy, clearIncomingShare, importableBackup, stagingImport, startImport, t]);
+  }, [
+    accountPubkey,
+    backupBusy,
+    clearIncomingShare,
+    importableBackup,
+    stagingImport,
+    startImport,
+    t,
+  ]);
 
   return (
     <ForwardRecipientScreen
@@ -171,13 +194,7 @@ export function IncomingShareForwardScreen() {
       topAction={
         importableBackup ? (
           <ListRow
-            icon={
-              <Download
-                strokeWidth={iconStrokeWidth.default}
-                size={22}
-                color={c.text}
-              />
-            }
+            icon={<Download strokeWidth={iconStrokeWidth.default} size={22} color={c.text} />}
             title={t('backup.import')}
             subtitle={importableBackup.name}
             loading={stagingImport}

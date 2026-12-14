@@ -2,13 +2,21 @@ import { platform } from '@/platform';
 import { computeThumbhash } from '@/lib/image/thumbhash';
 import { copyVideoPoster, getVideoMetadata } from '../video-poster.service';
 
-jest.mock('@/platform', () => ({ platform: {
-  fileSystem: {
-    cacheDirectoryUri: jest.fn(), makeDirectory: jest.fn(), stat: jest.fn(),
-    readBytes: jest.fn(), writeBytes: jest.fn(), move: jest.fn(), copy: jest.fn(), delete: jest.fn(),
+jest.mock('@/platform', () => ({
+  platform: {
+    fileSystem: {
+      cacheDirectoryUri: jest.fn(),
+      makeDirectory: jest.fn(),
+      stat: jest.fn(),
+      readBytes: jest.fn(),
+      writeBytes: jest.fn(),
+      move: jest.fn(),
+      copy: jest.fn(),
+      delete: jest.fn(),
+    },
+    videoThumbnail: { generateMetadata: jest.fn() },
   },
-  videoThumbnail: { generateMetadata: jest.fn() },
-} }));
+}));
 jest.mock('@/lib/image/thumbhash', () => ({ computeThumbhash: jest.fn() }));
 
 const files = new Map<string, Uint8Array>();
@@ -49,7 +57,8 @@ beforeEach(() => {
 it('deduplicates simultaneous chat and gallery requests and reuses the image on remount', async () => {
   const uri = source();
   const [chat, gallery] = await Promise.all([
-    getVideoMetadata(uri, { includeThumbhash: false }), getVideoMetadata(uri, { includeThumbhash: false }),
+    getVideoMetadata(uri, { includeThumbhash: false }),
+    getVideoMetadata(uri, { includeThumbhash: false }),
   ]);
   expect(chat?.posterUri).toMatch(/\.jpg$/);
   expect(gallery).toEqual(chat);
@@ -79,36 +88,46 @@ it('carries the preview to the permanent attachment URI without decoding again',
 it('uses persistent posters after the bounded memory cache evicts an entry', async () => {
   const uri = source();
   const original = await getVideoMetadata(uri, { includeThumbhash: false });
-  for (let index = 0; index < 130; index++) await getVideoMetadata(source(), { includeThumbhash: false });
+  for (let index = 0; index < 130; index++)
+    await getVideoMetadata(source(), { includeThumbhash: false });
   const calls = generate.mock.calls.length;
   expect(await getVideoMetadata(uri, { includeThumbhash: false })).toEqual(original);
   expect(generate).toHaveBeenCalledTimes(calls);
 });
 
-it.each(['missing', 'corrupt'])('restores %s metadata when its JPEG survives on a non-overwriting filesystem', async (condition) => {
-  const uri = source();
-  const original = await getVideoMetadata(uri, { includeThumbhash: false });
-  const metadataPath = original!.posterUri!.replace(/\.jpg$/, '.json');
-  if (condition === 'missing') files.delete(metadataPath);
-  else files.set(metadataPath, new TextEncoder().encode('invalid JSON'));
-  // Force the next request to read disk, as it would after an application restart.
-  for (let index = 0; index < 130; index++) await getVideoMetadata(source(), { includeThumbhash: false });
-  const calls = generate.mock.calls.length;
-  const repaired = await getVideoMetadata(uri, { includeThumbhash: false });
-  expect(repaired?.posterUri).toBe(original!.posterUri);
-  expect(files.has(metadataPath)).toBe(true);
-  expect(JSON.parse(new TextDecoder().decode(files.get(metadataPath)))).toMatchObject({ width: 2056, height: 1576 });
-  expect(generate).toHaveBeenCalledTimes(calls + 1);
-  await getVideoMetadata(uri, { includeThumbhash: false });
-  expect(generate).toHaveBeenCalledTimes(calls + 1);
-});
+it.each(['missing', 'corrupt'])(
+  'restores %s metadata when its JPEG survives on a non-overwriting filesystem',
+  async (condition) => {
+    const uri = source();
+    const original = await getVideoMetadata(uri, { includeThumbhash: false });
+    const metadataPath = original!.posterUri!.replace(/\.jpg$/, '.json');
+    if (condition === 'missing') files.delete(metadataPath);
+    else files.set(metadataPath, new TextEncoder().encode('invalid JSON'));
+    // Force the next request to read disk, as it would after an application restart.
+    for (let index = 0; index < 130; index++)
+      await getVideoMetadata(source(), { includeThumbhash: false });
+    const calls = generate.mock.calls.length;
+    const repaired = await getVideoMetadata(uri, { includeThumbhash: false });
+    expect(repaired?.posterUri).toBe(original!.posterUri);
+    expect(files.has(metadataPath)).toBe(true);
+    expect(JSON.parse(new TextDecoder().decode(files.get(metadataPath)))).toMatchObject({
+      width: 2056,
+      height: 1576,
+    });
+    expect(generate).toHaveBeenCalledTimes(calls + 1);
+    await getVideoMetadata(uri, { includeThumbhash: false });
+    expect(generate).toHaveBeenCalledTimes(calls + 1);
+  },
+);
 
 it('replaces the metadata JSON when adding a ThumbHash to an existing poster', async () => {
   const uri = source();
   const original = await getVideoMetadata(uri, { includeThumbhash: false });
   await getVideoMetadata(uri);
   const metadataPath = original!.posterUri!.replace(/\.jpg$/, '.json');
-  expect(JSON.parse(new TextDecoder().decode(files.get(metadataPath)))).toMatchObject({ thumbhash: 'preview' });
+  expect(JSON.parse(new TextDecoder().decode(files.get(metadataPath)))).toMatchObject({
+    thumbhash: 'preview',
+  });
   expect(generate).toHaveBeenCalledTimes(1);
 });
 
@@ -134,7 +153,9 @@ it('limits concurrent video decodes to two', async () => {
     files.set(options.posterUri, new Uint8Array([1]));
     return { width: 100, height: 100, posterUri: options.posterUri };
   });
-  const jobs = Array.from({ length: 6 }, () => getVideoMetadata(source(), { includeThumbhash: false }));
+  const jobs = Array.from({ length: 6 }, () =>
+    getVideoMetadata(source(), { includeThumbhash: false }),
+  );
   for (let index = 0; index < 3; index++) {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(releases.length).toBe(2);
@@ -163,7 +184,10 @@ it('skips queued posters after all their list rows unmount, without caching a fa
   const first = getVideoMetadata(source(), { includeThumbhash: false });
   const second = getVideoMetadata(source(), { includeThumbhash: false });
   const controller = new AbortController();
-  const cancelled = getVideoMetadata(abandoned, { includeThumbhash: false, signal: controller.signal });
+  const cancelled = getVideoMetadata(abandoned, {
+    includeThumbhash: false,
+    signal: controller.signal,
+  });
   controller.abort();
   await new Promise((resolve) => setTimeout(resolve, 0));
   releases.forEach((release) => release());
@@ -176,6 +200,9 @@ it('skips queued posters after all their list rows unmount, without caching a fa
 
 it('keeps real dimensions if publishing the poster cache fails', async () => {
   (fs.move as jest.Mock).mockRejectedValueOnce(new Error('Disk full'));
-  await expect(getVideoMetadata(source(), { includeThumbhash: false }))
-    .resolves.toMatchObject({ width: 2056, height: 1576, posterUri: undefined });
+  await expect(getVideoMetadata(source(), { includeThumbhash: false })).resolves.toMatchObject({
+    width: 2056,
+    height: 1576,
+    posterUri: undefined,
+  });
 });

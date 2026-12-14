@@ -70,14 +70,8 @@ export function useProfilesMap(
   pubkeys: string[],
   liveDataEnabled = true,
 ): Record<string, ProfileRow> {
-  const uniqueKey = useMemo(
-    () => Array.from(new Set(pubkeys)).sort().join(','),
-    [pubkeys],
-  );
-  const uniquePubkeys = useMemo(
-    () => (uniqueKey ? uniqueKey.split(',') : []),
-    [uniqueKey],
-  );
+  const uniqueKey = useMemo(() => Array.from(new Set(pubkeys)).sort().join(','), [pubkeys]);
+  const uniquePubkeys = useMemo(() => (uniqueKey ? uniqueKey.split(',') : []), [uniqueKey]);
   const queryEnabled = liveDataEnabled && uniquePubkeys.length > 0;
 
   const { data } = useLiveQuery(

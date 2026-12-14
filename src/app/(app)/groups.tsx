@@ -13,7 +13,13 @@ import { useMinuteClock } from '@/hooks/use-minute-clock';
 import { attachmentLabel } from '@/lib/nostr/attachment-label';
 import { useActiveAccount } from '@/stores/active-account.store';
 import { useUnreadIndicatorsEnabled } from '@/stores/unread-count.store';
-import { contentWidth, conversationRowTextInset, spacing, uiDensity, useThemeColors } from '@/theme';
+import {
+  contentWidth,
+  conversationRowTextInset,
+  spacing,
+  uiDensity,
+  useThemeColors,
+} from '@/theme';
 
 const ignoreRowAction = () => {};
 
@@ -37,11 +43,7 @@ export default function GroupsScreen() {
   );
 
   return (
-    <AppScreen edges={['bottom']}
-      floatingHeader={
-        <ScreenHeader title={t('group.list_title')} />
-      }
-    >
+    <AppScreen edges={['bottom']} floatingHeader={<ScreenHeader title={t('group.list_title')} />}>
       {loaded ? (
         <FlatList
           data={groups}
@@ -60,7 +62,7 @@ export default function GroupsScreen() {
               }}
             />
           )}
-          ListEmptyComponent={(
+          ListEmptyComponent={
             <View
               style={{
                 flex: 1,
@@ -83,7 +85,7 @@ export default function GroupsScreen() {
                 {t('group.list_empty_hint')}
               </AppText>
             </View>
-          )}
+          }
           renderItem={({ item }) => {
             const conversation = item.conversation;
             return (

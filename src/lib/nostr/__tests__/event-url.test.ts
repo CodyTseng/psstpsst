@@ -22,11 +22,15 @@ it.each([
   expect(normalizeNostrEventUrl(value)).toBe(expected);
 });
 
-it.each(['https://example.com/', 'http://localhost:3000/notes', 'nostr:', 'myapp://', 'myapp://note/'])(
-  'requires an explicit placeholder instead of appending an identifier: %s', (value) => {
-    expect(normalizeNostrEventUrl(value)).toBeNull();
-  },
-);
+it.each([
+  'https://example.com/',
+  'http://localhost:3000/notes',
+  'nostr:',
+  'myapp://',
+  'myapp://note/',
+])('requires an explicit placeholder instead of appending an identifier: %s', (value) => {
+  expect(normalizeNostrEventUrl(value)).toBeNull();
+});
 
 it.each([
   'example.com',

@@ -32,7 +32,8 @@ jest.mock('@/components/common/ScreenHeader', () => ({
   useScreenHeaderClearance: () => 0,
 }));
 jest.mock('@/components/contacts/ContactSectionList', () => ({
-  ContactSectionList: ({ ListHeaderComponent }: { ListHeaderComponent: React.ReactNode }) => ListHeaderComponent,
+  ContactSectionList: ({ ListHeaderComponent }: { ListHeaderComponent: React.ReactNode }) =>
+    ListHeaderComponent,
 }));
 jest.mock('@/components/conversation/ContactListItem', () => ({
   ContactListItem: ({ trailing }: { trailing?: React.ReactNode }) => trailing ?? null,
@@ -57,13 +58,16 @@ jest.mock('@/hooks/use-focus-after-transition', () => ({
   useFocusAfterTransition: () => ({ current: null }),
 }));
 jest.mock('@/hooks/use-profile', () => ({
-  useProfile: (pubkey: string | null) => pubkey ? {
-    pubkey,
-    displayName: 'Alice',
-    name: null,
-    nip05: 'alice@example.com',
-    picture: 'https://example.com/alice.png',
-  } : null,
+  useProfile: (pubkey: string | null) =>
+    pubkey
+      ? {
+          pubkey,
+          displayName: 'Alice',
+          name: null,
+          nip05: 'alice@example.com',
+          picture: 'https://example.com/alice.png',
+        }
+      : null,
 }));
 jest.mock('@/lib/platform', () => ({ KEYBOARD_AVOIDING_BEHAVIOR: undefined }));
 jest.mock('@/lib/nostr/user-input', () => ({ resolveNostrUserInput: jest.fn() }));
@@ -123,7 +127,9 @@ describe('GroupAddMemberScreen user search', () => {
     expect(renderer!.root.findByType(AppInput).props.description).toBe(
       'group.add_member_search_hint',
     );
-    expect(renderer!.root.findByType(ContactSectionList).props.entries).toEqual([{ pubkey: 'friend' }]);
+    expect(renderer!.root.findByType(ContactSectionList).props.entries).toEqual([
+      { pubkey: 'friend' },
+    ]);
 
     await search('alice@example.com');
 
@@ -140,9 +146,9 @@ describe('GroupAddMemberScreen user search', () => {
     await act(async () => result.props.onPress());
     expect(router.push).toHaveBeenCalledWith(`/profile/${pubkey}`);
 
-    const addButton = renderer!.root.findAllByType(AppButton).find(
-      (button) => button.props.label === 'group.add_member',
-    );
+    const addButton = renderer!.root
+      .findAllByType(AppButton)
+      .find((button) => button.props.label === 'group.add_member');
     const stopPropagation = jest.fn();
     await act(async () => {
       addButton!.props.onPress({ stopPropagation });
@@ -168,9 +174,7 @@ describe('GroupAddMemberScreen user search', () => {
     await search('member@example.com');
 
     expect(dmService.sendGroupAction).not.toHaveBeenCalled();
-    expect(renderer!.root.findByType(AppInput).props.error).toBe(
-      'group.member_already_added',
-    );
+    expect(renderer!.root.findByType(AppInput).props.error).toBe('group.member_already_added');
   });
 
   it('clears the search result and restores the contact list', async () => {
@@ -188,7 +192,9 @@ describe('GroupAddMemberScreen user search', () => {
 
     expect(renderer!.root.findByType(AppInput).props.value).toBe('');
     expect(renderer!.root.findAllByType(ContactListItem)).toHaveLength(0);
-    expect(renderer!.root.findByType(ContactSectionList).props.entries).toEqual([{ pubkey: 'friend' }]);
+    expect(renderer!.root.findByType(ContactSectionList).props.entries).toEqual([
+      { pubkey: 'friend' },
+    ]);
   });
 
   it('uses the shared invalid-user error', async () => {

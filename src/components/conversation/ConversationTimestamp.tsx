@@ -8,8 +8,15 @@ export function ConversationTimestamp({ timestamp, nowTs }: { timestamp: number;
   const preferences = useDateTimePreferences();
   const scheme = useEffectiveColorScheme();
   const label = formatListTime(timestamp, nowTs, preferences);
-  return <AppText variant="caption" tone="subtle" weight="regular" numberOfLines={1}
-    style={{ flexShrink: 0, opacity: scheme === 'dark' ? 0.84 : 1 }}>
-    {label}
-  </AppText>;
+  return (
+    <AppText
+      variant="caption"
+      tone="subtle"
+      weight="regular"
+      numberOfLines={1}
+      style={{ flexShrink: 0, opacity: scheme === 'dark' ? 0.84 : 1 }}
+    >
+      {label}
+    </AppText>
+  );
 }

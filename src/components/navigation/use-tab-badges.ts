@@ -12,7 +12,9 @@ export function useTabBadges() {
   const { quiet: quietRequests } = useQuietMessageRequests();
   const unreadRequests = useUnreadRequestCount(account, quietRequests);
   return {
-    displayedTotalUnread: preview ? Math.max(0, SCREENSHOT_UNREAD_COUNT - previewRead) : totalUnread,
+    displayedTotalUnread: preview
+      ? Math.max(0, SCREENSHOT_UNREAD_COUNT - previewRead)
+      : totalUnread,
     quietRequests,
     unreadRequests,
   };

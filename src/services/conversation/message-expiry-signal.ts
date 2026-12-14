@@ -1,8 +1,12 @@
 const listeners = new Set<(accountPubkey: string) => void>();
 
-export function subscribeToStoredMessageExpiry(listener: (accountPubkey: string) => void): () => void {
+export function subscribeToStoredMessageExpiry(
+  listener: (accountPubkey: string) => void,
+): () => void {
   listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 export function signalStoredMessageExpiry(accountPubkey: string): void {

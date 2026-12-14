@@ -20,8 +20,7 @@ declare global {
   var __PSSTPSST_PERF_LOGS__: boolean | undefined;
 }
 
-const ENABLED =
-  IS_DEVELOPMENT_BUILD && globalThis.__PSSTPSST_PERF_LOGS__ === true;
+const ENABLED = IS_DEVELOPMENT_BUILD && globalThis.__PSSTPSST_PERF_LOGS__ === true;
 const SLOW_STEP_MS = 8;
 const SLOW_SPAN_MS = 32;
 const STATS_FLUSH_MS = 10_000;
@@ -158,11 +157,7 @@ export async function profileAsync<T>(
   return span ? span.step(name, fn) : fn();
 }
 
-export function profileSync<T>(
-  span: PerfSpan | null | undefined,
-  name: string,
-  fn: () => T,
-): T {
+export function profileSync<T>(span: PerfSpan | null | undefined, name: string, fn: () => T): T {
   return span ? span.stepSync(name, fn) : fn();
 }
 

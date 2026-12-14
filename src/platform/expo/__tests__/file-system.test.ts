@@ -1,4 +1,12 @@
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, statSync } from 'node:fs';
+import {
+  mkdtempSync,
+  mkdirSync,
+  writeFileSync,
+  readFileSync,
+  existsSync,
+  rmSync,
+  statSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileSystemAdapter } from '../file-system';
@@ -23,7 +31,8 @@ jest.mock('expo-file-system', () => {
     readonly uri: string;
     constructor(uri: string, directory: boolean) {
       this.uri = uri;
-      if (fs.existsSync(uri) && fs.statSync(uri).isDirectory() !== directory) throw new Error('wrong-path-type');
+      if (fs.existsSync(uri) && fs.statSync(uri).isDirectory() !== directory)
+        throw new Error('wrong-path-type');
     }
     async move(destination: Path) {
       if (fs.existsSync(destination.uri)) throw new Error('destination-exists');
@@ -31,31 +40,56 @@ jest.mock('expo-file-system', () => {
     }
   }
   return {
-    Paths: { info: (uri: string) => ({ exists: fs.existsSync(uri), isDirectory: fs.existsSync(uri) ? fs.statSync(uri).isDirectory() : null }) },
-    Directory: class extends Path { constructor(uri: string) { super(uri, true); } },
+    Paths: {
+      info: (uri: string) => ({
+        exists: fs.existsSync(uri),
+        isDirectory: fs.existsSync(uri) ? fs.statSync(uri).isDirectory() : null,
+      }),
+    },
+    Directory: class extends Path {
+      constructor(uri: string) {
+        super(uri, true);
+      }
+    },
     File: class extends Path {
-      constructor(uri: string) { super(uri, false); }
-      info() { const info = fs.statSync(this.uri); return { size: info.size, creationTime: info.birthtimeMs, modificationTime: info.mtimeMs }; }
+      constructor(uri: string) {
+        super(uri, false);
+      }
+      info() {
+        const info = fs.statSync(this.uri);
+        return { size: info.size, creationTime: info.birthtimeMs, modificationTime: info.mtimeMs };
+      }
     },
   };
 });
 
 let root: string;
-beforeEach(() => { root = mkdtempSync(join(tmpdir(), 'psst-expo-fs-')); });
-afterEach(() => { rmSync(root, { recursive: true, force: true }); });
-
-it.each([false, true])('preserves server failure reasons with upload progress=%s', async progress => {
-  const legacy = jest.requireMock('expo-file-system/legacy');
-  const response = { status: 400, body: '', headers: { 'X-Reason': 'Missing Content-Length' } };
-  legacy.uploadAsync.mockResolvedValue(response);
-  legacy.createUploadTask.mockReturnValue({ uploadAsync: jest.fn().mockResolvedValue(response) });
-  await expect(fileSystemAdapter.uploadFile('https://files.example/upload', 'file:///blob.bin', {
-    httpMethod: 'PUT', onProgress: progress ? jest.fn() : undefined,
-  })).resolves.toEqual(response);
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), 'psst-expo-fs-'));
+});
+afterEach(() => {
+  rmSync(root, { recursive: true, force: true });
 });
 
+it.each([false, true])(
+  'preserves server failure reasons with upload progress=%s',
+  async (progress) => {
+    const legacy = jest.requireMock('expo-file-system/legacy');
+    const response = { status: 400, body: '', headers: { 'X-Reason': 'Missing Content-Length' } };
+    legacy.uploadAsync.mockResolvedValue(response);
+    legacy.createUploadTask.mockReturnValue({ uploadAsync: jest.fn().mockResolvedValue(response) });
+    await expect(
+      fileSystemAdapter.uploadFile('https://files.example/upload', 'file:///blob.bin', {
+        httpMethod: 'PUT',
+        onProgress: progress ? jest.fn() : undefined,
+      }),
+    ).resolves.toEqual(response);
+  },
+);
+
 it('moves a staging directory and all nested files to the exact version path', async () => {
-  const staging = join(root, 'staging'), version = join(root, 'version');
+  const staging = join(root, 'staging'),
+    version = join(root, 'version');
   mkdirSync(join(staging, 'nested'), { recursive: true });
   writeFileSync(join(staging, 'nested', 'app.blob'), 'app');
   await fileSystemAdapter.move(staging, version);
@@ -64,7 +98,8 @@ it('moves a staging directory and all nested files to the exact version path', a
 });
 
 it('continues to move individual files', async () => {
-  const from = join(root, 'from'), to = join(root, 'to');
+  const from = join(root, 'from'),
+    to = join(root, 'to');
   writeFileSync(from, 'content');
   await fileSystemAdapter.move(from, to);
   expect(existsSync(from)).toBe(false);
@@ -75,12 +110,18 @@ it('reports directory modification times in milliseconds for age-based cleanup',
   const info = await fileSystemAdapter.stat(root);
   expect(info).toMatchObject({ exists: true, isDirectory: true, size: null });
   expect(info.modificationTime).toBeCloseTo(statSync(root).mtimeMs, 2);
-  await expect(fileSystemAdapter.stat(join(root, 'missing'))).resolves.toMatchObject({ exists: false, modificationTime: null });
+  await expect(fileSystemAdapter.stat(join(root, 'missing'))).resolves.toMatchObject({
+    exists: false,
+    modificationTime: null,
+  });
 });
 
 it('rejects a failed directory move without removing its contents', async () => {
-  const from = join(root, 'from'), to = join(root, 'to');
-  mkdirSync(from); mkdirSync(to); writeFileSync(join(from, 'app.blob'), 'app');
+  const from = join(root, 'from'),
+    to = join(root, 'to');
+  mkdirSync(from);
+  mkdirSync(to);
+  writeFileSync(join(from, 'app.blob'), 'app');
   await expect(fileSystemAdapter.move(from, to)).rejects.toThrow();
   expect(readFileSync(join(from, 'app.blob'), 'utf8')).toBe('app');
 });

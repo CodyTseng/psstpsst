@@ -15,9 +15,11 @@ module.exports = {
     desktopName: `${identity.id}.desktop`,
   },
   linux: { ...build.linux, syncDesktopName: true },
-  ...(development ? {
-    directories: { ...build.directories, output: '../release/development' },
-    publish: null,
-    win: { ...build.win, publish: null },
-  } : {}),
+  ...(development
+    ? {
+        directories: { ...build.directories, output: '../release/development' },
+        publish: null,
+        win: { ...build.win, publish: null },
+      }
+    : {}),
 };

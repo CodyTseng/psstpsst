@@ -19,37 +19,73 @@ import {
   MessageDetailSheet,
 } from '../MessageDetailSheet';
 
-jest.mock('lucide-react-native/icons/chevron-down', () => ({
-  __esModule: true,
-  default: () => null,
-}), { virtual: true });
-jest.mock('lucide-react-native/icons/chevron-up', () => ({
-  __esModule: true,
-  default: () => null,
-}), { virtual: true });
-jest.mock('lucide-react-native/icons/check', () => ({
-  __esModule: true,
-  default: () => null,
-}), { virtual: true });
-jest.mock('lucide-react-native/icons/timer', () => ({
-  __esModule: true,
-  default: () => null,
-}), { virtual: true });
-jest.mock('@solar-icons/react-native/category/ui/Linear/Copy', () => ({
-  Copy: () => null,
-}), { virtual: true });
-jest.mock('@solar-icons/react-native/category/ui/Linear/DangerCircle', () => ({
-  DangerCircle: () => null,
-}), { virtual: true });
-jest.mock('@solar-icons/react-native/category/time/Linear/ClockCircle', () => ({
-  ClockCircle: () => null,
-}), { virtual: true });
-jest.mock('@solar-icons/react-native/category/devices/Linear/ServerSquare', () => ({
-  ServerSquare: () => null,
-}), { virtual: true });
-jest.mock('@solar-icons/react-native/category/messages/Linear/Pen2', () => ({
-  Pen2: () => null,
-}), { virtual: true });
+jest.mock(
+  'lucide-react-native/icons/chevron-down',
+  () => ({
+    __esModule: true,
+    default: () => null,
+  }),
+  { virtual: true },
+);
+jest.mock(
+  'lucide-react-native/icons/chevron-up',
+  () => ({
+    __esModule: true,
+    default: () => null,
+  }),
+  { virtual: true },
+);
+jest.mock(
+  'lucide-react-native/icons/check',
+  () => ({
+    __esModule: true,
+    default: () => null,
+  }),
+  { virtual: true },
+);
+jest.mock(
+  'lucide-react-native/icons/timer',
+  () => ({
+    __esModule: true,
+    default: () => null,
+  }),
+  { virtual: true },
+);
+jest.mock(
+  '@solar-icons/react-native/category/ui/Linear/Copy',
+  () => ({
+    Copy: () => null,
+  }),
+  { virtual: true },
+);
+jest.mock(
+  '@solar-icons/react-native/category/ui/Linear/DangerCircle',
+  () => ({
+    DangerCircle: () => null,
+  }),
+  { virtual: true },
+);
+jest.mock(
+  '@solar-icons/react-native/category/time/Linear/ClockCircle',
+  () => ({
+    ClockCircle: () => null,
+  }),
+  { virtual: true },
+);
+jest.mock(
+  '@solar-icons/react-native/category/devices/Linear/ServerSquare',
+  () => ({
+    ServerSquare: () => null,
+  }),
+  { virtual: true },
+);
+jest.mock(
+  '@solar-icons/react-native/category/messages/Linear/Pen2',
+  () => ({
+    Pen2: () => null,
+  }),
+  { virtual: true },
+);
 jest.mock('@/components/common/Avatar', () => ({ Avatar: () => null }));
 jest.mock('@/components/common/BottomSheet', () => ({
   BottomSheet: ({ children }: { children: React.ReactNode }) => children,
@@ -64,10 +100,8 @@ jest.mock('@/hooks/use-clipboard', () => ({
 jest.mock('@/lib/time', () => ({ formatDetailTimestamp: (seconds: number) => `time ${seconds}` }));
 let mockThemePreference: 'light' | 'dark' = 'dark';
 jest.mock('@/stores/theme.store', () => ({
-  useThemeStore: (selector: (state: {
-    accent: 'blue';
-    preference: 'light' | 'dark';
-  }) => unknown) => selector({ accent: 'blue', preference: mockThemePreference }),
+  useThemeStore: (selector: (state: { accent: 'blue'; preference: 'light' | 'dark' }) => unknown) =>
+    selector({ accent: 'blue', preference: mockThemePreference }),
 }));
 jest.mock('@/hooks/use-profile', () => ({ useProfile: () => null }));
 jest.mock('@/hooks/use-contacts', () => ({ useContact: () => null }));
@@ -104,12 +138,7 @@ describe('DeliveryCopyDetail', () => {
     };
 
     act(() => {
-      renderer = create(
-        <DeliveryCopyDetail
-          accountPubkey="account-pubkey"
-          copy={copy}
-        />,
-      );
+      renderer = create(<DeliveryCopyDetail accountPubkey="account-pubkey" copy={copy} />);
     });
 
     const hasReason = () =>
@@ -144,14 +173,12 @@ describe('DeliverySummaryRow', () => {
   it('keeps one height while the retry-all action appears and disappears', () => {
     const onRetry = jest.fn();
     act(() => {
-      renderer = create(
-        <DeliverySummaryRow label="Delivered" onRetry={onRetry} />,
-      );
+      renderer = create(<DeliverySummaryRow label="Delivered" onRetry={onRetry} />);
     });
 
     const summaryHeight = () => {
-      const row = renderer!.root.findAll((node) =>
-        StyleSheet.flatten(node.props.style)?.minHeight != null
+      const row = renderer!.root.findAll(
+        (node) => StyleSheet.flatten(node.props.style)?.minHeight != null,
       )[0];
       return StyleSheet.flatten(row.props.style).minHeight;
     };
@@ -180,61 +207,101 @@ describe('DeliverySummaryRow', () => {
 it.each([
   ['light', lightPalette],
   ['dark', darkPalette],
-] as const)('uses matching rows with the disappearance deadline first in %s mode', (preference, palette) => {
-  mockThemePreference = preference;
-  const rumor = { id: 'timed', pubkey: 'peer', kind: 14, tags: [], content: 'hello', created_at: 100 };
-  const render = (rumorId: string | null, expiresAt: number | null) => (
-    <MessageDetailSheet accountPubkey="self" rumorId={rumorId} rumor={rumor}
-      expiresAt={expiresAt} isSelf={false} onClose={jest.fn()} />
-  );
-  let renderer!: ReactTestRenderer;
-  act(() => { renderer = create(render(rumor.id, null)); });
-  const text = () => renderer.root.findAllByType(AppText).map(node => node.props.children);
-  try {
-    expect(text()).not.toContain('message_detail.expires_at');
-    act(() => renderer.update(render(rumor.id, 130_000)));
-    expect(text().slice(0, 4)).toEqual([
-      'message_detail.expires_at', 'time 130', 'message_detail.time', 'time 100',
-    ]);
-    const timestampRows = renderer.root.findAllByType(View).filter(
-      node => StyleSheet.flatten(node.props.style)?.backgroundColor === palette.surfaceMuted,
+] as const)(
+  'uses matching rows with the disappearance deadline first in %s mode',
+  (preference, palette) => {
+    mockThemePreference = preference;
+    const rumor = {
+      id: 'timed',
+      pubkey: 'peer',
+      kind: 14,
+      tags: [],
+      content: 'hello',
+      created_at: 100,
+    };
+    const render = (rumorId: string | null, expiresAt: number | null) => (
+      <MessageDetailSheet
+        accountPubkey="self"
+        rumorId={rumorId}
+        rumor={rumor}
+        expiresAt={expiresAt}
+        isSelf={false}
+        onClose={jest.fn()}
+      />
     );
-    expect(timestampRows.slice(0, 2).map(row => ({
-      direction: StyleSheet.flatten(row.props.style).flexDirection,
-      text: row.findAllByType(AppText).map(node => node.props.children),
-      tone: row.findAllByType(AppText)[1].props.tone,
-    }))).toEqual([
-      { direction: 'row', text: ['message_detail.expires_at', 'time 130'], tone: 'danger' },
-      { direction: 'row', text: ['message_detail.time', 'time 100'], tone: 'subtle' },
-    ]);
-    act(() => renderer.update(render(null, null)));
-    expect(text()).toContain('time 130');
-    act(() => renderer.update(render('ordinary', null)));
-    expect(text()).not.toContain('message_detail.expires_at');
-  } finally {
-    act(() => renderer.unmount());
-    mockThemePreference = 'dark';
-  }
-});
+    let renderer!: ReactTestRenderer;
+    act(() => {
+      renderer = create(render(rumor.id, null));
+    });
+    const text = () => renderer.root.findAllByType(AppText).map((node) => node.props.children);
+    try {
+      expect(text()).not.toContain('message_detail.expires_at');
+      act(() => renderer.update(render(rumor.id, 130_000)));
+      expect(text().slice(0, 4)).toEqual([
+        'message_detail.expires_at',
+        'time 130',
+        'message_detail.time',
+        'time 100',
+      ]);
+      const timestampRows = renderer.root
+        .findAllByType(View)
+        .filter(
+          (node) => StyleSheet.flatten(node.props.style)?.backgroundColor === palette.surfaceMuted,
+        );
+      expect(
+        timestampRows.slice(0, 2).map((row) => ({
+          direction: StyleSheet.flatten(row.props.style).flexDirection,
+          text: row.findAllByType(AppText).map((node) => node.props.children),
+          tone: row.findAllByType(AppText)[1].props.tone,
+        })),
+      ).toEqual([
+        { direction: 'row', text: ['message_detail.expires_at', 'time 130'], tone: 'danger' },
+        { direction: 'row', text: ['message_detail.time', 'time 100'], tone: 'subtle' },
+      ]);
+      act(() => renderer.update(render(null, null)));
+      expect(text()).toContain('time 130');
+      act(() => renderer.update(render('ordinary', null)));
+      expect(text()).not.toContain('message_detail.expires_at');
+    } finally {
+      act(() => renderer.unmount());
+      mockThemePreference = 'dark';
+    }
+  },
+);
 
 describe('persistent message resend', () => {
   it.each([null, 'queued', 'signing', 'sending', 'sent', 'partial', 'failed'] as const)(
-    'offers exactly one resend for an own message with %s delivery', (phase) => {
-      jest.mocked(useMessageDelivery).mockReturnValue(phase ? {
-        rumorId: 'rumor', phase, copies: [],
-      } as MessageDelivery : null);
+    'offers exactly one resend for an own message with %s delivery',
+    (phase) => {
+      jest.mocked(useMessageDelivery).mockReturnValue(
+        phase
+          ? ({
+              rumorId: 'rumor',
+              phase,
+              copies: [],
+            } as MessageDelivery)
+          : null,
+      );
       const onRetryAll = jest.fn();
       let renderer: ReactTestRenderer;
       act(() => {
-        renderer = create(<MessageDetailSheet
-          accountPubkey="self" rumorId="rumor" isSelf
-          onRetryAll={onRetryAll} onClose={jest.fn()}
-        />);
+        renderer = create(
+          <MessageDetailSheet
+            accountPubkey="self"
+            rumorId="rumor"
+            isSelf
+            onRetryAll={onRetryAll}
+            onClose={jest.fn()}
+          />,
+        );
       });
-      const actions = renderer!.root.findAllByType(AppButton)
+      const actions = renderer!.root
+        .findAllByType(AppButton)
         .filter((button) => button.props.label === 'delivery.resend');
       expect(actions).toHaveLength(1);
-      act(() => { void actions[0].props.onPress(); });
+      act(() => {
+        void actions[0].props.onPress();
+      });
       expect(onRetryAll).toHaveBeenCalledTimes(1);
       act(() => renderer!.unmount());
     },
@@ -243,13 +310,21 @@ describe('persistent message resend', () => {
   it('does not expose resend for a received message', () => {
     let renderer: ReactTestRenderer;
     act(() => {
-      renderer = create(<MessageDetailSheet
-        accountPubkey="self" rumorId="rumor" isSelf={false}
-        onRetryAll={jest.fn()} onClose={jest.fn()}
-      />);
+      renderer = create(
+        <MessageDetailSheet
+          accountPubkey="self"
+          rumorId="rumor"
+          isSelf={false}
+          onRetryAll={jest.fn()}
+          onClose={jest.fn()}
+        />,
+      );
     });
-    expect(renderer!.root.findAllByType(AppButton)
-      .filter((button) => button.props.label === 'delivery.resend')).toHaveLength(0);
+    expect(
+      renderer!.root
+        .findAllByType(AppButton)
+        .filter((button) => button.props.label === 'delivery.resend'),
+    ).toHaveLength(0);
     act(() => renderer!.unmount());
   });
 });
@@ -289,14 +364,14 @@ describe('DeliveryCopyTab', () => {
     expect(tabButton?.props.compactAxis).toBeUndefined();
     expect(tabButton?.props.corner).toBe('lg');
     expect(tabButton?.props.selected).toBe(true);
-    expect(renderer!.root.findByType(Avatar).props.size).toBe(
-      uiDensity.contactAvatarSize,
-    );
+    expect(renderer!.root.findByType(Avatar).props.size).toBe(uiDensity.contactAvatarSize);
     const statusBadge = renderer!.root.findAll((node) => {
       const style = StyleSheet.flatten(node.props.style);
-      return style?.position === 'absolute' &&
+      return (
+        style?.position === 'absolute' &&
         style.pointerEvents === 'none' &&
-        style.width === uiDensity.countBadge.sm.size;
+        style.width === uiDensity.countBadge.sm.size
+      );
     })[0];
     const statusStyle = StyleSheet.flatten(statusBadge.props.style);
     expect(statusStyle.end).toBe(statusStyle.bottom);
@@ -354,12 +429,14 @@ describe('DeliveryCopyTabs', () => {
     });
 
     const scroll = renderer!.root.findByType(ScrollView);
+    expect(StyleSheet.flatten(scroll.props.contentContainerStyle).paddingHorizontal).toBe(
+      spacing.lg,
+    );
     expect(
-      StyleSheet.flatten(scroll.props.contentContainerStyle).paddingHorizontal,
-    ).toBe(spacing.lg);
-    expect(renderer!.root.findAll((node) =>
-      StyleSheet.flatten(node.props.style)?.marginHorizontal === -spacing.lg
-    )).not.toHaveLength(0);
+      renderer!.root.findAll(
+        (node) => StyleSheet.flatten(node.props.style)?.marginHorizontal === -spacing.lg,
+      ),
+    ).not.toHaveLength(0);
     expect(renderer!.root.findAllByType(EdgeFade)).toHaveLength(0);
   });
 
@@ -397,11 +474,7 @@ describe('orderDeliveryCopies', () => {
     const first: DeliveryCopy = { recipient: 'first', self: false, relays: [] };
     const second: DeliveryCopy = { recipient: 'second', self: false, relays: [] };
 
-    expect(orderDeliveryCopies([self, first, second], 'self')).toEqual([
-      first,
-      second,
-      self,
-    ]);
+    expect(orderDeliveryCopies([self, first, second], 'self')).toEqual([first, second, self]);
   });
 
   it('uses recipient identity even when a stale self flag is wrong', () => {
@@ -416,8 +489,9 @@ describe('orderDeliveryCopies', () => {
       relays: [],
     };
 
-    expect(
-      orderDeliveryCopies([accountCopy, recipient], 'account-pubkey'),
-    ).toEqual([recipient, accountCopy]);
+    expect(orderDeliveryCopies([accountCopy, recipient], 'account-pubkey')).toEqual([
+      recipient,
+      accountCopy,
+    ]);
   });
 });

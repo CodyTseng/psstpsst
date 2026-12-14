@@ -34,15 +34,17 @@ const taskState = (taskGlobal.__psstPsstBackgroundMessagingTask ??= {
 
 if (Platform.OS === 'android' && !taskState.registered) {
   taskState.registered = true;
-  AppRegistry.registerHeadlessTask(HEADLESS_TASK_NAME, () => () =>
-    new Promise<void>((resolve) => {
-      if (!taskState.shouldRun) {
-        resolve();
-        return;
-      }
-      taskState.resolve?.();
-      taskState.resolve = resolve;
-    }),
+  AppRegistry.registerHeadlessTask(
+    HEADLESS_TASK_NAME,
+    () => () =>
+      new Promise<void>((resolve) => {
+        if (!taskState.shouldRun) {
+          resolve();
+          return;
+        }
+        taskState.resolve?.();
+        taskState.resolve = resolve;
+      }),
   );
 }
 
@@ -57,9 +59,8 @@ function load(): ExpoBackgroundMessagingModule | null {
   if (cached !== undefined) return cached;
   cached =
     Platform.OS === 'android'
-      ? (requireOptionalNativeModule<ExpoBackgroundMessagingModule>(
-          'ExpoBackgroundMessaging',
-        ) ?? null)
+      ? (requireOptionalNativeModule<ExpoBackgroundMessagingModule>('ExpoBackgroundMessaging') ??
+        null)
       : null;
   return cached;
 }

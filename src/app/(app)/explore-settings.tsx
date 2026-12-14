@@ -19,16 +19,14 @@ export default function ExploreSettingsScreen() {
   const clearance = useScreenHeaderClearance();
 
   return (
-    <AppScreen edges={[]}
-      floatingHeader={
-        <ScreenHeader title={t('settings.title')} />
-      }
-    >
-      <ScrollView contentContainerStyle={{
-        paddingHorizontal: spacing.lg,
-        paddingTop: clearance + spacing.sm,
-        paddingBottom: spacing['2xl'],
-      }}>
+    <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('settings.title')} />}>
+      <ScrollView
+        contentContainerStyle={{
+          paddingHorizontal: spacing.lg,
+          paddingTop: clearance + spacing.sm,
+          paddingBottom: spacing['2xl'],
+        }}
+      >
         <ListGroup>
           <ListRow
             title={t('applications.recent')}

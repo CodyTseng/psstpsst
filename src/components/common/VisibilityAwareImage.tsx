@@ -68,8 +68,14 @@ export function VisibilityAwareImage(props: ImageProps) {
   return <ManagedImage {...props} visibility={visibility} />;
 }
 
-function ManagedImage({ visibility, onLoadStart, onLoad, onDisplay, onError, ...props }:
-  ImageProps & { visibility: ImageVisibility }) {
+function ManagedImage({
+  visibility,
+  onLoadStart,
+  onLoad,
+  onDisplay,
+  onError,
+  ...props
+}: ImageProps & { visibility: ImageVisibility }) {
   const image = useRef<Image>(null);
   const animated = useRef(false);
   const pendingAnimation = useRef<boolean | null>(null);

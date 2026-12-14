@@ -47,23 +47,30 @@ export function useSettingsAutosave(
       reading = true;
       refreshRequested = false;
       const startedAt = revision.current;
-      void load().then((urls) => {
-        if (!active || startedAt !== revision.current) return;
-        setList(current => {
-          const sameList = current && current.saved.length === urls.length &&
-            current.saved.every((url, index) => url === urls[index]);
-          // A failed local draft remains retryable while its base is still current.
-          return sameList ? current : { saved: urls };
+      void load()
+        .then(
+          (urls) => {
+            if (!active || startedAt !== revision.current) return;
+            setList((current) => {
+              const sameList =
+                current &&
+                current.saved.length === urls.length &&
+                current.saved.every((url, index) => url === urls[index]);
+              // A failed local draft remains retryable while its base is still current.
+              return sameList ? current : { saved: urls };
+            });
+            setLoadError(undefined);
+          },
+          (error: unknown) => {
+            if (active && startedAt === revision.current) {
+              setLoadError(error instanceof Error ? error : new Error(String(error)));
+            }
+          },
+        )
+        .finally(() => {
+          reading = false;
+          if (refreshRequested) scheduleRefresh();
         });
-        setLoadError(undefined);
-      }, (error: unknown) => {
-        if (active && startedAt === revision.current) {
-          setLoadError(error instanceof Error ? error : new Error(String(error)));
-        }
-      }).finally(() => {
-        reading = false;
-        if (refreshRequested) scheduleRefresh();
-      });
     }
 
     refresh.current = scheduleRefresh;
@@ -85,14 +92,14 @@ export function useSettingsAutosave(
     const current = ++revision.current;
     const editorRefresh = refresh.current;
     saving.current = true;
-    setList(value => value && { saved: value.saved, draft: urls });
+    setList((value) => value && { saved: value.saved, draft: urls });
     try {
       await save(urls);
       if (revision.current !== current || refresh.current !== editorRefresh) return;
       setList({ saved: urls });
     } catch {
       if (revision.current !== current || refresh.current !== editorRefresh) return;
-      setList(value => value && { saved: value.saved, draft: urls, saveFailed: true });
+      setList((value) => value && { saved: value.saved, draft: urls, saveFailed: true });
       showToast(failureMessage, { variant: 'error', target: 'detail' });
     } finally {
       if (revision.current === current && refresh.current === editorRefresh) {

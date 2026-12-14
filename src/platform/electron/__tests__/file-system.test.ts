@@ -27,9 +27,7 @@ describe('Electron file-system adapter', () => {
     await expect(
       electronFileSystemAdapter.revealInFolder('psstpsst-file://documents/archive.zip'),
     ).resolves.toBe(true);
-    expect(revealInFolder).toHaveBeenCalledWith(
-      'psstpsst-file://documents/archive.zip',
-    );
+    expect(revealInFolder).toHaveBeenCalledWith('psstpsst-file://documents/archive.zip');
   });
 
   it('forwards an abort to the main-process upload operation', async () => {
@@ -54,8 +52,7 @@ describe('Electron file-system adapter', () => {
   it('forwards progress for only the matching upload operation', async () => {
     const uploadFile = jest.fn();
     let progressListener:
-      | ((value: { operationId: string; sentBytes: number; totalBytes: number }) => void)
-      | undefined;
+      ((value: { operationId: string; sentBytes: number; totalBytes: number }) => void) | undefined;
     const addUploadProgressListener = jest.fn((listener) => {
       progressListener = listener;
       return jest.fn();
@@ -94,16 +91,13 @@ describe('Electron file-system adapter', () => {
       'psstpsst-file://documents/plain.bin',
       { offset: 40 },
     );
-    await electronFileSystemAdapter.openWriteHandle(
-      'psstpsst-file://documents/partial.bin',
-      { offset: 40, truncate: false },
-    );
+    await electronFileSystemAdapter.openWriteHandle('psstpsst-file://documents/partial.bin', {
+      offset: 40,
+      truncate: false,
+    });
 
     expect(reader.offset).toBe(40);
-    expect(openReadHandle).toHaveBeenCalledWith(
-      'psstpsst-file://documents/plain.bin',
-      40,
-    );
+    expect(openReadHandle).toHaveBeenCalledWith('psstpsst-file://documents/plain.bin', 40);
     expect(openWriteHandle).toHaveBeenCalledWith(
       'psstpsst-file://documents/partial.bin',
       40,
@@ -141,11 +135,16 @@ describe('Electron file-system adapter', () => {
 });
 
 it('forwards matching remote-download progress and removes the listener', async () => {
-  let listener: ((value: { operationId: string; receivedBytes: number; totalBytes: number }) => void) | undefined;
+  let listener:
+    | ((value: { operationId: string; receivedBytes: number; totalBytes: number }) => void)
+    | undefined;
   const remove = jest.fn();
   const onProgress = jest.fn();
   installBridge({
-    addRemoteProgressListener: (next) => { listener = next; return remove; },
+    addRemoteProgressListener: (next) => {
+      listener = next;
+      return remove;
+    },
     requestRemoteFile: async (_url, _opts, operationId) => {
       listener?.({ operationId: 'other', receivedBytes: 1, totalBytes: 10 });
       listener?.({ operationId, receivedBytes: 5, totalBytes: 10 });
@@ -153,9 +152,14 @@ it('forwards matching remote-download progress and removes the listener', async 
     },
   });
   try {
-    await electronFileSystemAdapter.requestRemoteFile('https://media.example/blob', { method: 'GET', onProgress });
+    await electronFileSystemAdapter.requestRemoteFile('https://media.example/blob', {
+      method: 'GET',
+      onProgress,
+    });
     expect(onProgress).toHaveBeenCalledTimes(1);
     expect(onProgress).toHaveBeenCalledWith(5, 10);
     expect(remove).toHaveBeenCalledTimes(1);
-  } finally { delete window.psstpsstDesktop; }
+  } finally {
+    delete window.psstpsstDesktop;
+  }
 });

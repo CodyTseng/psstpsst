@@ -1,11 +1,7 @@
 import { IS_ELECTRON } from '@/lib/platform';
 import { wideLayout } from '@/theme/layout';
 
-export function isWideLayoutSize(
-  width: number,
-  height: number,
-  isDesktop = IS_ELECTRON,
-): boolean {
+export function isWideLayoutSize(width: number, height: number, isDesktop = IS_ELECTRON): boolean {
   return width >= wideLayout.minWidth && (isDesktop || height >= wideLayout.minHeight);
 }
 
@@ -29,10 +25,7 @@ export function getPrimaryPaneWidth(width: number, isDesktop = IS_ELECTRON): num
   const fraction = layout.primaryFraction ?? layout.primaryPane?.touch?.fraction ?? 0.4;
   const minWidth = layout.primaryMinWidth ?? layout.primaryPane?.touch?.minWidth ?? 280;
   const maxWidth = layout.primaryMaxWidth ?? layout.primaryPane?.touch?.maxWidth ?? 420;
-  return Math.min(
-    maxWidth,
-    Math.max(minWidth, Math.round(width * fraction)),
-  );
+  return Math.min(maxWidth, Math.max(minWidth, Math.round(width * fraction)));
 }
 
 /** Keep both touch panes usable while applying the user's requested width. */
@@ -46,9 +39,7 @@ export function clampTouchPrimaryPaneWidth(width: number, requestedWidth: number
     wideLayout.primaryMaxWidth,
     Math.max(wideLayout.primaryMinWidth, Math.round(width * wideLayout.primaryFraction)),
   );
-  const preferred = Number.isFinite(requestedWidth)
-    ? requestedWidth
-    : responsiveDefault;
+  const preferred = Number.isFinite(requestedWidth) ? requestedWidth : responsiveDefault;
   return Math.min(maximum, Math.max(wideLayout.primaryMinWidth, Math.round(preferred)));
 }
 

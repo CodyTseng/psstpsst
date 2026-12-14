@@ -18,11 +18,13 @@ import { spacing } from '@/theme';
 
 export default function LoginBunker() {
   const { t } = useTranslation();
-  const clientName = useSignerClientNameStore(s => s.name);
-  const setClientName = useSignerClientNameStore(s => s.setName);
-  const nameLoaded = useSignerClientNameStore(s => s.loaded);
-  const loadName = useSignerClientNameStore(s => s.load);
-  useEffect(() => { void loadName(); }, [loadName]);
+  const clientName = useSignerClientNameStore((s) => s.name);
+  const setClientName = useSignerClientNameStore((s) => s.setName);
+  const nameLoaded = useSignerClientNameStore((s) => s.loaded);
+  const loadName = useSignerClientNameStore((s) => s.load);
+  useEffect(() => {
+    void loadName();
+  }, [loadName]);
   const [input, setInput] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -43,10 +45,7 @@ export default function LoginBunker() {
   }
 
   return (
-    <OnboardingFormLayout
-      title={t('login.bunker.title')}
-      contentContainerStyle={{ flexGrow: 1 }}
-    >
+    <OnboardingFormLayout title={t('login.bunker.title')} contentContainerStyle={{ flexGrow: 1 }}>
       <AppText variant="body" tone="muted">
         {t('login.bunker.subtitle')}
       </AppText>

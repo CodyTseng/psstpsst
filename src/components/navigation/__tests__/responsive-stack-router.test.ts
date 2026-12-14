@@ -41,12 +41,22 @@ describe('responsive stack router', () => {
     type RouterState = Parameters<typeof router.getStateForAction>[0];
     let current = router.getInitialState(options) as RouterState;
     const params = { key: 'peer', transport: 'proximity', from: 'requests' };
-    current = router.getStateForAction(current, StackActions.push('chat/[key]', params), options) as RouterState;
+    current = router.getStateForAction(
+      current,
+      StackActions.push('chat/[key]', params),
+      options,
+    ) as RouterState;
     const chat = current.routes[current.index];
-    current = router.getStateForAction(current, StackActions.push('chat-search/[key]', params), options) as RouterState;
+    current = router.getStateForAction(
+      current,
+      StackActions.push('chat-search/[key]', params),
+      options,
+    ) as RouterState;
     const focus = { focus: 'message', focusOrderAt: '100' };
     const result = router.getStateForAction(
-      current, StackActions.popTo(chat.name, focus, { merge: true }), options,
+      current,
+      StackActions.popTo(chat.name, focus, { merge: true }),
+      options,
     );
     expect(result?.routes).toHaveLength(2);
     expect(result?.routes[1]).toMatchObject({ key: chat.key, params: { ...params, ...focus } });
@@ -166,14 +176,8 @@ describe('responsive stack router', () => {
     const apply = (state: RouterState, action: RouterAction) =>
       router.getStateForAction(state, action, options) as RouterState;
     let routerState = router.getInitialState(options) as RouterState;
-    routerState = apply(
-      routerState,
-      { type: 'PUSH', payload: { name: 'account' } },
-    );
-    routerState = apply(
-      routerState,
-      { type: 'PUSH', payload: { name: 'encryption-key' } },
-    );
+    routerState = apply(routerState, { type: 'PUSH', payload: { name: 'account' } });
+    routerState = apply(routerState, { type: 'PUSH', payload: { name: 'encryption-key' } });
     const markedPush = {
       type: 'PUSH',
       payload: { name: 'appearance', singular: PRIMARY_PANE_RESET_MARKER },
@@ -189,15 +193,36 @@ describe('responsive stack router', () => {
 
 it('clears earlier chats even when the shared destination is already active', () => {
   const router = responsiveStackRouter({ initialRouteName: PRIMARY_ROUTE_NAME });
-  const options = { routeNames: [PRIMARY_ROUTE_NAME, 'chat/[key]'], routeParamList: {}, routeGetIdList: {} };
+  const options = {
+    routeNames: [PRIMARY_ROUTE_NAME, 'chat/[key]'],
+    routeParamList: {},
+    routeGetIdList: {},
+  };
   type State = Parameters<typeof router.getStateForAction>[0];
   type Action = Parameters<typeof router.getStateForAction>[1];
   let state = router.getInitialState(options) as State;
-  state = router.getStateForAction(state, { type: 'PUSH', payload: { name: 'chat/[key]', params: { key: 'old' } } }, options) as State;
-  state = router.getStateForAction(state, { type: 'PUSH', payload: { name: 'chat/[key]', params: { key: 'target' } } }, options) as State;
-  state = router.getStateForAction(state, {
-    type: 'PUSH', payload: { name: 'chat/[key]', params: { key: 'target' }, singular: PRIMARY_PANE_RESET_MARKER },
-  } as Action, options) as State;
+  state = router.getStateForAction(
+    state,
+    { type: 'PUSH', payload: { name: 'chat/[key]', params: { key: 'old' } } },
+    options,
+  ) as State;
+  state = router.getStateForAction(
+    state,
+    { type: 'PUSH', payload: { name: 'chat/[key]', params: { key: 'target' } } },
+    options,
+  ) as State;
+  state = router.getStateForAction(
+    state,
+    {
+      type: 'PUSH',
+      payload: {
+        name: 'chat/[key]',
+        params: { key: 'target' },
+        singular: PRIMARY_PANE_RESET_MARKER,
+      },
+    } as Action,
+    options,
+  ) as State;
   expect(state.routes.map((route) => route.name)).toEqual([PRIMARY_ROUTE_NAME, 'chat/[key]']);
   expect(state.routes[1].params).toEqual({ key: 'target' });
 });

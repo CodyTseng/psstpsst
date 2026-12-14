@@ -25,7 +25,11 @@ jest.mock('@/services/preferences/device-preferences.service', () => ({
 }));
 
 let mockIsIos = true;
-jest.mock('@/lib/platform', () => ({ get IS_IOS() { return mockIsIos; } }));
+jest.mock('@/lib/platform', () => ({
+  get IS_IOS() {
+    return mockIsIos;
+  },
+}));
 
 const getPreference = jest.mocked(getDevicePreference);
 const setPreference = jest.mocked(setDevicePreference);
@@ -47,20 +51,23 @@ test('automatic encryption-key updates default to off, keeping the 30-day interv
 test.each([
   ['iOS', true, false],
   ['other platforms', false, true],
-] as const)('notifications use the %s default and preserve explicit choices', async (_platform, isIos, defaultEnabled) => {
-  mockIsIos = isIos;
-  getPreference.mockResolvedValueOnce(null);
-  await expect(getNotificationsEnabled()).resolves.toBe(defaultEnabled);
+] as const)(
+  'notifications use the %s default and preserve explicit choices',
+  async (_platform, isIos, defaultEnabled) => {
+    mockIsIos = isIos;
+    getPreference.mockResolvedValueOnce(null);
+    await expect(getNotificationsEnabled()).resolves.toBe(defaultEnabled);
 
-  getPreference.mockResolvedValueOnce('1');
-  await expect(getNotificationsEnabled()).resolves.toBe(true);
+    getPreference.mockResolvedValueOnce('1');
+    await expect(getNotificationsEnabled()).resolves.toBe(true);
 
-  getPreference.mockResolvedValueOnce('0');
-  await expect(getNotificationsEnabled()).resolves.toBe(false);
+    getPreference.mockResolvedValueOnce('0');
+    await expect(getNotificationsEnabled()).resolves.toBe(false);
 
-  await setNotificationsEnabled(false);
-  expect(setPreference).toHaveBeenCalledWith('notifications.enabled', '0');
-});
+    await setNotificationsEnabled(false);
+    expect(setPreference).toHaveBeenCalledWith('notifications.enabled', '0');
+  },
+);
 
 test('unread indicators default on and preserve an explicit disable', async () => {
   getPreference.mockResolvedValueOnce(null);
@@ -127,8 +134,5 @@ test('battery-optimization guidance defaults to not prompted and persists once s
   await expect(getBatteryOptimizationPrompted()).resolves.toBe(true);
 
   await setBatteryOptimizationPrompted();
-  expect(setPreference).toHaveBeenCalledWith(
-    'notifications.batteryOptimizationPrompted',
-    '1',
-  );
+  expect(setPreference).toHaveBeenCalledWith('notifications.batteryOptimizationPrompted', '1');
 });

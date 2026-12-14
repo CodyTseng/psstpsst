@@ -24,10 +24,7 @@ export interface BackgroundTaskPort {
    * `run` is the poll body; a thrown error marks the run as failed, anything
    * else as successful. No-op when the capability is absent.
    */
-  defineTasks(
-    names: string[],
-    run: (execution: BackgroundTaskExecution) => Promise<void>,
-  ): void;
+  defineTasks(names: string[], run: (execution: BackgroundTaskExecution) => Promise<void>): void;
   /**
    * Ask the OS to schedule the task (floor interval in minutes; the OS decides
    * the real cadence). Also unschedules legacy aliases. Never rejects.

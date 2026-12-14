@@ -12,11 +12,7 @@ import {
 } from 'nostr-tools';
 
 import type { Rumor } from '@/db/schema/types';
-import {
-  profileAsync,
-  profileSync,
-  type PerfSpan,
-} from '@/lib/perf/profiler';
+import { profileAsync, profileSync, type PerfSpan } from '@/lib/perf/profiler';
 
 import { getConversationKeyAsync } from './conversation-key-cache';
 
@@ -55,7 +51,11 @@ function randomGiftWrapTime(rumorTime: number): number {
   const now = Math.floor(Date.now() / 1000);
   // Delayed delivery and resends retain the original rumor timestamp.
   const latest = Math.min(now, rumorTime + DM_TIME_RANDOMIZATION_SECONDS);
-  const earliest = Math.max(0, latest - DM_TIME_RANDOMIZATION_SECONDS, rumorTime - DM_TIME_RANDOMIZATION_SECONDS);
+  const earliest = Math.max(
+    0,
+    latest - DM_TIME_RANDOMIZATION_SECONDS,
+    rumorTime - DM_TIME_RANDOMIZATION_SECONDS,
+  );
   if (latest < earliest) throw new Error('Rumor timestamp is too far in the future to wrap');
   return earliest + Math.floor(Math.random() * (latest - earliest + 1));
 }
@@ -104,10 +104,20 @@ async function createSeal(
   unifiedKey: boolean,
 ): Promise<Event> {
   // Recipient's encryption pubkey is stable → cache the conversation key.
-  const encryptedContent = senderEncPrivkey instanceof Uint8Array
-    ? nip44.v2.encrypt(JSON.stringify(rumor), await getConversationKeyAsync(senderEncPrivkey, recipientEncPubkey, { cache: true }))
-    : await vaultAccess.execute({ method: 'crypto', key: senderEncPrivkey, algorithm: 'nip44',
-      operation: 'encrypt', peer: recipientEncPubkey, text: JSON.stringify(rumor) }) as string;
+  const encryptedContent =
+    senderEncPrivkey instanceof Uint8Array
+      ? nip44.v2.encrypt(
+          JSON.stringify(rumor),
+          await getConversationKeyAsync(senderEncPrivkey, recipientEncPubkey, { cache: true }),
+        )
+      : ((await vaultAccess.execute({
+          method: 'crypto',
+          key: senderEncPrivkey,
+          algorithm: 'nip44',
+          operation: 'encrypt',
+          peer: recipientEncPubkey,
+          text: JSON.stringify(rumor),
+        })) as string);
   return signSeal({
     kind: KIND_SEAL,
     content: encryptedContent,
@@ -170,7 +180,12 @@ export async function createGiftWrappedMessage(opts: {
     opts.signSeal,
     opts.senderIdentityPubkey === opts.senderEncPubkey,
   );
-  const giftWrap = await createGiftWrap(seal, rumor.created_at, opts.recipientIdentityPubkey, opts.recipientEncPubkey);
+  const giftWrap = await createGiftWrap(
+    seal,
+    rumor.created_at,
+    opts.recipientIdentityPubkey,
+    opts.recipientEncPubkey,
+  );
   return { rumor, seal, giftWrap };
 }
 
@@ -194,12 +209,18 @@ export type GiftWrapUnwrapOutcome =
   | { status: 'failed' };
 
 function isValidWrappedRumor(rumor: Rumor, seal: Event, giftWrap: Event): boolean {
-  return validateEvent(rumor) &&
-    Number.isSafeInteger(rumor.created_at) && rumor.created_at >= 0 &&
-    Number.isSafeInteger(giftWrap.created_at) && giftWrap.created_at >= 0 &&
+  return (
+    validateEvent(rumor) &&
+    Number.isSafeInteger(rumor.created_at) &&
+    rumor.created_at >= 0 &&
+    Number.isSafeInteger(giftWrap.created_at) &&
+    giftWrap.created_at >= 0 &&
     Math.abs(rumor.created_at - giftWrap.created_at) <= DM_TIME_RANDOMIZATION_SECONDS &&
-    Number.isSafeInteger(rumor.kind) && rumor.kind >= 0 &&
-    seal.pubkey === rumor.pubkey && rumor.id === getEventHash(rumor);
+    Number.isSafeInteger(rumor.kind) &&
+    rumor.kind >= 0 &&
+    seal.pubkey === rumor.pubkey &&
+    rumor.id === getEventHash(rumor)
+  );
 }
 
 /** Generic envelope decoder retained for unified-key Nearby envelopes. Relay
@@ -224,15 +245,26 @@ async function unwrapGiftWrapAttempt(
     // message) → never cache; it can't repeat.
     const sealJson = await profileAsync(profile, 'crypto.outerDecrypt', async () =>
       recipientEncPrivkey instanceof Uint8Array
-        ? nip44.v2.decrypt(giftWrap.content, await getConversationKeyAsync(recipientEncPrivkey, giftWrap.pubkey))
-        : await vaultAccess.execute({ method: 'crypto', key: recipientEncPrivkey, algorithm: 'nip44',
-          operation: 'decrypt', cache: false, peer: giftWrap.pubkey, text: giftWrap.content }) as string,
+        ? nip44.v2.decrypt(
+            giftWrap.content,
+            await getConversationKeyAsync(recipientEncPrivkey, giftWrap.pubkey),
+          )
+        : ((await vaultAccess.execute({
+            method: 'crypto',
+            key: recipientEncPrivkey,
+            algorithm: 'nip44',
+            operation: 'decrypt',
+            cache: false,
+            peer: giftWrap.pubkey,
+            text: giftWrap.content,
+          })) as string),
     );
     const seal = profileSync(profile, 'crypto.outerParse', () => JSON.parse(sealJson) as Event);
     if (seal.kind !== KIND_SEAL) return { status: 'failed' };
     // Authenticity: the seal must carry a valid signature from the sender's
     // identity key. Without this anyone could substitute the seal in transit.
-    if (!profileSync(profile, 'crypto.verifySeal', () => verifyEvent(seal))) return { status: 'failed' };
+    if (!profileSync(profile, 'crypto.verifySeal', () => verifyEvent(seal)))
+      return { status: 'failed' };
 
     const encryptionKeyTag = seal.tags.find((tag) => tag[0] === SEAL_ENCRYPTION_PUBKEY_TAG);
     // Only the generic unified-key decoder may fall back to the seal author.
@@ -246,9 +278,20 @@ async function unwrapGiftWrapAttempt(
     // win: every later message from the same sender reuses this conversation key.
     const rumorJson = await profileAsync(profile, 'crypto.innerDecrypt', async () =>
       recipientEncPrivkey instanceof Uint8Array
-        ? nip44.v2.decrypt(seal.content, await getConversationKeyAsync(recipientEncPrivkey, senderEncryptionPubkey, { cache: true }))
-        : await vaultAccess.execute({ method: 'crypto', key: recipientEncPrivkey, algorithm: 'nip44',
-          operation: 'decrypt', peer: senderEncryptionPubkey, text: seal.content }) as string,
+        ? nip44.v2.decrypt(
+            seal.content,
+            await getConversationKeyAsync(recipientEncPrivkey, senderEncryptionPubkey, {
+              cache: true,
+            }),
+          )
+        : ((await vaultAccess.execute({
+            method: 'crypto',
+            key: recipientEncPrivkey,
+            algorithm: 'nip44',
+            operation: 'decrypt',
+            peer: senderEncryptionPubkey,
+            text: seal.content,
+          })) as string),
     );
     const rumor = profileSync(profile, 'crypto.innerParse', () => JSON.parse(rumorJson) as Rumor);
 
@@ -273,16 +316,22 @@ export async function unwrapGiftWrapForAccount(
   account: string,
   profile?: PerfSpan | null,
 ): Promise<GiftWrapUnwrapOutcome> {
-  const result = await profileAsync(profile, 'crypto.decryptMessaging', () =>
+  const result = (await profileAsync(profile, 'crypto.decryptMessaging', () =>
     vaultAccess.execute({ method: 'decryptMessaging', account, event: giftWrap }),
-  ) as MessagingDecryption;
+  )) as MessagingDecryption;
   if (result.status !== 'decrypted') return result;
   try {
     const rumor = JSON.parse(result.rumorJson) as Rumor;
     if (!isValidWrappedRumor(rumor, result.seal, giftWrap)) return { status: 'failed' };
-    return { status: 'decrypted', value: {
-      giftWrap, seal: result.seal, rumor, senderEncryptionPubkey: result.senderEncryptionPubkey,
-    } };
+    return {
+      status: 'decrypted',
+      value: {
+        giftWrap,
+        seal: result.seal,
+        rumor,
+        senderEncryptionPubkey: result.senderEncryptionPubkey,
+      },
+    };
   } catch {
     return { status: 'failed' };
   }

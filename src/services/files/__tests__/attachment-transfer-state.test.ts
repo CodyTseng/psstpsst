@@ -1,7 +1,4 @@
-import {
-  attachmentTransferKey,
-  attachmentTransferStore,
-} from '../attachment-transfer-state';
+import { attachmentTransferKey, attachmentTransferStore } from '../attachment-transfer-state';
 
 describe('attachment transfer progress', () => {
   const key = attachmentTransferKey('account', 'rumor');

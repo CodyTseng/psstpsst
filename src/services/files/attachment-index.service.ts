@@ -1,7 +1,14 @@
 import { and, eq, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 
 import { db, type Database } from '@/db/client';
-import { attachmentUrls, conversationAttachmentCleanup, conversations, messageMedia, messages, storedFiles } from '@/db/schema';
+import {
+  attachmentUrls,
+  conversationAttachmentCleanup,
+  conversations,
+  messageMedia,
+  messages,
+  storedFiles,
+} from '@/db/schema';
 
 /** A downloaded blob's content-addressed on-disk identity. */
 export type BlobRef = { ox: string; mime: string };
@@ -40,7 +47,7 @@ export async function markDownloaded(
   mime: string,
   size?: number,
 ): Promise<void> {
-  await db.transaction(async tx => {
+  await db.transaction(async (tx) => {
     await recordDownloaded(tx, url, ox, mime, size);
   });
 }
@@ -53,12 +60,15 @@ async function recordDownloaded(
   size?: number,
 ): Promise<void> {
   if (url !== undefined) {
-    await tx.insert(attachmentUrls).values({ url, ox })
+    await tx
+      .insert(attachmentUrls)
+      .values({ url, ox })
       .onConflictDoUpdate({ target: attachmentUrls.url, set: { ox } })
       .run();
   }
   const downloadedAt = Math.floor(Date.now() / 1000);
-  await tx.insert(storedFiles)
+  await tx
+    .insert(storedFiles)
     .values({ ox, mime, size: size ?? null, downloadedAt })
     .onConflictDoUpdate({
       target: storedFiles.ox,
@@ -68,27 +78,50 @@ async function recordDownloaded(
 }
 
 function visibleAttachmentReferences(tx: Database) {
-  return tx.selectDistinct({ url: messageMedia.url }).from(messageMedia)
-    .innerJoin(messages, and(
-      eq(messages.accountPubkey, messageMedia.accountPubkey), eq(messages.id, messageMedia.messageId),
-      eq(messages.deleted, false),
-    ))
+  return tx
+    .selectDistinct({ url: messageMedia.url })
+    .from(messageMedia)
+    .innerJoin(
+      messages,
+      and(
+        eq(messages.accountPubkey, messageMedia.accountPubkey),
+        eq(messages.id, messageMedia.messageId),
+        eq(messages.deleted, false),
+      ),
+    )
     .leftJoin(attachmentUrls, eq(attachmentUrls.url, messageMedia.url));
 }
 
 const referenceHash = sql<string>`COALESCE(${messageMedia.plainHash}, ${attachmentUrls.ox})`;
 
 async function hasVisibleReference(tx: Database, ox: string): Promise<boolean> {
-  const signed = await visibleAttachmentReferences(tx).where(and(
-    eq(messageMedia.source, 'attachment'), eq(messageMedia.plainHash, ox),
-  )).limit(1).get();
+  const signed = await visibleAttachmentReferences(tx)
+    .where(and(eq(messageMedia.source, 'attachment'), eq(messageMedia.plainHash, ox)))
+    .limit(1)
+    .get();
   if (signed) return true;
-  const legacy = await tx.select({ url: attachmentUrls.url }).from(attachmentUrls)
-    .innerJoin(messageMedia, and(eq(messageMedia.url, attachmentUrls.url),
-      eq(messageMedia.source, 'attachment'), isNull(messageMedia.plainHash)))
-    .innerJoin(messages, and(eq(messages.accountPubkey, messageMedia.accountPubkey),
-      eq(messages.id, messageMedia.messageId), eq(messages.deleted, false)))
-    .where(eq(attachmentUrls.ox, ox)).limit(1).get();
+  const legacy = await tx
+    .select({ url: attachmentUrls.url })
+    .from(attachmentUrls)
+    .innerJoin(
+      messageMedia,
+      and(
+        eq(messageMedia.url, attachmentUrls.url),
+        eq(messageMedia.source, 'attachment'),
+        isNull(messageMedia.plainHash),
+      ),
+    )
+    .innerJoin(
+      messages,
+      and(
+        eq(messages.accountPubkey, messageMedia.accountPubkey),
+        eq(messages.id, messageMedia.messageId),
+        eq(messages.deleted, false),
+      ),
+    )
+    .where(eq(attachmentUrls.ox, ox))
+    .limit(1)
+    .get();
   return legacy !== undefined;
 }
 
@@ -101,15 +134,25 @@ export async function commitMessageAttachment<T>(
   size: number,
   publish: (mime: string) => Promise<T>,
 ): Promise<T | undefined> {
-  return db.transaction(async tx => {
+  return db.transaction(async (tx) => {
     const attachment = eq(messageMedia.source, 'attachment');
-    const legacyUrl = await visibleAttachmentReferences(tx).where(and(
-      attachment, eq(messageMedia.url, url), isNull(messageMedia.plainHash),
-      or(eq(attachmentUrls.ox, ox), isNull(attachmentUrls.ox)),
-    )).limit(1).get();
-    if (!legacyUrl && !await hasVisibleReference(tx, ox)) return;
-    const existing = await tx.select({ mime: storedFiles.mime }).from(storedFiles)
-      .where(eq(storedFiles.ox, ox)).get();
+    const legacyUrl = await visibleAttachmentReferences(tx)
+      .where(
+        and(
+          attachment,
+          eq(messageMedia.url, url),
+          isNull(messageMedia.plainHash),
+          or(eq(attachmentUrls.ox, ox), isNull(attachmentUrls.ox)),
+        ),
+      )
+      .limit(1)
+      .get();
+    if (!legacyUrl && !(await hasVisibleReference(tx, ox))) return;
+    const existing = await tx
+      .select({ mime: storedFiles.mime })
+      .from(storedFiles)
+      .where(eq(storedFiles.ox, ox))
+      .get();
     const storedMime = existing?.mime ?? mime;
     await recordDownloaded(tx, legacyUrl ? url : undefined, ox, storedMime, size);
     return publish(storedMime);
@@ -127,12 +170,14 @@ export async function markImportedBatch(
 ): Promise<void> {
   const downloadedAt = Math.floor(Date.now() / 1000);
   if (urls.length > 0) {
-    await tx.insert(attachmentUrls)
+    await tx
+      .insert(attachmentUrls)
       .values(urls.map((url) => ({ url, ox })))
       .onConflictDoNothing()
       .run();
   }
-  await tx.insert(storedFiles)
+  await tx
+    .insert(storedFiles)
     .values({ ox, mime, size: size ?? null, downloadedAt })
     .onConflictDoNothing()
     .run();
@@ -147,11 +192,17 @@ export async function retainedArchiveAttachmentReferences(
 ): Promise<{ shared: boolean; urls: string[] }> {
   const attachment = eq(messageMedia.source, 'attachment');
   const shared = await hasVisibleReference(tx, ox);
-  const mapped = archiveUrls.length ? await visibleAttachmentReferences(tx).where(and(
-    attachment, eq(messageMedia.accountPubkey, accountPubkey), inArray(messageMedia.url, archiveUrls),
-    isNull(messageMedia.plainHash),
-    or(eq(attachmentUrls.ox, ox), isNull(attachmentUrls.ox)),
-  )) : [];
+  const mapped = archiveUrls.length
+    ? await visibleAttachmentReferences(tx).where(
+        and(
+          attachment,
+          eq(messageMedia.accountPubkey, accountPubkey),
+          inArray(messageMedia.url, archiveUrls),
+          isNull(messageMedia.plainHash),
+          or(eq(attachmentUrls.ox, ox), isNull(attachmentUrls.ox)),
+        ),
+      )
+    : [];
   return { shared, urls: mapped.map(({ url }) => url) };
 }
 
@@ -162,20 +213,24 @@ export async function queueConversationAttachmentCleanup(
   tx: Database,
   messageScope?: SQL,
 ): Promise<{ urls: string[]; hashes: string[] }> {
-  const rows = await tx.selectDistinct({ url: messageMedia.url, ox: storedFiles.ox })
+  const rows = await tx
+    .selectDistinct({ url: messageMedia.url, ox: storedFiles.ox })
     .from(messageMedia)
     .leftJoin(attachmentUrls, eq(attachmentUrls.url, messageMedia.url))
     .leftJoin(storedFiles, eq(storedFiles.ox, referenceHash))
-    .where(and(
-      eq(messageMedia.accountPubkey, accountPubkey),
-      eq(messageMedia.conversationKey, conversationKey),
-      eq(messageMedia.source, 'attachment'),
-      messageScope,
-    ));
-  const hashes = [...new Set(rows.flatMap(({ ox }) => ox === null ? [] : [ox]))];
+    .where(
+      and(
+        eq(messageMedia.accountPubkey, accountPubkey),
+        eq(messageMedia.conversationKey, conversationKey),
+        eq(messageMedia.source, 'attachment'),
+        messageScope,
+      ),
+    );
+  const hashes = [...new Set(rows.flatMap(({ ox }) => (ox === null ? [] : [ox])))];
   for (let offset = 0; offset < hashes.length; offset += 250) {
-    await tx.insert(conversationAttachmentCleanup)
-      .values(hashes.slice(offset, offset + 250).map(ox => ({ ox })))
+    await tx
+      .insert(conversationAttachmentCleanup)
+      .values(hashes.slice(offset, offset + 250).map((ox) => ({ ox })))
       .onConflictDoNothing();
   }
   return { urls: rows.map(({ url }) => url), hashes };
@@ -193,10 +248,7 @@ export async function listOrphanBlobsForAccount(accountPubkey: string): Promise<
     .leftJoin(attachmentUrls, eq(attachmentUrls.url, messageMedia.url))
     .innerJoin(storedFiles, eq(storedFiles.ox, referenceHash))
     .where(
-      and(
-        eq(messageMedia.accountPubkey, accountPubkey),
-        eq(messageMedia.source, 'attachment'),
-      ),
+      and(eq(messageMedia.accountPubkey, accountPubkey), eq(messageMedia.source, 'attachment')),
     );
   const oxes = mine.map((row) => row.ox);
   if (oxes.length === 0) return [];

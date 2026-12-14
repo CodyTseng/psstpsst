@@ -79,7 +79,9 @@ export class LoadedMessageWindowCache {
     const last = retainedCount > 0 ? findOverlapPosition(rows, oldRows[retainedCount - 1]) : -1;
     const extendsEdges = first >= 0 && last - first + 1 === retainedCount && last < stableCount;
     const origin = previous && extendsEdges ? previous.origin - first : 0;
-    const keys = extendsEdges ? this.keys : { byId: new Map<string, number>(), attachments: new Map<string, Set<string>>() };
+    const keys = extendsEdges
+      ? this.keys
+      : { byId: new Map<string, number>(), attachments: new Map<string, Set<string>>() };
     let stableLastSelf = extendsEdges ? previous!.stableLastSelf : null;
     const registerAttachment = (row: MessageRow) => {
       if (row.kind !== 15) return;
@@ -93,7 +95,8 @@ export class LoadedMessageWindowCache {
         const row = rows[index];
         keys.byId.set(row.id, origin + index);
         registerAttachment(row);
-        if (this.fromSelf(row) && (!stableLastSelf || isMessageOrderNewer(row, stableLastSelf))) stableLastSelf = row;
+        if (this.fromSelf(row) && (!stableLastSelf || isMessageOrderNewer(row, stableLastSelf)))
+          stableLastSelf = row;
       }
     };
     if (extendsEdges) {
@@ -110,7 +113,15 @@ export class LoadedMessageWindowCache {
       registerAttachment(row);
       if (this.fromSelf(row) && (!lastSelf || isMessageOrderNewer(row, lastSelf))) lastSelf = row;
     }
-    const next = new LoadedMessageWindow(rows, keys, livePositions, lastSelf, origin, stableCount, stableLastSelf);
+    const next = new LoadedMessageWindow(
+      rows,
+      keys,
+      livePositions,
+      lastSelf,
+      origin,
+      stableCount,
+      stableLastSelf,
+    );
     this.keys = keys;
     this.previous = next;
     return next;

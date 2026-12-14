@@ -1,5 +1,11 @@
 import { GlassContainer, GlassView } from 'expo-glass-effect';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
 import {
   RecordingPresets,
   requestRecordingPermissionsAsync,
@@ -7,43 +13,46 @@ import {
   useAudioPlayer,
   useAudioPlayerStatus,
   useAudioRecorder,
-} from "expo-audio";
+} from 'expo-audio';
 import { ArrowUp } from '@solar-icons/react-native/category/arrows/Linear/ArrowUp';
 import { Pause } from '@solar-icons/react-native/category/video/Linear/Pause';
 import { Play } from '@solar-icons/react-native/category/video/Linear/Play';
 import { Stop as Square } from '@solar-icons/react-native/category/video/Linear/Stop';
 import { TrashBinTrash as Trash2 } from '@solar-icons/react-native/category/ui/Linear/TrashBinTrash';
 import X from 'lucide-react-native/icons/x';
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useTranslation } from "react-i18next";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChatComposerFeedbackSlot } from '@/components/chat/ChatComposerFeedbackSlot';
-import { AppText } from "@/components/common/AppText";
-import { ChromeBackdrop } from "@/components/common/ChromeBackdrop";
-import { IconButton } from "@/components/common/IconButton";
-import { FloatingIconButton } from "@/components/common/FloatingIconButton";
-import { FloatingMaterial } from "@/components/common/FloatingMaterial";
+import { AppText } from '@/components/common/AppText';
+import { ChromeBackdrop } from '@/components/common/ChromeBackdrop';
+import { IconButton } from '@/components/common/IconButton';
+import { FloatingIconButton } from '@/components/common/FloatingIconButton';
+import { FloatingMaterial } from '@/components/common/FloatingMaterial';
 import { useNativeGlass } from '@/components/common/useNativeGlass';
-import {
-  PLAYBACK_AUDIO_MODE,
-  RECORDING_AUDIO_MODE,
-} from "@/lib/audio/audio-mode";
+import { PLAYBACK_AUDIO_MODE, RECORDING_AUDIO_MODE } from '@/lib/audio/audio-mode';
 import {
   buildLiveStrip,
   downsampleWaveform,
   meteringToAmplitude,
   type VoiceMime,
-} from "@/lib/audio/voice";
-import { getComposerBottomInset } from "@/lib/layout/bottom-chrome";
-import { platform } from "@/platform";
+} from '@/lib/audio/voice';
+import { getComposerBottomInset } from '@/lib/layout/bottom-chrome';
+import { platform } from '@/platform';
 import { IS_ANDROID, IS_ELECTRON, IS_IOS } from '@/lib/platform';
 import { iconStrokeWidth } from '@/theme/icons';
 import { manipulationTiming } from '@/theme/motion';
-import { bottomBarHeight, spacing, uiDensity, useEffectiveColorScheme, useThemeColors } from "@/theme";
+import {
+  bottomBarHeight,
+  spacing,
+  uiDensity,
+  useEffectiveColorScheme,
+  useThemeColors,
+} from '@/theme';
 
-import { VoiceWaveform } from "./VoiceWaveform";
+import { VoiceWaveform } from './VoiceWaveform';
 import { AudioClock } from './audio-clock';
 
 export type VoicePayload = {
@@ -59,7 +68,7 @@ const TICK_MS = 80;
 // is short grey placeholders (see buildLiveStrip).
 const LIVE_BARS = 40;
 const MAX_SECONDS = 5 * 60;
-const NATIVE_VOICE_MIME: VoiceMime = "audio/mp4";
+const NATIVE_VOICE_MIME: VoiceMime = 'audio/mp4';
 const WEB_VOICE_MIME: VoiceMime = 'audio/webm';
 
 type Props = {
@@ -78,7 +87,12 @@ type Props = {
  * be auditioned and scrubbed, then sent or deleted. Owns the recorder/player and
  * cleans up the temp file unless it's handed off on send. (DESIGN §8)
  */
-export function VoiceRecorderBar({ onSendVoice, onCancel, aboveInput, composerOcclusionExtra }: Props) {
+export function VoiceRecorderBar({
+  onSendVoice,
+  onCancel,
+  aboveInput,
+  composerOcclusionExtra,
+}: Props) {
   const c = useThemeColors();
   const scheme = useEffectiveColorScheme();
   const nativeGlassAvailable = useNativeGlass();
@@ -97,7 +111,7 @@ export function VoiceRecorderBar({ onSendVoice, onCancel, aboveInput, composerOc
     isMeteringEnabled: true,
   });
 
-  const [phase, setPhase] = useState<"recording" | "preview">("recording");
+  const [phase, setPhase] = useState<'recording' | 'preview'>('recording');
   // False during the native setup chain (permission → audio-session activation →
   // prepareToRecordAsync), which can take up to ~2s — notably right after
   // playing a clip, when iOS must tear down the playback route. The bar shows a
@@ -107,9 +121,7 @@ export function VoiceRecorderBar({ onSendVoice, onCancel, aboveInput, composerOc
   const [elapsed, setElapsed] = useState(0);
   // The live strip is a fixed-length array from the start (all placeholders),
   // so bar width never reflows; `liveProgress` splits recorded vs placeholder.
-  const [liveBars, setLiveBars] = useState<number[]>(() =>
-    new Array(LIVE_BARS).fill(0),
-  );
+  const [liveBars, setLiveBars] = useState<number[]>(() => new Array(LIVE_BARS).fill(0));
   const [liveProgress, setLiveProgress] = useState(0);
   const [previewUri, setPreviewUri] = useState<string | null>(null);
   const [previewMime, setPreviewMime] = useState(NATIVE_VOICE_MIME);
@@ -166,7 +178,7 @@ export function VoiceRecorderBar({ onSendVoice, onCancel, aboveInput, composerOc
     }
     setPreviewUri(uri);
     setWaveform(downsampleWaveform(samplesRef.current));
-    setPhase("preview");
+    setPhase('preview');
   }
 
   // Mount → request permission and start recording.
@@ -178,8 +190,8 @@ export function VoiceRecorderBar({ onSendVoice, onCancel, aboveInput, composerOc
         if (cancelled) return;
         if (!perm.granted) {
           void platform.confirmationDialog.notify({
-            title: t("voice.permission"),
-            okLabel: t("common.ok"),
+            title: t('voice.permission'),
+            okLabel: t('common.ok'),
           });
           onCancel();
           return;
@@ -195,9 +207,7 @@ export function VoiceRecorderBar({ onSendVoice, onCancel, aboveInput, composerOc
           const secs = (Date.now() - startRef.current) / 1000;
           setElapsed(secs);
           const m = recorder.getStatus().metering;
-          samplesRef.current.push(
-            meteringToAmplitude(typeof m === "number" ? m : -60),
-          );
+          samplesRef.current.push(meteringToAmplitude(typeof m === 'number' ? m : -60));
           const strip = buildLiveStrip(samplesRef.current, LIVE_BARS);
           setLiveBars(strip.bars);
           setLiveProgress(strip.progress);
@@ -235,16 +245,14 @@ export function VoiceRecorderBar({ onSendVoice, onCancel, aboveInput, composerOc
 
   function handleCancel() {
     stopTick();
-    if (phase === "recording") {
+    if (phase === 'recording') {
       recorder
         .stop()
         .then(() => {
           if (recorder.uri && IS_ELECTRON) {
             URL.revokeObjectURL(recorder.uri);
           } else if (recorder.uri) {
-            platform.fileSystem
-              .delete(recorder.uri, { idempotent: true })
-              .catch(() => {});
+            platform.fileSystem.delete(recorder.uri, { idempotent: true }).catch(() => {});
           }
         })
         .catch(() => {});
@@ -277,7 +285,7 @@ export function VoiceRecorderBar({ onSendVoice, onCancel, aboveInput, composerOc
     });
   }
 
-  const isRecording = phase === "recording";
+  const isRecording = phase === 'recording';
   const actionSize = uiDensity.composerActionSize;
   const cornerRadius = actionSize / 2;
   const playbackClearance = actionSize + spacing.sm;
@@ -306,40 +314,70 @@ export function VoiceRecorderBar({ onSendVoice, onCancel, aboveInput, composerOc
   const safe = getComposerBottomInset(insets.bottom);
 
   return (
-    <View style={{ marginTop: -(bottomBarHeight + safe + feedbackHeight), zIndex: 1, pointerEvents: 'box-none' }}>
-      <View style={{ position: 'absolute', top: feedbackHeight, bottom: 0, start: 0, end: 0, pointerEvents: 'none' }}>
-        <ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight={bottomBarHeight + safe - uiDensity.composerPaddingTop} />
+    <View
+      style={{
+        marginTop: -(bottomBarHeight + safe + feedbackHeight),
+        zIndex: 1,
+        pointerEvents: 'box-none',
+      }}
+    >
+      <View
+        style={{
+          position: 'absolute',
+          top: feedbackHeight,
+          bottom: 0,
+          start: 0,
+          end: 0,
+          pointerEvents: 'none',
+        }}
+      >
+        <ChromeBackdrop
+          scrollbarOcclusion="bottom"
+          floatingFadeHeight={bottomBarHeight + safe - uiDensity.composerPaddingTop}
+        />
       </View>
       <ChatComposerFeedbackSlot
         occlusion={composerOcclusionExtra}
         height={feedbackHeight}
         onHeightChange={(height) => setFeedbackHeight((current) => Math.max(current, height))}
-      >{aboveInput}</ChatComposerFeedbackSlot>
-      <View style={{
-        minHeight: bottomBarHeight,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.sm,
-        paddingHorizontal: spacing.lg,
-        paddingTop: uiDensity.composerPaddingTop,
-        paddingBottom: uiDensity.composerPaddingBottom,
-      }}>
+      >
+        {aboveInput}
+      </ChatComposerFeedbackSlot>
+      <View
+        style={{
+          minHeight: bottomBarHeight,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: spacing.sm,
+          paddingHorizontal: spacing.lg,
+          paddingTop: uiDensity.composerPaddingTop,
+          paddingBottom: uiDensity.composerPaddingBottom,
+        }}
+      >
         <FloatingIconButton
           size={uiDensity.composerActionSize}
           onPress={handleCancel}
-          icon={isRecording
-            ? <X strokeWidth={iconStrokeWidth.default} size={22} color={c.text} />
-            : <Trash2 size={20} color={c.danger} />}
-          accessibilityLabel={isRecording ? t("voice.cancel") : t("voice.delete")}
+          icon={
+            isRecording ? (
+              <X strokeWidth={iconStrokeWidth.default} size={22} color={c.text} />
+            ) : (
+              <Trash2 size={20} color={c.danger} />
+            )
+          }
+          accessibilityLabel={isRecording ? t('voice.cancel') : t('voice.delete')}
         />
         <View style={{ flex: 1, minWidth: 0, minHeight: actionSize }}>
           {nativeGlass ? (
             <GlassContainer spacing={spacing.xs} style={styles.glassGroup}>
-              <AnimatedGlass colorScheme={c.materialColorScheme ?? scheme}
-                style={[styles.capsule, { borderRadius: cornerRadius }, capsulePosition]} />
+              <AnimatedGlass
+                colorScheme={c.materialColorScheme ?? scheme}
+                style={[styles.capsule, { borderRadius: cornerRadius }, capsulePosition]}
+              />
               {!isRecording ? (
-                <AnimatedGlass colorScheme={c.materialColorScheme ?? scheme}
-                  style={[playbackFrame, playbackPosition]} />
+                <AnimatedGlass
+                  colorScheme={c.materialColorScheme ?? scheme}
+                  style={[playbackFrame, playbackPosition]}
+                />
               ) : null}
             </GlassContainer>
           ) : (
@@ -350,47 +388,57 @@ export function VoiceRecorderBar({ onSendVoice, onCancel, aboveInput, composerOc
           {!isRecording ? (
             <Animated.View style={[playbackFrame, playbackPosition]}>
               <FloatingIconButton
-                variant={nativeGlass ? "plain" : "floating"}
+                variant={nativeGlass ? 'plain' : 'floating'}
                 size={actionSize}
                 onPress={() => void togglePreview()}
-                icon={status.playing
-                  ? <Pause size={18} color={c.text} fill={c.text} />
-                  : <Play size={18} color={c.text} fill={c.text} />}
-                accessibilityLabel={status.playing ? t("voice.pause") : t("voice.play")}
+                icon={
+                  status.playing ? (
+                    <Pause size={18} color={c.text} fill={c.text} />
+                  ) : (
+                    <Play size={18} color={c.text} fill={c.text} />
+                  )
+                }
+                accessibilityLabel={status.playing ? t('voice.pause') : t('voice.play')}
               />
             </Animated.View>
           ) : null}
-          <View style={{
-            minHeight: actionSize,
-            minWidth: 0,
-            marginStart: isRecording ? 0 : playbackClearance,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: spacing.sm,
-            paddingHorizontal: spacing.md,
-          }}>
+          <View
+            style={{
+              minHeight: actionSize,
+              minWidth: 0,
+              marginStart: isRecording ? 0 : playbackClearance,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: spacing.sm,
+              paddingHorizontal: spacing.md,
+            }}
+          >
             {!ready ? (
               <>
                 <ActivityIndicator size="small" color={c.textMuted} />
                 <AppText variant="caption" tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
-                  {t("voice.preparing")}
+                  {t('voice.preparing')}
                 </AppText>
               </>
             ) : (
               <>
                 {isRecording ? (
                   <>
-                    <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.danger }} />
+                    <View
+                      style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.danger }}
+                    />
                     <AudioClock seconds={elapsed} color={c.textMuted} />
                   </>
                 ) : null}
-                <View style={{
-                  flex: 1,
-                  minWidth: 0,
-                  height: waveformHeight,
-                  flexDirection: 'row',
-                  overflow: 'hidden',
-                }}>
+                <View
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    height: waveformHeight,
+                    flexDirection: 'row',
+                    overflow: 'hidden',
+                  }}
+                >
                   <VoiceWaveform
                     bars={isRecording ? liveBars : waveform.length > 0 ? waveform : [0]}
                     progress={isRecording ? liveProgress : previewProgress}
@@ -398,14 +446,20 @@ export function VoiceRecorderBar({ onSendVoice, onCancel, aboveInput, composerOc
                     trackColor={c.surfaceMuted}
                     height={waveformHeight}
                     centered
-                    onSeek={isRecording ? undefined : (fraction) => {
-                      void player.seekTo(fraction * previewDuration);
-                    }}
+                    onSeek={
+                      isRecording
+                        ? undefined
+                        : (fraction) => {
+                            void player.seekTo(fraction * previewDuration);
+                          }
+                    }
                   />
                 </View>
                 {!isRecording ? (
                   <AudioClock
-                    seconds={status.playing || status.currentTime > 0 ? status.currentTime : elapsed}
+                    seconds={
+                      status.playing || status.currentTime > 0 ? status.currentTime : elapsed
+                    }
                     totalSeconds={elapsed}
                     color={c.textMuted}
                     align="end"
@@ -422,8 +476,8 @@ export function VoiceRecorderBar({ onSendVoice, onCancel, aboveInput, composerOc
             size={uiDensity.composerActionSize}
             disabled={!ready}
             onPress={() => void finishRecording()}
-            icon={color => <Square size={16} color={color} fill={color} />}
-            accessibilityLabel={t("voice.stop")}
+            icon={(color) => <Square size={16} color={color} fill={color} />}
+            accessibilityLabel={t('voice.stop')}
           />
         ) : (
           <IconButton
@@ -432,7 +486,7 @@ export function VoiceRecorderBar({ onSendVoice, onCancel, aboveInput, composerOc
             size={uiDensity.composerActionSize}
             onPress={handleSend}
             icon={<ArrowUp size={18} color={c.accentForeground} />}
-            accessibilityLabel={t("voice.send")}
+            accessibilityLabel={t('voice.send')}
           />
         )}
       </View>

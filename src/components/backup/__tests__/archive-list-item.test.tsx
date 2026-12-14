@@ -24,8 +24,7 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 jest.mock('@/stores/theme.store', () => ({
-  useThemeStore: (selector: (state: { accent: 'blue' }) => unknown) =>
-    selector({ accent: 'blue' }),
+  useThemeStore: (selector: (state: { accent: 'blue' }) => unknown) => selector({ accent: 'blue' }),
 }));
 
 describe('ArchiveListItem', () => {

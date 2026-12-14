@@ -3,14 +3,26 @@ import { copyAttachment, copyLocalAttachment, copyImageUri } from '../attachment
 import { fetchAndDecryptAttachment, getCachedAttachmentUri } from '../file-attachment.service';
 import type { FileAttachmentMeta } from '@/lib/nostr/file-tags';
 
-jest.mock('@/platform', () => ({ platform: { clipboard: {
-  canCopyAttachment: jest.fn(), copyAttachment: jest.fn(),
-}, imageCache: { getCachedUri: jest.fn(), download: jest.fn() },
-imageManipulator: { renderAndSave: jest.fn() }, fileSystem: { delete: jest.fn() } } }));
-jest.mock('../file-attachment.service', () => ({
-  getCachedAttachmentUri: jest.fn(), fetchAndDecryptAttachment: jest.fn(),
+jest.mock('@/platform', () => ({
+  platform: {
+    clipboard: {
+      canCopyAttachment: jest.fn(),
+      copyAttachment: jest.fn(),
+    },
+    imageCache: { getCachedUri: jest.fn(), download: jest.fn() },
+    imageManipulator: { renderAndSave: jest.fn() },
+    fileSystem: { delete: jest.fn() },
+  },
 }));
-const meta = { url: 'https://media.example/file', mime: 'image/png', name: 'photo.png' } as FileAttachmentMeta;
+jest.mock('../file-attachment.service', () => ({
+  getCachedAttachmentUri: jest.fn(),
+  fetchAndDecryptAttachment: jest.fn(),
+}));
+const meta = {
+  url: 'https://media.example/file',
+  mime: 'image/png',
+  name: 'photo.png',
+} as FileAttachmentMeta;
 
 beforeEach(() => {
   jest.resetAllMocks();
@@ -23,7 +35,8 @@ it('copies cached content without downloading it', async () => {
   await copyAttachment(meta);
   expect(fetchAndDecryptAttachment).not.toHaveBeenCalled();
   expect(platform.clipboard.copyAttachment).toHaveBeenCalledWith('local-photo', {
-    mimeType: 'image/png', name: 'photo.png',
+    mimeType: 'image/png',
+    name: 'photo.png',
   });
 });
 
@@ -33,7 +46,10 @@ it('resolves uncached content using the authorized account and integrity checks'
   const options = { accountPubkey: 'owner', senderPubkey: 'b'.repeat(64) };
   await copyAttachment(meta, options);
   expect(fetchAndDecryptAttachment).toHaveBeenCalledWith(meta, options);
-  expect(platform.clipboard.copyAttachment).toHaveBeenCalledWith('verified-photo', expect.anything());
+  expect(platform.clipboard.copyAttachment).toHaveBeenCalledWith(
+    'verified-photo',
+    expect.anything(),
+  );
 });
 
 it('does not copy content that fails integrity verification', async () => {
@@ -59,7 +75,10 @@ it('copies a cached remote image without another download', async () => {
   jest.mocked(platform.imageCache.getCachedUri).mockResolvedValue('psstpsst-file://cache/photo');
   await copyImageUri('https://media.example/photo');
   expect(platform.imageCache.download).not.toHaveBeenCalled();
-  expect(platform.clipboard.copyAttachment).toHaveBeenCalledWith('psstpsst-file://cache/photo', expect.anything());
+  expect(platform.clipboard.copyAttachment).toHaveBeenCalledWith(
+    'psstpsst-file://cache/photo',
+    expect.anything(),
+  );
 });
 
 it('downloads remote images through the platform cache after explicit copy', async () => {
@@ -70,7 +89,9 @@ it('downloads remote images through the platform cache after explicit copy', asy
 });
 
 it('stages bundled images and cleans up even when copying fails', async () => {
-  jest.mocked(platform.imageManipulator.renderAndSave).mockResolvedValue({ uri: 'staged', width: 1, height: 1 });
+  jest
+    .mocked(platform.imageManipulator.renderAndSave)
+    .mockResolvedValue({ uri: 'staged', width: 1, height: 1 });
   jest.mocked(platform.fileSystem.delete).mockResolvedValue(undefined);
   jest.mocked(platform.clipboard.copyAttachment).mockRejectedValue(new Error('Clipboard busy'));
   await expect(copyImageUri('/assets/photo.png')).rejects.toThrow('Clipboard busy');

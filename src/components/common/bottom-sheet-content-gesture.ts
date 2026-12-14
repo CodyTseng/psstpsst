@@ -8,8 +8,18 @@ export type SheetContentPanState = {
 };
 
 /** A scroll cannot become a sheet drag midway through the same touch sequence. */
-export function createSheetContentPan({ native, scrollY, translateY, state, settle, dismiss,
-  dismissDistance, dismissVelocity, enabled = true, activationDistance = 10 }: {
+export function createSheetContentPan({
+  native,
+  scrollY,
+  translateY,
+  state,
+  settle,
+  dismiss,
+  dismissDistance,
+  dismissVelocity,
+  enabled = true,
+  activationDistance = 10,
+}: {
   native?: ReturnType<typeof Gesture.Native>;
   scrollY: SharedValue<number>;
   translateY: SharedValue<number>;
@@ -21,16 +31,18 @@ export function createSheetContentPan({ native, scrollY, translateY, state, sett
   enabled?: boolean;
   activationDistance?: number;
 }) {
-  const pan = Gesture.Pan()
-    .enabled(enabled)
-    .manualActivation(true);
+  const pan = Gesture.Pan().enabled(enabled).manualActivation(true);
   if (native) pan.simultaneousWithExternalGesture(native);
   return pan
     .onTouchesDown((event, manager) => {
       'worklet';
       const touch = event.allTouches[0];
       const eligible = event.allTouches.length === 1 && scrollY.value <= 0;
-      state.value = { phase: eligible ? 'pending' : 'scrolling', x: touch?.absoluteX ?? 0, y: touch?.absoluteY ?? 0 };
+      state.value = {
+        phase: eligible ? 'pending' : 'scrolling',
+        x: touch?.absoluteX ?? 0,
+        y: touch?.absoluteY ?? 0,
+      };
       if (!eligible) manager.fail();
     })
     .onTouchesMove((event, manager) => {
@@ -44,7 +56,10 @@ export function createSheetContentPan({ native, scrollY, translateY, state, sett
       }
       const dx = touch.absoluteX - state.value.x;
       const dy = touch.absoluteY - state.value.y;
-      if ((Math.abs(dx) > activationDistance && Math.abs(dx) > Math.abs(dy)) || dy < -activationDistance) {
+      if (
+        (Math.abs(dx) > activationDistance && Math.abs(dx) > Math.abs(dy)) ||
+        dy < -activationDistance
+      ) {
         state.value = { ...state.value, phase: 'scrolling' };
         manager.fail();
       } else if (dy > activationDistance) {

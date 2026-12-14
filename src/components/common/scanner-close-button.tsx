@@ -20,7 +20,9 @@ export function ScannerCloseButton({ onClose }: { onClose: () => void }) {
       onPress={onClose}
       hitSlop={spacing.sm}
       style={{ position: 'absolute', top, start: spacing.lg }}
-      icon={<X {...insetIconViewBox(18)} size={uiDensity.headerActionIconSize} color={c.onOverlay} />}
+      icon={
+        <X {...insetIconViewBox(18)} size={uiDensity.headerActionIconSize} color={c.onOverlay} />
+      }
       accessibilityLabel={t('common.close')}
     />
   );

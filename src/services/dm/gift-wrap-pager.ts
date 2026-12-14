@@ -20,8 +20,7 @@ type GiftWrapPageOptions = {
 };
 
 type GiftWrapPageResult =
-  | { status: 'page'; nextUntil: number }
-  | { status: 'drained' | 'interrupted' | 'aborted' };
+  { status: 'page'; nextUntil: number } | { status: 'drained' | 'interrupted' | 'aborted' };
 
 /** Shared bounded pager for history, reconnect recovery, and notification polls.
  * Process each page before advancing; callers own scheduling and checkpoints.
@@ -32,28 +31,37 @@ export async function readGiftWrapPage(options: GiftWrapPageOptions): Promise<Gi
   if (!current()) return { status: 'aborted' };
   if (options.until < options.since) return { status: 'drained' };
   let completed = false;
-  const events = await relayPool.query({
-    label: options.label,
-    relays: [options.relayUrl],
-    filter: {
-      kinds: [1059], '#p': [options.accountPubkey],
-      since: options.since, until: options.until, limit: PAGE_SIZE,
-    },
-    timeoutMs: DEFAULT_EOSE_TIMEOUT_MS,
-    abort: options.abort,
-    signAuth: options.signAuth,
-    onReceived: options.onReceived,
-    onComplete: (info) => {
-      completed = info.relays.length === 1 && isEffectiveEose(info.relays[0]);
-    },
-  }).catch((error: unknown) => {
-    if (!current() || error instanceof RelayQueryError) return [];
-    throw error;
-  });
+  const events = await relayPool
+    .query({
+      label: options.label,
+      relays: [options.relayUrl],
+      filter: {
+        kinds: [1059],
+        '#p': [options.accountPubkey],
+        since: options.since,
+        until: options.until,
+        limit: PAGE_SIZE,
+      },
+      timeoutMs: DEFAULT_EOSE_TIMEOUT_MS,
+      abort: options.abort,
+      signAuth: options.signAuth,
+      onReceived: options.onReceived,
+      onComplete: (info) => {
+        completed = info.relays.length === 1 && isEffectiveEose(info.relays[0]);
+      },
+    })
+    .catch((error: unknown) => {
+      if (!current() || error instanceof RelayQueryError) return [];
+      throw error;
+    });
   if (!current()) return { status: 'aborted' };
-  const page = Array.from(new Map(events
-    .filter(event => event.created_at >= options.since && event.created_at <= options.until)
-    .map(event => [event.id, event])).values()).sort((a, b) => b.created_at - a.created_at);
+  const page = Array.from(
+    new Map(
+      events
+        .filter((event) => event.created_at >= options.since && event.created_at <= options.until)
+        .map((event) => [event.id, event]),
+    ).values(),
+  ).sort((a, b) => b.created_at - a.created_at);
   await options.onPage(page);
   if (!current()) return { status: 'aborted' };
   if (!completed) return { status: 'interrupted' };

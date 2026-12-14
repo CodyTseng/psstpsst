@@ -81,12 +81,7 @@ export function WalletTransactionRow({ transaction, showSeparator = false }: Pro
           </View>
 
           <View style={{ flex: 3, minWidth: 0, gap: spacing.xs }}>
-            <AppText
-              variant="subtitle"
-              align="end"
-              numberOfLines={1}
-              style={{ color }}
-            >
+            <AppText variant="subtitle" align="end" numberOfLines={1} style={{ color }}>
               {formatSignedSats(
                 transaction.amountMsat,
                 incoming,
@@ -118,7 +113,12 @@ function isPendingTransaction(state: string): boolean {
   return state === 'pending' || state === 'accepted';
 }
 
-function formatSignedSats(msat: number | null, incoming: boolean, unit: string, unknown: string): string {
+function formatSignedSats(
+  msat: number | null,
+  incoming: boolean,
+  unit: string,
+  unknown: string,
+): string {
   if (msat == null) return unknown;
   const sign = incoming ? '+' : '-';
   return `${sign}${formatSats(Math.abs(msat), unit, unknown)}`;

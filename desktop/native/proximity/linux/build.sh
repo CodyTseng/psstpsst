@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 output_dir="$script_dir/../bin/linux"
 
 cargo build --release --locked --manifest-path "$script_dir/Cargo.toml"

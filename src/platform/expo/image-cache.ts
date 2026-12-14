@@ -12,7 +12,7 @@ export const imageCacheAdapter: ImageCachePort = {
   },
   async download(url) {
     const Image = imageModule();
-    if (!await Image.prefetch(url, 'disk')) throw new Error('Image download failed');
+    if (!(await Image.prefetch(url, 'disk'))) throw new Error('Image download failed');
     const uri = await imageCacheAdapter.getCachedUri(url);
     if (!uri) throw new Error('Downloaded image is unavailable');
     return uri;

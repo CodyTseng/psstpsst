@@ -31,7 +31,9 @@ for (const variant of ['development', 'production', undefined, 'unknown']) {
       const info = { metadata, config: desktop };
       const appInfo = new AppInfo(info);
       const helper = new LinuxTargetHelper({
-        info, appInfo, config: desktop,
+        info,
+        appInfo,
+        config: desktop,
         platformSpecificBuildOptions: desktop.linux,
         executableName: appInfo.sanitizedName.toLowerCase(),
         fileAssociations: [],

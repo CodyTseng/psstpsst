@@ -23,14 +23,7 @@ import type { CustomEmoji, EmojiPack } from '@/lib/nostr/custom-emoji';
 import { IS_ELECTRON } from '@/lib/platform';
 import { useFloatingSeparatorColor } from '@/theme/floating-separator';
 import { iconStrokeWidth } from '@/theme/icons';
-import {
-  emojiPickerLayout,
-  emojiSize,
-  radius,
-  spacing,
-  uiDensity,
-  useThemeColors,
-} from '@/theme';
+import { emojiPickerLayout, emojiSize, radius, spacing, uiDensity, useThemeColors } from '@/theme';
 
 export const STANDALONE_EMOJI_TAB = 'standalone';
 
@@ -58,7 +51,7 @@ const CATEGORY_ICON: Record<string, SolarIcon> = {
   flags: Flag,
 };
 
-export const UNICODE_EMOJI_CATEGORIES = Object.keys(CATEGORY_ICON).map(slug => ({ slug }));
+export const UNICODE_EMOJI_CATEGORIES = Object.keys(CATEGORY_ICON).map((slug) => ({ slug }));
 
 const TAB_SIZE = uiDensity.composerActionSize;
 const TAB_GAP = spacing.xs;
@@ -168,10 +161,13 @@ export function EmojiPickerTabs({
     scrollRef.current?.scrollTo({ x: nextX, animated: !reducedMotion });
   }, [reducedMotion, railPadding]);
 
-  const handleActiveLayout = useCallback((layout: LayoutRectangle | null) => {
-    activeLayoutRef.current = layout;
-    revealActiveTab();
-  }, [revealActiveTab]);
+  const handleActiveLayout = useCallback(
+    (layout: LayoutRectangle | null) => {
+      activeLayoutRef.current = layout;
+      revealActiveTab();
+    },
+    [revealActiveTab],
+  );
 
   return (
     <>
@@ -226,11 +222,7 @@ export function EmojiPickerTabs({
               {cover ? (
                 <CustomEmojiImage
                   emoji={cover}
-                  size={
-                    IS_ELECTRON
-                      ? emojiSize.desktopSourceTabImage
-                      : emojiSize.sourceTabImage
-                  }
+                  size={IS_ELECTRON ? emojiSize.desktopSourceTabImage : emojiSize.sourceTabImage}
                   clickable={false}
                   cornerRadius={radius.sm}
                 />
@@ -248,7 +240,11 @@ export function EmojiPickerTabs({
             onPress={onOpenEmojiPacks}
             size={tabSize}
           >
-            <Plus strokeWidth={iconStrokeWidth.default} size={IS_ELECTRON ? 20 : 22} color={c.text} />
+            <Plus
+              strokeWidth={iconStrokeWidth.default}
+              size={IS_ELECTRON ? 20 : 22}
+              color={c.text}
+            />
           </EmojiTab>
         ) : null}
 
@@ -263,21 +259,23 @@ export function EmojiPickerTabs({
           />
         ) : null}
 
-        {showUnicodeCategories ? unicodeGroups.map((group) => {
-          const Icon = CATEGORY_ICON[group.slug] ?? Smile;
-          const active = activePack === null && activeCategory === group.slug;
-          return (
-            <EmojiTab
-              key={group.slug}
-              active={active}
-              onActiveLayout={handleActiveLayout}
-              accessibilityLabel={t(`chat.emoji.categories.${group.slug}`)}
-              onPress={() => onSelectCategory?.(group.slug)}
-            >
-              <Icon size={19} color={active ? c.accent : c.text} />
-            </EmojiTab>
-          );
-        }) : null}
+        {showUnicodeCategories
+          ? unicodeGroups.map((group) => {
+              const Icon = CATEGORY_ICON[group.slug] ?? Smile;
+              const active = activePack === null && activeCategory === group.slug;
+              return (
+                <EmojiTab
+                  key={group.slug}
+                  active={active}
+                  onActiveLayout={handleActiveLayout}
+                  accessibilityLabel={t(`chat.emoji.categories.${group.slug}`)}
+                  onPress={() => onSelectCategory?.(group.slug)}
+                >
+                  <Icon size={19} color={active ? c.accent : c.text} />
+                </EmojiTab>
+              );
+            })
+          : null}
       </HorizontalScrollView>
       <View
         style={{

@@ -3,11 +3,12 @@ import { base64 } from '@scure/base';
 import { platform } from '@/platform';
 import { createAbortError, isAbortError, throwIfAborted } from '@/lib/async/abort';
 import { resolveVoiceMime } from '@/lib/audio/voice';
+import { DEFAULT_IMAGE_SEND_QUALITY, type ImageSendQuality } from '@/lib/attachments/image-quality';
 import {
-  DEFAULT_IMAGE_SEND_QUALITY,
-  type ImageSendQuality,
-} from '@/lib/attachments/image-quality';
-import { attachmentHttpBlobName, buildFileTags, type FileAttachmentMeta } from '@/lib/nostr/file-tags';
+  attachmentHttpBlobName,
+  buildFileTags,
+  type FileAttachmentMeta,
+} from '@/lib/nostr/file-tags';
 import { blossomDownloadUrls, parseBlossomUri } from '@/lib/nostr/blossom-uri';
 
 import type { Signer } from '../signer/signer.interface';
@@ -42,15 +43,10 @@ import {
   NearbyRemoteIntegrityError,
 } from './nearby-file-download.service';
 import { proximityService } from '../proximity/proximity.service';
-import {
-  ProximityFileTransferError,
-} from '../proximity/proximity-file-transfer.service';
+import { ProximityFileTransferError } from '../proximity/proximity-file-transfer.service';
 import { parseNearbyFileOffer } from '../proximity/proximity-file-offer';
 import { ProximityFileCancelReason } from '../proximity/proximity-protocol';
-import {
-  attachmentDownloadKey,
-  attachmentTransferStore,
-} from './attachment-transfer-state';
+import { attachmentDownloadKey, attachmentTransferStore } from './attachment-transfer-state';
 
 /**
  * Orchestrates the local decrypted-attachment store: encrypt+upload on send,
@@ -183,7 +179,10 @@ export type StageNearbyAttachmentOpts = Omit<UploadAttachmentOpts, 'signer'> & {
   servers: string[];
 };
 
-function reportMediaDimensions(opts: UploadAttachmentOpts | StageNearbyAttachmentOpts, dim?: string): void {
+function reportMediaDimensions(
+  opts: UploadAttachmentOpts | StageNearbyAttachmentOpts,
+  dim?: string,
+): void {
   if (!dim || !opts.onMediaDimensions) return;
   const [width, height] = dim.split('x').map(Number);
   try {
@@ -258,8 +257,7 @@ export async function uploadAttachment(
   opts.onStep?.('encrypting');
   // AES-GCM now runs off the JS thread (expo-crypto, async), so the optimistic
   // "encrypting" bubble paints on its own — no manual macrotask yield needed.
-  const { cipher, cipherSha256Hex, plainSha256Hex, keyHex, nonceHex } =
-    await encryptBytes(plain);
+  const { cipher, cipherSha256Hex, plainSha256Hex, keyHex, nonceHex } = await encryptBytes(plain);
   throwIfAborted(opts.signal);
 
   const uploadDir = await ensureUploadDir();
@@ -283,7 +281,12 @@ export async function uploadAttachment(
     });
     throwIfAborted(opts.signal);
     const { dim, thumbhash } = await readAttachmentMediaMetadata(
-      sourceUri, mime, encodedDimensions, uploaded.dim, uploaded.thumbhash, previewMetadata,
+      sourceUri,
+      mime,
+      encodedDimensions,
+      uploaded.dim,
+      uploaded.thumbhash,
+      previewMetadata,
     );
     throwIfAborted(opts.signal);
     reportMediaDimensions(opts, dim);
@@ -369,8 +372,7 @@ export async function stageNearbyAttachment(
     const mime = isVoice ? resolveVoiceMime(opts.mime, detectedMime) : detectedMime;
     const metadataPromise = readAttachmentMediaMetadata(sourceUri, mime, encodedDimensions);
     opts.onStep?.('encrypting');
-    const { cipher, cipherSha256Hex, plainSha256Hex, keyHex, nonceHex } =
-      await encryptBytes(plain);
+    const { cipher, cipherSha256Hex, plainSha256Hex, keyHex, nonceHex } = await encryptBytes(plain);
     throwIfAborted(opts.signal);
     const { dim, thumbhash } = await metadataPromise;
     throwIfAborted(opts.signal);
@@ -458,28 +460,38 @@ export async function fetchAndDecryptAttachment(
 ): Promise<string> {
   const key = attachmentDownloadKey(opts?.accountPubkey ?? null, meta.url);
   const taskKey = attachmentDownloadTaskKey(opts?.accountPubkey ?? null, meta);
-  return runAttachmentDownload(taskKey, opts?.signal, async (signal) => {
-    const attempt = Symbol();
-    activeDownloadAttempts.set(key, attempt);
-    const paused = () => {
-      if (activeDownloadAttempts.get(key) === attempt) attachmentTransferStore.getState().pause(key);
-    };
-    signal.addEventListener('abort', paused, { once: true });
-    try {
-      return await fetchAndDecryptAttachmentInternal(meta, { ...opts, signal }, (source, received, total) => {
-        if (!signal.aborted && activeDownloadAttempts.get(key) === attempt) {
-          attachmentTransferStore.getState().update(key, source, received, total);
+  return runAttachmentDownload(
+    taskKey,
+    opts?.signal,
+    async (signal) => {
+      const attempt = Symbol();
+      activeDownloadAttempts.set(key, attempt);
+      const paused = () => {
+        if (activeDownloadAttempts.get(key) === attempt)
+          attachmentTransferStore.getState().pause(key);
+      };
+      signal.addEventListener('abort', paused, { once: true });
+      try {
+        return await fetchAndDecryptAttachmentInternal(
+          meta,
+          { ...opts, signal },
+          (source, received, total) => {
+            if (!signal.aborted && activeDownloadAttempts.get(key) === attempt) {
+              attachmentTransferStore.getState().update(key, source, received, total);
+            }
+          },
+        );
+      } finally {
+        signal.removeEventListener('abort', paused);
+        if (activeDownloadAttempts.get(key) === attempt) {
+          activeDownloadAttempts.delete(key);
+          if (signal.aborted) attachmentTransferStore.getState().pause(key);
+          else attachmentTransferStore.getState().clear(key);
         }
-      });
-    } finally {
-      signal.removeEventListener('abort', paused);
-      if (activeDownloadAttempts.get(key) === attempt) {
-        activeDownloadAttempts.delete(key);
-        if (signal.aborted) attachmentTransferStore.getState().pause(key);
-        else attachmentTransferStore.getState().clear(key);
       }
-    }
-  }, key);
+    },
+    key,
+  );
 }
 
 async function fetchAndDecryptAttachmentInternal(
@@ -498,9 +510,7 @@ async function fetchAndDecryptAttachmentInternal(
     return cached;
   }
 
-  const nearbyOffer = opts?.nearby
-    ? parseNearbyFileOffer(meta.url, opts.nearby.tags)
-    : null;
+  const nearbyOffer = opts?.nearby ? parseNearbyFileOffer(meta.url, opts.nearby.tags) : null;
   if (nearbyOffer && opts?.accountPubkey && opts.nearby) {
     const accountPubkey = opts.accountPubkey;
     const nearby = opts.nearby;
@@ -565,7 +575,13 @@ async function fetchAndDecryptAttachmentInternal(
 
   const tryCandidate = async (url: string, discovered = false) => {
     throwIfAborted(opts?.signal);
-    const key = (() => { try { return new URL(url).href; } catch { return url; } })();
+    const key = (() => {
+      try {
+        return new URL(url).href;
+      } catch {
+        return url;
+      }
+    })();
     if (seen.has(key)) return;
     seen.add(key);
     try {
@@ -582,9 +598,14 @@ async function fetchAndDecryptAttachmentInternal(
     } catch (error) {
       if (isAbortError(error)) throw error;
       throwIfAborted(opts?.signal);
-      downloadError ??= new AttachmentError('download', discovered
-        ? 'Could not download attachment from the sender’s media server'
-        : error instanceof Error ? error.message : String(error));
+      downloadError ??= new AttachmentError(
+        'download',
+        discovered
+          ? 'Could not download attachment from the sender’s media server'
+          : error instanceof Error
+            ? error.message
+            : String(error),
+      );
     }
   };
   let download: DownloadedAttachment | undefined;
@@ -596,7 +617,11 @@ async function fetchAndDecryptAttachmentInternal(
   // signed server list. Never substitute the receiver's own upload settings.
   if (!download && !blossom && cipherHash && opts?.senderPubkey) {
     let original: URL | undefined;
-    try { original = new URL(meta.url); } catch { /* not a usable HTTPS URL */ }
+    try {
+      original = new URL(meta.url);
+    } catch {
+      /* not a usable HTTPS URL */
+    }
     if (original?.protocol === 'https:' || original?.protocol === 'http:') {
       const name = attachmentHttpBlobName(original);
       const suffix = name?.hash === cipherHash ? name.extension : '';
@@ -609,7 +634,8 @@ async function fetchAndDecryptAttachmentInternal(
       }
     }
   }
-  if (!download) throw downloadError ?? new AttachmentError('download', 'No media server is available');
+  if (!download)
+    throw downloadError ?? new AttachmentError('download', 'No media server is available');
 
   // Once any server delivers the complete ciphertext, verification and
   // decryption are terminal for this attempt. Do not try another server here.
@@ -623,7 +649,9 @@ async function fetchAndDecryptAttachmentInternal(
       if (actual !== cipherHash) throw new AttachmentError('integrity', 'ciphertext hash mismatch');
     }
     plain = await decryptBytes({
-      cipher: downloadedCipher.bytes, keyHex: meta.decryptionKeyHex, nonceHex: meta.decryptionNonceHex,
+      cipher: downloadedCipher.bytes,
+      keyHex: meta.decryptionKeyHex,
+      nonceHex: meta.decryptionNonceHex,
     });
     throwIfAborted(opts?.signal);
     plainHash = await sha256Hex(plain);
@@ -652,12 +680,18 @@ async function fetchAndDecryptAttachmentInternal(
   // already declares an audio voice note may override an ambiguous MP4/WebM
   // container sniff; legacy `video/*` declarations remain video.
   const mime = isDeclaredVoice ? resolveVoiceMime(meta.mime, undefined) : detectedMime;
-  const target = await commitMessageAttachment(meta.url, plainHash, mime, plain.byteLength, async storedMime => {
-    throwIfAborted(opts?.signal);
-    const path = await attachmentPath(attachmentName(plainHash, storedMime));
-    await writeDedup(path, plain);
-    return path;
-  });
+  const target = await commitMessageAttachment(
+    meta.url,
+    plainHash,
+    mime,
+    plain.byteLength,
+    async (storedMime) => {
+      throwIfAborted(opts?.signal);
+      const path = await attachmentPath(attachmentName(plainHash, storedMime));
+      await writeDedup(path, plain);
+      return path;
+    },
+  );
   await downloadedCipher.discard().catch(() => {});
   if (!target) throw createAbortError('Attachment message was removed');
   sessionCache.set(attachmentSessionKey(meta), target);
@@ -665,9 +699,7 @@ async function fetchAndDecryptAttachmentInternal(
 }
 
 /** Quickly check the local store without network. */
-export async function getCachedAttachmentUri(
-  meta: FileAttachmentMeta,
-): Promise<string | null> {
+export async function getCachedAttachmentUri(meta: FileAttachmentMeta): Promise<string | null> {
   const path = await resolvePath(meta);
   if (path) sessionCache.set(attachmentSessionKey(meta), path);
   return path;
@@ -700,9 +732,10 @@ export async function copyForShare(uri: string, name?: string): Promise<string> 
 }
 
 /** Release deleted attachments once their message references have been removed. */
-export async function deleteConversationAttachments(
-  attachments: { urls: string[]; hashes: string[] },
-): Promise<void> {
+export async function deleteConversationAttachments(attachments: {
+  urls: string[];
+  hashes: string[];
+}): Promise<void> {
   for (const url of attachments.urls) sessionCache.delete(url);
   for (const ox of attachments.hashes) sessionCache.delete(`hash:${ox}`);
   if (attachments.hashes.length === 0) return;

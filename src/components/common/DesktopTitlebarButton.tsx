@@ -6,7 +6,12 @@ import { useDirectionalIconStyle } from '@/i18n/direction';
 import { desktopChrome, useThemeColors } from '@/theme';
 import { iconSize, iconStrokeWidth } from '@/theme/icons';
 
-export function DesktopTitlebarButton({ symbol, label, disabled, onPress }: {
+export function DesktopTitlebarButton({
+  symbol,
+  label,
+  disabled,
+  onPress,
+}: {
   symbol: 'back' | 'more';
   label: string;
   disabled?: boolean;
@@ -32,7 +37,11 @@ export function DesktopTitlebarButton({ symbol, label, disabled, onPress }: {
         backgroundColor: pressed && !disabled ? c.interactionOverlay : 'transparent',
       })}
     >
-      {symbol === 'back' ? <ChevronLeft {...glyph} style={direction} /> : <Ellipsis {...glyph} fill={color} />}
+      {symbol === 'back' ? (
+        <ChevronLeft {...glyph} style={direction} />
+      ) : (
+        <Ellipsis {...glyph} fill={color} />
+      )}
     </InteractivePressable>
   );
 }

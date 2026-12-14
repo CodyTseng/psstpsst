@@ -18,5 +18,9 @@ export function localFileResponse(
     headers.set('Access-Control-Expose-Headers', 'Accept-Ranges, Content-Range');
   }
   headers.append('Vary', 'Origin');
-  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
 }

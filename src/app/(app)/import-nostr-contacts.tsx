@@ -179,7 +179,9 @@ export default function ImportNostrContacts() {
     setImporting(true);
     try {
       const result = await importNostrFollowContacts(accountPubkey, Array.from(selected));
-      showToast(t('import_contacts.imported_count', { count: result.imported }), { target: 'primary' });
+      showToast(t('import_contacts.imported_count', { count: result.imported }), {
+        target: 'primary',
+      });
       router.replace('/contacts');
     } catch {
       showToast(t('import_contacts.failed'), { variant: 'error', target: 'detail' });
@@ -218,34 +220,43 @@ export default function ImportNostrContacts() {
           }
         />
       }
-      floatingFooter={showList ? (
-        <SafeAreaView
-          edges={horizontalEdges}
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            bottom: 0,
-            paddingHorizontal: spacing.lg,
-            paddingTop: spacing.lg,
-            paddingBottom: actionBottom,
-          }}
-        >
-          <ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight={footerHeight} />
-          <AppButton
-            label={t('import_contacts.import_selected', { count: selectedCount })}
-            variant="primary"
-            tintedGlass
-            loading={importing}
-            disabled={selectedCount === 0 || allAdded}
-            onLayout={(event) => setButtonHeight(event.nativeEvent.layout.height)}
-            onPress={() => void importSelected()}
-          />
-        </SafeAreaView>
-      ) : null}
+      floatingFooter={
+        showList ? (
+          <SafeAreaView
+            edges={horizontalEdges}
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: 0,
+              paddingHorizontal: spacing.lg,
+              paddingTop: spacing.lg,
+              paddingBottom: actionBottom,
+            }}
+          >
+            <ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight={footerHeight} />
+            <AppButton
+              label={t('import_contacts.import_selected', { count: selectedCount })}
+              variant="primary"
+              tintedGlass
+              loading={importing}
+              disabled={selectedCount === 0 || allAdded}
+              onLayout={(event) => setButtonHeight(event.nativeEvent.layout.height)}
+              onPress={() => void importSelected()}
+            />
+          </SafeAreaView>
+        ) : null
+      }
     >
       {state === 'loading' ? (
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: titleClearance }}>
+        <View
+          style={{
+            flex: 1,
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingTop: titleClearance,
+          }}
+        >
           <ActivityIndicator color={c.textMuted} />
         </View>
       ) : state === 'error' ? (
@@ -319,9 +330,7 @@ export default function ImportNostrContacts() {
           ListHeaderComponent={
             <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg }}>
               <AppText variant="body" tone="muted">
-                {allAdded
-                  ? t('import_contacts.all_added_hint')
-                  : t('import_contacts.subtitle')}
+                {allAdded ? t('import_contacts.all_added_hint') : t('import_contacts.subtitle')}
               </AppText>
             </View>
           }

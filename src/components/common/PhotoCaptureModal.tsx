@@ -104,7 +104,9 @@ export function PhotoCaptureModal({
       visible={visible}
       animationType="slide"
       onRequestClose={onClose}
-      onDismiss={() => { if (!visible) setDismissed(true); }}
+      onDismiss={() => {
+        if (!visible) setDismissed(true);
+      }}
     >
       {visible && permission?.granted ? (
         <CameraView ref={cameraRef} style={{ flex: 1 }} facing="front" />

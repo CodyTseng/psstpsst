@@ -39,16 +39,8 @@ describe('proximity preferences', () => {
     await setProximityEnabled('account-a', false);
     await setProximityEnabled('account-b', true);
 
-    expect(mockSetDevicePreference).toHaveBeenNthCalledWith(
-      1,
-      'proximity.enabled.account-a',
-      '0',
-    );
-    expect(mockSetDevicePreference).toHaveBeenNthCalledWith(
-      2,
-      'proximity.enabled.account-b',
-      '1',
-    );
+    expect(mockSetDevicePreference).toHaveBeenNthCalledWith(1, 'proximity.enabled.account-a', '0');
+    expect(mockSetDevicePreference).toHaveBeenNthCalledWith(2, 'proximity.enabled.account-b', '1');
     expect(proximitySessionStore.getState().featureEnabledByAccount).toEqual({
       'account-a': false,
       'account-b': true,
@@ -60,9 +52,7 @@ describe('proximity preferences', () => {
 
     await expect(getProximityEnabled('account-a')).resolves.toBe(false);
     await removeProximityEnabledPreference('account-a');
-    expect(mockDeleteDevicePreference).toHaveBeenCalledWith(
-      'proximity.enabled.account-a',
-    );
+    expect(mockDeleteDevicePreference).toHaveBeenCalledWith('proximity.enabled.account-a');
     expect(proximitySessionStore.getState().featureEnabledByAccount['account-a']).toBe(false);
   });
 });

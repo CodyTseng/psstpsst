@@ -25,6 +25,5 @@ export const useComposerFileHandoffStore = create<State>((set) => ({
     set({ handoff: { ...handoff, id } });
     return id;
   },
-  discard: (id) =>
-    set((state) => (state.handoff?.id === id ? { handoff: null } : state)),
+  discard: (id) => set((state) => (state.handoff?.id === id ? { handoff: null } : state)),
 }));

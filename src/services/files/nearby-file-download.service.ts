@@ -98,7 +98,10 @@ async function prepareCipherPartial(opts: {
     stat.size === row.offset;
   const offset = reusable ? row.offset : 0;
   if (!reusable) await platform.fileSystem.delete(uri, { idempotent: true }).catch(() => {});
-  if ((await platform.fileSystem.availableDiskSpace()) < opts.offer.size - offset + DISK_RESERVE_BYTES) {
+  if (
+    (await platform.fileSystem.availableDiskSpace()) <
+    opts.offer.size - offset + DISK_RESERVE_BYTES
+  ) {
     throw new Error('Insufficient storage for attachment');
   }
   await db
@@ -138,7 +141,11 @@ async function prepareCipherPartial(opts: {
   return { uri, offset };
 }
 
-async function persistOffset(accountPubkey: string, rumorId: string, offset: number): Promise<void> {
+async function persistOffset(
+  accountPubkey: string,
+  rumorId: string,
+  offset: number,
+): Promise<void> {
   await db
     .update(proximityFilePartials)
     .set({ offset, lastProgressAt: Date.now() })
@@ -254,7 +261,10 @@ export async function fetchNearbyAttachmentFromBlossom(opts: {
   }
 
   const cipher = await platform.fileSystem.readBytes(partial.uri);
-  if (cipher.length !== opts.offer.size || (await sha256Hex(cipher)) !== opts.offer.cipherSha256Hex) {
+  if (
+    cipher.length !== opts.offer.size ||
+    (await sha256Hex(cipher)) !== opts.offer.cipherSha256Hex
+  ) {
     await removeNearbyFilePartial(opts.accountPubkey, opts.rumorId, 'cipher');
     throw new NearbyRemoteIntegrityError('ciphertext hash mismatch');
   }
@@ -279,24 +289,30 @@ export async function fetchNearbyAttachmentFromBlossom(opts: {
   const mime = sniffMime(plain) ?? opts.offer.mime;
   await ensureAttachmentDir();
   const ox = opts.offer.plainSha256Hex;
-  const target = await commitMessageAttachment(opts.offer.url, ox, mime, plain.length, async storedMime => {
-    throwIfAborted(opts.signal);
-    const path = await attachmentPath(attachmentName(ox, storedMime));
-    if (!(await platform.fileSystem.stat(path)).exists) {
-      const staged = await attachmentPath(`${ox}-${opts.rumorId}.incoming`);
-      try {
-        await platform.fileSystem.writeBytes(staged, plain);
+  const target = await commitMessageAttachment(
+    opts.offer.url,
+    ox,
+    mime,
+    plain.length,
+    async (storedMime) => {
+      throwIfAborted(opts.signal);
+      const path = await attachmentPath(attachmentName(ox, storedMime));
+      if (!(await platform.fileSystem.stat(path)).exists) {
+        const staged = await attachmentPath(`${ox}-${opts.rumorId}.incoming`);
         try {
-          await platform.fileSystem.move(staged, path);
-        } catch (error) {
-          if (!(await platform.fileSystem.stat(path)).exists) throw error;
+          await platform.fileSystem.writeBytes(staged, plain);
+          try {
+            await platform.fileSystem.move(staged, path);
+          } catch (error) {
+            if (!(await platform.fileSystem.stat(path)).exists) throw error;
+          }
+        } finally {
+          await platform.fileSystem.delete(staged, { idempotent: true }).catch(() => {});
         }
-      } finally {
-        await platform.fileSystem.delete(staged, { idempotent: true }).catch(() => {});
       }
-    }
-    return path;
-  });
+      return path;
+    },
+  );
   await removeNearbyFilePartials(opts.accountPubkey, opts.rumorId);
   if (!target) throw createAbortError('Attachment message was removed');
   return target;

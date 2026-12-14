@@ -17,7 +17,9 @@ export const clipboardAdapter: ClipboardPort = {
     if (!options?.mimeType?.startsWith('image/')) throw new Error('File clipboard unavailable');
     // Convert WebP and other attachment encodings to a native clipboard image.
     const image = await imageManipulatorAdapter.renderAndSave(uri, {
-      format: 'png', quality: 1, includeBase64: true,
+      format: 'png',
+      quality: 1,
+      includeBase64: true,
     });
     try {
       if (!image.base64) throw new Error('Clipboard image unavailable');

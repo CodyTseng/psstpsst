@@ -1,11 +1,13 @@
 import importlib.util
 import io
 import re
-from pathlib import Path
 import unittest
 import zipfile
+from pathlib import Path
 
-spec = importlib.util.spec_from_file_location("check_android_apk", Path(__file__).with_name("check-android-apk.py"))
+spec = importlib.util.spec_from_file_location(
+    "check_android_apk", Path(__file__).with_name("check-android-apk.py")
+)
 checker = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(checker)
 
@@ -35,11 +37,17 @@ class AndroidApkCheckTest(unittest.TestCase):
         return buffer
 
     def test_bundle_checks_native_readers_licenses_dex_and_manifest(self):
-        self.assertEqual(checker.check_apk(self.apk(bundle=True), bundle=True), ["arm64-v8a", "x86_64"])
+        self.assertEqual(
+            checker.check_apk(self.apk(bundle=True), bundle=True), ["arm64-v8a", "x86_64"]
+        )
         with self.assertRaisesRegex(ValueError, "armeabi-v7a"):
-            checker.check_apk(self.apk({"lib/armeabi-v7a/libhermes.so": b"engine"}, bundle=True), bundle=True)
+            checker.check_apk(
+                self.apk({"lib/armeabi-v7a/libhermes.so": b"engine"}, bundle=True), bundle=True
+            )
         with self.assertRaisesRegex(ValueError, "license"):
-            checker.check_apk(self.apk(omitted=("assets/zxing-cpp/LICENSE",), bundle=True), bundle=True)
+            checker.check_apk(
+                self.apk(omitted=("assets/zxing-cpp/LICENSE",), bundle=True), bundle=True
+            )
         for entry in (
             {"lib/arm64-v8a/libbarhopper_v3.so": b"binary"},
             {"classes2.dex": b"Lcom/google/mlkit/vision/barcode/BarcodeScanning;"},

@@ -7,7 +7,10 @@ import { messageRemovalTiming } from '@/theme/motion';
 type MessageRow = typeof messages.$inferSelect;
 const EMPTY_ROWS: ReadonlyMap<string, MessageRow> = new Map();
 
-export function messageInsertionIndex(rows: readonly MessageRow[], cursor: MessageOrderKey): number {
+export function messageInsertionIndex(
+  rows: readonly MessageRow[],
+  cursor: MessageOrderKey,
+): number {
   let low = 0;
   let high = rows.length;
   while (low < high) {
@@ -34,7 +37,11 @@ export function includeRemovingMessages(
 /** Keep only previously visible deletions in the display while they collapse.
  * The persisted history and pagination cursors already exclude them. */
 export function useRemovingMessages({
-  scope, deletedIds, reduceMotion, defer, visibleRows,
+  scope,
+  deletedIds,
+  reduceMotion,
+  defer,
+  visibleRows,
 }: {
   scope: string;
   deletedIds: ReadonlySet<string> | undefined;
@@ -55,20 +62,23 @@ export function useRemovingMessages({
     setState({ scope, deletedIds, rows: rows.size ? rows : EMPTY_ROWS });
   }
 
-  const finish = useCallback((id: string) => {
-    setState((current) => {
-      if (current.scope !== scope || !current.rows.has(id)) return current;
-      const rows = new Map(current.rows);
-      rows.delete(id);
-      return { ...current, rows: rows.size ? rows : EMPTY_ROWS };
-    });
-  }, [scope]);
+  const finish = useCallback(
+    (id: string) => {
+      setState((current) => {
+        if (current.scope !== scope || !current.rows.has(id)) return current;
+        const rows = new Map(current.rows);
+        rows.delete(id);
+        return { ...current, rows: rows.size ? rows : EMPTY_ROWS };
+      });
+    },
+    [scope],
+  );
 
   useEffect(() => {
     if (defer || state.rows.size === 0) return;
     // A virtualized row may unmount before it can report completion.
     const timer = setTimeout(() => {
-      setState((current) => current === state ? { ...current, rows: EMPTY_ROWS } : current);
+      setState((current) => (current === state ? { ...current, rows: EMPTY_ROWS } : current));
     }, messageRemovalTiming.duration + 250);
     return () => clearTimeout(timer);
   }, [defer, state]);

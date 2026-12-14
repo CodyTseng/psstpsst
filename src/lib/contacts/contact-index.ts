@@ -1,12 +1,7 @@
 import { pinyin } from 'pinyin-pro';
 
 export type ContactIndexFamily =
-  | 'latin'
-  | 'japanese'
-  | 'korean'
-  | 'other'
-  | 'symbol'
-  | 'unresolved';
+  'latin' | 'japanese' | 'korean' | 'other' | 'symbol' | 'unresolved';
 
 export type ContactIndex = {
   /** Localized section label rendered in the list and jump rail. */
@@ -30,13 +25,45 @@ const GOJUON_SECTIONS = ['あ', 'か', 'さ', 'た', 'な', 'は', 'ま', 'や',
 const GOJUON_ORDER = new Map<string, number>(
   GOJUON_SECTIONS.map((section, index) => [section, index]),
 );
-const HANGUL_SECTIONS = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'] as const;
+const HANGUL_SECTIONS = [
+  'ㄱ',
+  'ㄴ',
+  'ㄷ',
+  'ㄹ',
+  'ㅁ',
+  'ㅂ',
+  'ㅅ',
+  'ㅇ',
+  'ㅈ',
+  'ㅊ',
+  'ㅋ',
+  'ㅌ',
+  'ㅍ',
+  'ㅎ',
+] as const;
 const HANGUL_ORDER = new Map<string, number>(
   HANGUL_SECTIONS.map((section, index) => [section, index]),
 );
 const HANGUL_LEAD_TO_SECTION = [
-  'ㄱ', 'ㄱ', 'ㄴ', 'ㄷ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅂ', 'ㅅ',
-  'ㅅ', 'ㅇ', 'ㅈ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ',
+  'ㄱ',
+  'ㄱ',
+  'ㄴ',
+  'ㄷ',
+  'ㄷ',
+  'ㄹ',
+  'ㅁ',
+  'ㅂ',
+  'ㅂ',
+  'ㅅ',
+  'ㅅ',
+  'ㅇ',
+  'ㅈ',
+  'ㅈ',
+  'ㅊ',
+  'ㅋ',
+  'ㅌ',
+  'ㅍ',
+  'ㅎ',
 ] as const;
 
 const LETTER = /\p{L}/u;

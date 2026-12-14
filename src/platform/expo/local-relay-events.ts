@@ -11,7 +11,8 @@ let warned = false;
 function transport() {
   if (native === undefined) native = requireOptionalNativeModule<NativeEvents>('ExpoNapplet');
   if (native?.broadcastLocalRelayEventAsync) return native;
-  if (typeof BroadcastChannel !== 'undefined') channel ??= new BroadcastChannel('psstpsst-local-relay');
+  if (typeof BroadcastChannel !== 'undefined')
+    channel ??= new BroadcastChannel('psstpsst-local-relay');
   return undefined;
 }
 export const localRelayEventsAdapter: LocalRelayEventsPort = {
@@ -19,12 +20,17 @@ export const localRelayEventsAdapter: LocalRelayEventsPort = {
     const module = transport();
     if (module) await module.broadcastLocalRelayEventAsync!(JSON.stringify(message));
     else if (channel) channel.postMessage(message);
-    else if (!warned) { warned = true; console.warn('[local-relay] Cross-context notifications require a native rebuild'); }
+    else if (!warned) {
+      warned = true;
+      console.warn('[local-relay] Cross-context notifications require a native rebuild');
+    }
   },
   subscribe(listener) {
     const module = transport();
     if (module) {
-      const subscription = module.addListener('onLocalRelayEvent', ({ message }) => listener(JSON.parse(message) as LocalRelayEvent));
+      const subscription = module.addListener('onLocalRelayEvent', ({ message }) =>
+        listener(JSON.parse(message) as LocalRelayEvent),
+      );
       return () => subscription.remove();
     }
     if (channel) {

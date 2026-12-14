@@ -80,10 +80,6 @@ describe('Electron database service', () => {
 
     await service.cleanupOwner(1);
     await outside;
-    expect(requests.map((request) => request.command)).toEqual([
-      'begin',
-      'rollback',
-      'execute',
-    ]);
+    expect(requests.map((request) => request.command)).toEqual(['begin', 'rollback', 'execute']);
   });
 });

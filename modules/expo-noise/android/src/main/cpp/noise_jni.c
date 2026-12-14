@@ -8,7 +8,8 @@
 
 static void throw_noise_error(JNIEnv *env, int error) {
   jclass type = (*env)->FindClass(env, "java/lang/IllegalStateException");
-  if (type) (*env)->ThrowNew(env, type, psst_noise_error_message(error));
+  if (type)
+    (*env)->ThrowNew(env, type, psst_noise_error_message(error));
 }
 
 static jbyteArray make_bytes(JNIEnv *env, const uint8_t *bytes, size_t length) {
@@ -23,18 +24,16 @@ static uint8_t *copy_bytes(JNIEnv *env, jbyteArray value, size_t *length) {
   uint8_t *result;
   *length = (size_t)(*env)->GetArrayLength(env, value);
   result = (uint8_t *)malloc(*length > 0 ? *length : 1);
-  if (!result) return NULL;
+  if (!result)
+    return NULL;
   if (*length > 0) {
     (*env)->GetByteArrayRegion(env, value, 0, (jsize)*length, (jbyte *)result);
   }
   return result;
 }
 
-JNIEXPORT jbyteArray JNICALL
-Java_chat_psstpsst_app_noise_ExpoNoiseModule_generateKeyPairNative(
-    JNIEnv *env,
-    jobject self,
-    jbyteArray seed) {
+JNIEXPORT jbyteArray JNICALL Java_chat_psstpsst_app_noise_ExpoNoiseModule_generateKeyPairNative(
+    JNIEnv *env, jobject self, jbyteArray seed) {
   uint8_t private_key[32];
   uint8_t public_key[32];
   uint8_t result[64];
@@ -44,7 +43,8 @@ Java_chat_psstpsst_app_noise_ExpoNoiseModule_generateKeyPairNative(
   (void)self;
   if (seed) {
     seed_bytes = copy_bytes(env, seed, &seed_length);
-    if (!seed_bytes) return NULL;
+    if (!seed_bytes)
+      return NULL;
   }
   error = psst_noise_keypair(seed_bytes, seed_length, private_key, public_key);
   if (seed_bytes) {
@@ -65,12 +65,8 @@ Java_chat_psstpsst_app_noise_ExpoNoiseModule_generateKeyPairNative(
   }
 }
 
-JNIEXPORT jlong JNICALL
-Java_chat_psstpsst_app_noise_ExpoNoiseModule_createHandshakeNative(
-    JNIEnv *env,
-    jobject self,
-    jboolean initiator,
-    jbyteArray static_private_key,
+JNIEXPORT jlong JNICALL Java_chat_psstpsst_app_noise_ExpoNoiseModule_createHandshakeNative(
+    JNIEnv *env, jobject self, jboolean initiator, jbyteArray static_private_key,
     jbyteArray fixed_ephemeral_private_key) {
   PsstNoiseHandshake *handshake = NULL;
   uint8_t *static_bytes;
@@ -80,7 +76,8 @@ Java_chat_psstpsst_app_noise_ExpoNoiseModule_createHandshakeNative(
   int error;
   (void)self;
   static_bytes = copy_bytes(env, static_private_key, &static_length);
-  if (!static_bytes) return 0;
+  if (!static_bytes)
+    return 0;
   if (fixed_ephemeral_private_key) {
     ephemeral_bytes = copy_bytes(env, fixed_ephemeral_private_key, &ephemeral_length);
     if (!ephemeral_bytes) {
@@ -89,13 +86,8 @@ Java_chat_psstpsst_app_noise_ExpoNoiseModule_createHandshakeNative(
       return 0;
     }
   }
-  error = psst_noise_handshake_create(
-      initiator ? 1 : 0,
-      static_bytes,
-      static_length,
-      ephemeral_bytes,
-      ephemeral_length,
-      &handshake);
+  error = psst_noise_handshake_create(initiator ? 1 : 0, static_bytes, static_length,
+                                      ephemeral_bytes, ephemeral_length, &handshake);
   memset(static_bytes, 0, static_length);
   free(static_bytes);
   if (ephemeral_bytes) {
@@ -109,12 +101,8 @@ Java_chat_psstpsst_app_noise_ExpoNoiseModule_createHandshakeNative(
   return (jlong)(intptr_t)handshake;
 }
 
-JNIEXPORT jbyteArray JNICALL
-Java_chat_psstpsst_app_noise_ExpoNoiseModule_writeHandshakeNative(
-    JNIEnv *env,
-    jobject self,
-    jlong pointer,
-    jbyteArray payload) {
+JNIEXPORT jbyteArray JNICALL Java_chat_psstpsst_app_noise_ExpoNoiseModule_writeHandshakeNative(
+    JNIEnv *env, jobject self, jlong pointer, jbyteArray payload) {
   uint8_t *payload_bytes;
   uint8_t *output;
   size_t payload_length;
@@ -129,13 +117,8 @@ Java_chat_psstpsst_app_noise_ExpoNoiseModule_writeHandshakeNative(
     free(output);
     return NULL;
   }
-  error = psst_noise_handshake_write(
-      (PsstNoiseHandshake *)(intptr_t)pointer,
-      payload_bytes,
-      payload_length,
-      output,
-      65535,
-      &output_length);
+  error = psst_noise_handshake_write((PsstNoiseHandshake *)(intptr_t)pointer, payload_bytes,
+                                     payload_length, output, 65535, &output_length);
   memset(payload_bytes, 0, payload_length);
   free(payload_bytes);
   if (error != PSST_NOISE_OK) {
@@ -148,12 +131,8 @@ Java_chat_psstpsst_app_noise_ExpoNoiseModule_writeHandshakeNative(
   return result;
 }
 
-JNIEXPORT jbyteArray JNICALL
-Java_chat_psstpsst_app_noise_ExpoNoiseModule_readHandshakeNative(
-    JNIEnv *env,
-    jobject self,
-    jlong pointer,
-    jbyteArray message) {
+JNIEXPORT jbyteArray JNICALL Java_chat_psstpsst_app_noise_ExpoNoiseModule_readHandshakeNative(
+    JNIEnv *env, jobject self, jlong pointer, jbyteArray message) {
   uint8_t *message_bytes;
   uint8_t *output;
   size_t message_length;
@@ -168,13 +147,8 @@ Java_chat_psstpsst_app_noise_ExpoNoiseModule_readHandshakeNative(
     free(output);
     return NULL;
   }
-  error = psst_noise_handshake_read(
-      (PsstNoiseHandshake *)(intptr_t)pointer,
-      message_bytes,
-      message_length,
-      output,
-      65535,
-      &output_length);
+  error = psst_noise_handshake_read((PsstNoiseHandshake *)(intptr_t)pointer, message_bytes,
+                                    message_length, output, 65535, &output_length);
   free(message_bytes);
   if (error != PSST_NOISE_OK) {
     free(output);
@@ -186,17 +160,12 @@ Java_chat_psstpsst_app_noise_ExpoNoiseModule_readHandshakeNative(
   return result;
 }
 
-JNIEXPORT jbyteArray JNICALL
-Java_chat_psstpsst_app_noise_ExpoNoiseModule_getRemoteStaticKeyNative(
-    JNIEnv *env,
-    jobject self,
-    jlong pointer) {
+JNIEXPORT jbyteArray JNICALL Java_chat_psstpsst_app_noise_ExpoNoiseModule_getRemoteStaticKeyNative(
+    JNIEnv *env, jobject self, jlong pointer) {
   uint8_t output[32];
   int error;
   (void)self;
-  error = psst_noise_handshake_remote_static(
-      (PsstNoiseHandshake *)(intptr_t)pointer,
-      output);
+  error = psst_noise_handshake_remote_static((PsstNoiseHandshake *)(intptr_t)pointer, output);
   if (error != PSST_NOISE_OK) {
     throw_noise_error(env, error);
     return NULL;
@@ -204,12 +173,8 @@ Java_chat_psstpsst_app_noise_ExpoNoiseModule_getRemoteStaticKeyNative(
   return make_bytes(env, output, sizeof(output));
 }
 
-JNIEXPORT jbyteArray JNICALL
-Java_chat_psstpsst_app_noise_ExpoNoiseModule_finishHandshakeNative(
-    JNIEnv *env,
-    jobject self,
-    jlong pointer,
-    jint max_record_size) {
+JNIEXPORT jbyteArray JNICALL Java_chat_psstpsst_app_noise_ExpoNoiseModule_finishHandshakeNative(
+    JNIEnv *env, jobject self, jlong pointer, jint max_record_size) {
   PsstNoiseSession *session = NULL;
   uint8_t session_id[32];
   uint8_t result[40];
@@ -217,44 +182,33 @@ Java_chat_psstpsst_app_noise_ExpoNoiseModule_finishHandshakeNative(
   int error;
   size_t index;
   (void)self;
-  error = psst_noise_handshake_finish(
-      (PsstNoiseHandshake *)(intptr_t)pointer,
-      (size_t)max_record_size,
-      &session,
-      session_id);
+  error = psst_noise_handshake_finish((PsstNoiseHandshake *)(intptr_t)pointer,
+                                      (size_t)max_record_size, &session, session_id);
   if (error != PSST_NOISE_OK) {
     throw_noise_error(env, error);
     return NULL;
   }
   encoded_pointer = (uint64_t)(uintptr_t)session;
-  for (index = 0; index < 8; ++index) result[index] = (uint8_t)(encoded_pointer >> (index * 8));
+  for (index = 0; index < 8; ++index)
+    result[index] = (uint8_t)(encoded_pointer >> (index * 8));
   memcpy(result + 8, session_id, 32);
   return make_bytes(env, result, sizeof(result));
 }
 
-JNIEXPORT void JNICALL
-Java_chat_psstpsst_app_noise_ExpoNoiseModule_destroyHandshakeNative(
-    JNIEnv *env,
-    jobject self,
-    jlong pointer) {
+JNIEXPORT void JNICALL Java_chat_psstpsst_app_noise_ExpoNoiseModule_destroyHandshakeNative(
+    JNIEnv *env, jobject self, jlong pointer) {
   (void)env;
   (void)self;
   psst_noise_handshake_destroy((PsstNoiseHandshake *)(intptr_t)pointer);
 }
 
-JNIEXPORT jboolean JNICALL
-Java_chat_psstpsst_app_noise_ExpoNoiseModule_shouldRotateSessionNative(
-    JNIEnv *env,
-    jobject self,
-    jlong pointer,
-    jint next_payload_length) {
+JNIEXPORT jboolean JNICALL Java_chat_psstpsst_app_noise_ExpoNoiseModule_shouldRotateSessionNative(
+    JNIEnv *env, jobject self, jlong pointer, jint next_payload_length) {
   int should_rotate = 0;
   int error;
   (void)self;
-  error = psst_noise_session_should_rotate(
-      (PsstNoiseSession *)(intptr_t)pointer,
-      (size_t)next_payload_length,
-      &should_rotate);
+  error = psst_noise_session_should_rotate((PsstNoiseSession *)(intptr_t)pointer,
+                                           (size_t)next_payload_length, &should_rotate);
   if (error != PSST_NOISE_OK) {
     throw_noise_error(env, error);
     return JNI_FALSE;
@@ -262,13 +216,8 @@ Java_chat_psstpsst_app_noise_ExpoNoiseModule_shouldRotateSessionNative(
   return should_rotate ? JNI_TRUE : JNI_FALSE;
 }
 
-JNIEXPORT jbyteArray JNICALL
-Java_chat_psstpsst_app_noise_ExpoNoiseModule_sealNative(
-    JNIEnv *env,
-    jobject self,
-    jlong pointer,
-    jint type,
-    jbyteArray payload) {
+JNIEXPORT jbyteArray JNICALL Java_chat_psstpsst_app_noise_ExpoNoiseModule_sealNative(
+    JNIEnv *env, jobject self, jlong pointer, jint type, jbyteArray payload) {
   uint8_t *payload_bytes;
   uint8_t *output;
   size_t payload_length;
@@ -287,14 +236,9 @@ Java_chat_psstpsst_app_noise_ExpoNoiseModule_sealNative(
     free(output);
     return NULL;
   }
-  error = psst_noise_session_seal(
-      (PsstNoiseSession *)(intptr_t)pointer,
-      (uint8_t)type,
-      payload_bytes,
-      payload_length,
-      output,
-      payload_length + 64,
-      &output_length);
+  error =
+      psst_noise_session_seal((PsstNoiseSession *)(intptr_t)pointer, (uint8_t)type, payload_bytes,
+                              payload_length, output, payload_length + 64, &output_length);
   memset(payload_bytes, 0, payload_length);
   free(payload_bytes);
   if (error != PSST_NOISE_OK) {
@@ -307,12 +251,8 @@ Java_chat_psstpsst_app_noise_ExpoNoiseModule_sealNative(
   return result;
 }
 
-JNIEXPORT jbyteArray JNICALL
-Java_chat_psstpsst_app_noise_ExpoNoiseModule_openNative(
-    JNIEnv *env,
-    jobject self,
-    jlong pointer,
-    jbyteArray record) {
+JNIEXPORT jbyteArray JNICALL Java_chat_psstpsst_app_noise_ExpoNoiseModule_openNative(
+    JNIEnv *env, jobject self, jlong pointer, jbyteArray record) {
   uint8_t *record_bytes;
   uint8_t *output;
   uint8_t packet_type = 0;
@@ -328,14 +268,9 @@ Java_chat_psstpsst_app_noise_ExpoNoiseModule_openNative(
     free(output);
     return NULL;
   }
-  error = psst_noise_session_open(
-      (PsstNoiseSession *)(intptr_t)pointer,
-      record_bytes,
-      record_length,
-      &packet_type,
-      output + 1,
-      record_length,
-      &output_length);
+  error =
+      psst_noise_session_open((PsstNoiseSession *)(intptr_t)pointer, record_bytes, record_length,
+                              &packet_type, output + 1, record_length, &output_length);
   free(record_bytes);
   if (error != PSST_NOISE_OK) {
     free(output);
@@ -349,11 +284,8 @@ Java_chat_psstpsst_app_noise_ExpoNoiseModule_openNative(
   return result;
 }
 
-JNIEXPORT void JNICALL
-Java_chat_psstpsst_app_noise_ExpoNoiseModule_destroySessionNative(
-    JNIEnv *env,
-    jobject self,
-    jlong pointer) {
+JNIEXPORT void JNICALL Java_chat_psstpsst_app_noise_ExpoNoiseModule_destroySessionNative(
+    JNIEnv *env, jobject self, jlong pointer) {
   (void)env;
   (void)self;
   psst_noise_session_destroy((PsstNoiseSession *)(intptr_t)pointer);

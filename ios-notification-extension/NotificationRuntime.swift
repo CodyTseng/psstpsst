@@ -10,9 +10,11 @@ final class NotificationRuntime: NSObject, URLSessionDataDelegate, URLSessionWeb
   private let scriptLoader: ((String) throws -> String)?
   private let credentialAccess: ((String, [Any]) throws -> Any)?
 
-  init(databaseLocation: (() throws -> (String, NSNumber))? = nil,
+  init(
+    databaseLocation: (() throws -> (String, NSNumber))? = nil,
     scriptLoader: ((String) throws -> String)? = nil,
-    credentialAccess: ((String, [Any]) throws -> Any)? = nil) {
+    credentialAccess: ((String, [Any]) throws -> Any)? = nil
+  ) {
     self.databaseLocation = databaseLocation
     self.scriptLoader = scriptLoader
     self.credentialAccess = credentialAccess
@@ -21,14 +23,17 @@ final class NotificationRuntime: NSObject, URLSessionDataDelegate, URLSessionWeb
 
   private lazy var keyVault: NativeKeyVault = {
     guard let credentials = self.credentialAccess else { return NativeKeyVault() }
-    return NativeKeyVault(read: { try credentials("keyGet", [$0]) as? String },
-      write: { _ = try credentials("keySet", [$0, $1]) }, remove: { _ = try credentials("keyDelete", [$0]) })
+    return NativeKeyVault(
+      read: { try credentials("keyGet", [$0]) as? String },
+      write: { _ = try credentials("keySet", [$0, $1]) },
+      remove: { _ = try credentials("keyDelete", [$0]) })
   }()
 
   private static let executionGate = DispatchSemaphore(value: 1)
   private var ownsExecutionGate = false
   private var deadline = Date()
-  private let queue = DispatchQueue(label: "chat.psstpsst.notification-runtime", qos: .userInitiated)
+  private let queue = DispatchQueue(
+    label: "chat.psstpsst.notification-runtime", qos: .userInitiated)
   private var context: JSContext?
   private var database: OpaquePointer?
   private var finished = false
@@ -51,7 +56,10 @@ final class NotificationRuntime: NSObject, URLSessionDataDelegate, URLSessionWeb
     deadline = Date().addingTimeInterval(24)
     queue.async {
       self.complete = completion
-      guard Self.executionGate.wait(timeout: .now() + max(0, self.deadline.timeIntervalSinceNow)) == .success else { self.finish(nil); return }
+      guard
+        Self.executionGate.wait(timeout: .now() + max(0, self.deadline.timeIntervalSinceNow))
+          == .success
+      else { self.finish(nil); return }
       self.ownsExecutionGate = true
       do {
         guard self.deadline > Date() else { throw self.failure() }
@@ -64,14 +72,19 @@ final class NotificationRuntime: NSObject, URLSessionDataDelegate, URLSessionWeb
           if let loader = self.scriptLoader {
             context.evaluateScript(try loader(file))
           } else {
-            guard let url = Bundle.main.url(forResource: file, withExtension: "js") else { throw self.failure() }
+            guard let url = Bundle.main.url(forResource: file, withExtension: "js") else {
+              throw self.failure()
+            }
             context.evaluateScript(try String(contentsOf: url, encoding: .utf8), withSourceURL: url)
           }
           if self.finished { return }
         }
         let data = try JSONSerialization.data(withJSONObject: payload)
-        guard data.count <= 8_192, let serialized = String(data: data, encoding: .utf8) else { throw self.failure() }
-        context.objectForKeyedSubscript("PsstPsstNotification")?.invokeMethod("receive", withArguments: [serialized])
+        guard data.count <= 8_192, let serialized = String(data: data, encoding: .utf8) else {
+          throw self.failure()
+        }
+        context.objectForKeyedSubscript("PsstPsstNotification")?.invokeMethod(
+          "receive", withArguments: [serialized])
       } catch { self.finish(nil) }
     }
   }
@@ -85,36 +98,50 @@ final class NotificationRuntime: NSObject, URLSessionDataDelegate, URLSessionWeb
       (path, expected) = try location()
     } else {
       guard let group = Bundle.main.object(forInfoDictionaryKey: "PsstPsstAppGroup") as? String,
-        let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group),
+        let container = FileManager.default.containerURL(
+          forSecurityApplicationGroupIdentifier: group),
         let version = Bundle.main.object(forInfoDictionaryKey: "PsstPsstSchemaVersion") as? NSNumber
       else { throw failure() }
       path = container.appendingPathComponent("SQLite/psstpsst.db").path
       expected = version
     }
     // Never create a second empty database, run migrations or upgrade beyond the app.
-    guard sqlite3_open_v2(path, &database, SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX, nil) == SQLITE_OK else { throw failure() }
+    guard
+      sqlite3_open_v2(path, &database, SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX, nil)
+        == SQLITE_OK
+    else { throw failure() }
     sqlite3_busy_timeout(database, 1_000)
     try exec("PRAGMA foreign_keys = ON")
-    let rows = try query("SELECT created_at FROM __drizzle_migrations ORDER BY created_at DESC LIMIT 1", [], objects: false)
+    let rows = try query(
+      "SELECT created_at FROM __drizzle_migrations ORDER BY created_at DESC LIMIT 1", [],
+      objects: false)
     guard let current = (rows.first as? [Any])?.first as? NSNumber, current == expected
     else { throw failure() }
   }
 
   private func installBridge(_ context: JSContext) {
-    context.setObject(deadline.timeIntervalSince1970 * 1000, forKeyedSubscript: "__deadlineTime" as NSString)
-    let getReceiveContext: @convention(block) () -> [String: Any] = { SharedNotificationContext.snapshot() }
+    context.setObject(
+      deadline.timeIntervalSince1970 * 1000, forKeyedSubscript: "__deadlineTime" as NSString)
+    let getReceiveContext: @convention(block) () -> [String: Any] = {
+      SharedNotificationContext.snapshot()
+    }
     context.setObject(getReceiveContext, forKeyedSubscript: "__getReceiveContext" as NSString)
-    context.setObject(Locale.preferredLanguages.first ?? "en", forKeyedSubscript: "__locale" as NSString)
+    context.setObject(
+      Locale.preferredLanguages.first ?? "en", forKeyedSubscript: "__locale" as NSString)
     let complete: @convention(block) (String) -> Void = { [weak self] value in
-      guard let data = value.data(using: .utf8), let result = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { self?.finish(nil); return }
+      guard let data = value.data(using: .utf8),
+        let result = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+      else { self?.finish(nil); return }
       self?.finish(result)
     }
     context.setObject(complete, forKeyedSubscript: "__complete" as NSString)
-    let call: @convention(block) (String, [Any], JSValue) -> Void = { [weak self] method, args, callback in
+    let call: @convention(block) (String, [Any], JSValue) -> Void = {
+      [weak self] method, args, callback in
       self?.queue.async { [weak self] in
         guard let self, !self.finished else { return }
-        do { callback.call(withArguments: [NSNull(), try self.call(method, args)]) }
-        catch { callback.call(withArguments: ["Notification I/O unavailable", NSNull()]) }
+        do { callback.call(withArguments: [NSNull(), try self.call(method, args)]) } catch {
+          callback.call(withArguments: ["Notification I/O unavailable", NSNull()])
+        }
       }
     }
     context.setObject(call, forKeyedSubscript: "__nativeCall" as NSString)
@@ -126,24 +153,35 @@ final class NotificationRuntime: NSObject, URLSessionDataDelegate, URLSessionWeb
       guard (0...65536).contains(count) else { return [] }
       var bytes = [UInt8](repeating: 0, count: count)
       guard SecRandomCopyBytes(kSecRandomDefault, count, &bytes) == errSecSuccess else {
-        self?.context?.exception = JSValue(newErrorFromMessage: "Random source unavailable", in: self?.context)
+        self?.context?.exception = JSValue(
+          newErrorFromMessage: "Random source unavailable", in: self?.context)
         return []
       }
       return bytes
     }
     context.setObject(random, forKeyedSubscript: "__randomBytes" as NSString)
-    let base64Encode: @convention(block) (String) -> String = { Data($0.utf16.map { UInt8(truncatingIfNeeded: $0) }).base64EncodedString() }
-    let base64Decode: @convention(block) (String) -> String = { String(data: Data(base64Encoded: $0) ?? Data(), encoding: .isoLatin1) ?? "" }
+    let base64Encode: @convention(block) (String) -> String = {
+      Data($0.utf16.map { UInt8(truncatingIfNeeded: $0) }).base64EncodedString()
+    }
+    let base64Decode: @convention(block) (String) -> String = {
+      String(data: Data(base64Encoded: $0) ?? Data(), encoding: .isoLatin1) ?? ""
+    }
     context.setObject(base64Encode, forKeyedSubscript: "__base64Encode" as NSString)
     context.setObject(base64Decode, forKeyedSubscript: "__base64Decode" as NSString)
     let parseURL: @convention(block) (String, String) -> Any = { value, base in
-      guard let url = URL(string: value, relativeTo: base.isEmpty ? nil : URL(string: base))?.absoluteURL,
-        let components = URLComponents(url: url, resolvingAgainstBaseURL: true), let scheme = components.scheme,
-        let host = components.host else { return NSNull() }
-      return ["protocol": "\(scheme):", "host": host + (components.port.map { ":\($0)" } ?? ""),
+      guard
+        let url = URL(string: value, relativeTo: base.isEmpty ? nil : URL(string: base))?
+          .absoluteURL,
+        let components = URLComponents(url: url, resolvingAgainstBaseURL: true),
+        let scheme = components.scheme,
+        let host = components.host
+      else { return NSNull() }
+      return [
+        "protocol": "\(scheme):", "host": host + (components.port.map { ":\($0)" } ?? ""),
         "pathname": components.percentEncodedPath.isEmpty ? "/" : components.percentEncodedPath,
         "search": components.percentEncodedQuery.map { "?\($0)" } ?? "",
-        "hash": components.percentEncodedFragment.map { "#\($0)" } ?? ""]
+        "hash": components.percentEncodedFragment.map { "#\($0)" } ?? "",
+      ]
     }
     context.setObject(parseURL, forKeyedSubscript: "__parseURL" as NSString)
     let timer: @convention(block) (JSValue, Double) -> Int = { [weak self] callback, delay in
@@ -151,17 +189,23 @@ final class NotificationRuntime: NSObject, URLSessionDataDelegate, URLSessionWeb
       self.serial += 1
       let id = self.serial
       let work = DispatchWorkItem { [weak self] in
-        guard let self, !self.finished, let timer = self.timers.removeValue(forKey: id) else { return }
+        guard let self, !self.finished, let timer = self.timers.removeValue(forKey: id) else {
+          return
+        }
         timer.callback.call(withArguments: [])
       }
       self.timers[id] = (work, callback)
-      self.queue.asyncAfter(deadline: .now() + min(max(delay, 0), 2_147_483_647) / 1000, execute: work)
+      self.queue.asyncAfter(
+        deadline: .now() + min(max(delay, 0), 2_147_483_647) / 1000, execute: work)
       return id
     }
-    let clear: @convention(block) (Int) -> Void = { [weak self] id in self?.timers.removeValue(forKey: id)?.work.cancel() }
+    let clear: @convention(block) (Int) -> Void = { [weak self] id in
+      self?.timers.removeValue(forKey: id)?.work.cancel()
+    }
     context.setObject(timer, forKeyedSubscript: "__setTimer" as NSString)
     context.setObject(clear, forKeyedSubscript: "__clearTimer" as NSString)
-    let fetch: @convention(block) (String, String, [String: String], JSValue, JSValue) -> Int = { [weak self] url, method, headers, body, callback in
+    let fetch: @convention(block) (String, String, [String: String], JSValue, JSValue) -> Int = {
+      [weak self] url, method, headers, body, callback in
       guard let self, let url = URL(string: url), url.scheme == "https" else { return 0 }
       var request = URLRequest(url: url)
       request.httpMethod = method
@@ -200,7 +244,9 @@ final class NotificationRuntime: NSObject, URLSessionDataDelegate, URLSessionWeb
   private func call(_ method: String, _ args: [Any]) throws -> Any {
     switch method {
     case "uuid": return UUID().uuidString.lowercased()
-    case "sha256": return SHA256.hash(data: Data(args[0] as! [UInt8])).map { String(format: "%02x", $0) }.joined()
+    case "sha256":
+      return SHA256.hash(data: Data(args[0] as! [UInt8])).map { String(format: "%02x", $0) }
+        .joined()
     case "exec": try exec(args[0] as! String); return NSNull()
     case "sql":
       let rows = try query(args[0] as! String, args[1] as! [Any], objects: false)
@@ -218,16 +264,23 @@ final class NotificationRuntime: NSObject, URLSessionDataDelegate, URLSessionWeb
 
   private func query(_ sql: String, _ params: [Any], objects: Bool) throws -> [Any] {
     var statement: OpaquePointer?
-    guard sqlite3_prepare_v2(database, sql, -1, &statement, nil) == SQLITE_OK else { throw failure() }
+    guard sqlite3_prepare_v2(database, sql, -1, &statement, nil) == SQLITE_OK else {
+      throw failure()
+    }
     defer { sqlite3_finalize(statement) }
     let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
     for (index, value) in params.enumerated() {
       let position = Int32(index + 1)
       let status: Int32
-      if value is NSNull { status = sqlite3_bind_null(statement, position) }
-      else if let number = value as? NSNumber { status = sqlite3_bind_double(statement, position, number.doubleValue) }
-      else if let string = value as? String { status = sqlite3_bind_text(statement, position, string, -1, transient) }
-      else { throw failure() }
+      if value is NSNull {
+        status = sqlite3_bind_null(statement, position)
+      } else if let number = value as? NSNumber {
+        status = sqlite3_bind_double(statement, position, number.doubleValue)
+      } else if let string = value as? String {
+        status = sqlite3_bind_text(statement, position, string, -1, transient)
+      } else {
+        throw failure()
+      }
       guard status == SQLITE_OK else { throw failure() }
     }
     var rows: [Any] = []
@@ -265,7 +318,9 @@ final class NotificationRuntime: NSObject, URLSessionDataDelegate, URLSessionWeb
     if sessionStarted { session.invalidateAndCancel() }
     fetches.removeAll()
     sockets.removeAll()
-    if let database, sqlite3_total_changes(database) > 0 { SharedNotificationContext.publishDatabaseChanged() }
+    if let database, sqlite3_total_changes(database) > 0 {
+      SharedNotificationContext.publishDatabaseChanged()
+    }
     if let database { sqlite3_exec(database, "ROLLBACK", nil, nil, nil); sqlite3_close(database) }
     database = nil
     context?.exceptionHandler = nil
@@ -278,16 +333,23 @@ final class NotificationRuntime: NSObject, URLSessionDataDelegate, URLSessionWeb
 
   private func failure() -> NSError { NSError(domain: "PsstPsstNotificationRuntime", code: 1) }
 
-  func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
-    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+  func urlSession(
+    _ session: URLSession, task: URLSessionTask,
+    willPerformHTTPRedirection response: HTTPURLResponse,
+    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void
+  ) {
     // Never forward account-authenticated NIP-98 requests to a redirect target.
     completionHandler(nil)
   }
 
-  func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
-    completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
+  func urlSession(
+    _ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
+    completionHandler: @escaping (URLSession.ResponseDisposition) -> Void
+  ) {
     queue.async {
-      guard !self.finished, response.expectedContentLength <= 1_048_576 else { completionHandler(.cancel); return }
+      guard !self.finished, response.expectedContentLength <= 1_048_576 else {
+        completionHandler(.cancel); return
+      }
       self.fetches[dataTask.taskIdentifier]?.response = response as? HTTPURLResponse
       completionHandler(.allow)
     }
@@ -304,22 +366,38 @@ final class NotificationRuntime: NSObject, URLSessionDataDelegate, URLSessionWeb
 
   func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
     queue.async {
-      guard !self.finished, let fetch = self.fetches.removeValue(forKey: task.taskIdentifier) else { return }
-      guard error == nil, let response = fetch.response, let body = String(data: fetch.body, encoding: .utf8) else {
+      guard !self.finished, let fetch = self.fetches.removeValue(forKey: task.taskIdentifier) else {
+        return
+      }
+      guard error == nil, let response = fetch.response,
+        let body = String(data: fetch.body, encoding: .utf8)
+      else {
         fetch.callback.call(withArguments: ["Network request failed", NSNull()]); return
       }
       fetch.callback.call(withArguments: [NSNull(), ["status": response.statusCode, "body": body]])
     }
   }
 
-  func urlSession(_ session: URLSession, webSocketTask: URLSessionWebSocketTask, didOpenWithProtocol protocol: String?) {
-    queue.async { if !self.finished { self.sockets[webSocketTask.taskIdentifier]?.callback.call(withArguments: ["open", ""]) } }
+  func urlSession(
+    _ session: URLSession, webSocketTask: URLSessionWebSocketTask,
+    didOpenWithProtocol protocol: String?
+  ) {
+    queue.async {
+      if !self.finished {
+        self.sockets[webSocketTask.taskIdentifier]?.callback.call(withArguments: ["open", ""])
+      }
+    }
   }
 
-  func urlSession(_ session: URLSession, webSocketTask: URLSessionWebSocketTask, didCloseWith closeCode: URLSessionWebSocketTask.CloseCode, reason: Data?) {
+  func urlSession(
+    _ session: URLSession, webSocketTask: URLSessionWebSocketTask,
+    didCloseWith closeCode: URLSessionWebSocketTask.CloseCode, reason: Data?
+  ) {
     queue.async {
       guard !self.finished else { return }
-      self.sockets.removeValue(forKey: webSocketTask.taskIdentifier)?.callback.call(withArguments: ["close", ""])
+      self.sockets.removeValue(forKey: webSocketTask.taskIdentifier)?.callback.call(withArguments: [
+        "close", "",
+      ])
     }
   }
 
@@ -329,9 +407,15 @@ final class NotificationRuntime: NSObject, URLSessionDataDelegate, URLSessionWeb
       self.queue.async {
         guard !self.finished, let socket = self.sockets[task.taskIdentifier] else { return }
         switch result {
-        case .success(.string(let message)): socket.callback.call(withArguments: ["message", message]); self.readSocket(task)
-        case .success(.data(let data)): socket.callback.call(withArguments: ["message", String(decoding: data, as: UTF8.self)]); self.readSocket(task)
-        case .failure: self.sockets.removeValue(forKey: task.taskIdentifier); socket.callback.call(withArguments: ["error", "Socket failed"]); socket.callback.call(withArguments: ["close", ""])
+        case .success(.string(let message)):
+          socket.callback.call(withArguments: ["message", message]); self.readSocket(task)
+        case .success(.data(let data)):
+          socket.callback.call(withArguments: ["message", String(decoding: data, as: UTF8.self)]);
+          self.readSocket(task)
+        case .failure:
+          self.sockets.removeValue(forKey: task.taskIdentifier);
+          socket.callback.call(withArguments: ["error", "Socket failed"]);
+          socket.callback.call(withArguments: ["close", ""])
         @unknown default: task.cancel(with: .unsupportedData, reason: nil)
         }
       }

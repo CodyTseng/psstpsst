@@ -28,15 +28,23 @@ describe('Blossom URL normalization', () => {
   });
 
   it('deduplicates equivalent root and normalized path addresses', () => {
-    expect(normalizeBlossomUrls([
-      'https://MEDIA.example', 'https://media.example/', 'https://media.example/api',
-      'https://media.example/api/', 'https://',
-    ])).toEqual(['https://media.example/', 'https://media.example/api']);
+    expect(
+      normalizeBlossomUrls([
+        'https://MEDIA.example',
+        'https://media.example/',
+        'https://media.example/api',
+        'https://media.example/api/',
+        'https://',
+      ]),
+    ).toEqual(['https://media.example/', 'https://media.example/api']);
   });
 
-  it.each(['', ' ', 'https://', 'ftp://media.example', 'wss://media.example'])('rejects invalid HTTP(S) server %s', input => {
-    expect(() => normalizeBlossomUrl(input)).toThrow();
-  });
+  it.each(['', ' ', 'https://', 'ftp://media.example', 'wss://media.example'])(
+    'rejects invalid HTTP(S) server %s',
+    (input) => {
+      expect(() => normalizeBlossomUrl(input)).toThrow();
+    },
+  );
 });
 
 describe('Blossom upload fallback', () => {
@@ -53,10 +61,7 @@ describe('Blossom upload fallback', () => {
 
   test('does not duplicate an existing normalized Jumble endpoint', () => {
     expect(
-      withBlossomUploadFallback([
-        'https://media.example',
-        'https://BLOSSOM.JUMBLE.SOCIAL/',
-      ]),
+      withBlossomUploadFallback(['https://media.example', 'https://BLOSSOM.JUMBLE.SOCIAL/']),
     ).toEqual(['https://media.example', 'https://BLOSSOM.JUMBLE.SOCIAL/']);
   });
 
@@ -88,9 +93,12 @@ it.each([
   ['https://localhost:8443/media/', 'https://localhost:8443/media'],
   ['http://[::1]:8080/', 'http://[::1]:8080/'],
   ['http://blossom.local/', 'http://blossom.local/'],
-])('normalizes an advertised media server without excluding local endpoints: %s', (url, expected) => {
-  expect(normalizeAdvertisedBlossomUrl(url)).toBe(expected);
-});
+])(
+  'normalizes an advertised media server without excluding local endpoints: %s',
+  (url, expected) => {
+    expect(normalizeAdvertisedBlossomUrl(url)).toBe(expected);
+  },
+);
 
 it.each([
   'https://media.example/file?',
@@ -100,6 +108,6 @@ it.each([
   'ftp://media.example/file',
   'https:///media.example/file',
   'http://',
-])('rejects a malformed or credential-bearing media URL: %s', url => {
+])('rejects a malformed or credential-bearing media URL: %s', (url) => {
   expect(() => normalizeAdvertisedBlossomUrl(url)).toThrow('Invalid advertised media server URL');
 });

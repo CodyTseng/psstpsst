@@ -11,7 +11,11 @@ import {
   getCachedAttachmentUri,
   getSessionCachedUri,
 } from '@/services/files/file-attachment.service';
-import { attachmentDownloadTaskKey, subscribeAttachmentDownload, type DownloadTask } from '@/services/files/attachment-download-task';
+import {
+  attachmentDownloadTaskKey,
+  subscribeAttachmentDownload,
+  type DownloadTask,
+} from '@/services/files/attachment-download-task';
 import { useActiveAccount } from '@/stores/active-account.store';
 
 export type AttachmentState =
@@ -106,15 +110,18 @@ export function useAttachment(
         },
         (error) => {
           if (cancelled || observed !== task) return;
-          setState(task.controller.signal.aborted || isAbortError(error)
-            ? { status: 'paused' }
-            : { status: 'error', kind: attachmentErrorKind(error) });
+          setState(
+            task.controller.signal.aborted || isAbortError(error)
+              ? { status: 'paused' }
+              : { status: 'error', kind: attachmentErrorKind(error) },
+          );
         },
       );
     }
     // Subscribe by crypto metadata and URL, independent of the message author.
     const unsubscribe = subscribeAttachmentDownload(
-      attachmentDownloadTaskKey(accountPubkey, meta), observe,
+      attachmentDownloadTaskKey(accountPubkey, meta),
+      observe,
     );
     const deferred = !autoLoad && attempt === 0;
     if (!observed) setState({ status: 'checking' });
@@ -133,10 +140,13 @@ export function useAttachment(
         // The service starts and publishes the task synchronously; its observer
         // owns state transitions, including replacement attempts from siblings.
         void fetchAndDecryptAttachment(meta, {
-          accountPubkey, senderPubkey, nearby,
+          accountPubkey,
+          senderPubkey,
+          nearby,
         }).catch(() => {});
       } catch (error) {
-        if (!cancelled && !observed) setState({ status: 'error', kind: attachmentErrorKind(error) });
+        if (!cancelled && !observed)
+          setState({ status: 'error', kind: attachmentErrorKind(error) });
       }
     })();
     return () => {
@@ -159,8 +169,13 @@ export function useAttachment(
   const resume = load;
 
   if (previewUri !== undefined) {
-    return { state: previewUri ? { status: 'ready', localUri: previewUri } : { status: 'checking' },
-      load, pause, resume, retry };
+    return {
+      state: previewUri ? { status: 'ready', localUri: previewUri } : { status: 'checking' },
+      load,
+      pause,
+      resume,
+      retry,
+    };
   }
   return { state, load, pause, resume, retry };
 }

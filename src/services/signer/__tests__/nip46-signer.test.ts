@@ -81,12 +81,20 @@ describe('Nip46Signer request bounds', () => {
 
   test('normalizes persisted bunker relays before reconnecting', async () => {
     mockFromBunker.mockReturnValue(createBunker());
-    const pointer = { ...POINTER, relays: ['https://RELAY.example//?b=2&a=1#fragment', 'wss://relay.example/?a=1&b=2'] };
+    const pointer = {
+      ...POINTER,
+      relays: ['https://RELAY.example//?b=2&a=1#fragment', 'wss://relay.example/?a=1&b=2'],
+    };
     const signer = new Nip46Signer(new Uint8Array(32), pointer);
     await signer.getPublicKey();
-    expect(mockFromBunker).toHaveBeenCalledWith(expect.any(Uint8Array), {
-      ...POINTER, relays: ['wss://relay.example/?a=1&b=2'],
-    }, expect.any(Object));
+    expect(mockFromBunker).toHaveBeenCalledWith(
+      expect.any(Uint8Array),
+      {
+        ...POINTER,
+        relays: ['wss://relay.example/?a=1&b=2'],
+      },
+      expect.any(Object),
+    );
     expect(pointer.relays).toHaveLength(2);
     await signer.destroy();
   });
@@ -103,9 +111,14 @@ describe('Nip46Signer request bounds', () => {
 
     await signer.getPublicKey();
 
-    expect(mockFromBunker).toHaveBeenCalledWith(new Uint8Array(32).fill(1), {
-      ...POINTER, secret: 'connection-secret',
-    }, expect.any(Object));
+    expect(mockFromBunker).toHaveBeenCalledWith(
+      new Uint8Array(32).fill(1),
+      {
+        ...POINTER,
+        secret: 'connection-secret',
+      },
+      expect.any(Object),
+    );
     expect(Reflect.ownKeys(signer)).toEqual([]);
     expect(JSON.stringify(signer)).toBe('{}');
     expect(Reflect.get(signer, 'ensureConnected')).toBeUndefined();
@@ -155,9 +168,11 @@ describe('Nip46Signer request bounds', () => {
   });
 
   test('destroy permanently ends the instance without allowing reconnection', async () => {
-    const bunker = createBunker(); mockFromBunker.mockReturnValue(bunker);
+    const bunker = createBunker();
+    mockFromBunker.mockReturnValue(bunker);
     const signer = createSigner();
-    await signer.getPublicKey(); await signer.destroy();
+    await signer.getPublicKey();
+    await signer.destroy();
     await expect(signer.getPublicKey()).rejects.toThrow('destroyed');
     expect(mockFromBunker).toHaveBeenCalledTimes(1);
     expect(bunker.close).toHaveBeenCalledTimes(1);
@@ -165,13 +180,23 @@ describe('Nip46Signer request bounds', () => {
 
   test('discards an operation result completed after destruction', async () => {
     let finish!: (event: Event) => void;
-    const bunker = createBunker({ signEvent: jest.fn(() => new Promise<Event>(resolve => { finish = resolve; })) });
+    const bunker = createBunker({
+      signEvent: jest.fn(
+        () =>
+          new Promise<Event>((resolve) => {
+            finish = resolve;
+          }),
+      ),
+    });
     mockFromBunker.mockReturnValue(bunker);
-    const signer = createSigner(); await signer.getPublicKey();
+    const signer = createSigner();
+    await signer.getPublicKey();
     const work = signer.signEvent(TEMPLATE);
     const rejected = expect(work).rejects.toThrow('destroyed');
     await jest.advanceTimersByTimeAsync(0);
-    await signer.destroy(); finish(EVENT); await rejected;
+    await signer.destroy();
+    finish(EVENT);
+    await rejected;
   });
 
   test('reuses a healthy bunker session across bounded operations', async () => {

@@ -13,10 +13,7 @@ import { iconSize } from './icons';
 
 export { darkPalette, lightPalette } from './palette';
 export type { ThemeColors } from './palette';
-export {
-  SystemColorSchemeProvider,
-  useEffectiveColorScheme,
-} from './effective-color-scheme';
+export { SystemColorSchemeProvider, useEffectiveColorScheme } from './effective-color-scheme';
 export {
   bottomChrome,
   contentWidth,
@@ -62,11 +59,17 @@ export const emojiPickerLayout = {
 /** Layout and control sizes for the active runtime. */
 export const uiDensity = IS_ELECTRON
   ? density.desktop
-  : IS_IOS ? iosDensity : IS_ANDROID ? androidDensity : density.mobile;
+  : IS_IOS
+    ? iosDensity
+    : IS_ANDROID
+      ? androidDensity
+      : density.mobile;
 
 /** Align inbox dividers with the leading edge of the conversation text. */
 export const conversationRowTextInset =
-  uiDensity.conversationRowHorizontalPadding + uiDensity.conversationRowAvatarSize + uiDensity.conversationRowIconGap;
+  uiDensity.conversationRowHorizontalPadding +
+  uiDensity.conversationRowAvatarSize +
+  uiDensity.conversationRowIconGap;
 /** Shared geometry for search inputs and their suggestion rows. */
 export const searchFieldLayout = {
   iconSize: iconSize.inline,
@@ -127,24 +130,26 @@ export function useSurfaceShadow(variant: keyof typeof darkSurfaceShadows = 'flo
 export const shadow = {
   /** Subtle definition for the white brand lockup over painted scenery. */
   artworkMark: { color: '#000000', opacity: 0.25, offset: 1, radius: 2 },
-  artworkText: (Platform.OS === 'web'
-    ? ({ textShadow: '0px 1px 2px rgba(0,0,0,0.25)' } as TextStyle)
-    : {
-        textShadowColor: 'rgba(0,0,0,0.25)',
-        textShadowOffset: { width: 0, height: 1 },
-        textShadowRadius: 2,
-      }),
+  artworkText:
+    Platform.OS === 'web'
+      ? ({ textShadow: '0px 1px 2px rgba(0,0,0,0.25)' } as TextStyle)
+      : {
+          textShadowColor: 'rgba(0,0,0,0.25)',
+          textShadowOffset: { width: 0, height: 1 },
+          textShadowRadius: 2,
+        },
   /** Keeps light text legible when it is painted over user-controlled media
    * whose luminance is unknown. This is a text shadow, not surface elevation.
    * RN Web deprecates the `textShadow*` longhands in favour of the CSS
    * `textShadow` shorthand; native still needs the longhand props. */
-  mediaText: (Platform.OS === 'web'
-    ? ({ textShadow: '0px 1px 3px rgba(0,0,0,0.85)' } as TextStyle)
-    : {
-        textShadowColor: 'rgba(0,0,0,0.85)',
-        textShadowOffset: { width: 0, height: 1 },
-        textShadowRadius: 3,
-      }),
+  mediaText:
+    Platform.OS === 'web'
+      ? ({ textShadow: '0px 1px 3px rgba(0,0,0,0.85)' } as TextStyle)
+      : {
+          textShadowColor: 'rgba(0,0,0,0.85)',
+          textShadowOffset: { width: 0, height: 1 },
+          textShadowRadius: 3,
+        },
 } as const;
 
 /**

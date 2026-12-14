@@ -17,7 +17,11 @@ describe('Android composer keyboard fallback', () => {
     const height = shared(0);
     const progress = shared(0);
     const moving = shared(false);
-    const transition = shared<ComposerKeyboardTransition>({ completed: 0, completedAt: 0, targetOpen: null });
+    const transition = shared<ComposerKeyboardTransition>({
+      completed: 0,
+      completedAt: 0,
+      targetOpen: null,
+    });
     syncComposerKeyboardFallback(314, 0, 500, false, height, progress, moving, transition);
     expect([height.value, progress.value]).toEqual([314, 1]);
     syncComposerKeyboardFallback(260, 0, 500, true, height, progress, moving, transition);
@@ -28,7 +32,11 @@ describe('Android composer keyboard fallback', () => {
     const height = shared(0);
     const progress = shared(0);
     const moving = shared(true);
-    const transition = shared<ComposerKeyboardTransition>({ completed: 1, completedAt: 0, targetOpen: true });
+    const transition = shared<ComposerKeyboardTransition>({
+      completed: 1,
+      completedAt: 0,
+      targetOpen: true,
+    });
     syncComposerKeyboardFallback(314, 1, 500, false, height, progress, moving, transition);
     expect([height.value, progress.value, moving.value]).toEqual([0, 0, true]);
     syncComposerKeyboardFallback(314, 1, 500, true, height, progress, moving, transition);
@@ -41,7 +49,11 @@ describe('Android composer keyboard fallback', () => {
     const height = shared(150);
     const progress = shared(0.5);
     const moving = shared(true);
-    const transition = shared<ComposerKeyboardTransition>({ completed: 0, completedAt: 0, targetOpen: null });
+    const transition = shared<ComposerKeyboardTransition>({
+      completed: 0,
+      completedAt: 0,
+      targetOpen: null,
+    });
     syncComposerKeyboardFallback(314, 0, 500, false, height, progress, moving, transition);
     expect([height.value, progress.value]).toEqual([150, 0.5]);
     moving.value = false;
@@ -56,7 +68,11 @@ describe('Android composer keyboard fallback', () => {
     const height = shared(90);
     const progress = shared(0.3);
     const moving = shared(true);
-    const transition = shared<ComposerKeyboardTransition>({ completed: 0, completedAt: 0, targetOpen: true });
+    const transition = shared<ComposerKeyboardTransition>({
+      completed: 0,
+      completedAt: 0,
+      targetOpen: true,
+    });
     syncComposerKeyboardFallback(0, 0, 500, true, height, progress, moving, transition);
     expect([height.value, progress.value, moving.value]).toEqual([90, 0.3, true]);
   });
@@ -65,7 +81,11 @@ describe('Android composer keyboard fallback', () => {
     const height = shared(320);
     const progress = shared(1);
     const moving = shared(false);
-    const transition = shared<ComposerKeyboardTransition>({ completed: 1, completedAt: 480, targetOpen: null });
+    const transition = shared<ComposerKeyboardTransition>({
+      completed: 1,
+      completedAt: 480,
+      targetOpen: null,
+    });
     syncComposerKeyboardFallback(314, 1, 500, true, height, progress, moving, transition);
     expect(height.value).toBe(320);
   });
@@ -148,15 +168,24 @@ describe('composer panel scheduling', () => {
     expect(composerKeyboardOccupiedHeight(300, 1, -4) + 12 - 300).toBe(8);
   });
 
-  it.each([8, -4])('keeps the composer still when the emoji picker matches the keyboard offset %s', (gap) => {
-    const keyboardHeight = 300;
-    const pickerHeight = composerKeyboardOccupiedHeight(keyboardHeight, 1, gap);
-    for (const progress of [0, 0.25, 0.5, 0.75, 1]) {
-      const keyboardSlot = composerKeyboardOccupiedHeight(keyboardHeight * progress, progress, gap);
-      expect(Math.max(pickerHeight, keyboardSlot)).toBe(pickerHeight);
-      expect(interpolateComposerPanelToKeyboard(pickerHeight, keyboardSlot, progress, 28)).toBe(pickerHeight);
-    }
-  });
+  it.each([8, -4])(
+    'keeps the composer still when the emoji picker matches the keyboard offset %s',
+    (gap) => {
+      const keyboardHeight = 300;
+      const pickerHeight = composerKeyboardOccupiedHeight(keyboardHeight, 1, gap);
+      for (const progress of [0, 0.25, 0.5, 0.75, 1]) {
+        const keyboardSlot = composerKeyboardOccupiedHeight(
+          keyboardHeight * progress,
+          progress,
+          gap,
+        );
+        expect(Math.max(pickerHeight, keyboardSlot)).toBe(pickerHeight);
+        expect(interpolateComposerPanelToKeyboard(pickerHeight, keyboardSlot, progress, 28)).toBe(
+          pickerHeight,
+        );
+      }
+    },
+  );
 
   it('does not remember a partially open or hardware keyboard as the picker height', () => {
     const partialHeight = composerKeyboardOccupiedHeight(45, 0.15, 8);

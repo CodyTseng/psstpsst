@@ -43,8 +43,20 @@ export function ScreenshotConversations() {
     <AppScreen
       edges={[]}
       floatingHeader={
-        <ConversationsHeader title={t('tabs.conversations')} onSearch={NOOP} onNearby={() => open('/nearby')}
-          actions={[{key: 'new-chat', title: t('conversations.new_chat_action'), icon: null, systemImage: 'square.and.pencil', onPress: NOOP}]} />
+        <ConversationsHeader
+          title={t('tabs.conversations')}
+          onSearch={NOOP}
+          onNearby={() => open('/nearby')}
+          actions={[
+            {
+              key: 'new-chat',
+              title: t('conversations.new_chat_action'),
+              icon: null,
+              systemImage: 'square.and.pencil',
+              onPress: NOOP,
+            },
+          ]}
+        />
       }
     >
       <FlatList

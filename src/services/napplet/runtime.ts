@@ -2,7 +2,11 @@ import { automaticallyAllowsAccess } from '@/services/app-authorization/policy';
 import type { WalletApprovalRequest } from '@/lib/wallet/approval';
 import { isEventTemplate } from '@/lib/nostr/event-validation';
 import { normalizeSigningSource } from '@/services/signing/source';
-import { applicationPresentation, type ApplicationInfo, type ApplicationListEntry } from '@/services/explore/model';
+import {
+  applicationPresentation,
+  type ApplicationInfo,
+  type ApplicationListEntry,
+} from '@/services/explore/model';
 import { NappDevice } from '@/services/explore/device';
 import { BrowserActions } from '@/services/explore/browser-actions';
 import { encodeNappletBytes } from '@/platform/napplet-bytes';
@@ -27,26 +31,40 @@ import {
   publicUrl,
   resourceMime,
   type NappletRelease,
+  NAP_DOMAINS,
 } from './protocol';
 import { dataEntries, dataKeys, getData, setData, type AppScope } from './repository';
 import { NappletUploads } from './upload';
 import { ApplicationSigner } from '@/services/signing/application-signer';
 import { queueAuthorization } from '@/services/signing/authorization-queue';
-import { NAP_DOMAINS } from './protocol';
 import { readDomainPermissions } from './domain-permissions';
 import { getBlockedPubkeys } from '@/services/dm/block.service';
 import { CommonActions, type CommonCheck } from './common';
 import { isImplicitNappletDomain } from './access-domains';
-import { PublicIdentityData, followedPubkeys, rememberPublishedIdentity } from '@/services/applications/public-identity';
+import {
+  PublicIdentityData,
+  followedPubkeys,
+  rememberPublishedIdentity,
+} from '@/services/applications/public-identity';
 
-export type RuntimePromptChoice = { key: string; title: string; application?: ApplicationListEntry };
+export type RuntimePromptChoice = {
+  key: string;
+  title: string;
+  application?: ApplicationListEntry;
+};
 export type RuntimePrompt = {
   title: string;
   detail: string;
   application?: ApplicationInfo;
   requester?: { title: string; origin: string };
   choices?: RuntimePromptChoice[];
-  applicationSelection?: { requester: string; content: 'profile' | 'content'; discovery?: { name: string; auxiliary: boolean }; unavailable?: 'instance'; intent?: string };
+  applicationSelection?: {
+    requester: string;
+    content: 'profile' | 'content';
+    discovery?: { name: string; auxiliary: boolean };
+    unavailable?: 'instance';
+    intent?: string;
+  };
   app?: NappletRelease;
   accountPubkey?: string;
   signing?: SigningRequest;
@@ -55,8 +73,18 @@ export type RuntimePrompt = {
   upload?: { filename: string; mimeType: string; size: number; sha256: string; servers: string[] };
   crypto?: { operation: 'encrypt' | 'decrypt'; algorithm: 'nip04' | 'nip44' };
   device?: { operation: 'save-file' | 'copy-text' };
-  installation?: { target: ApplicationInfo; id: string; replacing: boolean; otherInstaller: boolean };
-  browser?: { action: 'window' | 'external' | 'permission' | 'download'; resources?: string[]; url?: string; filename?: string };
+  installation?: {
+    target: ApplicationInfo;
+    id: string;
+    replacing: boolean;
+    otherInstaller: boolean;
+  };
+  browser?: {
+    action: 'window' | 'external' | 'permission' | 'download';
+    resources?: string[];
+    url?: string;
+    filename?: string;
+  };
   capabilities?: { required: string[]; optional: string[]; requested?: string };
   wallet?: WalletApprovalRequest;
 };
@@ -80,7 +108,14 @@ export type RuntimeOptions = {
 };
 type Message = Record<string, any>;
 const requests: Record<string, readonly string[]> = {
-  signer: ['getPublicKey', 'signEvent', 'nip04.encrypt', 'nip04.decrypt', 'nip44.encrypt', 'nip44.decrypt'],
+  signer: [
+    'getPublicKey',
+    'signEvent',
+    'nip04.encrypt',
+    'nip04.decrypt',
+    'nip44.encrypt',
+    'nip44.decrypt',
+  ],
   clipboard: ['writeText'],
   browser: ['request'],
   shell: ['ready'],
@@ -101,7 +136,16 @@ const requests: Record<string, readonly string[]> = {
   upload: ['info', 'status', 'upload', 'transfer.start', 'transfer.chunk', 'transfer.end'],
   link: ['open'],
   relay: ['query', 'subscribe', 'close', 'publish', 'publishEncrypted'],
-  common: ['encodeNip19', 'decodeNip19', 'getProfile', 'follows', 'follow', 'unfollow', 'react', 'report'],
+  common: [
+    'encodeNip19',
+    'decodeNip19',
+    'getProfile',
+    'follows',
+    'follow',
+    'unfollow',
+    'react',
+    'report',
+  ],
   outbox: ['getEvent', 'query', 'subscribe', 'close', 'publish', 'resolveRelays'],
   config: ['registerSchema', 'get', 'subscribe', 'unsubscribe', 'openSettings'],
   intent: ['invoke', 'available', 'handlers'],
@@ -151,8 +195,15 @@ export class NappletRuntime {
   private commonActions?: CommonActions;
   private publicIdentity?: PublicIdentityData;
   constructor(private options: RuntimeOptions) {
-    this.availableDomains = [...new Set([...options.domains, ...options.release.required.filter(isImplicitNappletDomain), ...options.release.optional.filter(domain =>
-      (NAP_DOMAINS as readonly string[]).includes(domain))])];
+    this.availableDomains = [
+      ...new Set([
+        ...options.domains,
+        ...options.release.required.filter(isImplicitNappletDomain),
+        ...options.release.optional.filter((domain) =>
+          (NAP_DOMAINS as readonly string[]).includes(domain),
+        ),
+      ]),
+    ];
     this.network = new ApplicationNetwork(options.accountPubkey);
     this.detachInc = incBroker.attach(this.endpoint, options.accountPubkey, (message) =>
       this.send(message),
@@ -162,32 +213,67 @@ export class NappletRuntime {
       appKey: options.release.eventKey,
     };
     this.signingPermissions = new SigningPermissions(
-      this.scope, options.release, options.confirm, this.signal,
+      this.scope,
+      options.release,
+      options.confirm,
+      this.signal,
       () => options.permissionsChanged?.(),
     );
     this.uploads = new NappletUploads({
-      accountPubkey: options.accountPubkey, signal: this.signal,
-      send: (message) => this.send(message), version: () => this.signingPermissions.version,
+      accountPubkey: options.accountPubkey,
+      signal: this.signal,
+      send: (message) => this.send(message),
+      version: () => this.signingPermissions.version,
       authorize: async (template, metadata, servers, signal) => {
         let revision: number | undefined;
         const check = () => {
-          this.check(); assertNotAborted(signal);
-          if (revision !== undefined && revision !== this.signingPermissions.version) throw new Error('permission-revoked');
+          this.check();
+          assertNotAborted(signal);
+          if (revision !== undefined && revision !== this.signingPermissions.version)
+            throw new Error('permission-revoked');
         };
-        revision = await this.signingPermissions.authorize({ operation: 'upload', kind: template.kind, relays: servers,
-          accountPubkey: options.accountPubkey, content: template.content, tags: template.tags, createdAt: template.created_at },
-        undefined, signal, (request, life) => options.confirm({ title: options.release.title, detail: '', app: options.release,
-          accountPubkey: options.accountPubkey, upload: { ...metadata, servers: request.relays }, signing: request }, life));
+        revision = await this.signingPermissions.authorize(
+          {
+            operation: 'upload',
+            kind: template.kind,
+            relays: servers,
+            accountPubkey: options.accountPubkey,
+            content: template.content,
+            tags: template.tags,
+            createdAt: template.created_at,
+          },
+          undefined,
+          signal,
+          (request, life) =>
+            options.confirm(
+              {
+                title: options.release.title,
+                detail: '',
+                app: options.release,
+                accountPubkey: options.accountPubkey,
+                upload: { ...metadata, servers: request.relays },
+                signing: request,
+              },
+              life,
+            ),
+        );
         check();
         // The short-lived upload token starts after review, not while the user is deciding.
         const createdAt = Math.floor(Date.now() / 1000);
-        const event = await this.network.sign({ ...template, created_at: createdAt,
-          tags: template.tags.map(tag => tag[0] === 'expiration' ? ['expiration', String(createdAt + 300)] : tag) });
+        const event = await this.network.sign({
+          ...template,
+          created_at: createdAt,
+          tags: template.tags.map((tag) =>
+            tag[0] === 'expiration' ? ['expiration', String(createdAt + 300)] : tag,
+          ),
+        });
         check();
         return { event, check };
       },
     });
-    const unsubscribeUploads = subscribeSigning(appSigningScope(this.scope), () => this.uploads.authorizationChanged());
+    const unsubscribeUploads = subscribeSigning(appSigningScope(this.scope), () =>
+      this.uploads.authorizationChanged(),
+    );
     this.signal.addEventListener('abort', unsubscribeUploads, { once: true });
   }
   get signal() {
@@ -197,8 +283,12 @@ export class NappletRuntime {
     assertNotAborted(this.life.signal);
   }
   private applicationSigner() {
-    return new ApplicationSigner({ accountPubkey: this.options.accountPubkey, permissions: this.signingPermissions,
-      signer: () => this.network.getSigner(), current: () => this.check() });
+    return new ApplicationSigner({
+      accountPubkey: this.options.accountPubkey,
+      permissions: this.signingPermissions,
+      signer: () => this.network.getSigner(),
+      current: () => this.check(),
+    });
   }
   async open(): Promise<string> {
     const early: { id: string; raw: string }[] = [];
@@ -270,14 +360,28 @@ export class NappletRuntime {
     this.send({ type: `${message.type}.result`, id: message.id, ...fields });
   }
   private async consent(detail: string): Promise<void> {
-    if (!(await this.options.confirm({ title: this.options.release.title, detail,
-      app: this.options.release, accountPubkey: this.options.accountPubkey }, this.signal)))
+    if (
+      !(await this.options.confirm(
+        {
+          title: this.options.release.title,
+          detail,
+          app: this.options.release,
+          accountPubkey: this.options.accountPubkey,
+        },
+        this.signal,
+      ))
+    )
       throw new Error('permission-denied');
     this.check();
   }
   private async readConfig(): Promise<Record<string, unknown>> {
     const saved = await getData(this.scope, 'config', 'values');
-    return this.schema ? reconcileConfig(this.schema, saved ? JSON.parse(saved) : undefined) as Record<string, unknown> : {};
+    return this.schema
+      ? (reconcileConfig(this.schema, saved ? JSON.parse(saved) : undefined) as Record<
+          string,
+          unknown
+        >)
+      : {};
   }
   async saveConfig(values: Record<string, unknown>) {
     this.check();
@@ -294,9 +398,13 @@ export class NappletRuntime {
       throw new Error('invalid-auth');
     const target = publicUrl(relay, true);
     const revision = await this.signingPermissions.authorize({
-      operation: 'relay-auth', kind: 22242, relays: [target],
-      accountPubkey: this.options.accountPubkey, content: template.content,
-      tags: template.tags.map((tag) => [...tag]), createdAt: template.created_at,
+      operation: 'relay-auth',
+      kind: 22242,
+      relays: [target],
+      accountPubkey: this.options.accountPubkey,
+      content: template.content,
+      tags: template.tags.map((tag) => [...tag]),
+      createdAt: template.created_at,
     });
     this.check();
     const event = await this.network.sign(template);
@@ -307,33 +415,64 @@ export class NappletRuntime {
   private async authorizeDomain(domain: string): Promise<void> {
     this.check();
     if (isImplicitNappletDomain(domain) && this.availableDomains.includes(domain)) return;
-    if (this.options.domains.includes(domain) || ['signer', 'clipboard', 'browser'].includes(domain)) return;
+    if (
+      this.options.domains.includes(domain) ||
+      ['signer', 'clipboard', 'browser'].includes(domain)
+    )
+      return;
     if (this.deniedDomains.has(domain)) throw new Error('permission-denied');
     if (!this.options.release.optional.includes(domain) || !this.availableDomains.includes(domain))
       throw new Error('permission-denied');
     let pending = this.domainRequests.get(domain);
     if (!pending) {
       pending = queueAuthorization(appSigningScope(this.scope), [this.signal], async () => {
-        const { domains: granted, denied, granted: remembered, authorization } = await readDomainPermissions(this.scope, this.options.release, this.options.domains);
+        const {
+          domains: granted,
+          denied,
+          granted: remembered,
+          authorization,
+        } = await readDomainPermissions(this.scope, this.options.release, this.options.domains);
         this.check();
         if (!granted.includes(domain)) {
           if (denied.includes(domain)) {
             this.deniedDomains.add(domain);
             throw new Error('permission-denied');
           }
-          const answer = await this.options.confirm({ title: this.options.release.title, detail: '',
-            app: this.options.release, accountPubkey: this.options.accountPubkey,
-            capabilities: { required: [domain], optional: [], requested: domain } }, this.signal);
+          const answer = await this.options.confirm(
+            {
+              title: this.options.release.title,
+              detail: '',
+              app: this.options.release,
+              accountPubkey: this.options.accountPubkey,
+              capabilities: { required: [domain], optional: [], requested: domain },
+            },
+            this.signal,
+          );
           this.check();
           if (answer === 'deny') {
-            await setData(this.scope, 'permissions', 'denied-domains', JSON.stringify([...denied, domain]));
+            await setData(
+              this.scope,
+              'permissions',
+              'denied-domains',
+              JSON.stringify([...denied, domain]),
+            );
             this.check();
             this.deniedDomains.add(domain);
             this.options.permissionsChanged?.();
           }
           if (answer !== 'allow') throw new Error('permission-denied');
           granted.push(domain);
-          await setData(this.scope, 'permissions', 'domains', JSON.stringify([...new Set([...remembered, ...granted.filter(domain => !automaticallyAllowsAccess(authorization, domain))])]));
+          await setData(
+            this.scope,
+            'permissions',
+            'domains',
+            JSON.stringify([
+              ...new Set([
+                ...remembered,
+                ...granted.filter((domain) => !automaticallyAllowsAccess(authorization, domain)),
+              ]),
+            ]),
+          );
           this.check();
           this.options.permissionsChanged?.();
         }
@@ -341,13 +480,20 @@ export class NappletRuntime {
       });
       this.domainRequests.set(domain, pending);
     }
-    try { await pending; this.check(); }
-    finally { if (this.domainRequests.get(domain) === pending) this.domainRequests.delete(domain); }
+    try {
+      await pending;
+      this.check();
+    } finally {
+      if (this.domainRequests.get(domain) === pending) this.domainRequests.delete(domain);
+    }
   }
   async receive(raw: string): Promise<void> {
     if (this.signal.aborted) return;
     if (raw === NAPPLET_FRAME_READY_MESSAGE) {
-      if (!this.presented) { this.presented = true; this.options.presented?.(); }
+      if (!this.presented) {
+        this.presented = true;
+        this.options.presented?.();
+      }
       return;
     }
     let message: Message;
@@ -360,9 +506,19 @@ export class NappletRuntime {
     const [domain, ...rest] = message.type.split('.');
     const operation = rest.join('.');
     if (!requests[domain]?.includes(operation)) return;
-    if (domain === 'upload' && operation.startsWith('transfer.') && operation !== 'transfer.start') {
+    if (
+      domain === 'upload' &&
+      operation.startsWith('transfer.') &&
+      operation !== 'transfer.start'
+    ) {
       if (this.options.domains.includes('upload')) this.uploads.transfer(message);
-      else this.send({ type: 'psst.upload.ack', id: message.id, seq: message.seq, error: 'permission-denied' });
+      else
+        this.send({
+          type: 'psst.upload.ack',
+          id: message.id,
+          seq: message.seq,
+          error: 'permission-denied',
+        });
       return;
     }
     if (domain === 'shell') {
@@ -391,8 +547,10 @@ export class NappletRuntime {
     )
       return;
     if (message.id) this.pending.add(message.id);
-    const resourceRequest = domain === 'resource' && (operation === 'bytes' || operation === 'bytesMany')
-      ? new AbortController() : undefined;
+    const resourceRequest =
+      domain === 'resource' && (operation === 'bytes' || operation === 'bytesMany')
+        ? new AbortController()
+        : undefined;
     if (resourceRequest) this.resources.set(message.id, resourceRequest);
     const timedRead = message.type === 'outbox.query' || message.type === 'outbox.getEvent';
     const timeout = timedRead ? outboxReadTimeout(message.options?.timeoutMs) : undefined;
@@ -413,7 +571,8 @@ export class NappletRuntime {
       }
     } finally {
       this.pending.delete(message.id);
-      if (resourceRequest && this.resources.get(message.id) === resourceRequest) this.resources.delete(message.id);
+      if (resourceRequest && this.resources.get(message.id) === resourceRequest)
+        this.resources.delete(message.id);
     }
   }
   private fail(message: Message, error: string) {
@@ -455,17 +614,19 @@ export class NappletRuntime {
       this.commonActions ??= new CommonActions({
         account: this.options.accountPubkey,
         network: this.network,
-        identity: this.publicIdentity ??= new PublicIdentityData(this.network, this.signal),
-        publish: (template, current) => this.publish({ event: template }, 'common', 'publish', current),
+        identity: (this.publicIdentity ??= new PublicIdentityData(this.network, this.signal)),
+        publish: (template, current) =>
+          this.publish({ event: template }, 'common', 'publish', current),
       });
       let revision = this.signingPermissions.version;
       const current: CommonCheck = () => {
         this.check();
         if (this.signingPermissions.version !== revision) throw new Error('permission-revoked');
       };
-      current.authorized = authorizedRevision => {
+      current.authorized = (authorizedRevision) => {
         this.check();
-        if (this.signingPermissions.version !== authorizedRevision) throw new Error('permission-revoked');
+        if (this.signingPermissions.version !== authorizedRevision)
+          throw new Error('permission-revoked');
         revision = authorizedRevision;
       };
       const result = await this.commonActions.handle(op, m, current);
@@ -474,16 +635,36 @@ export class NappletRuntime {
       return;
     }
     if (domain === 'browser') {
-      if (typeof m.event?.method !== 'string' || !m.event.method.startsWith('browser.') || !Array.isArray(m.event.args)) throw new Error('invalid-request');
-      this.browser ??= new BrowserActions({ account: this.options.accountPubkey, sourceId: normalizeSigningSource(this.options.release.eventKey), application: applicationPresentation(this.options.release), signal: this.signal,
+      if (
+        typeof m.event?.method !== 'string' ||
+        !m.event.method.startsWith('browser.') ||
+        !Array.isArray(m.event.args)
+      )
+        throw new Error('invalid-request');
+      this.browser ??= new BrowserActions({
+        account: this.options.accountPubkey,
+        sourceId: normalizeSigningSource(this.options.release.eventKey),
+        application: applicationPresentation(this.options.release),
+        signal: this.signal,
         confirm: (prompt, signal) => this.options.confirm(prompt, signal),
-        open: this.options.openBrowser ?? (async url => { if (!await platform.urlOpener.openExternalUrl(url)) throw new Error('external-open-failed'); }) });
+        open:
+          this.options.openBrowser ??
+          (async (url) => {
+            if (!(await platform.urlOpener.openExternalUrl(url)))
+              throw new Error('external-open-failed');
+          }),
+      });
       const result = await this.browser.handle(m.event.method.slice(8), m.event.args);
-      this.result(m, { result }); return;
+      this.result(m, { result });
+      return;
     }
     if (domain === 'clipboard') {
-      this.device ??= new NappDevice(applicationPresentation(this.options.release), this.options.accountPubkey, this.signal,
-        (prompt, signal) => this.options.confirm(prompt, signal));
+      this.device ??= new NappDevice(
+        applicationPresentation(this.options.release),
+        this.options.accountPubkey,
+        this.signal,
+        (prompt, signal) => this.options.confirm(prompt, signal),
+      );
       await this.device.handle('copyText', [m.event?.text]);
       this.result(m, {});
       return;
@@ -494,10 +675,17 @@ export class NappletRuntime {
         this.result(m, { result: pubkey });
       } else if (/^(nip04|nip44)\.(encrypt|decrypt)$/.test(op)) {
         const [algorithm, operation] = op.split('.') as ['nip04' | 'nip44', 'encrypt' | 'decrypt'];
-        const result = await this.applicationSigner().crypto(algorithm, operation, m.event?.pubkey, m.event?.text);
+        const result = await this.applicationSigner().crypto(
+          algorithm,
+          operation,
+          m.event?.pubkey,
+          m.event?.text,
+        );
         this.result(m, { result });
       } else {
-        const { event: signed } = await this.applicationSigner().signEvent(m.event, template => this.network.sign(template));
+        const { event: signed } = await this.applicationSigner().signEvent(m.event, (template) =>
+          this.network.sign(template),
+        );
         this.result(m, { result: signed });
       }
       return;
@@ -644,16 +832,21 @@ export class NappletRuntime {
       return;
     }
     if (op === 'getProfile') {
-      const identity = this.publicIdentity ??= new PublicIdentityData(this.network, this.signal);
+      const identity = (this.publicIdentity ??= new PublicIdentityData(this.network, this.signal));
       const { event, metadata } = await identity.profile(pubkey);
       reply({ profile: event ? metadata : null });
       return;
     }
     const kinds: Record<string, number> = { getFollows: 3, getMutes: 10000 };
     if (kinds[op]) {
-      const identity = this.publicIdentity ??= new PublicIdentityData(this.network, this.signal);
+      const identity = (this.publicIdentity ??= new PublicIdentityData(this.network, this.signal));
       const event = await identity.metadata(pubkey, kinds[op]);
-      reply({ pubkeys: op === 'getFollows' ? await followedPubkeys(event, () => this.check()) : event?.tags.filter((t) => t[0] === 'p').map((t) => t[1]) ?? [] });
+      reply({
+        pubkeys:
+          op === 'getFollows'
+            ? await followedPubkeys(event, () => this.check())
+            : (event?.tags.filter((t) => t[0] === 'p').map((t) => t[1]) ?? []),
+      });
       return;
     }
     if (op === 'getBadges') {
@@ -821,10 +1014,15 @@ export class NappletRuntime {
       return;
     }
     const options = m.options ?? {};
-    const timeoutMs = domain === 'outbox' ? outboxReadTimeout(options.timeoutMs)
-      : Number.isFinite(options.timeoutMs) && options.timeoutMs > 0 ? options.timeoutMs : undefined;
+    const timeoutMs =
+      domain === 'outbox'
+        ? outboxReadTimeout(options.timeoutMs)
+        : Number.isFinite(options.timeoutMs) && options.timeoutMs > 0
+          ? options.timeoutMs
+          : undefined;
     const resolveRoutes = async (keys: string[], cutoff?: AbortSignal) => {
-      if (!Array.isArray(keys) || keys.some(key => !/^[a-f0-9]{64}$/.test(key))) throw new Error('invalid-authors');
+      if (!Array.isArray(keys) || keys.some((key) => !/^[a-f0-9]{64}$/.test(key)))
+        throw new Error('invalid-authors');
       if (!keys.length || op === 'getEvent' || op === 'resolveRelays') {
         return this.network.routes(keys, 'write', false, signal, cutoff);
       }
@@ -842,7 +1040,9 @@ export class NappletRuntime {
       op === 'getEvent' ? { ids: [text(m.eventId)], limit: 1 } : m.filters,
     );
     const authors = [...new Set(filters.flatMap((filter) => filter.authors ?? []))];
-    const routeAuthors = options.authors ?? (authors.length ? authors : [options.author ?? this.options.accountPubkey]);
+    const routeAuthors =
+      options.authors ??
+      (authors.length ? authors : [options.author ?? this.options.accountPubkey]);
     let relays: string[];
     let partialRoutes = false;
     if (domain === 'relay') relays = relayUrls(m.relay ? [m.relay] : undefined);
@@ -882,8 +1082,13 @@ export class NappletRuntime {
           bytes += entry.bytes;
           this.send(entry.message);
         }
-        if (head === queue.length) { queue.length = 0; head = 0; }
-        else if (head >= 1024 && head * 2 >= queue.length) { queue.splice(0, head); head = 0; }
+        if (head === queue.length) {
+          queue.length = 0;
+          head = 0;
+        } else if (head >= 1024 && head * 2 >= queue.length) {
+          queue.splice(0, head);
+          head = 0;
+        }
         if (head < queue.length) flushTimer = setTimeout(flush, 16);
       };
       const enqueue = (message: Message, bytes: number) => {
@@ -908,7 +1113,8 @@ export class NappletRuntime {
               );
             },
             onEose: () => {
-              if (active && !stopped && domain === 'relay') enqueue({ type: 'relay.eose', subId: id }, 128);
+              if (active && !stopped && domain === 'relay')
+                enqueue({ type: 'relay.eose', subId: id }, 128);
             },
             onEnd: (results) => {
               if (active && !stopped && results.every((result) => result.status !== 'eose')) {
@@ -1000,7 +1206,8 @@ export class NappletRuntime {
       check?.();
       this.check();
       if (routing && Date.now() >= routingExpiresAt) throw new Error('timeout');
-      if (permissionVersion !== undefined && permissionVersion !== this.signingPermissions.version) throw new Error('permission-denied');
+      if (permissionVersion !== undefined && permissionVersion !== this.signingPermissions.version)
+        throw new Error('permission-denied');
     };
     const input = m.event ?? m.template;
     if (input?.created_at != null && !Number.isSafeInteger(input.created_at))
@@ -1020,7 +1227,7 @@ export class NappletRuntime {
     const template: EventTemplate = {
       kind: submitted.kind,
       content: submitted.content,
-      tags: submitted.tags.map(tag => [...tag]),
+      tags: submitted.tags.map((tag) => [...tag]),
       created_at: submitted.created_at,
     };
     if (op === 'publishEncrypted' && !/^[a-f0-9]{64}$/.test(m.recipient))
@@ -1033,7 +1240,10 @@ export class NappletRuntime {
       template.content = await signer.crypto('nip44', 'encrypt', m.recipient, template.content);
       current();
     }
-    const signed = await signer.signEvent(template, event => this.network.sign(event), { publication: true, relays });
+    const signed = await signer.signEvent(template, (event) => this.network.sign(event), {
+      publication: true,
+      relays,
+    });
     check?.authorized?.(signed.revision);
     permissionVersion = signed.revision;
     current();
@@ -1118,23 +1328,43 @@ export class NappletRuntime {
         : candidates.find((candidate) => candidate.id === saved);
     const chosen =
       preferred?.id ??
-      (await this.options.confirm({
-        title: this.options.release.title,
-        app: this.options.release,
-        accountPubkey: this.options.accountPubkey,
-        detail: '',
-        applicationSelection: { requester: this.options.release.title, content: 'content', intent: convention },
-        choices: candidates.map(h => ({ key: h.id, title: h.release.title,
-          application: { key: h.id, title: h.release.title, kind: 'napplet' as const, servers: h.release.servers,
-            icon: h.release.icon, description: h.release.description, publisher: h.release.event.pubkey } })),
-      }, this.signal));
+      (await this.options.confirm(
+        {
+          title: this.options.release.title,
+          app: this.options.release,
+          accountPubkey: this.options.accountPubkey,
+          detail: '',
+          applicationSelection: {
+            requester: this.options.release.title,
+            content: 'content',
+            intent: convention,
+          },
+          choices: candidates.map((h) => ({
+            key: h.id,
+            title: h.release.title,
+            application: {
+              key: h.id,
+              title: h.release.title,
+              kind: 'napplet' as const,
+              servers: h.release.servers,
+              icon: h.release.icon,
+              description: h.release.description,
+              publisher: h.release.event.pubkey,
+            },
+          })),
+        },
+        this.signal,
+      ));
     this.check();
     const target = candidates.find(
       (c) => c.id === (typeof chosen === 'string' ? chosen.replace(/^default:/, '') : chosen),
     );
     if (!target) throw new Error('permission-denied');
-    const currentTarget = (await this.options.handlers()).find(release => release.eventKey === target.id &&
-      release.intents.some(contract => contract.convention === convention));
+    const currentTarget = (await this.options.handlers()).find(
+      (release) =>
+        release.eventKey === target.id &&
+        release.intents.some((contract) => contract.convention === convention),
+    );
     this.check();
     if (!currentTarget) throw new Error('handler-unavailable');
     if (typeof chosen === 'string' && chosen.startsWith('default:'))

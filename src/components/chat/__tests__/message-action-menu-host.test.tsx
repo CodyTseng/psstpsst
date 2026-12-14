@@ -28,41 +28,67 @@ describe('message action menu window ownership', () => {
     expect(mockListeners.size).toBe(0);
   });
 
-  it.each(['android', 'ios'] as const)('preserves focus on %s and closes when the keyboard starts hiding', (os) => {
-    Platform.OS = os;
-    const close = jest.fn();
-    act(() => {
-      renderer = create(<MessageActionMenuHost active onClose={close}><View /></MessageActionMenuHost>);
-    });
+  it.each(['android', 'ios'] as const)(
+    'preserves focus on %s and closes when the keyboard starts hiding',
+    (os) => {
+      Platform.OS = os;
+      const close = jest.fn();
+      act(() => {
+        renderer = create(
+          <MessageActionMenuHost active onClose={close}>
+            <View />
+          </MessageActionMenuHost>,
+        );
+      });
 
-    expect(renderer.root.findAllByType(Modal)).toHaveLength(0);
-    expect(close).not.toHaveBeenCalled();
-    act(() => { mockListeners.forEach(callback => callback()); });
-    expect(close).toHaveBeenCalledTimes(1);
-  });
+      expect(renderer.root.findAllByType(Modal)).toHaveLength(0);
+      expect(close).not.toHaveBeenCalled();
+      act(() => {
+        mockListeners.forEach((callback) => callback());
+      });
+      expect(close).toHaveBeenCalledTimes(1);
+    },
+  );
 
-  it.each(['android', 'ios'] as const)('keeps %s content mounted through exit without reacting to later keyboard events', (os) => {
-    Platform.OS = os;
-    const close = jest.fn();
-    act(() => {
-      renderer = create(<MessageActionMenuHost active onClose={close}><View testID="menu" /></MessageActionMenuHost>);
-    });
-    act(() => {
-      renderer.update(<MessageActionMenuHost active={false} onClose={close}><View testID="menu" /></MessageActionMenuHost>);
-    });
+  it.each(['android', 'ios'] as const)(
+    'keeps %s content mounted through exit without reacting to later keyboard events',
+    (os) => {
+      Platform.OS = os;
+      const close = jest.fn();
+      act(() => {
+        renderer = create(
+          <MessageActionMenuHost active onClose={close}>
+            <View testID="menu" />
+          </MessageActionMenuHost>,
+        );
+      });
+      act(() => {
+        renderer.update(
+          <MessageActionMenuHost active={false} onClose={close}>
+            <View testID="menu" />
+          </MessageActionMenuHost>,
+        );
+      });
 
-    expect(renderer.root.findByProps({ testID: 'menu' })).toBeDefined();
-    expect(mockListeners.size).toBe(0);
-    expect(close).not.toHaveBeenCalled();
-  });
+      expect(renderer.root.findByProps({ testID: 'menu' })).toBeDefined();
+      expect(mockListeners.size).toBe(0);
+      expect(close).not.toHaveBeenCalled();
+    },
+  );
 
   it('retains modal dismissal on web', () => {
     Platform.OS = 'web';
     const close = jest.fn();
     act(() => {
-      renderer = create(<MessageActionMenuHost active onClose={close}><View /></MessageActionMenuHost>);
+      renderer = create(
+        <MessageActionMenuHost active onClose={close}>
+          <View />
+        </MessageActionMenuHost>,
+      );
     });
-    act(() => { renderer.root.findByType(Modal).props.onRequestClose(); });
+    act(() => {
+      renderer.root.findByType(Modal).props.onRequestClose();
+    });
     expect(close).toHaveBeenCalledTimes(1);
     expect(mockListeners.size).toBe(0);
   });

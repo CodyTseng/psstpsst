@@ -30,8 +30,8 @@ import Plus from 'lucide-react-native/icons/plus';
 import { useLanguageDirection } from '@/i18n/direction';
 import { IS_ELECTRON } from '@/lib/platform';
 import { platform } from '@/platform';
-import type { WalletRow } from '@/services/wallet/wallet.service';
 import {
+  type WalletRow,
   removeWallet,
   renameWallet,
   reorderWallets,
@@ -60,8 +60,7 @@ const CHECK_W = uiDensity.headerActionSize;
 const ACTION_BUTTON_SIZE = uiDensity.iconButtonSize;
 // Two action buttons plus their gap and symmetric slack, keeping the delete
 // button centered beneath the header action at either platform density.
-const ACTION_W =
-  ACTION_BUTTON_SIZE * 2 + spacing.sm + (CHECK_W - ACTION_BUTTON_SIZE);
+const ACTION_W = ACTION_BUTTON_SIZE * 2 + spacing.sm + (CHECK_W - ACTION_BUTTON_SIZE);
 const LONG_PRESS_MS = 180;
 const EDIT_MS = 200;
 const HEIGHT_MS = 220;
@@ -82,7 +81,12 @@ function moveRow(slots: Slots, from: number, to: number): Slots {
 }
 
 export function WalletPickerSheet({
-  visible, accountPubkey, wallets, receivingAddress, onClose, onAdd,
+  visible,
+  accountPubkey,
+  wallets,
+  receivingAddress,
+  onClose,
+  onAdd,
 }: Props) {
   const { t } = useTranslation();
   const c = useThemeColors();
@@ -93,7 +97,9 @@ export function WalletPickerSheet({
   // Electron: renaming leaves the management sheet and continues in the
   // centered input dialog once the sheet has fully closed (two-modals rule).
   const [renameDialogOpen, setRenameDialogOpen] = useState(false);
-  const slots = useSharedValue<Slots>(Object.fromEntries(wallets.map((wallet, i) => [wallet.id, i])));
+  const slots = useSharedValue<Slots>(
+    Object.fromEntries(wallets.map((wallet, i) => [wallet.id, i])),
+  );
   const orderKey = wallets.map((wallet) => wallet.id).join(',');
   const editProgress = useSharedValue(0);
   const listHeight = useSharedValue(wallets.length * ROW_HEIGHT);
@@ -154,21 +160,35 @@ export function WalletPickerSheet({
   function commitOrder() {
     const pos = slots.value;
     const ordered = [...wallets].sort((a, b) => (pos[a.id] ?? 0) - (pos[b.id] ?? 0));
-    void reorderWallets(accountPubkey, ordered.map((wallet) => wallet.id)).catch(
-      reportUpdateFailure,
-    );
+    void reorderWallets(
+      accountPubkey,
+      ordered.map((wallet) => wallet.id),
+    ).catch(reportUpdateFailure);
   }
 
-  const headerAction = !renaming && wallets.length > 0 ? (
-    <SheetHeaderButton
-      accessibilityLabel={t(editing ? 'common.done' : 'common.edit')}
-      accent={editing}
-      icon={editing
-        ? <Check strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={c.accentForeground} />
-        : <SquarePen strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={c.text} />}
-      onPress={() => setEditing((current) => !current)}
-    />
-  ) : undefined;
+  const headerAction =
+    !renaming && wallets.length > 0 ? (
+      <SheetHeaderButton
+        accessibilityLabel={t(editing ? 'common.done' : 'common.edit')}
+        accent={editing}
+        icon={
+          editing ? (
+            <Check
+              strokeWidth={iconStrokeWidth.default}
+              size={uiDensity.headerActionIconSize}
+              color={c.accentForeground}
+            />
+          ) : (
+            <SquarePen
+              strokeWidth={iconStrokeWidth.default}
+              size={uiDensity.headerActionIconSize}
+              color={c.text}
+            />
+          )
+        }
+        onPress={() => setEditing((current) => !current)}
+      />
+    ) : undefined;
 
   return (
     <>
@@ -190,106 +210,102 @@ export function WalletPickerSheet({
         title={t(renaming && !IS_ELECTRON ? 'wallet.rename' : 'wallet.manage')}
         headerAction={headerAction}
         contentStyle={
-          renaming
-            ? { gap: spacing.md }
-            : wallets.length === 0
-              ? { gap: spacing.lg }
-              : { gap: 0 }
+          renaming ? { gap: spacing.md } : wallets.length === 0 ? { gap: spacing.lg } : { gap: 0 }
         }
       >
-      {renaming && !IS_ELECTRON ? (
-        <>
-          <AppInput
-            ref={renameInputRef}
-            value={name}
-            onChangeText={setName}
-            placeholder={renaming.customName || renaming.name}
-          />
-          <ActionRow
-            layout="horizontal"
-            dismiss={{ label: t('common.cancel'), onPress: () => setRenaming(null) }}
-            confirm={{
-              label: t('wallet.save_name'),
-              onPress: () => {
-                void renameWallet(accountPubkey, renaming.id, name).catch(reportUpdateFailure);
-                setRenaming(null);
-              },
-            }}
-          />
-        </>
-      ) : (
-        <>
-          {wallets.length > 0 ? (
-            <Animated.View style={listStyle}>
-              {wallets.map((wallet, index) => {
-                const displayName = wallet.customName || wallet.name;
-                return (
-                  <WalletPickerRow
-                    key={wallet.id}
-                    wallet={wallet}
-                    index={index}
-                    count={wallets.length}
-                    slots={slots}
-                    editProgress={editProgress}
-                    editing={editing}
-                    displayName={displayName}
-                    isReceivingWallet={Boolean(wallet.lud16) && wallet.lud16 === receivingAddress}
-                    onSelect={(id) => {
-                      void setDefaultWallet(accountPubkey, id).catch(reportUpdateFailure);
-                      onClose();
-                    }}
-                    onRename={() => {
-                      setName(displayName);
-                      setRenaming(wallet);
-                      // Electron continues the rename in the input dialog once
-                      // the sheet has closed (see onClosed).
-                      if (IS_ELECTRON) onClose();
-                    }}
-                    onRemove={() => confirmRemove(wallet)}
-                    onCommitOrder={commitOrder}
-                  />
-                );
-              })}
-            </Animated.View>
-          ) : null}
+        {renaming && !IS_ELECTRON ? (
+          <>
+            <AppInput
+              ref={renameInputRef}
+              value={name}
+              onChangeText={setName}
+              placeholder={renaming.customName || renaming.name}
+            />
+            <ActionRow
+              layout="horizontal"
+              dismiss={{ label: t('common.cancel'), onPress: () => setRenaming(null) }}
+              confirm={{
+                label: t('wallet.save_name'),
+                onPress: () => {
+                  void renameWallet(accountPubkey, renaming.id, name).catch(reportUpdateFailure);
+                  setRenaming(null);
+                },
+              }}
+            />
+          </>
+        ) : (
+          <>
+            {wallets.length > 0 ? (
+              <Animated.View style={listStyle}>
+                {wallets.map((wallet, index) => {
+                  const displayName = wallet.customName || wallet.name;
+                  return (
+                    <WalletPickerRow
+                      key={wallet.id}
+                      wallet={wallet}
+                      index={index}
+                      count={wallets.length}
+                      slots={slots}
+                      editProgress={editProgress}
+                      editing={editing}
+                      displayName={displayName}
+                      isReceivingWallet={Boolean(wallet.lud16) && wallet.lud16 === receivingAddress}
+                      onSelect={(id) => {
+                        void setDefaultWallet(accountPubkey, id).catch(reportUpdateFailure);
+                        onClose();
+                      }}
+                      onRename={() => {
+                        setName(displayName);
+                        setRenaming(wallet);
+                        // Electron continues the rename in the input dialog once
+                        // the sheet has closed (see onClosed).
+                        if (IS_ELECTRON) onClose();
+                      }}
+                      onRemove={() => confirmRemove(wallet)}
+                      onCommitOrder={commitOrder}
+                    />
+                  );
+                })}
+              </Animated.View>
+            ) : null}
 
-          {wallets.length === 0 ? (
-            <AppText variant="body" tone="muted" align="center">
-              {t('wallet.empty_hint')}
-            </AppText>
-          ) : null}
+            {wallets.length === 0 ? (
+              <AppText variant="body" tone="muted" align="center">
+                {t('wallet.empty_hint')}
+              </AppText>
+            ) : null}
 
-          <ListRow
-            variant="plain"
-            title={t('wallet.add')}
-            disabled={editing}
-            icon={<Plus strokeWidth={iconStrokeWidth.default} size={22} color={c.text} />}
-            onPress={() => {
-              onClose();
-              onAdd();
-            }}
-          />
-        </>
-      )}
-    </BottomSheet>
+            <ListRow
+              variant="plain"
+              title={t('wallet.add')}
+              disabled={editing}
+              icon={<Plus strokeWidth={iconStrokeWidth.default} size={22} color={c.text} />}
+              onPress={() => {
+                onClose();
+                onAdd();
+              }}
+            />
+          </>
+        )}
+      </BottomSheet>
 
-    <InputDialog
-      visible={renameDialogOpen && renaming != null}
-      onClose={closeRenameDialog}
-      actionLayout="horizontal"
-      cancelLabel={t('common.cancel')}
-      confirmLabel={t('wallet.save_name')}
-      onConfirm={commitRename}
-    >
-      <AppInput
-        value={name}
-        onChangeText={setName}
-        placeholder={renaming?.customName || renaming?.name}
-        autoFocus
-        onSubmitEditing={commitRename}
-      />
-    </InputDialog>
-  </>
+      <InputDialog
+        visible={renameDialogOpen && renaming != null}
+        onClose={closeRenameDialog}
+        actionLayout="horizontal"
+        cancelLabel={t('common.cancel')}
+        confirmLabel={t('wallet.save_name')}
+        onConfirm={commitRename}
+      >
+        <AppInput
+          value={name}
+          onChangeText={setName}
+          placeholder={renaming?.customName || renaming?.name}
+          autoFocus
+          onSubmitEditing={commitRename}
+        />
+      </InputDialog>
+    </>
   );
 }
 
@@ -375,9 +391,11 @@ function WalletPickerRow({
 
   const rowStyle = useAnimatedStyle(() => {
     const startInset = ROW_CONTENT_INSET + editProgress.value * GRIP_W;
-    const endInset = ROW_CONTENT_INSET + (wallet.isDefault
-      ? CHECK_W + editProgress.value * (ACTION_W - CHECK_W)
-      : editProgress.value * ACTION_W);
+    const endInset =
+      ROW_CONTENT_INSET +
+      (wallet.isDefault
+        ? CHECK_W + editProgress.value * (ACTION_W - CHECK_W)
+        : editProgress.value * ACTION_W);
     return {
       transform: [{ translateY: y.value }, { scale: withSpring(dragging.value ? 1.03 : 1) }],
       zIndex: dragging.value ? 1 : 0,

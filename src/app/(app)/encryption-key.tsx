@@ -63,7 +63,9 @@ export default function EncryptionKeySettings() {
       setAutomaticUpdatesEnabled(settings.enabled);
       setIntervalDays(settings.intervalDays);
     });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [activePubkey]);
 
   function chooseInterval(interval: number) {
@@ -155,11 +157,7 @@ export default function EncryptionKeySettings() {
       : t('key_rotation.interval_days', { count: intervalDays });
 
   return (
-    <AppScreen edges={[]}
-      floatingHeader={
-        <ScreenHeader title={t('key_rotation.title')} />
-      }
-    >
+    <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('key_rotation.title')} />}>
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
@@ -189,7 +187,11 @@ export default function EncryptionKeySettings() {
               value={intervalLabel}
               trailing={
                 intervalDays === undefined ? undefined : (
-                  <ChevronDown strokeWidth={iconStrokeWidth.default} size={18} color={c.textMuted} />
+                  <ChevronDown
+                    strokeWidth={iconStrokeWidth.default}
+                    size={18}
+                    color={c.textMuted}
+                  />
                 )
               }
               onPress={

@@ -12,15 +12,11 @@ type ContactRow = typeof contacts.$inferSelect;
  * private petname immediately without a synchronous database read.
  */
 const contactCache = new Map<string, ContactRow | null>();
-const contactCacheKey = (accountPubkey: string, pubkey: string) =>
-  `${accountPubkey}:${pubkey}`;
+const contactCacheKey = (accountPubkey: string, pubkey: string) => `${accountPubkey}:${pubkey}`;
 
 /** Memory-only contact lookup for the first real chat commit. Unlike
  * `warmContact`, this never touches SQLite during a navigation render. */
-export function getSessionCachedContact(
-  accountPubkey: string,
-  pubkey: string,
-): ContactRow | null {
+export function getSessionCachedContact(accountPubkey: string, pubkey: string): ContactRow | null {
   return contactCache.get(contactCacheKey(accountPubkey, pubkey)) ?? null;
 }
 
@@ -69,26 +65,15 @@ export function useContactsMap(
   pubkeys: string[],
   liveDataEnabled = true,
 ): Record<string, ContactRow> {
-  const uniqueKey = useMemo(
-    () => Array.from(new Set(pubkeys)).sort().join(','),
-    [pubkeys],
-  );
-  const uniquePubkeys = useMemo(
-    () => (uniqueKey ? uniqueKey.split(',') : []),
-    [uniqueKey],
-  );
+  const uniqueKey = useMemo(() => Array.from(new Set(pubkeys)).sort().join(','), [pubkeys]);
+  const uniquePubkeys = useMemo(() => (uniqueKey ? uniqueKey.split(',') : []), [uniqueKey]);
   const queryEnabled = liveDataEnabled && !!accountPubkey && uniquePubkeys.length > 0;
   const safePubkeys = uniquePubkeys.length > 0 ? uniquePubkeys : [' '];
   const { data } = useLiveQuery(
     db
       .select()
       .from(contacts)
-      .where(
-        and(
-          eq(contacts.accountPubkey, accountPubkey),
-          inArray(contacts.pubkey, safePubkeys),
-        ),
-      ),
+      .where(and(eq(contacts.accountPubkey, accountPubkey), inArray(contacts.pubkey, safePubkeys))),
     [accountPubkey, uniqueKey, queryEnabled],
     { enabled: queryEnabled },
   );
@@ -119,11 +104,7 @@ export function useContact(
 }
 
 /** A session cache hit does not mean the current subscription has resolved. */
-export function useContactResult(
-  accountPubkey: string,
-  pubkey: string,
-  liveDataEnabled = true,
-) {
+export function useContactResult(accountPubkey: string, pubkey: string, liveDataEnabled = true) {
   const queryEnabled = liveDataEnabled && !!accountPubkey && !!pubkey;
   const { data, isResolved } = useLiveQuery(
     db
@@ -159,10 +140,7 @@ export function useContactResult(
  * resolved, then `true` / `false` — so callers can avoid flashing UI (e.g. an
  * "add contact" prompt) during the brief window before the answer is known.
  */
-export function useIsContact(
-  accountPubkey: string,
-  pubkey: string,
-): boolean | undefined {
+export function useIsContact(accountPubkey: string, pubkey: string): boolean | undefined {
   // `data` starts as `[]` (not undefined) for a non-relational query, so it
   // can't tell "loading" from "no match". `updatedAt` is undefined until the
   // query first resolves — that's the real "not yet known" signal.

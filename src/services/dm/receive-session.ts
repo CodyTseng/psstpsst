@@ -8,7 +8,8 @@ export type ReceiveSessionState =
 /** Service-owned readiness, independent of mounted UI and the login pointer.
  * A key-required state survives ordinary teardown until a verified init succeeds. */
 export const receiveSessionStore = createStore<ReceiveSessionState>()(() => ({
-  status: 'stopped', accountPubkey: null,
+  status: 'stopped',
+  accountPubkey: null,
 }));
 
 export class MessagingKeySyncRequiredError extends Error {

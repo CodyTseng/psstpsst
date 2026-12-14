@@ -23,22 +23,41 @@ export function measureMessageScrollOffset(
   bottomInset: number,
 ) {
   const node = candidate as ScrollRoot | null | undefined;
-  if (!node || typeof node.querySelectorAll !== 'function' ||
-      typeof node.getBoundingClientRect !== 'function' || node.clientHeight <= 0) return null;
+  if (
+    !node ||
+    typeof node.querySelectorAll !== 'function' ||
+    typeof node.getBoundingClientRect !== 'function' ||
+    node.clientHeight <= 0
+  )
+    return null;
   for (const cell of node.querySelectorAll(`[${MESSAGE_CELL_ATTRIBUTE}]`)) {
     if (cell.getAttribute(MESSAGE_CELL_ATTRIBUTE) !== id) continue;
     const viewport = node.getBoundingClientRect();
     const target = cell.getBoundingClientRect();
     const visibleTop = viewport.top + Math.max(0, topInset);
     const visibleHeight = node.clientHeight - Math.max(0, topInset) - Math.max(0, bottomInset);
-    if (target.height <= 0 || visibleHeight <= 0 ||
-        ![target.top, target.height, visibleTop, visibleHeight, node.scrollTop].every(Number.isFinite)) return null;
+    if (
+      target.height <= 0 ||
+      visibleHeight <= 0 ||
+      ![target.top, target.height, visibleTop, visibleHeight, node.scrollTop].every(Number.isFinite)
+    )
+      return null;
     const desiredTop = visibleTop + Math.max(0, visibleHeight - target.height) * (1 - viewPosition);
-    const offset = Math.max(0, Math.min(
-      node.scrollTop + desiredTop - target.top,
-      Math.max(0, node.scrollHeight - node.clientHeight),
-    ));
-    return { offset, currentOffset: node.scrollTop, targetTop: target.top, targetHeight: target.height, visibleTop, visibleHeight };
+    const offset = Math.max(
+      0,
+      Math.min(
+        node.scrollTop + desiredTop - target.top,
+        Math.max(0, node.scrollHeight - node.clientHeight),
+      ),
+    );
+    return {
+      offset,
+      currentOffset: node.scrollTop,
+      targetTop: target.top,
+      targetHeight: target.height,
+      visibleTop,
+      visibleHeight,
+    };
   }
   return null;
 }

@@ -26,7 +26,9 @@ export function getCachedImageUri(url: string): Promise<string | null> {
   if (downloading) return downloading;
   let pending = checks.get(url);
   if (!pending) {
-    pending = platform.imageCache.getCachedUri(url).then((local) => local ? remember(url, local) : null)
+    pending = platform.imageCache
+      .getCachedUri(url)
+      .then((local) => (local ? remember(url, local) : null))
       .finally(() => checks.delete(url));
     checks.set(url, pending);
   }
@@ -41,7 +43,9 @@ export function isImageDownloading(url: string): boolean {
 export function downloadImage(url: string): Promise<string> {
   let pending = downloads.get(url);
   if (!pending) {
-    pending = platform.imageCache.download(url).then((uri) => remember(url, uri))
+    pending = platform.imageCache
+      .download(url)
+      .then((uri) => remember(url, uri))
       .finally(() => downloads.delete(url));
     downloads.set(url, pending);
   }

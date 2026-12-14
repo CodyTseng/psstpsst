@@ -3,7 +3,9 @@ import type { Event } from 'nostr-tools';
 
 import { fetchProfiles, PROFILE_TTL_SECONDS } from '../profile.service';
 
-jest.mock('../command-discovery.service', () => ({ fetchCommandDeclarations: jest.fn(async () => {}) }));
+jest.mock('../command-discovery.service', () => ({
+  fetchCommandDeclarations: jest.fn(async () => {}),
+}));
 
 type Row = {
   pubkey: string;

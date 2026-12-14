@@ -65,13 +65,18 @@ describe('Electron secure-storage password fallback', () => {
     const first = new SecureStorageService(directory);
     await first.configurePassword('correct horse battery staple');
     const restarted = new SecureStorageService(directory);
-    await expect(restarted.unlockWithPassword('correct horse battery staple', () => false)).resolves.toBe(false);
+    await expect(
+      restarted.unlockWithPassword('correct horse battery staple', () => false),
+    ).resolves.toBe(false);
     await expect(restarted.accessStatus()).resolves.toBe('password_required');
   });
   it('serializes password setup so a second request cannot replace the vault', async () => {
     const service = new SecureStorageService(directory);
-    const outcomes = await Promise.allSettled([service.configurePassword('first strong password'), service.configurePassword('second strong password')]);
-    expect(outcomes.filter(outcome => outcome.status === 'fulfilled')).toHaveLength(1);
+    const outcomes = await Promise.allSettled([
+      service.configurePassword('first strong password'),
+      service.configurePassword('second strong password'),
+    ]);
+    expect(outcomes.filter((outcome) => outcome.status === 'fulfilled')).toHaveLength(1);
     const restarted = new SecureStorageService(directory);
     await expect(restarted.unlockWithPassword('first strong password')).resolves.toBe(true);
   });
@@ -79,9 +84,10 @@ describe('Electron secure-storage password fallback', () => {
   it('leaves a just-created vault locked when setup is cancelled during its durable write', async () => {
     const service = new SecureStorageService(directory);
     let checks = 0;
-    await expect(service.configurePassword('correct horse battery staple', () => ++checks === 1)).rejects.toThrow('cancelled');
+    await expect(
+      service.configurePassword('correct horse battery staple', () => ++checks === 1),
+    ).rejects.toThrow('cancelled');
     await expect(service.accessStatus()).resolves.toBe('password_required');
     await expect(service.unlockWithPassword('correct horse battery staple')).resolves.toBe(true);
   });
-
 });

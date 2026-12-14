@@ -4,7 +4,10 @@ import type { Event } from 'nostr-tools';
 import { db } from '@/db/client';
 import { replaceableEvents } from '@/db/schema';
 import { DISCOVERY_RELAYS, normalizeRelayUrl } from '@/lib/nostr/relay-url';
-import { MESSAGE_EXPIRY_SETTINGS_D, MESSAGE_EXPIRY_SETTINGS_KIND } from '@/lib/nostr/disappearing-message';
+import {
+  MESSAGE_EXPIRY_SETTINGS_D,
+  MESSAGE_EXPIRY_SETTINGS_KIND,
+} from '@/lib/nostr/disappearing-message';
 
 import { KIND_RELAY_LIST_METADATA } from '../crypto/nip17-gift-wrap';
 import { relayPool, type QueryCompletion } from './relay-pool';
@@ -52,10 +55,16 @@ export async function configurationPublishRelays(event: Event): Promise<string[]
     readRoutingSettingsEdit(event.pubkey, KIND_RELAY_LIST_METADATA),
   ]);
   const write = edit?.urls ?? (metadata ? parseRelayListMetadata(metadata).write : []);
-  if (event.kind === MESSAGE_EXPIRY_SETTINGS_KIND && event.tags.find(([key]) => key === 'd')?.[1] === MESSAGE_EXPIRY_SETTINGS_D) {
-    return Array.from(new Set((write.length ? write : NORMALIZED_DISCOVERY).map(normalizeRelayUrl)));
+  if (
+    event.kind === MESSAGE_EXPIRY_SETTINGS_KIND &&
+    event.tags.find(([key]) => key === 'd')?.[1] === MESSAGE_EXPIRY_SETTINGS_D
+  ) {
+    return Array.from(
+      new Set((write.length ? write : NORMALIZED_DISCOVERY).map(normalizeRelayUrl)),
+    );
   }
-  const editedWrite = event.kind === KIND_RELAY_LIST_METADATA ? parseRelayListMetadata(event).write : [];
+  const editedWrite =
+    event.kind === KIND_RELAY_LIST_METADATA ? parseRelayListMetadata(event).write : [];
   const urls = [...inbox, ...write, ...editedWrite, ...NORMALIZED_DISCOVERY];
   return Array.from(new Set(urls.map(normalizeRelayUrl)));
 }
@@ -144,7 +153,10 @@ function flush(): void {
       let group = groups.get(gkey);
       if (!group) {
         group = {
-          relay, kind: waiter.kind, authors: new Map(), waiters: new Set(),
+          relay,
+          kind: waiter.kind,
+          authors: new Map(),
+          waiters: new Set(),
         };
         groups.set(gkey, group);
       }
@@ -163,29 +175,39 @@ async function runGroup(group: QueryGroup): Promise<void> {
     if (event.kind !== group.kind) return;
     for (const waiter of group.authors.get(event.pubkey) ?? []) {
       const previous = waiter.latest;
-      if (!previous || event.created_at > previous.created_at ||
-          (event.created_at === previous.created_at && event.id < previous.id)) {
+      if (
+        !previous ||
+        event.created_at > previous.created_at ||
+        (event.created_at === previous.created_at && event.id < previous.id)
+      ) {
         waiter.latest = event;
       }
     }
   };
   let relayResults: QueryRelayResult[] = [];
-  const onComplete = (result: QueryCompletion) => { relayResults = result.relays; };
+  const onComplete = (result: QueryCompletion) => {
+    relayResults = result.relays;
+  };
   const authors = Array.from(group.authors.keys());
   try {
     const events = await (group.kind === 0
       ? queryMetadataRelay(group.relay, [{ kinds: [group.kind], authors }], receive, onComplete)
       : relayPool.query({
-      relays: [group.relay],
-      filter: { kinds: [group.kind], authors },
-      timeoutMs: BATCH_TIMEOUT_MS,
-      onEvent: receive,
-      onComplete,
-    }));
+          relays: [group.relay],
+          filter: { kinds: [group.kind], authors },
+          timeoutMs: BATCH_TIMEOUT_MS,
+          onEvent: receive,
+          onComplete,
+        }));
     for (const event of events) receive(event);
-    const wireEose = relayResults.some(result => result.status === 'eose' && result.reason === undefined);
+    const wireEose = relayResults.some(
+      (result) => result.status === 'eose' && result.reason === undefined,
+    );
     for (const waiter of group.waiters) {
-      if (!waiter.confirmedMissRelays || (wireEose && waiter.confirmedMissRelays.has(group.relay))) {
+      if (
+        !waiter.confirmedMissRelays ||
+        (wireEose && waiter.confirmedMissRelays.has(group.relay))
+      ) {
         waiter.completed = true;
       } else {
         waiter.failures.push(...relayResults);
@@ -200,7 +222,8 @@ async function runGroup(group: QueryGroup): Promise<void> {
     for (const waiter of group.waiters) {
       waiter.groups.delete(group);
       if (waiter.groups.size > 0) continue;
-      if (waiter.completed || (waiter.confirmedMissRelays && waiter.latest)) waiter.resolve(waiter.latest);
+      if (waiter.completed || (waiter.confirmedMissRelays && waiter.latest))
+        waiter.resolve(waiter.latest);
       else waiter.reject(new RelayQueryError(waiter.failures));
     }
     group.waiters.clear();
@@ -226,8 +249,14 @@ export function fetchReplaceable(
 ): Promise<Event | null> {
   const targets = uniq(relays.map(normalizeRelayUrl));
   if (targets.length === 0) return Promise.reject(new RelayQueryError([]));
-  const confirmedMissRelays = options && new Set(options.confirmedMissRelays.map(normalizeRelayUrl));
-  const key = JSON.stringify([relaySig(targets), kind, pubkey, confirmedMissRelays && relaySig([...confirmedMissRelays])]);
+  const confirmedMissRelays =
+    options && new Set(options.confirmedMissRelays.map(normalizeRelayUrl));
+  const key = JSON.stringify([
+    relaySig(targets),
+    kind,
+    pubkey,
+    confirmedMissRelays && relaySig([...confirmedMissRelays]),
+  ]);
 
   const existing = inflight.get(key);
   if (existing) return existing;
@@ -239,8 +268,15 @@ export function fetchReplaceable(
       queueMicrotask(flush);
     }
     pending.push({
-      relays: targets, kind, author: pubkey, resolve, reject,
-      groups: new Set(), failures: [], latest: null, completed: false,
+      relays: targets,
+      kind,
+      author: pubkey,
+      resolve,
+      reject,
+      groups: new Set(),
+      failures: [],
+      latest: null,
+      completed: false,
       confirmedMissRelays: confirmedMissRelays ?? null,
     });
   }).finally(() => inflight.delete(key));
@@ -304,11 +340,7 @@ async function refreshPeerOutbox(pubkey: string): Promise<OutboxEntry> {
   if (existing) return existing;
 
   const promise = (async () => {
-    const fetched = await fetchReplaceable(
-      NORMALIZED_DISCOVERY,
-      KIND_RELAY_LIST_METADATA,
-      pubkey,
-    );
+    const fetched = await fetchReplaceable(NORMALIZED_DISCOVERY, KIND_RELAY_LIST_METADATA, pubkey);
     // Persist through the shared replaceable-events cache: a hit stores the event
     // (newest-wins, fetchedAt = now), a miss records a negative-cache mark so the
     // peer isn't re-queried until the TTL lapses.
@@ -386,7 +418,7 @@ export function applyRelayListMetadataEvent(event: Event): void {
   const existing = outboxCache.get(event.pubkey);
   if (existing && existing.createdAt > event.created_at) return;
   const fetchedAt = Date.now();
-  const accepted = existing?.createdAt === event.created_at ? existing.event ?? event : event;
+  const accepted = existing?.createdAt === event.created_at ? (existing.event ?? event) : event;
   const entry = outboxEntry(accepted, fetchedAt);
   outboxCache.set(event.pubkey, entry);
   void storeReplaceableEvent(accepted).catch(() => undefined);

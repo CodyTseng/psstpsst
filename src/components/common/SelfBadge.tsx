@@ -29,7 +29,12 @@ export function SelfBadge({ style, iconOnly = false }: { style?: ViewStyle; icon
   const c = useThemeColors();
   if (iconOnly) {
     return (
-      <View accessible accessibilityRole="image" accessibilityLabel={t('common.you')} style={[styles.noteBadge, style]}>
+      <View
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={t('common.you')}
+        style={[styles.noteBadge, style]}
+      >
         <View style={[styles.noteBadgeBacking, { backgroundColor: c.accentForeground }]} />
         <SolidBadgeCheck size={NOTE_BADGE_SIZE} color={c.accent} style={StyleSheet.absoluteFill} />
       </View>

@@ -12,7 +12,12 @@ import { iconStrokeWidth } from '@/theme/icons';
 import { messageMetadataTypography } from '@/theme/typography';
 import type { ThemeColors } from '@/theme/palette';
 
-import { BUBBLE_PADDING_HORIZONTAL, BUBBLE_PADDING_VERTICAL, MESSAGE_DELIVERY_ICON_SIZE, MESSAGE_META_GAP } from './bubble-layout';
+import {
+  BUBBLE_PADDING_HORIZONTAL,
+  BUBBLE_PADDING_VERTICAL,
+  MESSAGE_DELIVERY_ICON_SIZE,
+  MESSAGE_META_GAP,
+} from './bubble-layout';
 
 type Props = {
   message?: string;
@@ -29,20 +34,60 @@ export function MessageAppearancePreview({ colors, backgroundStyle, message, inc
   const time = formatTime(previewTimestamp, undefined, dateTimeFormatPreferences);
   return (
     <View testID="message-appearance-preview">
-      <Animated.View style={[{
-        alignSelf: incoming ? 'flex-start' : 'flex-end', maxWidth: '100%', borderRadius: radius.lg,
-        flexDirection: 'row', alignItems: 'flex-end',
-        paddingHorizontal: BUBBLE_PADDING_HORIZONTAL, paddingVertical: BUBBLE_PADDING_VERTICAL,
-        gap: spacing.xs,
-      }, backgroundStyle]}>
-        <AppText variant="message" numberOfLines={1} style={{ color: colors.accentForeground, flexShrink: 1,
-          includeFontPadding: false, textAlignVertical: 'center' }}>
+      <Animated.View
+        style={[
+          {
+            alignSelf: incoming ? 'flex-start' : 'flex-end',
+            maxWidth: '100%',
+            borderRadius: radius.lg,
+            flexDirection: 'row',
+            alignItems: 'flex-end',
+            paddingHorizontal: BUBBLE_PADDING_HORIZONTAL,
+            paddingVertical: BUBBLE_PADDING_VERTICAL,
+            gap: spacing.xs,
+          },
+          backgroundStyle,
+        ]}
+      >
+        <AppText
+          variant="message"
+          numberOfLines={1}
+          style={{
+            color: colors.accentForeground,
+            flexShrink: 1,
+            includeFontPadding: false,
+            textAlignVertical: 'center',
+          }}
+        >
           {message ?? t('appearance.messagePreview')}
         </AppText>
-        <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 0, gap: MESSAGE_META_GAP }}>
-          <AppText variant="caption" weight="regular" style={{ color: colors.accentForegroundMuted,
-            ...messageMetadataTypography, includeFontPadding: false, textAlignVertical: 'center' }}>{time}</AppText>
-          {!incoming && <Check strokeWidth={iconStrokeWidth.compact} size={MESSAGE_DELIVERY_ICON_SIZE} color={colors.accentForegroundMuted} />}
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            flexShrink: 0,
+            gap: MESSAGE_META_GAP,
+          }}
+        >
+          <AppText
+            variant="caption"
+            weight="regular"
+            style={{
+              color: colors.accentForegroundMuted,
+              ...messageMetadataTypography,
+              includeFontPadding: false,
+              textAlignVertical: 'center',
+            }}
+          >
+            {time}
+          </AppText>
+          {!incoming && (
+            <Check
+              strokeWidth={iconStrokeWidth.compact}
+              size={MESSAGE_DELIVERY_ICON_SIZE}
+              color={colors.accentForegroundMuted}
+            />
+          )}
         </View>
       </Animated.View>
     </View>

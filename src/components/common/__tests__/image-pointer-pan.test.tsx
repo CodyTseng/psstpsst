@@ -7,7 +7,9 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 // The project does not ship react-dom type declarations.
 type DomRoot = { render: (node: ReactNode) => void; unmount: () => void };
-const { createRoot } = jest.requireActual<{ createRoot: (container: Element) => DomRoot }>('react-dom/client');
+const { createRoot } = jest.requireActual<{ createRoot: (container: Element) => DomRoot }>(
+  'react-dom/client',
+);
 let container: HTMLDivElement;
 let root: DomRoot;
 const start = jest.fn();
@@ -37,18 +39,37 @@ function render(enabled = true) {
     );
   });
 }
-function pointer(type: string, x: number, y: number, options: { pointerId?: number; pointerType?: string; button?: number } = {}) {
-  const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: options.button ?? 0 });
+function pointer(
+  type: string,
+  x: number,
+  y: number,
+  options: { pointerId?: number; pointerType?: string; button?: number } = {},
+) {
+  const event = new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    clientX: x,
+    clientY: y,
+    button: options.button ?? 0,
+  });
   Object.defineProperties(event, {
     pointerId: { value: options.pointerId ?? 1 },
     pointerType: { value: options.pointerType ?? 'mouse' },
   });
-  const target = captures.has(options.pointerId ?? 1) ? container.firstElementChild! : container.querySelector('[data-testid="image"]')!;
-  act(() => { target.dispatchEvent(event); });
+  const target = captures.has(options.pointerId ?? 1)
+    ? container.firstElementChild!
+    : container.querySelector('[data-testid="image"]')!;
+  act(() => {
+    target.dispatchEvent(event);
+  });
   return event;
 }
 
-function wheel(deltaX: number, deltaY: number, options: { ctrlKey?: boolean; clientX?: number; clientY?: number } = {}) {
+function wheel(
+  deltaX: number,
+  deltaY: number,
+  options: { ctrlKey?: boolean; clientX?: number; clientY?: number } = {},
+) {
   const event = new WheelEvent('wheel', {
     bubbles: true,
     cancelable: true,
@@ -58,7 +79,9 @@ function wheel(deltaX: number, deltaY: number, options: { ctrlKey?: boolean; cli
     deltaX,
     deltaY,
   });
-  act(() => { container.firstElementChild!.dispatchEvent(event); });
+  act(() => {
+    container.firstElementChild!.dispatchEvent(event);
+  });
   return event;
 }
 
@@ -70,12 +93,18 @@ beforeEach(() => {
   document.body.appendChild(container);
   root = createRoot(container);
   // jsdom has no pointer capture; model its target routing without mocking React events.
-  HTMLElement.prototype.setPointerCapture = jest.fn((id: number) => { captures.add(id); });
+  HTMLElement.prototype.setPointerCapture = jest.fn((id: number) => {
+    captures.add(id);
+  });
   HTMLElement.prototype.hasPointerCapture = (id: number) => captures.has(id);
-  HTMLElement.prototype.releasePointerCapture = jest.fn((id: number) => { captures.delete(id); });
+  HTMLElement.prototype.releasePointerCapture = jest.fn((id: number) => {
+    captures.delete(id);
+  });
 });
 afterEach(() => {
-  act(() => { root.unmount(); });
+  act(() => {
+    root.unmount();
+  });
   container.remove();
   jest.useRealTimers();
 });
@@ -99,18 +128,21 @@ it('captures mouse drags before nested recognizers and tracks movement beyond th
   expect(move).not.toHaveBeenCalled();
 });
 
-it.each(['pointercancel', 'lostpointercapture'])('ends %s cleanly and starts the next drag from its own origin', (end) => {
-  render();
-  pointer('pointerdown', 100, 80);
-  pointer('pointermove', 200, 100, { pointerId: 2 });
-  expect(move).not.toHaveBeenCalled();
-  pointer(end, 0, 0);
-  pointer('pointermove', 300, 300);
-  expect(move).not.toHaveBeenCalled();
-  pointer('pointerdown', 20, 30);
-  pointer('pointermove', 35, 50);
-  expect(move).toHaveBeenLastCalledWith(15, 20);
-});
+it.each(['pointercancel', 'lostpointercapture'])(
+  'ends %s cleanly and starts the next drag from its own origin',
+  (end) => {
+    render();
+    pointer('pointerdown', 100, 80);
+    pointer('pointermove', 200, 100, { pointerId: 2 });
+    expect(move).not.toHaveBeenCalled();
+    pointer(end, 0, 0);
+    pointer('pointermove', 300, 300);
+    expect(move).not.toHaveBeenCalled();
+    pointer('pointerdown', 20, 30);
+    pointer('pointermove', 35, 50);
+    expect(move).toHaveBeenLastCalledWith(15, 20);
+  },
+);
 
 it('leaves touch, secondary mouse buttons, and unzoomed gestures to the nested detector', () => {
   render();
@@ -154,7 +186,9 @@ it('turns trackpad wheel input into zoom-at-point and zoomed image panning', () 
 
 it('stops updating after zoom is reset and preserves double-click reset while zoomed', () => {
   render();
-  act(() => { container.firstElementChild!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); });
+  act(() => {
+    container.firstElementChild!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+  });
   expect(reset).toHaveBeenCalledTimes(1);
   pointer('pointerdown', 100, 80);
   render(false);
@@ -164,7 +198,6 @@ it('stops updating after zoom is reset and preserves double-click reset while zo
   expect(captures.size).toBe(0);
 });
 
-
 function click(detail: number) {
   pointer('pointerdown', 100, 80);
   pointer('pointerup', 100, 80);
@@ -173,32 +206,43 @@ function click(detail: number) {
   });
 }
 
-it.each([false, true])('handles double-click once with zoomed=%s and cancels pending dismissal', (zoomed) => {
-  render(zoomed);
-  click(1);
-  act(() => { jest.advanceTimersByTime(300); });
-  expect(singleClick).not.toHaveBeenCalled();
-  click(2);
-  act(() => {
-    container.firstElementChild!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, detail: 2 }));
-    jest.runOnlyPendingTimers();
-  });
-  expect(reset).toHaveBeenCalledTimes(1);
-  expect(singleClick).not.toHaveBeenCalled();
-});
+it.each([false, true])(
+  'handles double-click once with zoomed=%s and cancels pending dismissal',
+  (zoomed) => {
+    render(zoomed);
+    click(1);
+    act(() => {
+      jest.advanceTimersByTime(300);
+    });
+    expect(singleClick).not.toHaveBeenCalled();
+    click(2);
+    act(() => {
+      container.firstElementChild!.dispatchEvent(
+        new MouseEvent('dblclick', { bubbles: true, detail: 2 }),
+      );
+      jest.runOnlyPendingTimers();
+    });
+    expect(reset).toHaveBeenCalledTimes(1);
+    expect(singleClick).not.toHaveBeenCalled();
+  },
+);
 
 it('dismisses a single click only after waiting, and never dismisses the click after a drag', () => {
   render(false);
   click(1);
   expect(singleClick).not.toHaveBeenCalled();
-  act(() => { jest.runOnlyPendingTimers(); });
+  act(() => {
+    jest.runOnlyPendingTimers();
+  });
   expect(singleClick).toHaveBeenCalledTimes(1);
   singleClick.mockClear();
   pointer('pointerdown', 100, 80);
   pointer('pointermove', 140, 100);
   pointer('pointerup', 140, 100);
   act(() => {
-    container.firstElementChild!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    container.firstElementChild!.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, detail: 1 }),
+    );
     jest.runOnlyPendingTimers();
   });
   expect(singleClick).not.toHaveBeenCalled();
@@ -207,7 +251,11 @@ it('dismisses a single click only after waiting, and never dismisses the click a
 it('clears pending single-click dismissal on unmount', () => {
   render(false);
   click(1);
-  act(() => { root.render(null); });
-  act(() => { jest.runOnlyPendingTimers(); });
+  act(() => {
+    root.render(null);
+  });
+  act(() => {
+    jest.runOnlyPendingTimers();
+  });
   expect(singleClick).not.toHaveBeenCalled();
 });

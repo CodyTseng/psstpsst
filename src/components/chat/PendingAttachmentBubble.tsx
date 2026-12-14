@@ -57,7 +57,11 @@ import {
   messageBubbleTopGap,
 } from './bubble-layout';
 import type { BubbleRect, MessageBubbleReplyPreview } from './MessageBubble';
-import { messageBodyLayout, useMessageRowWidth, type MessageBodyLayout } from './message-row-layout';
+import {
+  messageBodyLayout,
+  useMessageRowWidth,
+  type MessageBodyLayout,
+} from './message-row-layout';
 import { QuotedReply } from './QuotedReply';
 import { AudioClock } from './audio-clock';
 import { VoiceWaveform } from './VoiceWaveform';
@@ -138,9 +142,18 @@ export function PendingAttachmentBubble({
     pending.status === 'uploading';
   const row = useMessageRowWidth(lifted ? 0 : BUBBLE_ROW_PADDING_HORIZONTAL * 2);
   const hasSideAction = !lifted && (pausable || paused || failed);
-  const layout = useMemo(() => suppliedLayout ?? (row.width === undefined ? undefined :
-    messageBodyLayout(row.width, ATTACHMENT_FAILURE_TARGET_SIZE,
-      hasSideAction ? ATTACHMENT_FAILURE_TARGET_SIZE : 0)), [suppliedLayout, row.width, hasSideAction]);
+  const layout = useMemo(
+    () =>
+      suppliedLayout ??
+      (row.width === undefined
+        ? undefined
+        : messageBodyLayout(
+            row.width,
+            ATTACHMENT_FAILURE_TARGET_SIZE,
+            hasSideAction ? ATTACHMENT_FAILURE_TARGET_SIZE : 0,
+          )),
+    [suppliedLayout, row.width, hasSideAction],
+  );
   const isAudio = pending.mime.startsWith('audio/');
   const isImage = pending.mime.startsWith('image/');
   const isVideo = pending.mime.startsWith('video/');
@@ -260,231 +273,256 @@ export function PendingAttachmentBubble({
           </View>
         ) : null}
         <GestureDetector key="pending-bubble" gesture={longPress}>
-        <View
-          ref={bubbleRef}
-          collapsable={false}
-          {...(IS_ELECTRON ? { onContextMenu: handleContextMenu } : {})}
-          style={{
-            width: lifted ? '100%' : undefined,
-            alignSelf: lifted ? 'stretch' : 'flex-end',
-            maxWidth: '100%',
-            flexShrink: 1,
-            minWidth: 0,
-          }}
-        >
-        <View style={{ gap: spacing.sm }}>
-          {replyTo ? (
-            <QuotedReply
-              senderName={replyTo.senderDisplayName ?? 'Unknown'}
-              contentPreview={replyTo.contentPreview}
-              onPress={onPressReply}
-              style={{ maxWidth: layout?.quoteMaxWidth ?? (lifted ? '100%' : BUBBLE_MAX_WIDTH), alignSelf: 'flex-end' }}
-            />
-          ) : null}
+          <View
+            ref={bubbleRef}
+            collapsable={false}
+            {...(IS_ELECTRON ? { onContextMenu: handleContextMenu } : {})}
+            style={{
+              width: lifted ? '100%' : undefined,
+              alignSelf: lifted ? 'stretch' : 'flex-end',
+              maxWidth: '100%',
+              flexShrink: 1,
+              minWidth: 0,
+            }}
+          >
+            <View style={{ gap: spacing.sm }}>
+              {replyTo ? (
+                <QuotedReply
+                  senderName={replyTo.senderDisplayName ?? 'Unknown'}
+                  contentPreview={replyTo.contentPreview}
+                  onPress={onPressReply}
+                  style={{
+                    maxWidth: layout?.quoteMaxWidth ?? (lifted ? '100%' : BUBBLE_MAX_WIDTH),
+                    alignSelf: 'flex-end',
+                  }}
+                />
+              ) : null}
 
-          {isAudio ? (
-          // Voice note in flight: the accent voice card matching our own sent
-          // bubble, with the play slot showing upload progress (or a failed
-          // glyph) — so the handoff to the live bubble is seamless.
-          <Pressable
-            onPress={handleTransferPress}
-            disabled={!transferInteractive}
-            accessibilityRole={transferInteractive ? 'button' : undefined}
-            accessibilityLabel={transferAccessibilityLabel}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: spacing.sm,
-              width: Math.min(ATTACHMENT_VOICE_WIDTH, layout?.attachmentMaxWidth ?? ATTACHMENT_VOICE_WIDTH),
-              paddingVertical: BUBBLE_PADDING_VERTICAL,
-              paddingHorizontal: BUBBLE_PADDING_HORIZONTAL,
-              borderRadius: radius.lg,
-              backgroundColor: c.accent,
-            }}
-          >
-            <View
-              style={{
-                width: ATTACHMENT_ACTION_SIZE,
-                height: ATTACHMENT_ACTION_SIZE,
-                marginVertical: ATTACHMENT_VOICE_ACTION_INSET_VERTICAL,
-                borderRadius: radius.full,
-                backgroundColor: c.accentForegroundSoft,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              {failed ? (
-                <AlertTriangle size={ATTACHMENT_VOICE_ICON_SIZE} color={c.danger} />
-              ) : pausable || publishing ? (
-                <AttachmentTransferProgress
-                  messageId={pending.tempId}
-                  tone="onAccent"
-                  fallbackPercent={progressFallback}
-                  pauseAvailable={pausable}
-                />
-              ) : paused ? (
-                <Upload strokeWidth={iconStrokeWidth.default} size={ATTACHMENT_VOICE_ICON_SIZE} color={c.accentForeground} />
-              ) : (
-                <Play
-                  size={ATTACHMENT_VOICE_ICON_SIZE}
-                  color={c.accentForeground}
-                  fill={c.accentForeground}
-                />
-              )}
-            </View>
-            {/* Match the stored bubble's waveform and clock footer so settling
-                the upload does not change the card height. */}
-            <View style={{ flex: 1 }}>
-              <View style={{ flexDirection: 'row' }}>
-                <VoiceWaveform
-                  bars={
-                    pending.waveform && pending.waveform.length > 0 ? pending.waveform : [0]
-                  }
-                  progress={0}
-                  height={ATTACHMENT_VOICE_WAVEFORM_HEIGHT}
-                  playedColor={c.accentForeground}
-                  trackColor={c.accentForegroundSoft}
-                />
-              </View>
-              <MessageCardFooter
-                leading={
-                  <AudioClock
-                    seconds={pending.durationSec ?? 0}
-                    color={c.accentForegroundMuted}
-                  />
-                }
-                metaSlot={<View style={{ height: typography.micro.lineHeight }} />}
-              />
-            </View>
-          </Pressable>
-        ) : isFile ? (
-          // Same card as AttachmentFile; the left circle carries the in-flight
-          // state (progress / failed glyph) where the stored bubble shows the
-          // file glyph, so the handoff is seamless. No send time yet, so the
-          // size line stands alone (it gains the meta once stored).
-          <Pressable
-            onPress={handleTransferPress}
-            disabled={!transferInteractive}
-            accessibilityRole={transferInteractive ? 'button' : undefined}
-            accessibilityLabel={transferAccessibilityLabel}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: spacing.md,
-              width: Math.min(ATTACHMENT_FILE_WIDTH, layout?.attachmentMaxWidth ?? ATTACHMENT_FILE_WIDTH),
-              paddingTop: spacing.md,
-              paddingHorizontal: spacing.md,
-              paddingBottom: spacing.sm,
-              borderRadius: radius.md,
-              backgroundColor: c.surfaceMuted,
-            }}
-          >
-            <View
-              style={{
-                width: ATTACHMENT_ACTION_SIZE,
-                height: ATTACHMENT_ACTION_SIZE,
-                borderRadius: radius.full,
-                backgroundColor: c.surface,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              {failed ? (
-                <AlertTriangle size={ATTACHMENT_FILE_ICON_SIZE} color={c.danger} />
-              ) : pausable || publishing ? (
-                <AttachmentTransferProgress
-                  messageId={pending.tempId}
-                  fallbackPercent={progressFallback}
-                  pauseAvailable={pausable}
-                />
-              ) : paused ? (
-                <Upload strokeWidth={iconStrokeWidth.default} size={ATTACHMENT_FILE_ICON_SIZE} color={c.accent} />
-              ) : (
-                <FileText size={ATTACHMENT_FILE_ICON_SIZE} color={c.accent} />
-              )}
-            </View>
-            <View style={{ flex: 1 }}>
-              <AppText variant="body" numberOfLines={1}>
-                {pending.name || t('attach.file')}
-              </AppText>
-              <MessageCardFooter
-                leading={
-                  <AppText variant="caption" tone="muted" numberOfLines={1}>
-                    {formatFileSize(pending.size) ?? t('attach.file')}
-                  </AppText>
-                }
-              />
-            </View>
-          </Pressable>
-        ) : (
-          <Pressable
-            hoverFeedback={false}
-            onPress={handleTransferPress}
-            disabled={!transferInteractive}
-            accessibilityRole={transferInteractive ? 'button' : undefined}
-            accessibilityLabel={transferAccessibilityLabel}
-            style={{
-              width: box.width,
-              height: box.height,
-              borderRadius: radius.md,
-              overflow: 'hidden',
-              backgroundColor: c.surfaceMuted,
-            }}
-          >
-            {isImage ? (
-              <Image
-                source={{ uri: pending.localUri }}
-                style={{ width: '100%', height: '100%' }}
-                contentFit="contain"
-              />
-            ) : (
-              <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-                <Film size={spacing['2xl']} color={c.textMuted} />
-                <PendingVideoPreview uri={pending.localUri} />
-              </View>
-            )}
-            {showOverlay ? (
-              <View
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  backgroundColor: c.overlay,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                {failed ? (
-                  <AlertTriangle size={ATTACHMENT_MEDIA_ICON_SIZE} color={c.danger} />
-                ) : pausable || publishing ? (
-                  <AttachmentTransferProgress
-                    messageId={pending.tempId}
-                    size="media"
-                    tone="media"
-                    fallbackPercent={progressFallback}
-                    pauseAvailable={pausable}
-                  />
-                ) : paused ? (
+              {isAudio ? (
+                // Voice note in flight: the accent voice card matching our own sent
+                // bubble, with the play slot showing upload progress (or a failed
+                // glyph) — so the handoff to the live bubble is seamless.
+                <Pressable
+                  onPress={handleTransferPress}
+                  disabled={!transferInteractive}
+                  accessibilityRole={transferInteractive ? 'button' : undefined}
+                  accessibilityLabel={transferAccessibilityLabel}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: spacing.sm,
+                    width: Math.min(
+                      ATTACHMENT_VOICE_WIDTH,
+                      layout?.attachmentMaxWidth ?? ATTACHMENT_VOICE_WIDTH,
+                    ),
+                    paddingVertical: BUBBLE_PADDING_VERTICAL,
+                    paddingHorizontal: BUBBLE_PADDING_HORIZONTAL,
+                    borderRadius: radius.lg,
+                    backgroundColor: c.accent,
+                  }}
+                >
                   <View
                     style={{
-                      width: ATTACHMENT_MEDIA_TRANSFER_ACTION_SIZE,
-                      height: ATTACHMENT_MEDIA_TRANSFER_ACTION_SIZE,
+                      width: ATTACHMENT_ACTION_SIZE,
+                      height: ATTACHMENT_ACTION_SIZE,
+                      marginVertical: ATTACHMENT_VOICE_ACTION_INSET_VERTICAL,
                       borderRadius: radius.full,
-                      backgroundColor: c.overlay,
+                      backgroundColor: c.accentForegroundSoft,
                       alignItems: 'center',
                       justifyContent: 'center',
                     }}
                   >
-                    <Upload strokeWidth={iconStrokeWidth.default} size={ATTACHMENT_MEDIA_ICON_SIZE} color={c.onOverlay} />
+                    {failed ? (
+                      <AlertTriangle size={ATTACHMENT_VOICE_ICON_SIZE} color={c.danger} />
+                    ) : pausable || publishing ? (
+                      <AttachmentTransferProgress
+                        messageId={pending.tempId}
+                        tone="onAccent"
+                        fallbackPercent={progressFallback}
+                        pauseAvailable={pausable}
+                      />
+                    ) : paused ? (
+                      <Upload
+                        strokeWidth={iconStrokeWidth.default}
+                        size={ATTACHMENT_VOICE_ICON_SIZE}
+                        color={c.accentForeground}
+                      />
+                    ) : (
+                      <Play
+                        size={ATTACHMENT_VOICE_ICON_SIZE}
+                        color={c.accentForeground}
+                        fill={c.accentForeground}
+                      />
+                    )}
                   </View>
-                ) : (
-                  <X strokeWidth={iconStrokeWidth.default} size={ATTACHMENT_MEDIA_ICON_SIZE} color={c.onOverlay} />
-                )}
-              </View>
-            ) : null}
-          </Pressable>
-          )}
-        </View>
-        </View>
+                  {/* Match the stored bubble's waveform and clock footer so settling
+                the upload does not change the card height. */}
+                  <View style={{ flex: 1 }}>
+                    <View style={{ flexDirection: 'row' }}>
+                      <VoiceWaveform
+                        bars={
+                          pending.waveform && pending.waveform.length > 0 ? pending.waveform : [0]
+                        }
+                        progress={0}
+                        height={ATTACHMENT_VOICE_WAVEFORM_HEIGHT}
+                        playedColor={c.accentForeground}
+                        trackColor={c.accentForegroundSoft}
+                      />
+                    </View>
+                    <MessageCardFooter
+                      leading={
+                        <AudioClock
+                          seconds={pending.durationSec ?? 0}
+                          color={c.accentForegroundMuted}
+                        />
+                      }
+                      metaSlot={<View style={{ height: typography.micro.lineHeight }} />}
+                    />
+                  </View>
+                </Pressable>
+              ) : isFile ? (
+                // Same card as AttachmentFile; the left circle carries the in-flight
+                // state (progress / failed glyph) where the stored bubble shows the
+                // file glyph, so the handoff is seamless. No send time yet, so the
+                // size line stands alone (it gains the meta once stored).
+                <Pressable
+                  onPress={handleTransferPress}
+                  disabled={!transferInteractive}
+                  accessibilityRole={transferInteractive ? 'button' : undefined}
+                  accessibilityLabel={transferAccessibilityLabel}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: spacing.md,
+                    width: Math.min(
+                      ATTACHMENT_FILE_WIDTH,
+                      layout?.attachmentMaxWidth ?? ATTACHMENT_FILE_WIDTH,
+                    ),
+                    paddingTop: spacing.md,
+                    paddingHorizontal: spacing.md,
+                    paddingBottom: spacing.sm,
+                    borderRadius: radius.md,
+                    backgroundColor: c.surfaceMuted,
+                  }}
+                >
+                  <View
+                    style={{
+                      width: ATTACHMENT_ACTION_SIZE,
+                      height: ATTACHMENT_ACTION_SIZE,
+                      borderRadius: radius.full,
+                      backgroundColor: c.surface,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {failed ? (
+                      <AlertTriangle size={ATTACHMENT_FILE_ICON_SIZE} color={c.danger} />
+                    ) : pausable || publishing ? (
+                      <AttachmentTransferProgress
+                        messageId={pending.tempId}
+                        fallbackPercent={progressFallback}
+                        pauseAvailable={pausable}
+                      />
+                    ) : paused ? (
+                      <Upload
+                        strokeWidth={iconStrokeWidth.default}
+                        size={ATTACHMENT_FILE_ICON_SIZE}
+                        color={c.accent}
+                      />
+                    ) : (
+                      <FileText size={ATTACHMENT_FILE_ICON_SIZE} color={c.accent} />
+                    )}
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <AppText variant="body" numberOfLines={1}>
+                      {pending.name || t('attach.file')}
+                    </AppText>
+                    <MessageCardFooter
+                      leading={
+                        <AppText variant="caption" tone="muted" numberOfLines={1}>
+                          {formatFileSize(pending.size) ?? t('attach.file')}
+                        </AppText>
+                      }
+                    />
+                  </View>
+                </Pressable>
+              ) : (
+                <Pressable
+                  hoverFeedback={false}
+                  onPress={handleTransferPress}
+                  disabled={!transferInteractive}
+                  accessibilityRole={transferInteractive ? 'button' : undefined}
+                  accessibilityLabel={transferAccessibilityLabel}
+                  style={{
+                    width: box.width,
+                    height: box.height,
+                    borderRadius: radius.md,
+                    overflow: 'hidden',
+                    backgroundColor: c.surfaceMuted,
+                  }}
+                >
+                  {isImage ? (
+                    <Image
+                      source={{ uri: pending.localUri }}
+                      style={{ width: '100%', height: '100%' }}
+                      contentFit="contain"
+                    />
+                  ) : (
+                    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+                      <Film size={spacing['2xl']} color={c.textMuted} />
+                      <PendingVideoPreview uri={pending.localUri} />
+                    </View>
+                  )}
+                  {showOverlay ? (
+                    <View
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        backgroundColor: c.overlay,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      {failed ? (
+                        <AlertTriangle size={ATTACHMENT_MEDIA_ICON_SIZE} color={c.danger} />
+                      ) : pausable || publishing ? (
+                        <AttachmentTransferProgress
+                          messageId={pending.tempId}
+                          size="media"
+                          tone="media"
+                          fallbackPercent={progressFallback}
+                          pauseAvailable={pausable}
+                        />
+                      ) : paused ? (
+                        <View
+                          style={{
+                            width: ATTACHMENT_MEDIA_TRANSFER_ACTION_SIZE,
+                            height: ATTACHMENT_MEDIA_TRANSFER_ACTION_SIZE,
+                            borderRadius: radius.full,
+                            backgroundColor: c.overlay,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <Upload
+                            strokeWidth={iconStrokeWidth.default}
+                            size={ATTACHMENT_MEDIA_ICON_SIZE}
+                            color={c.onOverlay}
+                          />
+                        </View>
+                      ) : (
+                        <X
+                          strokeWidth={iconStrokeWidth.default}
+                          size={ATTACHMENT_MEDIA_ICON_SIZE}
+                          color={c.onOverlay}
+                        />
+                      )}
+                    </View>
+                  ) : null}
+                </Pressable>
+              )}
+            </View>
+          </View>
         </GestureDetector>
       </View>
     </View>

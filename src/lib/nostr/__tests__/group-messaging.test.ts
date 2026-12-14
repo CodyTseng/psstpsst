@@ -15,7 +15,12 @@ const B = 'b'.repeat(64);
 
 describe('group messaging helpers', () => {
   test('uses only the first h tag and enforces UTF-8 byte limits', () => {
-    expect(firstGroupId([['h', 'first'], ['h', 'second']])).toBe('first');
+    expect(
+      firstGroupId([
+        ['h', 'first'],
+        ['h', 'second'],
+      ]),
+    ).toBe('first');
     expect(firstGroupId([['h'], ['h', 'second']])).toBeNull();
     expect(firstGroupId([['h', '']])).toBeNull();
     expect(firstGroupId([['h', '界'.repeat(85)]])).toBe('界'.repeat(85));
@@ -35,9 +40,19 @@ describe('group messaging helpers', () => {
   });
 
   test('filters, deduplicates, and sorts member pubkeys', () => {
-    const tags = [['p', B], ['p', 'BAD'], ['p', A], ['p', B]];
+    const tags = [
+      ['p', B],
+      ['p', 'BAD'],
+      ['p', A],
+      ['p', B],
+    ];
     expect(validMemberPubkeys(tags)).toEqual([A, B]);
-    expect(bootstrapMembers(B, [['p', A], ['p', 'BAD']])).toEqual([A, B]);
+    expect(
+      bootstrapMembers(B, [
+        ['p', A],
+        ['p', 'BAD'],
+      ]),
+    ).toEqual([A, B]);
   });
 
   test('requires two other people only at local group creation', () => {
@@ -48,7 +63,12 @@ describe('group messaging helpers', () => {
   });
 
   test('parses only the first action tag with exact shapes', () => {
-    expect(parseGroupAction([['action', 'create'], ['action', 'wat']])).toEqual({
+    expect(
+      parseGroupAction([
+        ['action', 'create'],
+        ['action', 'wat'],
+      ]),
+    ).toEqual({
       status: 'none',
     });
     expect(parseGroupAction([['action', 'create', A]])).toEqual({ status: 'invalid' });
@@ -68,7 +88,12 @@ describe('group messaging helpers', () => {
       name: 'Friends',
     });
     expect(parseGroupSubject([['subject', '🫡'.repeat(81)]])).toEqual({ status: 'invalid' });
-    expect(parseGroupAction([['action', 'rename'], ['subject', '🫡'.repeat(81)]])).toEqual({
+    expect(
+      parseGroupAction([
+        ['action', 'rename'],
+        ['subject', '🫡'.repeat(81)],
+      ]),
+    ).toEqual({
       status: 'invalid',
     });
   });

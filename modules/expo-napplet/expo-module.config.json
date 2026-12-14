@@ -1,1 +1,5 @@
-{"platforms":["apple","android"],"apple":{"modules":["ExpoNappletModule"]},"android":{"modules":["chat.psstpsst.app.napplet.ExpoNappletModule"]}}
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["ExpoNappletModule"] },
+  "android": { "modules": ["chat.psstpsst.app.napplet.ExpoNappletModule"] }
+}

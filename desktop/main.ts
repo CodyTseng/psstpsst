@@ -48,7 +48,10 @@ import { AppUpdateWindow } from './app-update-window';
 import { UpdatePreferences } from './update-preferences';
 import { DesktopLocalization } from './system-localization';
 import { withLocaleRegion } from '../src/lib/locale';
-import { DesktopNotificationPermissions, type MacNotificationPermissions } from './notification-permissions';
+import {
+  DesktopNotificationPermissions,
+  type MacNotificationPermissions,
+} from './notification-permissions';
 import { BackgroundScheduler } from './background-scheduler';
 import { DatabaseService } from './database-service';
 import { FileService } from './file-service';
@@ -90,15 +93,27 @@ protocol.registerSchemesAsPrivileged([
   },
   {
     scheme: 'psstpsst-file',
-    privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true },
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
+      stream: true,
+    },
   },
 ]);
 
 let mainWindow: BrowserWindow | null = null;
 const applicationWindows = new ApplicationWindows({
-  create: () => createWindow('application'), parent: () => mainWindow, trusted: isTrustedSender,
-  url: () => `${(DEVELOPMENT_RENDERER_ORIGIN ?? 'app://renderer').replace(/\/$/, '')}/application-window`,
-  cleanup: owner => { void databaseService?.cleanupOwner(owner); void fileService?.cleanupOwner(owner); },
+  create: () => createWindow('application'),
+  parent: () => mainWindow,
+  trusted: isTrustedSender,
+  url: () =>
+    `${(DEVELOPMENT_RENDERER_ORIGIN ?? 'app://renderer').replace(/\/$/, '')}/application-window`,
+  cleanup: (owner) => {
+    void databaseService?.cleanupOwner(owner);
+    void fileService?.cleanupOwner(owner);
+  },
 });
 let windowStateStore: WindowStateStore | null = null;
 const screenshotPreviewWindow = new ScreenshotPreviewWindow();
@@ -124,20 +139,27 @@ const desktopLocalization = new DesktopLocalization({
   },
   desktop: process.env.XDG_CURRENT_DESKTOP ?? '',
   helperPath: path.join(
-    app.isPackaged ? path.join(process.resourcesPath, 'app.asar.unpacked/dist/native') : path.join(__dirname, 'native'),
+    app.isPackaged
+      ? path.join(process.resourcesPath, 'app.asar.unpacked/dist/native')
+      : path.join(__dirname, 'native'),
     process.platform === 'win32' ? 'system-localization.exe' : 'system-localization',
   ),
   run: async (file, args) => {
-    const { stdout } = await promisify(execFile)(file, args, { timeout: 1500, maxBuffer: 4096, windowsHide: true });
+    const { stdout } = await promisify(execFile)(file, args, {
+      timeout: 1500,
+      maxBuffer: 4096,
+      windowsHide: true,
+    });
     return stdout;
   },
 });
 const notificationPermissions = new DesktopNotificationPermissions({
   platform: process.platform,
   isSupported: () => Notification.isSupported(),
-  loadMacPermissions: () => createRequire(__filename)(
-    path.join(__dirname, 'native/notification-permissions.node'),
-  ) as MacNotificationPermissions,
+  loadMacPermissions: () =>
+    createRequire(__filename)(
+      path.join(__dirname, 'native/notification-permissions.node'),
+    ) as MacNotificationPermissions,
   openExternal: (url) => shell.openExternal(url),
 });
 const backgroundScheduler = new BackgroundScheduler({
@@ -153,7 +175,10 @@ const trayUnreadIcons = new Map<string, NativeImage>();
 let pendingDeepLink: string | null = null;
 
 const APP_SCHEME = APP_IDENTITY.scheme;
-const DEVELOPMENT_RENDERER_ORIGIN = resolveDevelopmentRendererOrigin(app.isPackaged, process.env.PSSTPSST_RENDERER_URL);
+const DEVELOPMENT_RENDERER_ORIGIN = resolveDevelopmentRendererOrigin(
+  app.isPackaged,
+  process.env.PSSTPSST_RENDERER_URL,
+);
 const NOTIFICATION_ICON_MAX_BYTES = 5 * 1024 * 1024;
 const UPDATE_CHECK_DELAY_MS = 5_000;
 
@@ -181,13 +206,15 @@ function isTrustedRendererLocation(value: string): boolean {
 }
 
 function appDeepLinkFromArgs(args: string[]): string | null {
-  return args.find((value) => {
-    try {
-      return new URL(value).protocol === `${APP_SCHEME}:`;
-    } catch {
-      return false;
-    }
-  }) ?? null;
+  return (
+    args.find((value) => {
+      try {
+        return new URL(value).protocol === `${APP_SCHEME}:`;
+      } catch {
+        return false;
+      }
+    }) ?? null
+  );
 }
 
 function deliverDeepLink(value: string): void {
@@ -225,7 +252,9 @@ async function setTrayUnreadCount(count: number): Promise<void> {
   let icon = trayUnreadIcons.get(cacheKey);
   if (!icon) {
     const physicalSize = logicalSize * 2;
-    const png = await sharp(Buffer.from(trayUnreadSvg(count, physicalSize))).png().toBuffer();
+    const png = await sharp(Buffer.from(trayUnreadSvg(count, physicalSize)))
+      .png()
+      .toBuffer();
     icon = nativeImage.createFromBuffer(png, { scaleFactor: 2 });
     trayUnreadIcons.set(cacheKey, icon);
   }
@@ -237,7 +266,12 @@ function scheduleBackgroundTask(minimumIntervalMinutes: number): void {
 }
 
 function isTrustedSender(event: IpcMainInvokeEvent): boolean {
-  if (event.sender !== mainWindow?.webContents && !applicationWindows.owns(event.sender) && !appUpdateWindow?.owns(event.sender)) return false;
+  if (
+    event.sender !== mainWindow?.webContents &&
+    !applicationWindows.owns(event.sender) &&
+    !appUpdateWindow?.owns(event.sender)
+  )
+    return false;
   if (event.senderFrame !== event.sender.mainFrame) return false;
   return isTrustedRendererLocation(event.senderFrame.url);
 }
@@ -327,7 +361,7 @@ function registerIpcHandlers(): void {
   applicationWindows.register();
   registerNappletHandlers(isTrustedSender, () => mainWindow);
   const updateHandle = (channel: string, listener: (event: IpcMainInvokeEvent) => unknown) => {
-    handle(channel, event => {
+    handle(channel, (event) => {
       if (event.sender !== mainWindow?.webContents && !appUpdateWindow?.owns(event.sender)) {
         throw new Error('Application windows cannot control application updates');
       }
@@ -410,7 +444,9 @@ function registerIpcHandlers(): void {
 
   handle(IPC.vaultImportIdentity, (event, nsec) => vaultGateway!.importIdentity(event, nsec));
   handle(IPC.vaultExecute, (event, command) => vaultGateway!.execute(event, command));
-  handle(IPC.vaultBackup, (event, account, selection) => vaultGateway!.backupIdentity(event, account, selection));
+  handle(IPC.vaultBackup, (event, account, selection) =>
+    vaultGateway!.backupIdentity(event, account, selection),
+  );
   handle(IPC.securityStatus, () => services().secure.accessStatus());
   handle(IPC.securityUnlock, (event, mode, selection) => {
     if (mode !== 'setup' && mode !== 'unlock') throw new Error('Invalid unlock mode');
@@ -421,7 +457,11 @@ function registerIpcHandlers(): void {
   handle(IPC.securityWallet, (event, account, selection) => {
     const owner = BrowserWindow.fromWebContents(event.sender);
     if (!owner) throw new Error('Missing security owner');
-    return credentialSecurity!.ensureWallet(owner, validateString(account, 'account', 64), selection?.language);
+    return credentialSecurity!.ensureWallet(
+      owner,
+      validateString(account, 'account', 64),
+      selection?.language,
+    );
   });
   const preferenceKey = (value: unknown) => {
     const key = validateString(value, 'legacy preference', 128);
@@ -429,7 +469,9 @@ function registerIpcHandlers(): void {
     return key;
   };
   handle(IPC.legacyPreferenceRead, (_event, key) => services().secure.getItem(preferenceKey(key)));
-  handle(IPC.legacyPreferenceDelete, (_event, key) => services().secure.deleteItem(preferenceKey(key)));
+  handle(IPC.legacyPreferenceDelete, (_event, key) =>
+    services().secure.deleteItem(preferenceKey(key)),
+  );
   handle(IPC.proximityRequestPermissions, () => proximityService!.requestPermissions());
   handle(IPC.proximityStartAdvertising, (_event, profile) =>
     proximityService!.startAdvertising(validateString(profile, 'proximity profile', 16 * 1024)),
@@ -479,7 +521,9 @@ function registerIpcHandlers(): void {
   });
   handle(IPC.windowChromeGetAppearance, () => windowAppearance);
   handle(IPC.windowChromeSetTitle, (event, title) => {
-    BrowserWindow.fromWebContents(event.sender)?.setTitle(validateString(title, 'window title', 256));
+    BrowserWindow.fromWebContents(event.sender)?.setTitle(
+      validateString(title, 'window title', 256),
+    );
   });
   handle(IPC.windowChromeSetTheme, (event, theme) => {
     const value = (theme ?? {}) as {
@@ -493,9 +537,13 @@ function registerIpcHandlers(): void {
     if (event.sender === mainWindow?.webContents && value.appearance) {
       const { preference, accent: rawAccent } = value.appearance;
       const accent = parseAccent(rawAccent);
-      if (!['system', 'light', 'dark'].includes(preference) || !accent) throw new TypeError('Invalid window appearance');
+      if (!['system', 'light', 'dark'].includes(preference) || !accent)
+        throw new TypeError('Invalid window appearance');
       const next = { preference, accent: serializeAccent(accent) };
-      if (windowAppearance?.preference !== next.preference || windowAppearance?.accent !== next.accent) {
+      if (
+        windowAppearance?.preference !== next.preference ||
+        windowAppearance?.accent !== next.accent
+      ) {
         windowAppearance = next;
         appUpdateWindow?.setAppearance(next);
       }
@@ -503,15 +551,19 @@ function registerIpcHandlers(): void {
     const backgroundColor = validateHexColor(value.backgroundColor, 'window background');
     const titlebarColor = validateHexColor(value.titlebarColor, 'title bar background');
     const symbolColor = validateHexColor(value.symbolColor, 'title bar symbol');
-    if (
-      value.transparentTitlebar !== undefined &&
-      typeof value.transparentTitlebar !== 'boolean'
-    ) {
+    if (value.transparentTitlebar !== undefined && typeof value.transparentTitlebar !== 'boolean') {
       throw new TypeError('Invalid transparent title bar flag');
     }
-    if (value.titlebarHeight !== undefined && (!Number.isInteger(value.titlebarHeight) || Number(value.titlebarHeight) < 28 || Number(value.titlebarHeight) > 80)) throw new TypeError('Invalid title bar height');
+    if (
+      value.titlebarHeight !== undefined &&
+      (!Number.isInteger(value.titlebarHeight) ||
+        Number(value.titlebarHeight) < 28 ||
+        Number(value.titlebarHeight) > 80)
+    )
+      throw new TypeError('Invalid title bar height');
     const titlebarHeight = applicationWindows.owns(event.sender)
-      ? TITLEBAR_OVERLAY_HEIGHT : Number(value.titlebarHeight ?? TITLEBAR_OVERLAY_HEIGHT);
+      ? TITLEBAR_OVERLAY_HEIGHT
+      : Number(value.titlebarHeight ?? TITLEBAR_OVERLAY_HEIGHT);
     const transparentTitlebar = value.transparentTitlebar === true;
     const window = BrowserWindow.fromWebContents(event.sender);
     if (!window) return;
@@ -519,7 +571,10 @@ function registerIpcHandlers(): void {
     // macOS keeps its inset traffic lights over the renderer's title strip;
     // Windows/Linux draw native caption buttons onto this themed overlay.
     if (process.platform === 'darwin') {
-      window.setWindowButtonPosition({ x: TRAFFIC_LIGHT_POSITION.x, y: TRAFFIC_LIGHT_POSITION.y + (titlebarHeight - TITLEBAR_OVERLAY_HEIGHT) / 2 });
+      window.setWindowButtonPosition({
+        x: TRAFFIC_LIGHT_POSITION.x,
+        y: TRAFFIC_LIGHT_POSITION.y + (titlebarHeight - TITLEBAR_OVERLAY_HEIGHT) / 2,
+      });
     } else {
       window.setTitleBarOverlay({
         color: transparentTitlebar ? 'rgba(0, 0, 0, 0)' : titlebarColor,
@@ -571,9 +626,14 @@ function registerIpcHandlers(): void {
       validateString(contents, 'file contents', 64 * 1024 * 1024),
     ),
   );
-  handle(IPC.fsUpdateJson, (_event, uri, patch) => services().files.updateJson(validateString(uri, 'file URI'), patch));
+  handle(IPC.fsUpdateJson, (_event, uri, patch) =>
+    services().files.updateJson(validateString(uri, 'file URI'), patch),
+  );
   handle(IPC.fsWriteBytes, (_event, uri, bytes) =>
-    services().files.writeBytes(validateString(uri, 'file URI'), validateBytes(bytes, 'file bytes')),
+    services().files.writeBytes(
+      validateString(uri, 'file URI'),
+      validateBytes(bytes, 'file bytes'),
+    ),
   );
   handle(IPC.fsOpenReadHandle, (event, uri, offset) => {
     if (offset != null && (!Number.isSafeInteger(offset) || offset < 0)) {
@@ -780,17 +840,16 @@ function registerIpcHandlers(): void {
     const decipher = createDecipheriv('aes-256-gcm', keyBytes, ivBytes);
     decipher.setAAD(validateBytes(additionalData, 'AES additional data'));
     decipher.setAuthTag(bytes.subarray(bytes.length - 16));
-    return Buffer.concat([
-      decipher.update(bytes.subarray(0, bytes.length - 16)),
-      decipher.final(),
-    ]);
+    return Buffer.concat([decipher.update(bytes.subarray(0, bytes.length - 16)), decipher.final()]);
   });
   handle(IPC.noiseCall, (_event, method, ...args) => {
     if (!noiseService) throw new Error('Noise service has not initialized');
     const handleValue = (value: unknown) => validateString(value, 'Noise handle', 100);
     switch (method) {
-      case 'ensureIdentity': return noiseService.ensureIdentity(validateString(args[0], 'account', 64));
-      case 'removeIdentity': return noiseService.removeIdentity(validateString(args[0], 'account', 64));
+      case 'ensureIdentity':
+        return noiseService.ensureIdentity(validateString(args[0], 'account', 64));
+      case 'removeIdentity':
+        return noiseService.removeIdentity(validateString(args[0], 'account', 64));
       case 'createAccountHandshake': {
         const role = args[1];
         if (role !== 'initiator' && role !== 'responder') throw new Error('Invalid Noise role');
@@ -850,10 +909,7 @@ function registerIpcHandlers(): void {
         ) {
           throw new Error('Invalid Noise payload length');
         }
-        return noiseService.shouldRotateSession(
-          handleValue(args[0]),
-          nextPayloadLength as number,
-        );
+        return noiseService.shouldRotateSession(handleValue(args[0]), nextPayloadLength as number);
       }
       case 'seal': {
         const type = args[1];
@@ -904,9 +960,10 @@ function registerIpcHandlers(): void {
   handle(IPC.dialogNotify, async (_event, options) => {
     if (!options || typeof options !== 'object') throw new Error('Invalid dialog options');
     const title = validateString(options.title, 'dialog title', 512);
-    const message = options.message === undefined
-      ? undefined
-      : validateString(options.message, 'dialog message', 4 * 1024);
+    const message =
+      options.message === undefined
+        ? undefined
+        : validateString(options.message, 'dialog message', 4 * 1024);
     const okLabel = validateString(options.okLabel, 'OK label', 128);
     const dialogOptions: MessageBoxOptions = {
       type: 'info',
@@ -940,11 +997,7 @@ function registerIpcHandlers(): void {
   handle(IPC.dialogShareFile, async (event, uri, name) => {
     const safeUri = validateString(uri, 'file URI');
     if (await services().files.shareFile(event.sender, safeUri)) return true;
-    return services().files.saveFile(
-      event.sender,
-      safeUri,
-      validateString(name, 'filename', 512),
-    );
+    return services().files.saveFile(event.sender, safeUri, validateString(name, 'filename', 512));
   });
   handle(IPC.imageRender, (_event, uri, options) =>
     services().files.renderImage(validateString(uri, 'file URI'), options),
@@ -982,12 +1035,12 @@ function registerIpcHandlers(): void {
     }
     const input = content as Record<string, unknown>;
     const validatedTitle = validateString(input.title, 'notification title', 256);
-    const subtitle = input.subtitle == null
-      ? undefined
-      : validateString(input.subtitle, 'notification subtitle', 256);
-    const body = input.body == null
-      ? undefined
-      : validateString(input.body, 'notification body', 4 * 1024);
+    const subtitle =
+      input.subtitle == null
+        ? undefined
+        : validateString(input.subtitle, 'notification subtitle', 256);
+    const body =
+      input.body == null ? undefined : validateString(input.body, 'notification body', 4 * 1024);
     const icon = await loadNotificationIcon(input.avatarUrl);
     if (mainWindow && isWindowUserPresent(mainWindow)) return true;
     const id = randomUUID();
@@ -1011,9 +1064,7 @@ function registerIpcHandlers(): void {
           console.info(`[notifications] Desktop notification shown; id=${id}`);
         } else {
           const message = error instanceof Error ? error.message : String(error);
-          console.error(
-            `[notifications] Desktop notification failed; id=${id}; error=${message}`,
-          );
+          console.error(`[notifications] Desktop notification failed; id=${id}; error=${message}`);
         }
         resolve(delivered);
       };
@@ -1081,7 +1132,22 @@ function registerIpcHandlers(): void {
   });
   handle(IPC.browserOpenExternal, async (_event, value) => {
     const url = new URL(validateString(value, 'external URL', 8192));
-    if (['javascript:', 'data:', 'file:', 'app:', 'about:', 'chrome:', 'devtools:', 'shell:', 'powershell:', 'cmd:', 'psstpsst-file:'].includes(url.protocol)) throw new Error('invalid-external-url');
+    if (
+      [
+        'javascript:',
+        'data:',
+        'file:',
+        'app:',
+        'about:',
+        'chrome:',
+        'devtools:',
+        'shell:',
+        'powershell:',
+        'cmd:',
+        'psstpsst-file:',
+      ].includes(url.protocol)
+    )
+      throw new Error('invalid-external-url');
     await shell.openExternal(url.href);
   });
 }
@@ -1089,11 +1155,20 @@ function registerIpcHandlers(): void {
 async function registerProtocols(): Promise<void> {
   protocol.handle('psstpsst-file', async (request) => {
     if (request.method === 'OPTIONS') {
-      return localFileResponse(request, new Response(null, { status: 204 }),
-        isTrustedRendererLocation, DEVELOPMENT_RENDERER_ORIGIN ?? 'app://renderer');
+      return localFileResponse(
+        request,
+        new Response(null, { status: 204 }),
+        isTrustedRendererLocation,
+        DEVELOPMENT_RENDERER_ORIGIN ?? 'app://renderer',
+      );
     }
     const response = await net.fetch(services().files.fileUrl(request.url));
-    return localFileResponse(request, response, isTrustedRendererLocation, DEVELOPMENT_RENDERER_ORIGIN ?? 'app://renderer');
+    return localFileResponse(
+      request,
+      response,
+      isTrustedRendererLocation,
+      DEVELOPMENT_RENDERER_ORIGIN ?? 'app://renderer',
+    );
   });
   protocol.handle('app', async (request) => {
     const url = new URL(request.url);
@@ -1135,11 +1210,13 @@ function createWindow(kind: 'main' | 'application' | 'update' = 'main'): Browser
     : null;
   const window = new BrowserWindow({
     title: APP_IDENTITY.name,
-    ...(process.platform === 'linux' ? {
-      icon: app.isPackaged
-        ? path.join(process.resourcesPath, 'app-icon.png')
-        : path.join(__dirname, '../../assets/images/icon.png'),
-    } : {}),
+    ...(process.platform === 'linux'
+      ? {
+          icon: app.isPackaged
+            ? path.join(process.resourcesPath, 'app-icon.png')
+            : path.join(__dirname, '../../assets/images/icon.png'),
+        }
+      : {}),
     ...(bounds ?? (update ? { width: 640, height: 440 } : { width: 960, height: 720 })),
     useContentSize: !bounds,
     minWidth: update ? 560 : WINDOW_MIN_WIDTH,
@@ -1254,8 +1331,7 @@ async function openWindow(): Promise<void> {
   const session = (mainWindow = createWindow()).webContents.session;
   session.setPermissionCheckHandler((webContents, permission, requestingOrigin) => {
     const trusted =
-      webContents === mainWindow?.webContents &&
-      isTrustedRendererLocation(requestingOrigin);
+      webContents === mainWindow?.webContents && isTrustedRendererLocation(requestingOrigin);
     return trusted && isAllowedRendererPermission(permission);
   });
   session.setPermissionRequestHandler((webContents, permission, callback) => {
@@ -1280,10 +1356,17 @@ async function openWindow(): Promise<void> {
 }
 
 async function runClipboardPowerShell(script: string): Promise<string> {
-  const { stdout } = await promisify(execFile)('powershell.exe', [
-    '-NoProfile', '-NonInteractive', '-STA', '-EncodedCommand',
-    Buffer.from(`$ErrorActionPreference = 'Stop'; ${script}`, 'utf16le').toString('base64'),
-  ], { windowsHide: true, timeout: 10000 });
+  const { stdout } = await promisify(execFile)(
+    'powershell.exe',
+    [
+      '-NoProfile',
+      '-NonInteractive',
+      '-STA',
+      '-EncodedCommand',
+      Buffer.from(`$ErrorActionPreference = 'Stop'; ${script}`, 'utf16le').toString('base64'),
+    ],
+    { windowsHide: true, timeout: 10000 },
+  );
   return stdout;
 }
 
@@ -1293,7 +1376,9 @@ async function publishClipboardFile(file: string): Promise<void> {
     clipboard.writeBuffer('public.file-url', Buffer.from(fileUrl));
   } else if (process.platform === 'win32') {
     // CF_HDROP is a predefined Windows format, not an Electron custom buffer.
-    await runClipboardPowerShell(`Add-Type -AssemblyName System.Windows.Forms; $files = New-Object System.Collections.Specialized.StringCollection; [void]$files.Add('${file.replace(/'/g, "''")}'); [System.Windows.Forms.Clipboard]::SetFileDropList($files)`);
+    await runClipboardPowerShell(
+      `Add-Type -AssemblyName System.Windows.Forms; $files = New-Object System.Collections.Specialized.StringCollection; [void]$files.Add('${file.replace(/'/g, "''")}'); [System.Windows.Forms.Clipboard]::SetFileDropList($files)`,
+    );
   } else {
     clipboard.writeBuffer('text/uri-list', Buffer.from(`${fileUrl}\r\n`));
   }
@@ -1301,21 +1386,31 @@ async function publishClipboardFile(file: string): Promise<void> {
 
 async function readClipboardFilePaths(): Promise<string[]> {
   if (process.platform === 'win32') {
-    const result = await runClipboardPowerShell('[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; Add-Type -AssemblyName System.Windows.Forms; ConvertTo-Json -Compress -InputObject @([System.Windows.Forms.Clipboard]::GetFileDropList())');
+    const result = await runClipboardPowerShell(
+      '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; Add-Type -AssemblyName System.Windows.Forms; ConvertTo-Json -Compress -InputObject @([System.Windows.Forms.Clipboard]::GetFileDropList())',
+    );
     const paths: unknown = JSON.parse(result.replace(/^\uFEFF/, '').trim());
     if (!Array.isArray(paths) || paths.some((file) => typeof file !== 'string')) {
       throw new Error('Invalid clipboard file list');
     }
     return paths as string[];
   }
-  const formats = process.platform === 'darwin'
-    ? ['public.file-url'] : ['text/uri-list', 'x-special/gnome-copied-files'];
-  return formats.flatMap((format) => clipboard.readBuffer(format).toString('utf8')
-    .replace(/\0/g, '').split(/\r?\n/).flatMap((url) => {
-      if (!url.startsWith('file://')) return [];
-      // Malformed clipboard references are not evidence that a file is unused.
-      return [fileURLToPath(url)];
-    }));
+  const formats =
+    process.platform === 'darwin'
+      ? ['public.file-url']
+      : ['text/uri-list', 'x-special/gnome-copied-files'];
+  return formats.flatMap((format) =>
+    clipboard
+      .readBuffer(format)
+      .toString('utf8')
+      .replace(/\0/g, '')
+      .split(/\r?\n/)
+      .flatMap((url) => {
+        if (!url.startsWith('file://')) return [];
+        // Malformed clipboard references are not evidence that a file is unused.
+        return [fileURLToPath(url)];
+      }),
+  );
 }
 
 async function start(): Promise<void> {
@@ -1348,8 +1443,13 @@ async function start(): Promise<void> {
   databaseService = new DatabaseService(
     path.join(userDataPath, 'psstpsst.db'),
     (owner) => {
-      const recipients = new Set([owner, mainWindow?.webContents, ...applicationWindows.windows().map(window => window.webContents)]);
-      for (const recipient of recipients) if (recipient && !recipient.isDestroyed()) recipient.send(IPC.databaseChanged, {});
+      const recipients = new Set([
+        owner,
+        mainWindow?.webContents,
+        ...applicationWindows.windows().map((window) => window.webContents),
+      ]);
+      for (const recipient of recipients)
+        if (recipient && !recipient.isDestroyed()) recipient.send(IPC.databaseChanged, {});
     },
     (id) => webContents.fromId(id) ?? null,
   );
@@ -1369,7 +1469,9 @@ async function start(): Promise<void> {
     create: () => {
       const window = createWindow('update');
       const owner = window.webContents.id;
-      window.once('closed', () => { void databaseService?.cleanupOwner(owner); });
+      window.once('closed', () => {
+        void databaseService?.cleanupOwner(owner);
+      });
       return window;
     },
     url: `${(DEVELOPMENT_RENDERER_ORIGIN ?? 'app://renderer').replace(/\/$/, '')}/app-update-window`,
@@ -1379,9 +1481,8 @@ async function start(): Promise<void> {
   const previewUpdater = IS_DEVELOPMENT_APP ? new PreviewAppUpdater(app.getVersion()) : null;
   appUpdateService = new DesktopAppUpdater({
     lastCheckedAt,
-    saveLastCheckedAt: (timestamp) => writeFileAtomic(
-      updateCheckPath, JSON.stringify({ lastCheckedAt: timestamp }),
-    ),
+    saveLastCheckedAt: (timestamp) =>
+      writeFileAtomic(updateCheckPath, JSON.stringify({ lastCheckedAt: timestamp })),
     enabled: true,
     preview: previewUpdater !== null,
     updater: previewUpdater ?? autoUpdater,
@@ -1395,13 +1496,15 @@ async function start(): Promise<void> {
       shuttingDown = true;
       if (mainWindow && !screenshotPreviewWindow.active) windowStateStore?.capture(mainWindow);
       await windowStateStore?.flush();
-      await updatePreferences?.flush().catch(error => console.warn('[updates] Preference flush failed:', error));
+      await updatePreferences
+        ?.flush()
+        .catch((error) => console.warn('[updates] Preference flush failed:', error));
       backgroundScheduler.stop();
       proximityService?.close();
       const results = await Promise.allSettled([
         databaseService?.close() ?? Promise.resolve(),
         noiseService?.close() ?? Promise.resolve(),
-    keyVaultService?.destroy() ?? Promise.resolve(),
+        keyVaultService?.destroy() ?? Promise.resolve(),
       ]);
       for (const result of results) {
         if (result.status === 'rejected') {
@@ -1443,7 +1546,10 @@ async function start(): Promise<void> {
   }
   await openWindow();
   if (app.isPackaged && !IS_DEVELOPMENT_APP) {
-    const updateTimer = setTimeout(() => void appUpdateService?.checkIfDue(), UPDATE_CHECK_DELAY_MS);
+    const updateTimer = setTimeout(
+      () => void appUpdateService?.checkIfDue(),
+      UPDATE_CHECK_DELAY_MS,
+    );
     updateTimer.unref();
   }
 }
@@ -1503,7 +1609,5 @@ app.on('before-quit', (event) => {
     noiseService?.close() ?? Promise.resolve(),
     keyVaultService?.destroy() ?? Promise.resolve(),
   ]);
-  void closeServices
-    .catch(() => undefined)
-    .finally(() => app.exit(0));
+  void closeServices.catch(() => undefined).finally(() => app.exit(0));
 });

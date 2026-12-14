@@ -24,26 +24,34 @@ jest.mock('@/db/client', () => {
     forward_since INTEGER, backward_until INTEGER, pending_forward TEXT, updated_at INTEGER NOT NULL,
     PRIMARY KEY (account_pubkey, relay_url)
   );`);
-  return { db: createAsyncDatabase({
-    async transaction(task: (executor: unknown) => Promise<unknown>) {
-      mockSqlite.exec('BEGIN');
-      try {
-        const result = await task(this);
-        mockSqlite.exec('COMMIT');
-        return result;
-      } catch (error) {
-        mockSqlite.exec('ROLLBACK');
-        throw error;
-      }
-    },
-    async execute(query: string, params: SQLInputValue[], method: string) {
-      const statement = mockSqlite.prepare(query);
-      statement.setReturnArrays(true);
-      if (method === 'run') { statement.run(...params); return { rows: [] }; }
-      mockReads++;
-      return { rows: statement.all(...params) };
-    },
-  }, schema) };
+  return {
+    db: createAsyncDatabase(
+      {
+        async transaction(task: (executor: unknown) => Promise<unknown>) {
+          mockSqlite.exec('BEGIN');
+          try {
+            const result = await task(this);
+            mockSqlite.exec('COMMIT');
+            return result;
+          } catch (error) {
+            mockSqlite.exec('ROLLBACK');
+            throw error;
+          }
+        },
+        async execute(query: string, params: SQLInputValue[], method: string) {
+          const statement = mockSqlite.prepare(query);
+          statement.setReturnArrays(true);
+          if (method === 'run') {
+            statement.run(...params);
+            return { rows: [] };
+          }
+          mockReads++;
+          return { rows: statement.all(...params) };
+        },
+      },
+      schema,
+    ),
+  };
 });
 
 const first = 'wss://first.example';
@@ -56,30 +64,44 @@ beforeEach(() => {
 afterAll(() => mockSqlite.close());
 
 it('migrates a root relay cursor without a trailing slash and preserves its progress', async () => {
-  mockSqlite.prepare('INSERT INTO sync_cursors (account_pubkey, relay_url, forward_since, backward_until, updated_at) VALUES (?, ?, ?, ?, ?)')
+  mockSqlite
+    .prepare(
+      'INSERT INTO sync_cursors (account_pubkey, relay_url, forward_since, backward_until, updated_at) VALUES (?, ?, ?, ?, ?)',
+    )
     .run('a', 'wss://first.example', 100, 20, 1);
   configureSyncRelays('a', ['wss://first.example/']);
-  expect(await getRelaySyncCursor('a', 'wss://first.example'))
-    .toEqual({ forwardSince: 100, backwardUntil: 20 });
-  expect(mockSqlite.prepare('SELECT relay_url FROM sync_cursors').all())
-    .toEqual([{ relay_url: 'wss://first.example/' }]);
+  expect(await getRelaySyncCursor('a', 'wss://first.example')).toEqual({
+    forwardSince: 100,
+    backwardUntil: 20,
+  });
+  expect(mockSqlite.prepare('SELECT relay_url FROM sync_cursors').all()).toEqual([
+    { relay_url: 'wss://first.example/' },
+  ]);
   clearSyncCursorCache('a');
-  expect(await getRelaySyncCursor('a', 'wss://first.example/'))
-    .toEqual({ forwardSince: 100, backwardUntil: 20 });
+  expect(await getRelaySyncCursor('a', 'wss://first.example/')).toEqual({
+    forwardSince: 100,
+    backwardUntil: 20,
+  });
 });
 
 it('merges legacy relay aliases conservatively and persists one canonical cursor', async () => {
-  const insert = mockSqlite.prepare('INSERT INTO sync_cursors (account_pubkey, relay_url, forward_since, backward_until, updated_at) VALUES (?, ?, ?, ?, ?)');
+  const insert = mockSqlite.prepare(
+    'INSERT INTO sync_cursors (account_pubkey, relay_url, forward_since, backward_until, updated_at) VALUES (?, ?, ?, ?, ?)',
+  );
   insert.run('a', 'wss://FIRST.example//?b=2&a=1#fragment', 200, 50, 1);
   insert.run('a', 'wss://first.example?a=1&b=2', 100, 0, 2);
   configureSyncRelays('a', ['https://first.example/?b=2&a=1']);
-  expect(await getRelaySyncCursor('a', 'wss://first.example?a=1&b=2'))
-    .toEqual({ forwardSince: 100, backwardUntil: 50 });
+  expect(await getRelaySyncCursor('a', 'wss://first.example?a=1&b=2')).toEqual({
+    forwardSince: 100,
+    backwardUntil: 50,
+  });
   expect(mockSqlite.prepare('SELECT count(*) AS n FROM sync_cursors').get()).toEqual({ n: 1 });
   await setForwardSince('a', 'https://first.example/?b=2&a=1', 300);
   clearSyncCursorCache('a');
-  expect(await getRelaySyncCursor('a', 'wss://first.example?a=1&b=2'))
-    .toEqual({ forwardSince: 300, backwardUntil: 50 });
+  expect(await getRelaySyncCursor('a', 'wss://first.example?a=1&b=2')).toEqual({
+    forwardSince: 300,
+    backwardUntil: 50,
+  });
 });
 
 it('isolates account/relay progress, normalizes URLs, and restores frontiers after a restart', async () => {
@@ -98,8 +120,14 @@ it('isolates account/relay progress, normalizes URLs, and restores frontiers aft
 });
 
 it('shares one bounded cursor read across independent relay tasks and caches repeated lookups', async () => {
-  const cursors = await Promise.all([getRelaySyncCursor('a', first), getRelaySyncCursor('a', second)]);
-  expect(cursors).toEqual([{ forwardSince: null, backwardUntil: null }, { forwardSince: null, backwardUntil: null }]);
+  const cursors = await Promise.all([
+    getRelaySyncCursor('a', first),
+    getRelaySyncCursor('a', second),
+  ]);
+  expect(cursors).toEqual([
+    { forwardSince: null, backwardUntil: null },
+    { forwardSince: null, backwardUntil: null },
+  ]);
   await getRelaySyncCursor('a', first);
   await getSyncCursor('a');
   expect(mockReads).toBe(1);
@@ -122,7 +150,6 @@ it('seeds a new relay from existing coverage and excludes removed relays', async
   expect(await getRelaySyncCursor('a', second)).toEqual({ forwardSince: 50, backwardUntil: 0 });
 });
 
-
 it('copies the shortest covered interval as a pair and persists concurrent additions before synchronization', async () => {
   const third = 'wss://third.example';
   const fourth = 'wss://fourth.example';
@@ -132,9 +159,13 @@ it('copies the shortest covered interval as a pair and persists concurrent addit
   await setForwardSince('a', second, 200);
   await setBackwardUntil('a', second, 150);
   const added = await Promise.all([
-    getRelaySyncCursor('a', third), getRelaySyncCursor('a', `${third}/`), getRelaySyncCursor('a', fourth),
+    getRelaySyncCursor('a', third),
+    getRelaySyncCursor('a', `${third}/`),
+    getRelaySyncCursor('a', fourth),
   ]);
-  expect(added).toEqual(Array.from({ length: 3 }, () => ({ forwardSince: 200, backwardUntil: 150 })));
+  expect(added).toEqual(
+    Array.from({ length: 3 }, () => ({ forwardSince: 200, backwardUntil: 150 })),
+  );
   expect(mockSqlite.prepare('SELECT count(*) AS n FROM sync_cursors').get()).toEqual({ n: 4 });
   clearSyncCursorCache('a');
   expect(await getRelaySyncCursor('a', third)).toEqual({ forwardSince: 200, backwardUntil: 150 });
@@ -169,7 +200,6 @@ it('prefers configured relay coverage and can inherit stored coverage when repla
   expect(await getRelaySyncCursor('a', fourth)).toEqual({ forwardSince: 50, backwardUntil: 0 });
 });
 
-
 it('preserves unknown frontiers when the least-covered relay has not completed its first page', async () => {
   await setForwardSince('a', first, 200);
   await setBackwardUntil('a', first, 0);
@@ -192,7 +222,10 @@ it('restores fixed forward scans independently per account and normalized relay 
   expect(await getPendingForwardScan('b', first)).toEqual({ ...scan, through: 400 });
   expect(await getRelaySyncCursor('a', first)).toEqual({ forwardSince: 100, backwardUntil: null });
   configureSyncRelays('a', [first, 'wss://new.example']);
-  expect(await getRelaySyncCursor('a', 'wss://new.example')).toEqual({ forwardSince: 100, backwardUntil: null });
+  expect(await getRelaySyncCursor('a', 'wss://new.example')).toEqual({
+    forwardSince: 100,
+    backwardUntil: null,
+  });
   expect(await getPendingForwardScan('a', 'wss://new.example')).toBeNull();
 });
 

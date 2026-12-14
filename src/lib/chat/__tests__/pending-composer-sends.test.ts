@@ -4,7 +4,9 @@ it('holds a send until the chat runtime attaches', async () => {
   const queue = new PendingComposerSends();
   const handler = jest.fn();
   let settled = false;
-  const sending = (queue.send('hello', []) as Promise<void>).then(() => { settled = true; });
+  const sending = (queue.send('hello', []) as Promise<void>).then(() => {
+    settled = true;
+  });
 
   await Promise.resolve();
   expect(settled).toBe(false);

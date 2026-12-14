@@ -1,7 +1,6 @@
-import { platform } from '@/platform';
-import type { NoiseKeyPair, NoisePort, NoiseRole } from '@/platform';
+import { platform, type NoiseKeyPair, type NoisePort, type NoiseRole } from '@/platform';
 
-import { ProximityPacketType } from './proximity-protocol';
+import { type ProximityPacketType } from './proximity-protocol';
 
 function expectLength(value: Uint8Array, length: number, field: string): Uint8Array {
   if (value.length !== length) throw new Error(`Invalid ${field} length`);
@@ -35,7 +34,11 @@ export async function noiseStaticKeyPairFromSeed(
 }
 
 /** Saved static keys remain inside the native module or desktop worker boundary. */
-export async function createAccountNoiseHandshake(account: string, role: NoiseRole, port: NoisePort = platform.noise): Promise<ProximityNoiseHandshake> {
+export async function createAccountNoiseHandshake(
+  account: string,
+  role: NoiseRole,
+  port: NoisePort = platform.noise,
+): Promise<ProximityNoiseHandshake> {
   return { handle: await port.createAccountHandshake(account, role), port, destroyed: false };
 }
 
@@ -169,10 +172,5 @@ export async function createNoiseSecureSession(
   const handle = activeHandshake(state);
   const session = await state.port.finishHandshake(handle, maxRecordSize);
   state.destroyed = true;
-  return new ProximitySecureSession(
-    session.sessionId,
-    session.handle,
-    state.port,
-    maxRecordSize,
-  );
+  return new ProximitySecureSession(session.sessionId, session.handle, state.port, maxRecordSize);
 }

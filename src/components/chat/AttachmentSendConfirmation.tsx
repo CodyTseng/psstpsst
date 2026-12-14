@@ -33,22 +33,12 @@ import {
   type BrowserFile,
   type ComposerMediaKind,
 } from '@/lib/attachments/composer-file';
-import {
-  DEFAULT_IMAGE_SEND_QUALITY,
-  type ImageSendQuality,
-} from '@/lib/attachments/image-quality';
+import { DEFAULT_IMAGE_SEND_QUALITY, type ImageSendQuality } from '@/lib/attachments/image-quality';
 import { formatFileSize } from '@/lib/nostr/file-tags';
 import { DESKTOP_OS, IS_ELECTRON, IS_IOS } from '@/lib/platform';
 import { useChatPrefsStore } from '@/stores/chat-prefs.store';
 import { iconStrokeWidth } from '@/theme/icons';
-import {
-  contentWidth,
-  radius,
-  spacing,
-  typography,
-  uiDensity,
-  useThemeColors,
-} from '@/theme';
+import { contentWidth, radius, spacing, typography, uiDensity, useThemeColors } from '@/theme';
 
 import {
   type DesktopTextInputKeyEvent,
@@ -65,9 +55,7 @@ export type PickedAttachment = {
 };
 
 export type AttachmentConfirmationFile = {
-  source:
-    | { kind: 'uri'; uri: string }
-    | { kind: 'browser'; file: BrowserFile };
+  source: { kind: 'uri'; uri: string } | { kind: 'browser'; file: BrowserFile };
   mime: string;
   name?: string;
   size?: number;
@@ -164,7 +152,16 @@ function VideoPreview({ uri }: { uri: string }) {
       player={player}
       nativeControls={false}
       contentFit="cover"
-      style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
+      style={{
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        width: '100%',
+        height: '100%',
+        pointerEvents: 'none',
+      }}
     />
   );
 }
@@ -252,10 +249,7 @@ function MediaGrid({
     contentWidth.compactSheet,
     width - (IS_ELECTRON ? spacing.xl * 2 : 0),
   );
-  const availableWidth = Math.max(
-    spacing['3xl'],
-    surfaceWidth - spacing.lg * 2,
-  );
+  const availableWidth = Math.max(spacing['3xl'], surfaceWidth - spacing.lg * 2);
   const columns = Math.min(MEDIA_COLUMNS, files.length);
   const single = columns === 1;
   const first = files[0];
@@ -394,9 +388,7 @@ export function AttachmentSendConfirmContent({
     if (enterToSend && !sendDisabled) onSubmit();
   }
 
-  function handleMessageKeyPress(
-    event: NativeSyntheticEvent<TextInputKeyPressEventData>,
-  ) {
+  function handleMessageKeyPress(event: NativeSyntheticEvent<TextInputKeyPressEventData>) {
     if (!IS_ELECTRON) return;
     const desktopEvent = event as DesktopTextInputKeyEvent;
     const nativeEvent = desktopEvent.nativeEvent;
@@ -433,11 +425,7 @@ export function AttachmentSendConfirmContent({
           onImageDimensions={onImageDimensions}
         />
       ) : (
-        <FileList
-          files={files}
-          onRemoveFile={onRemoveFile}
-          onImageDimensions={onImageDimensions}
-        />
+        <FileList files={files} onRemoveFile={onRemoveFile} onImageDimensions={onImageDimensions} />
       )}
       {hasImage ? (
         <View style={{ paddingHorizontal: spacing.sm }}>
@@ -446,9 +434,7 @@ export function AttachmentSendConfirmContent({
             icon={<Gallery size={CONFIRMATION_ICON_SIZE} color={c.textMuted} />}
             title={t('attach.image_quality')}
             value={t(
-              imageQuality === 'optimized'
-                ? 'attach.quality_optimized'
-                : 'attach.quality_original',
+              imageQuality === 'optimized' ? 'attach.quality_optimized' : 'attach.quality_original',
             )}
             onPress={() =>
               onImageQualityChange(imageQuality === 'optimized' ? 'original' : 'optimized')
@@ -466,9 +452,15 @@ export function AttachmentSendConfirmContent({
             justifyContent: 'center',
           }}
         >
-          {IS_IOS
-            ? <GlassSurface color={inputBackgroundColor} borderColor={c.border} cornerRadius={uiDensity.composerActionSize / 2} />
-            : <FloatingMaterial cornerRadius={uiDensity.composerActionSize / 2} />}
+          {IS_IOS ? (
+            <GlassSurface
+              color={inputBackgroundColor}
+              borderColor={c.border}
+              cornerRadius={uiDensity.composerActionSize / 2}
+            />
+          ) : (
+            <FloatingMaterial cornerRadius={uiDensity.composerActionSize / 2} />
+          )}
           <TextInput
             key={enterToSend ? 'enter-send' : 'enter-newline'}
             ref={inputRef}
@@ -496,10 +488,7 @@ export function AttachmentSendConfirmContent({
             }}
           />
         </View>
-        <ComposerSendButton
-          disabled={sendDisabled}
-          onPress={onSubmit}
-        />
+        <ComposerSendButton disabled={sendDisabled} onPress={onSubmit} />
       </View>
     </View>
   );
@@ -520,7 +509,13 @@ function ConfirmationHeader({ title, onClose }: { title: string; onClose: () => 
       <View style={{ position: 'absolute', start: 0 }}>
         <SheetHeaderButton
           onPress={onClose}
-          icon={<X strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={c.text} />}
+          icon={
+            <X
+              strokeWidth={iconStrokeWidth.default}
+              size={uiDensity.headerActionIconSize}
+              color={c.text}
+            />
+          }
           accessibilityLabel={t('common.close')}
         />
       </View>
@@ -545,9 +540,7 @@ export function AttachmentSendConfirmation({
   const { t } = useTranslation();
   const c = useThemeColors();
   const { height } = useWindowDimensions();
-  const [imageQuality, setImageQuality] = useState<ImageSendQuality>(
-    DEFAULT_IMAGE_SEND_QUALITY,
-  );
+  const [imageQuality, setImageQuality] = useState<ImageSendQuality>(DEFAULT_IMAGE_SEND_QUALITY);
   const [message, setMessage] = useState('');
   if (files.length === 0) return null;
 
@@ -555,9 +548,9 @@ export function AttachmentSendConfirmation({
     files.length === 1
       ? t('attach.send_file_title')
       : t('attach.send_files_title', { count: files.length });
-  const canSend = !sendDisabled && files.every(
-    (file) => composerMediaKind(file) !== 'image' || (!!file.width && !!file.height),
-  );
+  const canSend =
+    !sendDisabled &&
+    files.every((file) => composerMediaKind(file) !== 'image' || (!!file.width && !!file.height));
   const confirm = () => {
     if (canSend) onConfirm(imageQuality, message.trim());
   };

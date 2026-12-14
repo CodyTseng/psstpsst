@@ -3,7 +3,10 @@ import { Animated, Platform, StyleSheet, View } from 'react-native';
 
 import { useEmptySearchScroll } from '@/hooks/use-empty-search-scroll';
 
-import { isSearchActivationShortcut, SearchShortcutPaneContext } from '@/components/search/search-shortcut';
+import {
+  isSearchActivationShortcut,
+  SearchShortcutPaneContext,
+} from '@/components/search/search-shortcut';
 
 export const SEARCH_ACTIVATION_TRANSITION_MS = 250;
 
@@ -41,8 +44,8 @@ export function SearchTransition({
   children,
 }: Props) {
   const [progress] = useState(() => new Animated.Value(contentActive ? 1 : 0));
-  const [retainedContent, setRetainedContent] = useState<{ node: ReactNode } | null>(
-    () => contentActive ? { node: activeContent } : null,
+  const [retainedContent, setRetainedContent] = useState<{ node: ReactNode } | null>(() =>
+    contentActive ? { node: activeContent } : null,
   );
   const restingSurface = useRef<View>(null);
   const surface = useRef<View>(null);
@@ -81,9 +84,12 @@ export function SearchTransition({
         // If nothing has focus, the detail owns the window shortcut.
         if (shortcutPane !== 'single') {
           const target = event.target;
-          const insideSurface = target && target instanceof Node
-            && (surface.current as unknown as HTMLElement | null)?.contains(target);
-          const noFocus = !target || target === document.body || target === document.documentElement;
+          const insideSurface =
+            target &&
+            target instanceof Node &&
+            (surface.current as unknown as HTMLElement | null)?.contains(target);
+          const noFocus =
+            !target || target === document.body || target === document.documentElement;
           if (!insideSurface && !(noFocus && shortcutPane === 'detail')) return;
         }
         event.preventDefault();
@@ -117,7 +123,9 @@ export function SearchTransition({
               inputRange: [0, 1],
               outputRange: [1, 0],
             }),
-          }, contentActive ? styles.nonInteractive : styles.interactive]}
+          },
+          contentActive ? styles.nonInteractive : styles.interactive,
+        ]}
       >
         {children}
       </Animated.View>
@@ -126,7 +134,12 @@ export function SearchTransition({
         <Animated.View
           {...(Platform.OS === 'web' ? { inert: !contentActive } : {})}
           aria-hidden={!contentActive || undefined}
-          style={[StyleSheet.absoluteFill, styles.active, { opacity: progress }, contentActive ? styles.interactive : styles.nonInteractive]}
+          style={[
+            StyleSheet.absoluteFill,
+            styles.active,
+            { opacity: progress },
+            contentActive ? styles.interactive : styles.nonInteractive,
+          ]}
         >
           {contentActive ? activeContent : retainedContent?.node}
         </Animated.View>
@@ -136,7 +149,11 @@ export function SearchTransition({
         <View
           {...(Platform.OS === 'web' ? { inert: !active } : {})}
           aria-hidden={!active || undefined}
-          style={[StyleSheet.absoluteFill, styles.activeChrome, active ? styles.passThrough : styles.nonInteractive]}
+          style={[
+            StyleSheet.absoluteFill,
+            styles.activeChrome,
+            active ? styles.passThrough : styles.nonInteractive,
+          ]}
         >
           {activeChrome}
         </View>

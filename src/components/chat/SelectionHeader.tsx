@@ -38,14 +38,28 @@ export function SelectionHeader({ count, onCancel }: Props) {
       <ChromeBackdrop scrollbarOcclusion="top" floatingFadeHeight={height} />
       {/* Centered count, behind the (left-aligned) cancel button. */}
       <View
-        style={{ position: 'absolute', left: 0, right: 0, top: insets.top, bottom: 0, alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: insets.top,
+          bottom: 0,
+          alignItems: 'center',
+          justifyContent: 'center',
+          pointerEvents: 'none',
+        }}
       >
         <AppText variant="subtitle" weight="semibold" style={{ userSelect: 'none' }}>
           {t('chat.selected_count', { count })}
         </AppText>
       </View>
       <View style={{ flexDirection: 'row', paddingHorizontal: spacing.lg }}>
-        <AppButton variant="floating" label={t('common.cancel')} labelNumberOfLines={1} onPress={onCancel} />
+        <AppButton
+          variant="floating"
+          label={t('common.cancel')}
+          labelNumberOfLines={1}
+          onPress={onCancel}
+        />
       </View>
     </View>
   );

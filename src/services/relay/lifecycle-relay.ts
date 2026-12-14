@@ -35,12 +35,15 @@ export class LifecycleRelay extends AbstractRelay {
     if (existing) return existing;
     const ack: { rejection?: RelayPublishRejection } = {};
     this.acknowledgements.set(event.id, ack);
-    const pending = super.publish(event).catch((error: unknown) => {
-      throw ack.rejection ?? error;
-    }).finally(() => {
-      this.acknowledgements.delete(event.id);
-      this.publications.delete(event.id);
-    });
+    const pending = super
+      .publish(event)
+      .catch((error: unknown) => {
+        throw ack.rejection ?? error;
+      })
+      .finally(() => {
+        this.acknowledgements.delete(event.id);
+        this.publications.delete(event.id);
+      });
     this.publications.set(event.id, pending);
     return pending;
   }
@@ -65,7 +68,11 @@ export class LifecycleRelay extends AbstractRelay {
   override _onmessage(event: MessageEvent): void {
     // nostr-tools rejects both negative OKs and socket failures with Error.
     // Record the wire outcome before handing the frame to its normal handler.
-    if (this.acknowledgements.size > 0 && typeof event.data === 'string' && /^\s*\[\s*"OK"/.test(event.data)) {
+    if (
+      this.acknowledgements.size > 0 &&
+      typeof event.data === 'string' &&
+      /^\s*\[\s*"OK"/.test(event.data)
+    ) {
       try {
         const [type, id, ok, reason, params] = JSON.parse(event.data);
         const ack = this.acknowledgements.get(id);
@@ -75,7 +82,9 @@ export class LifecycleRelay extends AbstractRelay {
             parseRelayRetryAfterMs(params),
           );
         }
-      } catch { /* The upstream handler owns malformed frames. */ }
+      } catch {
+        /* The upstream handler owns malformed frames. */
+      }
     }
     super._onmessage(event);
   }

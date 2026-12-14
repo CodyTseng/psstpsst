@@ -1,16 +1,26 @@
 import type { DatabaseSync } from 'node:sqlite';
 
 import { platform } from '@/platform';
-import { deleteWallpaperImage, saveWallpaper, wallpaperLibraryStore, wallpaperStore } from '../chat-wallpaper.service';
+import {
+  deleteWallpaperImage,
+  saveWallpaper,
+  wallpaperLibraryStore,
+  wallpaperStore,
+} from '../chat-wallpaper.service';
 
 jest.mock('@/db/client', () => {
   const { DatabaseSync } = jest.requireActual('node:sqlite');
   const { drizzle } = jest.requireActual('drizzle-orm/sqlite-proxy');
   const sqlite = new DatabaseSync(':memory:');
-  sqlite.exec('CREATE TABLE device_preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)');
+  sqlite.exec(
+    'CREATE TABLE device_preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)',
+  );
   const db = drizzle(async (query: string, parameters: unknown[], method: string) => {
     const statement = sqlite.prepare(query);
-    if (method === 'run') { statement.run(...parameters); return { rows: [] }; }
+    if (method === 'run') {
+      statement.run(...parameters);
+      return { rows: [] };
+    }
     if (method === 'get') {
       const row = statement.get(...parameters);
       return { rows: row ? Object.values(row) : [] };
@@ -19,10 +29,14 @@ jest.mock('@/db/client', () => {
   });
   return { db, sqlite };
 });
-jest.mock('@/platform', () => ({ platform: { fileSystem: {
-  documentDirectoryUri: jest.fn(async () => 'file:///documents/'),
-  delete: jest.fn(async () => {}),
-} } }));
+jest.mock('@/platform', () => ({
+  platform: {
+    fileSystem: {
+      documentDirectoryUri: jest.fn(async () => 'file:///documents/'),
+      delete: jest.fn(async () => {}),
+    },
+  },
+}));
 
 const sqlite = jest.requireMock('@/db/client').sqlite as DatabaseSync;
 function insert(key: string, value: string) {
@@ -35,8 +49,15 @@ const image = JSON.stringify({ kind: 'image', fileName: 'shared.jpg', library: t
 
 beforeEach(() => {
   sqlite.exec('DROP TRIGGER IF EXISTS reject_wallpaper_update; DELETE FROM device_preferences');
-  wallpaperLibraryStore.setState({ images: [{ fileName: 'shared.jpg', uri: 'file:///documents/chat-wallpapers/library/shared.jpg' }],
-    loaded: true, error: false, adding: false, deleting: null });
+  wallpaperLibraryStore.setState({
+    images: [
+      { fileName: 'shared.jpg', uri: 'file:///documents/chat-wallpapers/library/shared.jpg' },
+    ],
+    loaded: true,
+    error: false,
+    adding: false,
+    deleting: null,
+  });
   jest.clearAllMocks();
 });
 afterAll(() => sqlite.close());
@@ -59,7 +80,10 @@ it('resets all referencing accounts while retaining unrelated and malformed pref
   expect(stored('chat.wallpaper.corrupt')).toBe('not JSON');
   expect(stored('unrelated.preference')).toBe(image);
   expect(stored('chat.wallpaper.removed.shared.jpg')).toBe('true');
-  expect(platform.fileSystem.delete).toHaveBeenCalledWith('file:///documents/chat-wallpapers/library/shared.jpg', { idempotent: true });
+  expect(platform.fileSystem.delete).toHaveBeenCalledWith(
+    'file:///documents/chat-wallpapers/library/shared.jpg',
+    { idempotent: true },
+  );
 });
 
 it('rolls back the removal marker and retains image bytes if clearing references fails', async () => {

@@ -17,8 +17,13 @@ export type ParsedInvoice = {
 };
 
 export function parseBolt11Invoice(input: string): ParsedInvoice {
-  const invoice = input.trim().toLowerCase().replace(/^lightning:/, '');
-  const match = invoice.match(/^ln(?:bc|tb|bcrt)(\d+[munp]?)?1[023456789acdefghjklmnpqrstuvwxyz]+$/i);
+  const invoice = input
+    .trim()
+    .toLowerCase()
+    .replace(/^lightning:/, '');
+  const match = invoice.match(
+    /^ln(?:bc|tb|bcrt)(\d+[munp]?)?1[023456789acdefghjklmnpqrstuvwxyz]+$/i,
+  );
   if (!match) throw new Error('invalid_invoice');
   const amountMsat = match[1] ? decodeBolt11AmountMsat(match[1]) : null;
   const details = decodeBolt11Details(invoice);
@@ -44,7 +49,11 @@ function decodeBolt11AmountMsat(amount: string): number {
   }
 }
 
-export function formatSats(msat: number | null | undefined, unit: string, unknown = 'Unknown'): string {
+export function formatSats(
+  msat: number | null | undefined,
+  unit: string,
+  unknown = 'Unknown',
+): string {
   if (msat == null) return unknown;
   const sats = msat / 1000;
   return `${formatNumber(sats)} ${unit}`;
@@ -52,7 +61,9 @@ export function formatSats(msat: number | null | undefined, unit: string, unknow
 
 export function formatNumber(value: number): string {
   if (!Number.isFinite(value)) return '0';
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: value < 1 ? 3 : 0 }).format(value);
+  return new Intl.NumberFormat(undefined, { maximumFractionDigits: value < 1 ? 3 : 0 }).format(
+    value,
+  );
 }
 
 function decodeBolt11Details(

@@ -12,6 +12,16 @@ export interface SecurityPort {
 
 /** An explicit migration allowlist prevents preference migration becoming a credential reader. */
 export function isLegacyPreferenceKey(key: string): boolean {
-  return ['language.preference', 'theme.preference', 'theme.accent', 'chat.enterToSend', 'chat.quickReactions'].includes(key)
-    || key === 'active_account_pubkey' || key === 'notifications.enabled' || /^wallet\.balanceVisible\.[0-9a-f]{16}$/i.test(key);
+  return (
+    [
+      'language.preference',
+      'theme.preference',
+      'theme.accent',
+      'chat.enterToSend',
+      'chat.quickReactions',
+    ].includes(key) ||
+    key === 'active_account_pubkey' ||
+    key === 'notifications.enabled' ||
+    /^wallet\.balanceVisible\.[0-9a-f]{16}$/i.test(key)
+  );
 }

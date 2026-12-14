@@ -1,9 +1,6 @@
 import { create } from 'zustand';
 
-import {
-  normalizeStoredQuickReactions,
-  type QuickReaction,
-} from '@/lib/nostr/quick-reaction';
+import { normalizeStoredQuickReactions, type QuickReaction } from '@/lib/nostr/quick-reaction';
 import {
   getDevicePreference,
   trySetDevicePreference,

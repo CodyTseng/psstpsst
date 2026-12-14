@@ -131,7 +131,14 @@ export function NpubQrSheet({ visible, onClose, npub, name, nip05, toastTarget }
     >
       <NpubShareCard ref={cardRef} npub={npub} name={name} nip05={nip05} />
 
-      <View style={{ alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'center', gap: spacing.xl }}>
+      <View
+        style={{
+          alignSelf: 'stretch',
+          flexDirection: 'row',
+          justifyContent: 'center',
+          gap: spacing.xl,
+        }}
+      >
         <ProfileAction
           icon={
             copied ? (

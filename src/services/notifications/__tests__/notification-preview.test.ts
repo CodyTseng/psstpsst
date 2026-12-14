@@ -44,12 +44,14 @@ describe('getNotificationPreview', () => {
   });
 
   it('uses the standard private-name priority and cached profile picture', async () => {
-    mockRows = [{
-      petname: 'Private nickname',
-      profileDisplayName: 'Profile display name',
-      profileName: 'Profile name',
-      picture: 'https://example.com/avatar.png',
-    }];
+    mockRows = [
+      {
+        petname: 'Private nickname',
+        profileDisplayName: 'Profile display name',
+        profileName: 'Profile name',
+        picture: 'https://example.com/avatar.png',
+      },
+    ];
 
     await expect(getNotificationPreview(rumor(), 'account-pubkey')).resolves.toEqual({
       displayName: 'Private nickname',
@@ -60,12 +62,14 @@ describe('getNotificationPreview', () => {
   });
 
   it('uses a localized attachment label instead of exposing an encrypted file URL', async () => {
-    mockRows = [{
-      petname: null,
-      profileDisplayName: 'Alice',
-      profileName: null,
-      picture: null,
-    }];
+    mockRows = [
+      {
+        petname: null,
+        profileDisplayName: 'Alice',
+        profileName: null,
+        picture: null,
+      },
+    ];
 
     await expect(
       getNotificationPreview(
@@ -95,14 +99,16 @@ describe('getNotificationPreview', () => {
   });
 
   it('uses a group title and sender identity while keeping content-only actions anonymous', async () => {
-    mockRows = [{
-      name: 'Family',
-      memberPubkeys: null,
-      petname: 'Alice',
-      profileDisplayName: null,
-      profileName: null,
-      picture: 'https://example.com/alice.png',
-    }];
+    mockRows = [
+      {
+        name: 'Family',
+        memberPubkeys: null,
+        petname: 'Alice',
+        profileDisplayName: null,
+        profileName: null,
+        picture: 'https://example.com/alice.png',
+      },
+    ];
     const action = rumor({
       tags: [
         ['p', 'account-pubkey'],

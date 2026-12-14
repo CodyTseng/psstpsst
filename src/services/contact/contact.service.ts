@@ -2,13 +2,23 @@ import { and, eq, inArray, notInArray, sql } from 'drizzle-orm';
 import type { Event } from 'nostr-tools';
 
 import { db, type Database } from '@/db/client';
-import { configurationOutbox, contacts, contactSyncState, conversations, replaceableEvents, savedGroups } from '@/db/schema';
+import {
+  configurationOutbox,
+  contacts,
+  contactSyncState,
+  conversations,
+  replaceableEvents,
+  savedGroups,
+} from '@/db/schema';
 import { isValidGroupId } from '@/lib/nostr/group-messaging';
 import { normalizeRelayUrl } from '@/lib/nostr/relay-url';
 
 import { buildSigner } from '../account/account.service';
 import { ownMetaRelays } from '../relay/relay-list.service';
-import { enqueueConfigurationEvent, getPendingConfiguration } from '../relay/configuration-publish.service';
+import {
+  enqueueConfigurationEvent,
+  getPendingConfiguration,
+} from '../relay/configuration-publish.service';
 import {
   ensureReplaceableFresh,
   getReplaceableEvent,
@@ -31,53 +41,103 @@ const LEGACY_SAVED_GROUPS_D = 'psstpsst-saved-groups';
 
 /** Only local legacy rows trigger migration; this coordinate is never fetched. */
 async function hasLegacySavedGroups(accountPubkey: string, tx: Database = db): Promise<boolean> {
-  const cached = await tx.select({ kind: replaceableEvents.kind }).from(replaceableEvents).where(and(
-    eq(replaceableEvents.pubkey, accountPubkey),
-    eq(replaceableEvents.kind, LEGACY_SAVED_GROUPS_KIND),
-    eq(replaceableEvents.dTag, LEGACY_SAVED_GROUPS_D),
-  )).limit(1);
+  const cached = await tx
+    .select({ kind: replaceableEvents.kind })
+    .from(replaceableEvents)
+    .where(
+      and(
+        eq(replaceableEvents.pubkey, accountPubkey),
+        eq(replaceableEvents.kind, LEGACY_SAVED_GROUPS_KIND),
+        eq(replaceableEvents.dTag, LEGACY_SAVED_GROUPS_D),
+      ),
+    )
+    .limit(1);
   if (cached.length) return true;
-  return (await tx.select({ kind: configurationOutbox.kind }).from(configurationOutbox).where(and(
-    eq(configurationOutbox.accountPubkey, accountPubkey),
-    eq(configurationOutbox.kind, LEGACY_SAVED_GROUPS_KIND),
-    eq(configurationOutbox.dTag, LEGACY_SAVED_GROUPS_D),
-  )).limit(1)).length > 0;
+  return (
+    (
+      await tx
+        .select({ kind: configurationOutbox.kind })
+        .from(configurationOutbox)
+        .where(
+          and(
+            eq(configurationOutbox.accountPubkey, accountPubkey),
+            eq(configurationOutbox.kind, LEGACY_SAVED_GROUPS_KIND),
+            eq(configurationOutbox.dTag, LEGACY_SAVED_GROUPS_D),
+          ),
+        )
+        .limit(1)
+    ).length > 0
+  );
 }
 
 async function deleteLegacySavedGroups(accountPubkey: string, tx: Database): Promise<void> {
-  await tx.delete(replaceableEvents).where(and(
-    eq(replaceableEvents.pubkey, accountPubkey),
-    eq(replaceableEvents.kind, LEGACY_SAVED_GROUPS_KIND),
-    eq(replaceableEvents.dTag, LEGACY_SAVED_GROUPS_D),
-  )).run();
-  await tx.delete(configurationOutbox).where(and(
-    eq(configurationOutbox.accountPubkey, accountPubkey),
-    eq(configurationOutbox.kind, LEGACY_SAVED_GROUPS_KIND),
-    eq(configurationOutbox.dTag, LEGACY_SAVED_GROUPS_D),
-  )).run();
+  await tx
+    .delete(replaceableEvents)
+    .where(
+      and(
+        eq(replaceableEvents.pubkey, accountPubkey),
+        eq(replaceableEvents.kind, LEGACY_SAVED_GROUPS_KIND),
+        eq(replaceableEvents.dTag, LEGACY_SAVED_GROUPS_D),
+      ),
+    )
+    .run();
+  await tx
+    .delete(configurationOutbox)
+    .where(
+      and(
+        eq(configurationOutbox.accountPubkey, accountPubkey),
+        eq(configurationOutbox.kind, LEGACY_SAVED_GROUPS_KIND),
+        eq(configurationOutbox.dTag, LEGACY_SAVED_GROUPS_D),
+      ),
+    )
+    .run();
 }
 
-async function readContactSnapshot(accountPubkey: string, tx: Database = db): Promise<Event | null> {
-  return (await tx.select({ event: replaceableEvents.event }).from(replaceableEvents).where(and(
-    eq(replaceableEvents.pubkey, accountPubkey),
-    eq(replaceableEvents.kind, KIND_FOLLOW_SET),
-    eq(replaceableEvents.dTag, CONTACTS_D),
-  )).limit(1))[0]?.event ?? null;
+async function readContactSnapshot(
+  accountPubkey: string,
+  tx: Database = db,
+): Promise<Event | null> {
+  return (
+    (
+      await tx
+        .select({ event: replaceableEvents.event })
+        .from(replaceableEvents)
+        .where(
+          and(
+            eq(replaceableEvents.pubkey, accountPubkey),
+            eq(replaceableEvents.kind, KIND_FOLLOW_SET),
+            eq(replaceableEvents.dTag, CONTACTS_D),
+          ),
+        )
+        .limit(1)
+    )[0]?.event ?? null
+  );
 }
 
 /** Update only saved membership and acceptance, never inferred group metadata. */
-async function reconcileSavedGroups(accountPubkey: string, groupIds: string[], tx: Database): Promise<void> {
+async function reconcileSavedGroups(
+  accountPubkey: string,
+  groupIds: string[],
+  tx: Database,
+): Promise<void> {
   await tx.delete(savedGroups).where(eq(savedGroups.accountPubkey, accountPubkey)).run();
   for (let offset = 0; offset < groupIds.length; offset += 400) {
     const chunk = groupIds.slice(offset, offset + 400);
-    await tx.insert(savedGroups).values(chunk.map((groupId) => ({ accountPubkey, groupId })))
-      .onConflictDoNothing().run();
-    await tx.update(conversations).set({
-      deleted: false, hasReplied: true,
-    }).where(and(
-      eq(conversations.accountPubkey, accountPubkey),
-      inArray(conversations.groupId, chunk),
-    )).run();
+    await tx
+      .insert(savedGroups)
+      .values(chunk.map((groupId) => ({ accountPubkey, groupId })))
+      .onConflictDoNothing()
+      .run();
+    await tx
+      .update(conversations)
+      .set({
+        deleted: false,
+        hasReplied: true,
+      })
+      .where(
+        and(eq(conversations.accountPubkey, accountPubkey), inArray(conversations.groupId, chunk)),
+      )
+      .run();
   }
 }
 
@@ -85,7 +145,8 @@ async function readSyncState(accountPubkey: string, tx: Database = db) {
   const [state] = await tx
     .select()
     .from(contactSyncState)
-    .where(eq(contactSyncState.accountPubkey, accountPubkey)).limit(1);
+    .where(eq(contactSyncState.accountPubkey, accountPubkey))
+    .limit(1);
   return state;
 }
 
@@ -99,7 +160,6 @@ export async function markContactsDirty(accountPubkey: string, tx: Database): Pr
       set: { revision: sql`${contactSyncState.revision} + 1`, dirty: true },
     });
 }
-
 
 export type NostrFollowContactCandidate = {
   pubkey: string;
@@ -254,19 +314,20 @@ export async function importNostrFollowContacts(
  * so the social graph is never exposed — only the user's own devices can read
  * it. Replaceable: the latest event always reflects the latest local state.
  */
-async function publishContactSet(
-  accountPubkey: string,
-  signer: Signer,
-): Promise<void> {
+async function publishContactSet(accountPubkey: string, signer: Signer): Promise<void> {
   if (!signer.nip44Encrypt) return;
   const snapshot = await db.transaction(async (tx) => {
     const state = await readSyncState(accountPubkey, tx);
     if (!state?.dirty) return null;
     return {
       state,
-      entries: await tx.select({ pubkey: contacts.pubkey, petname: contacts.petname })
-        .from(contacts).where(eq(contacts.accountPubkey, accountPubkey)),
-      groupIds: await tx.select({ groupId: savedGroups.groupId }).from(savedGroups)
+      entries: await tx
+        .select({ pubkey: contacts.pubkey, petname: contacts.petname })
+        .from(contacts)
+        .where(eq(contacts.accountPubkey, accountPubkey)),
+      groupIds: await tx
+        .select({ groupId: savedGroups.groupId })
+        .from(savedGroups)
         .where(eq(savedGroups.accountPubkey, accountPubkey)),
     };
   });
@@ -277,8 +338,11 @@ async function publishContactSet(
   // NIP-51 / NIP-02 p-tag shape: ["p", pubkey, relay, petname]. We don't pin a
   // relay, so slot 2 stays empty; the petname rides in slot 3 when set.
   const privateTags = [
-    ...entries.map((e) => e.petname ? ['p', e.pubkey, '', e.petname] : ['p', e.pubkey]),
-    ...groupIds.map(({ groupId }) => groupId).sort().map((groupId) => ['h', groupId]),
+    ...entries.map((e) => (e.petname ? ['p', e.pubkey, '', e.petname] : ['p', e.pubkey])),
+    ...groupIds
+      .map(({ groupId }) => groupId)
+      .sort()
+      .map((groupId) => ['h', groupId]),
   ];
   const content = await signer.nip44Encrypt(accountPubkey, JSON.stringify(privateTags));
   const event = await signer.signEvent({
@@ -301,22 +365,35 @@ async function publishContactSet(
   if ((latest?.id ?? null) !== (previous?.id ?? null)) return;
   // Atomically cache and enqueue the signed snapshot before clearing its dirty
   // revision. The pending queue protects this snapshot until a relay quorum accepts it.
-  const accepted = await enqueueConfigurationEvent(event, async (_event, tx) => {
-    if ((await readSyncState(accountPubkey, tx))?.revision !== state.revision) {
-      throw new Error('Local contact revision changed while signing.');
-    }
-    // Cleanup commits with the new snapshot, so failure keeps the legacy rows.
-    await deleteLegacySavedGroups(accountPubkey, tx);
-    await tx.update(contactSyncState).set({
-      eventCreatedAt: event.created_at, eventId: event.id, dirty: false,
-    }).where(and(
-      eq(contactSyncState.accountPubkey, accountPubkey),
-      eq(contactSyncState.revision, state.revision),
-    ));
-  }, previous?.id ?? null);
+  const accepted = await enqueueConfigurationEvent(
+    event,
+    async (_event, tx) => {
+      if ((await readSyncState(accountPubkey, tx))?.revision !== state.revision) {
+        throw new Error('Local contact revision changed while signing.');
+      }
+      // Cleanup commits with the new snapshot, so failure keeps the legacy rows.
+      await deleteLegacySavedGroups(accountPubkey, tx);
+      await tx
+        .update(contactSyncState)
+        .set({
+          eventCreatedAt: event.created_at,
+          eventId: event.id,
+          dirty: false,
+        })
+        .where(
+          and(
+            eq(contactSyncState.accountPubkey, accountPubkey),
+            eq(contactSyncState.revision, state.revision),
+          ),
+        );
+    },
+    previous?.id ?? null,
+  );
   if (!accepted) return;
   invalidateReplaceableEvent({
-    pubkey: accountPubkey, kind: LEGACY_SAVED_GROUPS_KIND, dTag: LEGACY_SAVED_GROUPS_D,
+    pubkey: accountPubkey,
+    kind: LEGACY_SAVED_GROUPS_KIND,
+    dTag: LEGACY_SAVED_GROUPS_D,
   });
   return;
 }
@@ -358,7 +435,10 @@ export function queueContactSetPublication(accountPubkey: string, signer?: Signe
 
 /** Re-publish the local saved-group read model, then retire its old local
  * event/cache coordinate atomically with the new signed snapshot. */
-export async function migrateLocalSavedGroups(accountPubkey: string, signer: Signer): Promise<void> {
+export async function migrateLocalSavedGroups(
+  accountPubkey: string,
+  signer: Signer,
+): Promise<void> {
   if (!(await hasLegacySavedGroups(accountPubkey))) return;
   await applyContactsEvent(accountPubkey, await readContactSnapshot(accountPubkey), signer);
   const migrated = await db.transaction(async (tx) => {
@@ -479,18 +559,22 @@ export async function applyContactsEvent(
     kind: KIND_FOLLOW_SET,
     dTag: CONTACTS_D,
   });
-  if (latest && (
-    latest.created_at > event.created_at ||
-    (latest.created_at === event.created_at && latest.id !== event.id)
-  )) return;
+  if (
+    latest &&
+    (latest.created_at > event.created_at ||
+      (latest.created_at === event.created_at && latest.id !== event.id))
+  )
+    return;
   let remote: { pubkey: string; petname: string | null }[];
   let groupIds: string[];
   try {
     const json = await signer.nip44Decrypt(accountPubkey, event.content);
     const value: unknown = JSON.parse(json);
-    if (!Array.isArray(value) || value.some((tag) =>
-      !Array.isArray(tag) || tag.some((part) => typeof part !== 'string'),
-    )) return;
+    if (
+      !Array.isArray(value) ||
+      value.some((tag) => !Array.isArray(tag) || tag.some((part) => typeof part !== 'string'))
+    )
+      return;
     const tags = value as string[][];
     const groupTags = tags.filter((tag) => tag[0] === 'h');
     if (groupTags.some((tag) => !isValidGroupId(tag[1]))) return;
@@ -510,10 +594,16 @@ export async function applyContactsEvent(
     if (await getPendingConfiguration(accountPubkey, KIND_FOLLOW_SET, CONTACTS_D, tx)) return;
     if (state?.eventCreatedAt != null && state.eventCreatedAt >= event.created_at) return;
     const cached = await readContactSnapshot(accountPubkey, tx);
-    if (cached && (cached.created_at > event.created_at ||
-      (cached.created_at === event.created_at && cached.id !== event.id))) return;
+    if (
+      cached &&
+      (cached.created_at > event.created_at ||
+        (cached.created_at === event.created_at && cached.id !== event.id))
+    )
+      return;
     if (await hasLegacySavedGroups(accountPubkey, tx)) {
-      const localGroups = await tx.select({ groupId: savedGroups.groupId }).from(savedGroups)
+      const localGroups = await tx
+        .select({ groupId: savedGroups.groupId })
+        .from(savedGroups)
         .where(eq(savedGroups.accountPubkey, accountPubkey));
       groupIds = [...new Set([...localGroups.map(({ groupId }) => groupId), ...groupIds])];
     }

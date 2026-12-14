@@ -6,10 +6,7 @@ import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanima
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { useIsRTL } from '@/i18n/direction';
-import {
-  clampTouchPrimaryPaneWidth,
-  getPrimaryPaneWidth,
-} from '@/lib/layout/wide-layout';
+import { clampTouchPrimaryPaneWidth, getPrimaryPaneWidth } from '@/lib/layout/wide-layout';
 import { useTouchLayoutStore } from '@/stores/touch-layout.store';
 import { radius, spacing, useThemeColors } from '@/theme';
 import { wideLayout } from '@/theme/layout';
@@ -24,9 +21,9 @@ export function PrimaryPane({ windowWidth, children, onWidthChange }: PrimaryPan
   const c = useThemeColors();
   const { t } = useTranslation();
   const isRTL = useIsRTL();
-  const [requestedWidth, setRequestedWidth] = useState<number | null>(() => (
-    useTouchLayoutStore.getState().primaryWidth
-  ));
+  const [requestedWidth, setRequestedWidth] = useState<number | null>(
+    () => useTouchLayoutStore.getState().primaryWidth,
+  );
   const preferredWidth = requestedWidth ?? getPrimaryPaneWidth(windowWidth);
   const initialWidth = clampTouchPrimaryPaneWidth(windowWidth, preferredWidth);
   const paneWidth = useSharedValue(initialWidth);
@@ -77,29 +74,47 @@ export function PrimaryPane({ windowWidth, children, onWidthChange }: PrimaryPan
       });
 
     return Gesture.Race(pan, doubleTap);
-  }, [commitWidth, defaultWidth, dragStartWidth, dragging, isRTL, paneWidth, resetWidth, windowWidth]);
+  }, [
+    commitWidth,
+    defaultWidth,
+    dragStartWidth,
+    dragging,
+    isRTL,
+    paneWidth,
+    resetWidth,
+    windowWidth,
+  ]);
 
   const paneStyle = useAnimatedStyle(() => ({ width: paneWidth.get() }));
   const activeIndicatorStyle = useAnimatedStyle(() => ({
     opacity: dragging.get() ? 1 : 0,
   }));
 
-  const adjustWidth = useCallback((delta: number) => {
-    const next = clampTouchPrimaryPaneWidth(windowWidth, displayedWidth + delta);
-    paneWidth.set(next);
-    commitWidth(next);
-  }, [commitWidth, displayedWidth, paneWidth, windowWidth]);
+  const adjustWidth = useCallback(
+    (delta: number) => {
+      const next = clampTouchPrimaryPaneWidth(windowWidth, displayedWidth + delta);
+      paneWidth.set(next);
+      commitWidth(next);
+    },
+    [commitWidth, displayedWidth, paneWidth, windowWidth],
+  );
 
   return (
-    <Animated.View onLayout={(event) => onWidthChange?.(event.nativeEvent.layout.width)} style={[{
-      flexShrink: 0,
-      // The centered touch target extends into the detail pane. Keep this pane
-      // above its later-rendered sibling so the grip remains fully visible and
-      // draggable from either side of the divider.
-      zIndex: 1,
-      borderEndWidth: StyleSheet.hairlineWidth,
-      borderEndColor: c.border,
-    }, paneStyle]}>
+    <Animated.View
+      onLayout={(event) => onWidthChange?.(event.nativeEvent.layout.width)}
+      style={[
+        {
+          flexShrink: 0,
+          // The centered touch target extends into the detail pane. Keep this pane
+          // above its later-rendered sibling so the grip remains fully visible and
+          // draggable from either side of the divider.
+          zIndex: 1,
+          borderEndWidth: StyleSheet.hairlineWidth,
+          borderEndColor: c.border,
+        },
+        paneStyle,
+      ]}
+    >
       {children}
       <GestureDetector gesture={resize}>
         <Animated.View
@@ -136,20 +151,27 @@ export function PrimaryPane({ windowWidth, children, onWidthChange }: PrimaryPan
             justifyContent: 'center',
           }}
         >
-          <View style={{
-            position: 'absolute',
-            width: wideLayout.paneResizeIndicatorWidth,
-            height: wideLayout.paneResizeIndicatorHeight,
-            borderRadius: radius.full,
-            backgroundColor: c.border,
-          }} />
-          <Animated.View style={[{
-            position: 'absolute',
-            width: wideLayout.paneResizeIndicatorWidth,
-            height: wideLayout.paneResizeIndicatorHeight,
-            borderRadius: radius.full,
-            backgroundColor: c.accent,
-          }, activeIndicatorStyle]} />
+          <View
+            style={{
+              position: 'absolute',
+              width: wideLayout.paneResizeIndicatorWidth,
+              height: wideLayout.paneResizeIndicatorHeight,
+              borderRadius: radius.full,
+              backgroundColor: c.border,
+            }}
+          />
+          <Animated.View
+            style={[
+              {
+                position: 'absolute',
+                width: wideLayout.paneResizeIndicatorWidth,
+                height: wideLayout.paneResizeIndicatorHeight,
+                borderRadius: radius.full,
+                backgroundColor: c.accent,
+              },
+              activeIndicatorStyle,
+            ]}
+          />
         </Animated.View>
       </GestureDetector>
     </Animated.View>

@@ -6,7 +6,11 @@ import { throwIfAborted } from '@/lib/async/abort';
 import { dmService } from '../dm/dm.service';
 import type { RumorTimestamp } from '../dm/rumor-clock';
 import { markDownloaded } from '../files/attachment-index.service';
-import { stageNearbyAttachment, uploadAttachment, type UploadAttachmentResult } from '../files/file-attachment.service';
+import {
+  stageNearbyAttachment,
+  uploadAttachment,
+  type UploadAttachmentResult,
+} from '../files/file-attachment.service';
 import { loadAccountMediaServers } from '../files/media-server.service';
 import {
   ensureNearbyFileRemotelyAvailable,
@@ -158,7 +162,11 @@ class ConversationSendService {
   }): Promise<void> {
     const { accountPubkey, target, reactionId } = opts;
     if (target.deliveryKind === 'proximity') {
-      await proximityService.retractReaction({ accountPubkey, peerPubkey: target.conversationKey, reactionId });
+      await proximityService.retractReaction({
+        accountPubkey,
+        peerPubkey: target.conversationKey,
+        reactionId,
+      });
     } else {
       await dmService.retractReaction(accountPubkey, target.conversationKey, reactionId);
     }
@@ -228,28 +236,35 @@ class ConversationSendService {
       }
     };
     const checkGroup = (key: string, target: ConversationSendTarget) =>
-      checkTarget(key, () => dmService.assertGroupWritable(opts.accountPubkey, target.conversationKey));
+      checkTarget(key, () =>
+        dmService.assertGroupWritable(opts.accountPubkey, target.conversationKey),
+      );
     const assertCanProceed = () => {
       throwIfAborted(opts.signal);
       if (uniqueTargets.size === 0 && firstError) throw firstError;
     };
     for (const [key, target] of uniqueTargets) {
       if (target.deliveryKind === 'proximity') {
-        await checkTarget(key, () => proximityService.assertConversationWritable(opts.accountPubkey, target.conversationKey));
+        await checkTarget(key, () =>
+          proximityService.assertConversationWritable(opts.accountPubkey, target.conversationKey),
+        );
       } else if (target.group) {
         await checkGroup(key, target);
       }
     }
     assertCanProceed();
-    const groupTargets = Array.from(uniqueTargets).filter(([, target]) =>
-      target.deliveryKind === 'relay' && target.group,
+    const groupTargets = Array.from(uniqueTargets).filter(
+      ([, target]) => target.deliveryKind === 'relay' && target.group,
     );
-    const beforeUpload = groupTargets.length > 0 ? async () => {
-      for (const [key, target] of groupTargets) {
-        if (uniqueTargets.has(key)) await checkGroup(key, target);
-      }
-      assertCanProceed();
-    } : undefined;
+    const beforeUpload =
+      groupTargets.length > 0
+        ? async () => {
+            for (const [key, target] of groupTargets) {
+              if (uniqueTargets.has(key)) await checkGroup(key, target);
+            }
+            assertCanProceed();
+          }
+        : undefined;
     const servers = opts.preparedFile ? [] : await loadAccountMediaServers(opts.accountPubkey);
     const hasProximityTarget = Array.from(uniqueTargets.values()).some(
       (target) => target.deliveryKind === 'proximity',
@@ -269,12 +284,14 @@ class ConversationSendService {
       signal: opts.signal,
       beforeUpload,
     };
-    const uploaded = opts.preparedFile ?? (hasProximityTarget
-      ? await stageNearbyAttachment({
-          ...attachmentInput,
-          accountPubkey: opts.accountPubkey,
-        })
-      : await uploadAttachment({ ...attachmentInput, signer: opts.signer }));
+    const uploaded =
+      opts.preparedFile ??
+      (hasProximityTarget
+        ? await stageNearbyAttachment({
+            ...attachmentInput,
+            accountPubkey: opts.accountPubkey,
+          })
+        : await uploadAttachment({ ...attachmentInput, signer: opts.signer }));
     opts.onFileReady?.(uploaded);
     opts.onUploadPrepared?.({ cipherSha256Hex: uploaded.meta.cipherSha256Hex });
     throwIfAborted(opts.signal);

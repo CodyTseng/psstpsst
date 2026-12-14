@@ -16,9 +16,7 @@ import { showToast } from '@/stores/toast.store';
 type BackupOperation = 'export' | 'import';
 type BackupTaskStatus = 'idle' | 'running' | 'presenting' | 'succeeded' | 'failed';
 type BackupImportSource =
-  | Blob
-  | { file: Blob; name?: string }
-  | { uri: string; name?: string; temporary?: boolean };
+  Blob | { file: Blob; name?: string } | { uri: string; name?: string; temporary?: boolean };
 
 type State = {
   operation: BackupOperation | null;

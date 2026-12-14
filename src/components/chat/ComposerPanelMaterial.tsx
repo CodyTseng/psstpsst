@@ -20,7 +20,10 @@ export function ComposerPanelMaterial({ colorScheme }: { colorScheme: 'light' | 
       />
       {/* The light iOS keyboard uses a slightly grayer surface than regular glass. */}
       {IS_IOS && colorScheme === 'light' ? (
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.09)' }]} />
+        <View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.09)' }]}
+        />
       ) : null}
     </>
   );

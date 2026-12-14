@@ -1,6 +1,9 @@
 import { create } from 'zustand';
 
-import { getDevicePreference, trySetDevicePreference } from '@/services/preferences/device-preferences.service';
+import {
+  getDevicePreference,
+  trySetDevicePreference,
+} from '@/services/preferences/device-preferences.service';
 import { wideLayout } from '@/theme/layout';
 
 const PRIMARY_WIDTH_KEY = 'desktop.primaryPaneWidth';
@@ -19,7 +22,11 @@ export const useDesktopLayoutStore = create<State>((set, get) => ({
     if (get().loaded) return;
     try {
       const stored = Number(await getDevicePreference(PRIMARY_WIDTH_KEY));
-      if (!get().loaded && Number.isSafeInteger(stored) && stored >= wideLayout.primaryDesktopMinWidth) {
+      if (
+        !get().loaded &&
+        Number.isSafeInteger(stored) &&
+        stored >= wideLayout.primaryDesktopMinWidth
+      ) {
         set({ primaryWidth: stored });
       }
     } catch (error) {

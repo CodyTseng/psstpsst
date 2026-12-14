@@ -13,11 +13,11 @@ host-verified main-frame origin. WebLN `enable()` does not request consent.
 Everyday use is initially selected, but nothing is saved until Continue.
 Closing the chooser cancels only the current request.
 
-| Initial choice | Saved configuration |
-| --- | --- |
-| Manual | Initialized, full trust off, no generated rules |
-| Everyday use | Initialized, full trust off, ordinary permanent allow rules below |
-| Fully trust | Initialized, full trust on, no generated rules |
+| Initial choice | Saved configuration                                               |
+| -------------- | ----------------------------------------------------------------- |
+| Manual         | Initialized, full trust off, no generated rules                   |
+| Everyday use   | Initialized, full trust off, ordinary permanent allow rules below |
+| Fully trust    | Initialized, full trust on, no generated rules                    |
 
 An authorization row's existence records completed initialization, including Manual
 with no rules. No selected preset is stored. Initialization commits consent and

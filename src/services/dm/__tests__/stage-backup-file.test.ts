@@ -40,7 +40,9 @@ it('copies bounded chunks and closes the file before consuming it', async () => 
   });
   await expect(withStagedBackupFile(file, consume)).resolves.toBe('imported');
   expect(writer.writeBytes.mock.calls.map(([bytes]) => bytes.length)).toEqual([
-    chunkSize, chunkSize, 3,
+    chunkSize,
+    chunkSize,
+    3,
   ]);
   expect(platform.fileSystem.delete).toHaveBeenCalledWith('cache/backup-drop-test', {
     idempotent: true,
@@ -58,8 +60,10 @@ it('closes and deletes partial input when staging fails', async () => {
 
 it('cleans up after invalid input without masking the import failure', async () => {
   jest.mocked(platform.fileSystem.delete).mockRejectedValueOnce(new Error('cleanup'));
-  await expect(withStagedBackupFile(input(3), async () => {
-    throw new Error('invalid backup');
-  })).rejects.toThrow('invalid backup');
+  await expect(
+    withStagedBackupFile(input(3), async () => {
+      throw new Error('invalid backup');
+    }),
+  ).rejects.toThrow('invalid backup');
   expect(platform.fileSystem.delete).toHaveBeenCalledTimes(1);
 });

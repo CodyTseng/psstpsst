@@ -20,11 +20,7 @@ type Props = {
  * The shared backdrop for persistent app chrome. Floating rows blur the
  * content progressively, with a separate tint for control legibility.
  */
-export function ChromeBackdrop({
-  frosted = true,
-  scrollbarOcclusion,
-  floatingFadeHeight,
-}: Props) {
+export function ChromeBackdrop({ frosted = true, scrollbarOcclusion, floatingFadeHeight }: Props) {
   const c = useThemeColors();
   const blurAvailable = useChromeEdgeBlurAvailable();
   const canBlur = frosted && blurAvailable;
@@ -42,10 +38,7 @@ export function ChromeBackdrop({
       : {};
 
   return (
-    <View
-      style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}
-      {...electronOcclusionProps}
-    >
+    <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]} {...electronOcclusionProps}>
       {floatingFadeHeight !== undefined && edge ? (
         <View style={{ position: 'absolute', left: 0, right: 0, [edge]: 0, height: fadeHeight }}>
           {canBlur ? <ChromeEdgeBlur edge={edge} height={fadeHeight} /> : null}
@@ -61,7 +54,10 @@ export function ChromeBackdrop({
         <FrostedBackdrop surface="background" />
       ) : (
         <View
-          style={[StyleSheet.absoluteFill, { backgroundColor: c.background, pointerEvents: 'none' }]}
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: c.background, pointerEvents: 'none' },
+          ]}
         />
       )}
     </View>

@@ -2,11 +2,13 @@ import { measureMessageScrollOffset, MESSAGE_CELL_ATTRIBUTE } from '../message-s
 
 function root({ targetTop = 80, targetHeight = 200, top = 0, scrollTop = 2071 } = {}) {
   const cell = {
-    getAttribute: (name: string) => name === MESSAGE_CELL_ATTRIBUTE ? 'target' : null,
+    getAttribute: (name: string) => (name === MESSAGE_CELL_ATTRIBUTE ? 'target' : null),
     getBoundingClientRect: () => ({ top: top + targetTop, height: targetHeight }),
   };
   return {
-    scrollTop, scrollHeight: 6963, clientHeight: 793,
+    scrollTop,
+    scrollHeight: 6963,
+    clientHeight: 793,
     getBoundingClientRect: () => ({ top, height: 793 }),
     querySelectorAll: () => [cell],
   };
@@ -49,13 +51,26 @@ describe('measured inverted message scrolling', () => {
   });
 
   it('clamps to the actual scroll range', () => {
-    expect(measureMessageScrollOffset(root({ scrollTop: 10, targetTop: 600 }), 'target', 0.5, 50, 100)?.offset).toBe(0);
-    expect(measureMessageScrollOffset(root({ scrollTop: 6000, targetTop: -1000 }), 'target', 0.5, 50, 100)?.offset).toBe(6170);
+    expect(
+      measureMessageScrollOffset(root({ scrollTop: 10, targetTop: 600 }), 'target', 0.5, 50, 100)
+        ?.offset,
+    ).toBe(0);
+    expect(
+      measureMessageScrollOffset(
+        root({ scrollTop: 6000, targetTop: -1000 }),
+        'target',
+        0.5,
+        50,
+        100,
+      )?.offset,
+    ).toBe(6170);
   });
 
   it('does not fabricate geometry for absent or unlaid-out targets', () => {
     expect(measureMessageScrollOffset(root(), 'missing', 0.5, 50, 100)).toBeNull();
-    expect(measureMessageScrollOffset(root({ targetHeight: 0 }), 'target', 0.5, 50, 100)).toBeNull();
+    expect(
+      measureMessageScrollOffset(root({ targetHeight: 0 }), 'target', 0.5, 50, 100),
+    ).toBeNull();
     expect(measureMessageScrollOffset(null, 'target', 0.5, 50, 100)).toBeNull();
   });
 });

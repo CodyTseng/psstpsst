@@ -4,10 +4,7 @@ const HASH = 'ab'.repeat(32);
 
 describe('BUD-10 Blossom URI', () => {
   it('builds the Nearby form with ordered xs hints and no as or sz', () => {
-    const uri = buildBlossomUri(HASH, [
-      'https://ONE.example/',
-      'https://two.example/path/',
-    ]);
+    const uri = buildBlossomUri(HASH, ['https://ONE.example/', 'https://two.example/path/']);
 
     expect(uri).toBe(
       `blossom:${HASH}.bin?xs=https%3A%2F%2Fone.example%2F&xs=https%3A%2F%2Ftwo.example%2Fpath`,

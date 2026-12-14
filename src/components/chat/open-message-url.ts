@@ -11,7 +11,8 @@ export async function openMessageUrl(href: string): Promise<void> {
   try {
     const url = new URL(href);
     if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-      if (!await platform.urlOpener.openExternalUrl(href)) throw new Error('external-open-failed');
+      if (!(await platform.urlOpener.openExternalUrl(href)))
+        throw new Error('external-open-failed');
       return;
     }
     const { activePubkey: account, status } = useActiveAccount.getState();

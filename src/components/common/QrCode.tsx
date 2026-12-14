@@ -20,11 +20,7 @@ type Props = {
   color?: string;
 };
 
-function finderOrigin(
-  x: number,
-  y: number,
-  matrixSize: number,
-): readonly [number, number] | null {
+function finderOrigin(x: number, y: number, matrixSize: number): readonly [number, number] | null {
   const far = matrixSize - 7;
   if (x < 7 && y < 7) return [0, 0];
   if (x >= far && y < 7) return [far, 0];
@@ -55,7 +51,13 @@ export function QrCode({ data, size, color }: Props) {
 }
 
 /** A changed colour pair starts a fresh deferred draw instead of showing stale pixels. */
-function QrCodeSurface({ data, size, color, backgroundColor, cacheKey: key }: {
+function QrCodeSurface({
+  data,
+  size,
+  color,
+  backgroundColor,
+  cacheKey: key,
+}: {
   data: string;
   size: number;
   color: string;
@@ -75,7 +77,8 @@ function QrCodeSurface({ data, size, color, backgroundColor, cacheKey: key }: {
       const dots: string[] = [];
       for (let row = 0; row < bitMatrix.length; row++) {
         for (let column = 0; column < bitMatrix.length; column++) {
-          if (bitMatrix[row]?.[column] !== 1 || finderOrigin(column, row, bitMatrix.length)) continue;
+          if (bitMatrix[row]?.[column] !== 1 || finderOrigin(column, row, bitMatrix.length))
+            continue;
           dots.push(`M${column + 0.5} ${row}a.5.5 0 1 1 0 1a.5.5 0 1 1 0-1Z`);
         }
       }
@@ -83,7 +86,11 @@ function QrCodeSurface({ data, size, color, backgroundColor, cacheKey: key }: {
       return (
         <G key="pieces" scale={pieceSize}>
           <Path d={dots.join('')} fill={color} />
-          {[[0, 0], [far, 0], [0, far]].map(([originX, originY]) => (
+          {[
+            [0, 0],
+            [far, 0],
+            [0, far],
+          ].map(([originX, originY]) => (
             <G key={`eye:${originX}:${originY}`}>
               <Rect
                 x={originX + 0.5}
@@ -95,14 +102,7 @@ function QrCodeSurface({ data, size, color, backgroundColor, cacheKey: key }: {
                 stroke={color}
                 strokeWidth={1}
               />
-              <Rect
-                x={originX + 2}
-                y={originY + 2}
-                width={3}
-                height={3}
-                rx={1.5}
-                fill={color}
-              />
+              <Rect x={originX + 2} y={originY + 2} width={3} height={3} rx={1.5} fill={color} />
             </G>
           ))}
         </G>

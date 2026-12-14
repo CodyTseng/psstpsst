@@ -23,7 +23,9 @@ afterEach(async () => {
   await snapshots.stop();
   await fs.rm(directory, { recursive: true, force: true });
 });
-const publish = async (file: string) => { clipboardPaths = [file]; };
+const publish = async (file: string) => {
+  clipboardPaths = [file];
+};
 
 it('keeps only the currently referenced snapshot after repeated copies', async () => {
   await snapshots.copy(source, 'report.pdf', publish);
@@ -39,7 +41,11 @@ it('keeps only the currently referenced snapshot after repeated copies', async (
 it('cleans up failed publications without removing the preceding clipboard file', async () => {
   await snapshots.copy(source, 'report.pdf', publish);
   const previous = clipboardPaths[0];
-  await expect(snapshots.copy(source, 'new.pdf', async () => { throw new Error('Clipboard busy'); })).rejects.toThrow('Clipboard busy');
+  await expect(
+    snapshots.copy(source, 'new.pdf', async () => {
+      throw new Error('Clipboard busy');
+    }),
+  ).rejects.toThrow('Clipboard busy');
   expect(await fs.readdir(root)).toHaveLength(1);
   expect(await fs.readFile(previous, 'utf8')).toBe('original');
 });
@@ -68,8 +74,13 @@ it('periodically cleans up files after another application replaces the clipboar
     await snapshots.start();
     clipboardPaths = [];
     let observed!: () => void;
-    const sweepStarted = new Promise<void>((resolve) => { observed = resolve; });
-    readClipboardPaths.mockImplementation(async () => { observed(); return clipboardPaths; });
+    const sweepStarted = new Promise<void>((resolve) => {
+      observed = resolve;
+    });
+    readClipboardPaths.mockImplementation(async () => {
+      observed();
+      return clipboardPaths;
+    });
     expect(intervals.mock.calls.at(-1)?.[1]).toBe(60_000);
     const tick = intervals.mock.calls.at(-1)![0] as () => void;
     tick();
@@ -95,10 +106,14 @@ it('preserves snapshots when clipboard reads fail and retries the next sweep', a
 it('serializes a cleanup behind a publication still in progress', async () => {
   let release!: () => void;
   let entered!: () => void;
-  const publicationEntered = new Promise<void>((resolve) => { entered = resolve; });
+  const publicationEntered = new Promise<void>((resolve) => {
+    entered = resolve;
+  });
   const copying = snapshots.copy(source, 'report.pdf', async (file) => {
     entered();
-    await new Promise<void>((resolve) => { release = resolve; });
+    await new Promise<void>((resolve) => {
+      release = resolve;
+    });
     clipboardPaths = [file];
   });
   await publicationEntered;
@@ -110,10 +125,12 @@ it('serializes a cleanup behind a publication still in progress', async () => {
 });
 
 it('does not delete a snapshot if publication takes effect before reporting an error', async () => {
-  await expect(snapshots.copy(source, 'report.pdf', async (file) => {
-    clipboardPaths = [file];
-    throw new Error('Publication interrupted');
-  })).rejects.toThrow('Publication interrupted');
+  await expect(
+    snapshots.copy(source, 'report.pdf', async (file) => {
+      clipboardPaths = [file];
+      throw new Error('Publication interrupted');
+    }),
+  ).rejects.toThrow('Publication interrupted');
   expect(await fs.readFile(clipboardPaths[0], 'utf8')).toBe('original');
   clipboardPaths = [];
   await snapshots.cleanup();

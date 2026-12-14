@@ -19,10 +19,7 @@ export type MembershipReplayResult = {
 };
 
 /** Oldest-to-newest under the shared Nostr tie-break. */
-export function compareMembershipActionOrder(
-  a: MessageOrderKey,
-  b: MessageOrderKey,
-): number {
+export function compareMembershipActionOrder(a: MessageOrderKey, b: MessageOrderKey): number {
   if (a.orderAt !== b.orderAt) return a.orderAt - b.orderAt;
   return b.id.localeCompare(a.id);
 }

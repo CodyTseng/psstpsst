@@ -15,6 +15,8 @@ export function useAttachmentTransfer(
 ): AttachmentTransferProgress | null {
   const key = url
     ? attachmentDownloadKey(accountPubkey, url)
-    : accountPubkey && rumorId ? attachmentTransferKey(accountPubkey, rumorId) : '';
+    : accountPubkey && rumorId
+      ? attachmentTransferKey(accountPubkey, rumorId)
+      : '';
   return useStore(attachmentTransferStore, (state) => state.byKey[key] ?? null);
 }

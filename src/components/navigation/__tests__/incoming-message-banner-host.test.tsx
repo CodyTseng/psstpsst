@@ -11,10 +11,16 @@ jest.mock('expo-router', () => ({
   router: {},
 }));
 jest.mock('@/components/chat/IncomingMessageBanner', () => ({ IncomingMessageBanner: () => null }));
-jest.mock('@/components/navigation/responsive-stack-router', () => ({ PRIMARY_PANE_RESET_MARKER: 'primary' }));
-jest.mock('@/hooks/use-quiet-message-requests', () => ({ useQuietMessageRequests: () => mockRequests }));
+jest.mock('@/components/navigation/responsive-stack-router', () => ({
+  PRIMARY_PANE_RESET_MARKER: 'primary',
+}));
+jest.mock('@/hooks/use-quiet-message-requests', () => ({
+  useQuietMessageRequests: () => mockRequests,
+}));
 jest.mock('@/stores/active-account.store', () => ({ useActiveAccount: () => 'self' }));
-jest.mock('@/stores/unread-count.store', () => ({ useUnreadIndicatorPreference: () => ({ enabled: mockIndicatorsEnabled, resolved: true }) }));
+jest.mock('@/stores/unread-count.store', () => ({
+  useUnreadIndicatorPreference: () => ({ enabled: mockIndicatorsEnabled, resolved: true }),
+}));
 
 it.each([
   { indicators: false, quiet: false, resolved: true, enabled: false },
@@ -25,7 +31,9 @@ it.each([
   mockIndicatorsEnabled = settings.indicators;
   mockRequests = { quiet: settings.quiet, resolved: settings.resolved };
   let renderer!: ReactTestRenderer;
-  act(() => { renderer = create(<IncomingMessageBannerHost wide />); });
+  act(() => {
+    renderer = create(<IncomingMessageBannerHost wide />);
+  });
   const banner = renderer.root.findByType(IncomingMessageBanner);
   expect(banner.props.enabled).toBe(settings.enabled);
   expect(banner.props.quietRequests).toBe(!settings.resolved || settings.quiet);

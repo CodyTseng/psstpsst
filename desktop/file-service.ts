@@ -28,11 +28,7 @@ type OwnedWriteHandle = { ownerId: number; handle: FileHandle; offset: number };
 type OwnedUpload = { ownerId: number; controller: AbortController };
 
 function encodePath(relativePath: string): string {
-  return relativePath
-    .split(path.sep)
-    .filter(Boolean)
-    .map(encodeURIComponent)
-    .join('/');
+  return relativePath.split(path.sep).filter(Boolean).map(encodeURIComponent).join('/');
 }
 
 export class FileService {
@@ -163,10 +159,21 @@ export class FileService {
 
   async updateJson(uri: string, patch: JsonObject): Promise<void> {
     const file = this.resolveMutable(uri);
-    await updateJson(file, patch, async () => {
-      try { return await fs.readFile(file, 'utf8'); }
-      catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null; throw error; }
-    }, async text => { await writeFileAtomic(file, text, { encoding: 'utf8' }); });
+    await updateJson(
+      file,
+      patch,
+      async () => {
+        try {
+          return await fs.readFile(file, 'utf8');
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+          throw error;
+        }
+      },
+      async (text) => {
+        await writeFileAtomic(file, text, { encoding: 'utf8' });
+      },
+    );
   }
 
   async writeBytes(uri: string, bytes: Uint8Array): Promise<void> {
@@ -276,7 +283,8 @@ export class FileService {
     const destination = this.resolveMutable(toUri);
     if (!overwrite && (await this.stat(toUri)).exists) throw new Error('Destination exists');
     const response = await fetch(this.validateRemoteUrl(urlValue));
-    if (!response.ok || !response.body) throw new Error(`Download failed with HTTP ${response.status}`);
+    if (!response.ok || !response.body)
+      throw new Error(`Download failed with HTTP ${response.status}`);
     const temporary = `${destination}.${randomUUID()}.download`;
     try {
       const output = createWriteStream(temporary, { flags: 'wx' });
@@ -311,7 +319,12 @@ export class FileService {
     options: { httpMethod: 'POST' | 'PUT' | 'PATCH'; headers?: Record<string, string> },
     operationId: string,
     onProgress?: (sentBytes: number, totalBytes: number) => void,
-  ): Promise<{ status: number; body: string; headers?: Record<string, string>; cancelled?: boolean }> {
+  ): Promise<{
+    status: number;
+    body: string;
+    headers?: Record<string, string>;
+    cancelled?: boolean;
+  }> {
     const controller = new AbortController();
     let source: Readable | undefined;
     let input: Readable | undefined;
@@ -332,7 +345,11 @@ export class FileService {
         signal: controller.signal,
       } as RequestInit & { duplex: 'half' });
       onProgress?.(totalBytes, totalBytes);
-      return { status: response.status, body: await response.text(), headers: Object.fromEntries(response.headers.entries()) };
+      return {
+        status: response.status,
+        body: await response.text(),
+        headers: Object.fromEntries(response.headers.entries()),
+      };
     } catch (error) {
       // Undici normally tears the body down, but explicitly close both sides so
       // TLS/connect failures cannot leave a paused file descriptor behind.
@@ -403,10 +420,7 @@ export class FileService {
     const name = path.basename(result.filePaths[0]);
     const importDirectory = path.join(this.roots.cache, 'imports');
     await fs.mkdir(importDirectory, { recursive: true });
-    const destination = path.join(
-      importDirectory,
-      `${randomUUID()}-${name}`,
-    );
+    const destination = path.join(importDirectory, `${randomUUID()}-${name}`);
     await fs.copyFile(result.filePaths[0], destination, fs.constants.COPYFILE_EXCL);
     return { uri: this.toUri(destination), name };
   }
@@ -427,9 +441,7 @@ export class FileService {
   async shareFile(owner: WebContents, sourceUri: string): Promise<boolean> {
     if (process.platform !== 'darwin') return false;
     const window = BrowserWindow.fromWebContents(owner);
-    new ShareMenu({ filePaths: [this.resolve(sourceUri)] }).popup(
-      window ? { window } : undefined,
-    );
+    new ShareMenu({ filePaths: [this.resolve(sourceUri)] }).popup(window ? { window } : undefined);
     return true;
   }
 
@@ -529,7 +541,8 @@ export class FileService {
               await fs.mkdir(path.dirname(destination), { recursive: true });
               const input = await new Promise<Readable>((streamResolve, streamReject) =>
                 zipFile.openReadStream(entry, (streamError, stream) => {
-                  if (streamError || !stream) streamReject(streamError ?? new Error('Invalid ZIP entry'));
+                  if (streamError || !stream)
+                    streamReject(streamError ?? new Error('Invalid ZIP entry'));
                   else streamResolve(stream);
                 }),
               );

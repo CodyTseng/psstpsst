@@ -8,7 +8,8 @@ enum LocalRelayEvents {
   }
 
   static func subscribe(_ listener: @escaping (String) -> Void) -> NSObjectProtocol {
-    NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { notification in
+    NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) {
+      notification in
       if let message = notification.userInfo?["message"] as? String { listener(message) }
     }
   }

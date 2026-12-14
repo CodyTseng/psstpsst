@@ -23,7 +23,15 @@ type ConversationMenuOptions = {
 export function conversationMenuItems(
   t: TFunction,
   c: ThemeColors,
-  { unread, pinned, muted, onToggleUnread, onTogglePin, onToggleMute, onDelete }: ConversationMenuOptions,
+  {
+    unread,
+    pinned,
+    muted,
+    onToggleUnread,
+    onTogglePin,
+    onToggleMute,
+    onDelete,
+  }: ConversationMenuOptions,
 ): HeaderActionMenuButtonItem[] {
   const contextMenuItems: HeaderActionMenuButtonItem[] = [];
   if (onToggleUnread) {
@@ -44,13 +52,7 @@ export function conversationMenuItems(
       key: 'pin',
       systemImage: pinned ? 'pin.fill' : 'pin',
       title: t(pinned ? 'conversations.unpin' : 'conversations.pin'),
-      icon: (
-        <Pin
-          size={MENU_ICON_SIZE}
-          color={c.text}
-          fill={pinned ? c.text : 'transparent'}
-        />
-      ),
+      icon: <Pin size={MENU_ICON_SIZE} color={c.text} fill={pinned ? c.text : 'transparent'} />,
       onPress: onTogglePin,
     });
   }

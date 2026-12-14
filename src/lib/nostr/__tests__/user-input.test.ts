@@ -6,9 +6,7 @@ jest.mock('@/lib/nostr/nip05', () => ({
   queryNip05Profile: jest.fn(),
 }));
 
-const queryNip05ProfileMock = queryNip05Profile as jest.MockedFunction<
-  typeof queryNip05Profile
->;
+const queryNip05ProfileMock = queryNip05Profile as jest.MockedFunction<typeof queryNip05Profile>;
 
 describe('resolveNostrUserInput', () => {
   beforeEach(() => {

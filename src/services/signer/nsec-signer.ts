@@ -42,14 +42,14 @@ export class NsecSigner implements Signer {
   }
 
   async nip04Encrypt(peerPubkey: string, plaintext: string): Promise<string> {
-    await new Promise<void>(resolve => setTimeout(resolve, 0));
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
     const result = await nip04.encrypt(checkedState(this).privkey, peerPubkey, plaintext);
     checkedState(this);
     return result;
   }
 
   async nip04Decrypt(peerPubkey: string, ciphertext: string): Promise<string> {
-    await new Promise<void>(resolve => setTimeout(resolve, 0));
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
     const result = await nip04.decrypt(checkedState(this).privkey, peerPubkey, ciphertext);
     checkedState(this);
     return result;

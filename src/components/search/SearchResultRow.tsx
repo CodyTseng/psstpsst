@@ -78,13 +78,9 @@ export function SearchResultRow({
   const isGroup = Array.isArray(groupMemberPubkeys);
   const resolvedAvatarPubkey = avatarPubkey ?? counterpartyPubkey;
   const avatarUsesCounterparty = resolvedAvatarPubkey === counterpartyPubkey;
-  const counterpartyRelayPubkey = identityKind === 'relay' && !isGroup
-    ? counterpartyPubkey
-    : null;
+  const counterpartyRelayPubkey = identityKind === 'relay' && !isGroup ? counterpartyPubkey : null;
   const avatarRelayPubkey =
-    identityKind === 'relay' && !avatarUsesCounterparty
-      ? resolvedAvatarPubkey
-      : null;
+    identityKind === 'relay' && !avatarUsesCounterparty ? resolvedAvatarPubkey : null;
   const counterpartyProfile = useProfile(counterpartyRelayPubkey);
   const counterpartyContact = useContact(accountPubkey, counterpartyRelayPubkey ?? '');
   const avatarProfile = useProfile(avatarRelayPubkey);
@@ -104,12 +100,8 @@ export function SearchResultRow({
         displayName: counterpartyProfile?.displayName,
         name: counterpartyProfile?.name,
       });
-  const resolvedAvatarProfile = avatarUsesCounterparty
-    ? counterpartyProfile
-    : avatarProfile;
-  const resolvedAvatarContact = avatarUsesCounterparty
-    ? counterpartyContact
-    : avatarContact;
+  const resolvedAvatarProfile = avatarUsesCounterparty ? counterpartyProfile : avatarProfile;
+  const resolvedAvatarContact = avatarUsesCounterparty ? counterpartyContact : avatarContact;
   const avatarName = resolveDisplayName(resolvedAvatarPubkey ?? '', {
     petname: resolvedAvatarContact?.petname,
     displayName: resolvedAvatarProfile?.displayName,

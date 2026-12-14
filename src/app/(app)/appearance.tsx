@@ -25,13 +25,15 @@ export default function AppearanceSettings() {
   const setPreference = useThemeStore((s) => s.setPreference);
 
   return (
-    <AppScreen
-      edges={[]}
-      floatingHeader={
-        <ScreenHeader title={t('settings.appearance')} />
-      }
-    >
-      <ScrollView contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingTop: titleClearance + spacing.sm, paddingBottom: spacing['2xl'], gap: spacing.xl }}>
+    <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('settings.appearance')} />}>
+      <ScrollView
+        contentContainerStyle={{
+          paddingHorizontal: spacing.lg,
+          paddingTop: titleClearance + spacing.sm,
+          paddingBottom: spacing['2xl'],
+          gap: spacing.xl,
+        }}
+      >
         <View style={{ gap: spacing.sm }}>
           <SectionLabel>{t('appearance.mode')}</SectionLabel>
           <OptionGroup

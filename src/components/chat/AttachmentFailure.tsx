@@ -36,12 +36,7 @@ export function AttachmentFailure({
       ) : (
         <AlertTriangle size={iconSize} color={failureColor} />
       )}
-      <AppText
-        variant="caption"
-        tone="danger"
-        align="center"
-        style={{ color: failureColor }}
-      >
+      <AppText variant="caption" tone="danger" align="center" style={{ color: failureColor }}>
         {t(copy.reasonKey)}
       </AppText>
       {copy.actionKey ? (

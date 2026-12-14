@@ -127,4 +127,8 @@ const zhHant: typeof en = {
   color_picker: '顏色選擇器',
 };
 
-export const designGalleryTranslations: Partial<Record<string, typeof en>> = { en, zh, 'zh-Hant': zhHant };
+export const designGalleryTranslations: Partial<Record<string, typeof en>> = {
+  en,
+  zh,
+  'zh-Hant': zhHant,
+};

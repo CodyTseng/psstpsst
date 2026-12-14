@@ -9,9 +9,15 @@ jest.mock('expo-camera', () => ({
   CameraView: () => null,
   useCameraPermissions: () => [{ granted: true }, jest.fn()],
 }));
-jest.mock('@solar-icons/react-native/category/video/Linear/Camera', () => ({ Camera: () => null }), { virtual: true });
+jest.mock(
+  '@solar-icons/react-native/category/video/Linear/Camera',
+  () => ({ Camera: () => null }),
+  { virtual: true },
+);
 jest.mock('lucide-react-native/icons/x', () => () => null);
-jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0 }),
+}));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 jest.mock('@/lib/platform', () => ({ IS_ELECTRON: true }));
 jest.mock('@/platform', () => ({}));
@@ -35,19 +41,29 @@ it('keeps blocking chat until the Electron camera modal finishes exiting', () =>
     onCaptured: jest.fn(),
   };
   let renderer!: ReactTestRenderer;
-  act(() => { renderer = create(<PhotoCaptureModal {...props} visible={false} />); });
+  act(() => {
+    renderer = create(<PhotoCaptureModal {...props} visible={false} />);
+  });
   try {
     expect(overlayPresentation.getSnapshot()).toBe(false);
-    act(() => { renderer.update(<PhotoCaptureModal {...props} visible />); });
+    act(() => {
+      renderer.update(<PhotoCaptureModal {...props} visible />);
+    });
     expect(overlayPresentation.getSnapshot()).toBe(true);
     const [close, shutter] = renderer.root.findAllByType(IconButton);
     expect(close.props).toMatchObject({ accessibilityLabel: 'common.close', variant: 'overlay' });
     expect(shutter.props).toMatchObject({ accessibilityLabel: 'Take photo', variant: 'overlay' });
-    act(() => { renderer.update(<PhotoCaptureModal {...props} visible={false} />); });
+    act(() => {
+      renderer.update(<PhotoCaptureModal {...props} visible={false} />);
+    });
     expect(overlayPresentation.getSnapshot()).toBe(true);
-    act(() => { renderer.root.findByType(Modal).props.onDismiss(); });
+    act(() => {
+      renderer.root.findByType(Modal).props.onDismiss();
+    });
     expect(overlayPresentation.getSnapshot()).toBe(false);
   } finally {
-    act(() => { renderer.unmount(); });
+    act(() => {
+      renderer.unmount();
+    });
   }
 });

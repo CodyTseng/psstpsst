@@ -17,7 +17,10 @@ import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/Scre
 import { ExternalInvoicePayment } from '@/components/wallet/external-invoice-payment';
 import { WalletAmountDisplay } from '@/components/wallet/WalletAmountDisplay';
 import { WalletPaymentConfirmSheet } from '@/components/wallet/WalletPaymentConfirmSheet';
-import { WalletPaymentStatus, type WalletPaymentStatusValue } from '@/components/wallet/WalletPaymentStatus';
+import {
+  WalletPaymentStatus,
+  type WalletPaymentStatusValue,
+} from '@/components/wallet/WalletPaymentStatus';
 import { useInvoiceTransaction } from '@/hooks/use-invoice-transaction';
 import { useWallets } from '@/hooks/use-wallets';
 import { backSafely } from '@/lib/navigation';
@@ -33,7 +36,7 @@ import {
   payInvoice,
   refreshWallet,
   tryCacheLocalInvoiceTransaction,
-  WalletError,
+  type WalletError,
   type WalletRow,
 } from '@/services/wallet/wallet.service';
 import { useActiveAccount } from '@/stores/active-account.store';
@@ -135,8 +138,7 @@ export default function WalletInvoiceScreen() {
   function handlePrimaryAction() {
     if (!parsedInvoice || !wallet) return;
     if (paymentStatus !== 'idle') return;
-    const paymentWallet =
-      wallets.find((candidate) => candidate.id === paymentWalletId) ?? wallet;
+    const paymentWallet = wallets.find((candidate) => candidate.id === paymentWalletId) ?? wallet;
     paymentWalletRef.current = paymentWallet;
     setPaymentWalletId(paymentWallet.id);
     setPaymentConfirmOpen(true);
@@ -189,7 +191,8 @@ export default function WalletInvoiceScreen() {
         cancel: t('common.cancel'),
       });
       const now = Math.floor(Date.now() / 1000);
-      const nwcResult = result && typeof result === 'object' ? (result as Record<string, unknown>) : {};
+      const nwcResult =
+        result && typeof result === 'object' ? (result as Record<string, unknown>) : {};
       await cacheLocalInvoiceTransaction(paymentWallet, {
         invoice: parsedInvoice.invoice,
         type: 'outgoing',
@@ -207,12 +210,16 @@ export default function WalletInvoiceScreen() {
       setPaymentStatus('success');
     } catch (err) {
       setPaymentStatus('idle');
-      void platform.confirmationDialog.notify({ title: walletErrorMessage(t, err as WalletError), okLabel: t('common.ok') });
+      void platform.confirmationDialog.notify({
+        title: walletErrorMessage(t, err as WalletError),
+        okLabel: t('common.ok'),
+      });
     }
   }
 
   return (
-    <AppScreen edges={[]}
+    <AppScreen
+      edges={[]}
       floatingHeader={
         <ScreenHeader
           title={t(externalPaymentView ? 'wallet.other_payment_options' : 'wallet.invoice')}
@@ -238,83 +245,105 @@ export default function WalletInvoiceScreen() {
           />
         </View>
       ) : (
-        <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: titleClearance + spacing.lg, gap: spacing.xl }}>
+        <ScrollView
+          contentContainerStyle={{
+            padding: spacing.lg,
+            paddingTop: titleClearance + spacing.lg,
+            gap: spacing.xl,
+          }}
+        >
           {parsedInvoice ? (
-          <>
-            <View style={{ alignItems: 'center', gap: spacing.md }}>
-              <WalletAmountDisplay amount={displayAmount} />
-            </View>
+            <>
+              <View style={{ alignItems: 'center', gap: spacing.md }}>
+                <WalletAmountDisplay amount={displayAmount} />
+              </View>
 
-            <ListGroup>
-              <CopyableDetailRow
-                title={t('wallet.invoice')}
-                value={parsedInvoice.invoice}
-                copied={copiedField === 'invoice'}
-                onCopy={() => void copy('invoice', parsedInvoice.invoice)}
-              />
-              {paymentHash ? (
+              <ListGroup>
                 <CopyableDetailRow
-                  title={t('wallet.payment_hash')}
-                  value={paymentHash}
-                  copied={copiedField === 'payment_hash'}
-                  onCopy={() => void copy('payment_hash', paymentHash)}
+                  title={t('wallet.invoice')}
+                  value={parsedInvoice.invoice}
+                  copied={copiedField === 'invoice'}
+                  onCopy={() => void copy('invoice', parsedInvoice.invoice)}
+                />
+                {paymentHash ? (
+                  <CopyableDetailRow
+                    title={t('wallet.payment_hash')}
+                    value={paymentHash}
+                    copied={copiedField === 'payment_hash'}
+                    onCopy={() => void copy('payment_hash', paymentHash)}
+                  />
+                ) : null}
+                {preimage ? (
+                  <CopyableDetailRow
+                    title={t('wallet.preimage')}
+                    value={preimage}
+                    copied={copiedField === 'preimage'}
+                    onCopy={() => void copy('preimage', preimage)}
+                  />
+                ) : null}
+              </ListGroup>
+
+              {payableWithExternalWallet ? (
+                <ExternalInvoicePayment
+                  invoice={parsedInvoice.invoice}
+                  showPaymentRequest={false}
                 />
               ) : null}
-              {preimage ? (
-                <CopyableDetailRow
-                  title={t('wallet.preimage')}
-                  value={preimage}
-                  copied={copiedField === 'preimage'}
-                  onCopy={() => void copy('preimage', preimage)}
-                />
-              ) : null}
-            </ListGroup>
 
-            {payableWithExternalWallet ? (
-              <ExternalInvoicePayment invoice={parsedInvoice.invoice} showPaymentRequest={false} />
-            ) : null}
-
-            <ListGroup>
-              <ListRow
-                title={t('wallet.status')}
-                value={status ? statusLabel(t, status, isSender) : t('wallet.unknown')}
-                valueTone={status ? statusValueTone(status) : 'muted'}
-              />
-              {description ? (
-                <ListRow title={t('wallet.description')} value={description} valueMultiline />
-              ) : null}
-              {transaction?.feesPaidMsat != null ? (
+              <ListGroup>
                 <ListRow
-                  title={t('wallet.fee')}
-                  value={formatSats(transaction.feesPaidMsat, t('wallet.sats_unit'), t('wallet.unknown'))}
+                  title={t('wallet.status')}
+                  value={status ? statusLabel(t, status, isSender) : t('wallet.unknown')}
+                  valueTone={status ? statusValueTone(status) : 'muted'}
+                />
+                {description ? (
+                  <ListRow title={t('wallet.description')} value={description} valueMultiline />
+                ) : null}
+                {transaction?.feesPaidMsat != null ? (
+                  <ListRow
+                    title={t('wallet.fee')}
+                    value={formatSats(
+                      transaction.feesPaidMsat,
+                      t('wallet.sats_unit'),
+                      t('wallet.unknown'),
+                    )}
+                  />
+                ) : null}
+                {createdAt ? (
+                  <ListRow
+                    title={t('wallet.created_at')}
+                    value={formatDateTime(createdAt, undefined, dateTimeFormatPreferences)}
+                  />
+                ) : null}
+                {settledAt ? (
+                  <ListRow
+                    title={t('wallet.settled_at')}
+                    value={formatDateTime(settledAt, undefined, dateTimeFormatPreferences)}
+                  />
+                ) : null}
+                {expiresAt ? (
+                  <ListRow
+                    title={t('wallet.expires_at')}
+                    value={formatDateTime(expiresAt, undefined, dateTimeFormatPreferences)}
+                  />
+                ) : null}
+              </ListGroup>
+
+              {payableWithConnectedWallet ? (
+                <ActionRow
+                  layout="vertical"
+                  confirm={{ label: t('wallet.continue'), onPress: handlePrimaryAction }}
+                  dismiss={{
+                    label: t('wallet.other_payment_options'),
+                    onPress: openExternalPaymentOptions,
+                  }}
                 />
               ) : null}
-              {createdAt ? (
-                <ListRow title={t('wallet.created_at')} value={formatDateTime(createdAt, undefined, dateTimeFormatPreferences)} />
-              ) : null}
-              {settledAt ? (
-                <ListRow title={t('wallet.settled_at')} value={formatDateTime(settledAt, undefined, dateTimeFormatPreferences)} />
-              ) : null}
-              {expiresAt ? (
-                <ListRow title={t('wallet.expires_at')} value={formatDateTime(expiresAt, undefined, dateTimeFormatPreferences)} />
-              ) : null}
-            </ListGroup>
-
-            {payableWithConnectedWallet ? (
-              <ActionRow
-                layout="vertical"
-                confirm={{ label: t('wallet.continue'), onPress: handlePrimaryAction }}
-                dismiss={{
-                  label: t('wallet.other_payment_options'),
-                  onPress: openExternalPaymentOptions,
-                }}
-              />
-            ) : null}
-          </>
-        ) : (
-          <AppText variant="body" tone="muted" align="center">
-            {t('wallet.invalid_invoice')}
-          </AppText>
+            </>
+          ) : (
+            <AppText variant="body" tone="muted" align="center">
+              {t('wallet.invalid_invoice')}
+            </AppText>
           )}
         </ScrollView>
       )}
@@ -346,11 +375,7 @@ function parseInvoiceParam(value: string): ParsedInvoice | null {
   }
 }
 
-function statusLabel(
-  t: (key: string) => string,
-  status: InvoiceStatus,
-  isSender: boolean,
-): string {
+function statusLabel(t: (key: string) => string, status: InvoiceStatus, isSender: boolean): string {
   switch (status) {
     case 'paid':
       return t('wallet.invoice_status_paid');

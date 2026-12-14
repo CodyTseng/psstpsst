@@ -96,24 +96,14 @@ function verticalOcclusionBoundary(
   rect: ScrollBounds,
   edge: 'top' | 'bottom',
 ): number {
-  const probeX = clamp(
-    rect.right - EDGE_INSET_PX - THUMB_THICKNESS_PX / 2,
-    rect.left,
-    rect.right,
-  );
+  const probeX = clamp(rect.right - EDGE_INSET_PX - THUMB_THICKNESS_PX / 2, rect.left, rect.right);
   const probeY = edge === 'top' ? rect.top + 0.5 : rect.bottom - 0.5;
   let boundary = edge === 'top' ? rect.top : rect.bottom;
 
-  for (const candidate of document.querySelectorAll(
-    `[${OCCLUSION_ATTRIBUTE}="${edge}"]`,
-  )) {
+  for (const candidate of document.querySelectorAll(`[${OCCLUSION_ATTRIBUTE}="${edge}"]`)) {
     // A malformed marker inside the scroll content or around the whole scroll
     // surface cannot be chrome covering that surface.
-    if (
-      candidate === target ||
-      target.contains(candidate) ||
-      candidate.contains(target)
-    ) {
+    if (candidate === target || target.contains(candidate) || candidate.contains(target)) {
       continue;
     }
 
@@ -248,8 +238,7 @@ export function installElectronScrollbarVisibility(): void {
   document.addEventListener(
     'scroll',
     (event) => {
-      const target =
-        event.target instanceof Element ? event.target : document.scrollingElement;
+      const target = event.target instanceof Element ? event.target : document.scrollingElement;
       if (!target) return;
       if (Date.now() - lastUserScrollInputAt > USER_SCROLL_INPUT_WINDOW_MS) return;
       if (target.closest(`[${HIDDEN_ATTRIBUTE}="true"]`)) {

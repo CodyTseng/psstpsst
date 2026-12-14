@@ -33,10 +33,7 @@ const proximityPubkeys = new Map<string, string>();
  * private key through React state. Live database readers call this as they
  * resolve; `ensureProximityIdentity` also seeds it with the authoritative key.
  */
-export function rememberProximityPubkey(
-  accountPubkey: string,
-  proximityPubkey: string,
-): string {
+export function rememberProximityPubkey(accountPubkey: string, proximityPubkey: string): string {
   proximityPubkeys.set(accountPubkey, proximityPubkey);
   return proximityPubkey;
 }
@@ -52,20 +49,45 @@ async function loadOrCreate(accountPubkey: string): Promise<ProximityIdentity> {
     .from(proximityAccounts)
     .where(eq(proximityAccounts.accountPubkey, accountPubkey))
     .limit(1);
-  const material = await vaultAccess.execute({ method: 'ensureProximity', account: accountPubkey }) as { pubkey: string; key: VaultKey };
+  const material = (await vaultAccess.execute({
+    method: 'ensureProximity',
+    account: accountPubkey,
+  })) as { pubkey: string; key: VaultKey };
   const proximityPubkey = material.pubkey;
   const now = Math.floor(Date.now() / 1000);
   const displayName = normalizeOrRandomProximityDisplayName(
-    row && row.displayName === verificationCodeFromPubkey(row.proximityPubkey) ? '' : row?.displayName ?? '',
+    row && row.displayName === verificationCodeFromPubkey(row.proximityPubkey)
+      ? ''
+      : (row?.displayName ?? ''),
   );
   if (!row || row.proximityPubkey !== proximityPubkey || row.displayName !== displayName) {
-    await db.insert(proximityAccounts)
-      .values({ accountPubkey, proximityPubkey, displayName, createdAt: row?.createdAt ?? now, updatedAt: now })
-      .onConflictDoUpdate({ target: proximityAccounts.accountPubkey, set: { proximityPubkey, displayName, updatedAt: now } });
+    await db
+      .insert(proximityAccounts)
+      .values({
+        accountPubkey,
+        proximityPubkey,
+        displayName,
+        createdAt: row?.createdAt ?? now,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: proximityAccounts.accountPubkey,
+        set: { proximityPubkey, displayName, updatedAt: now },
+      });
   }
   const noisePubkey = await platform.noise.ensureIdentity(accountPubkey);
-  const binding = await vaultAccess.execute({ method: 'bindProximityNoise', account: accountPubkey, noisePubkey: bytesToHex(noisePubkey) }) as string;
-  return { accountPubkey, proximityPubkey, displayName, noisePubkey, noiseBindingSignature: hexToBytes(binding) };
+  const binding = (await vaultAccess.execute({
+    method: 'bindProximityNoise',
+    account: accountPubkey,
+    noisePubkey: bytesToHex(noisePubkey),
+  })) as string;
+  return {
+    accountPubkey,
+    proximityPubkey,
+    displayName,
+    noisePubkey,
+    noiseBindingSignature: hexToBytes(binding),
+  };
 }
 
 export function ensureProximityIdentity(accountPubkey: string): Promise<ProximityIdentity> {
@@ -87,7 +109,11 @@ export function ensureProximityIdentity(accountPubkey: string): Promise<Proximit
 /** Reusable event-signing boundary for protocols that explicitly use the local Proximity identity. */
 export async function getProximityEventSigner(accountPubkey: string): Promise<Signer> {
   const identity = await ensureProximityIdentity(accountPubkey);
-  return createVaultSigner({ account: accountPubkey, role: 'proximity', pubkey: identity.proximityPubkey });
+  return createVaultSigner({
+    account: accountPubkey,
+    role: 'proximity',
+    pubkey: identity.proximityPubkey,
+  });
 }
 
 export async function hasProximityIdentity(accountPubkey: string): Promise<boolean> {
@@ -141,8 +167,6 @@ export async function removeProximityIdentity(accountPubkey: string): Promise<vo
   proximityPubkeys.delete(accountPubkey);
   await vaultAccess.execute({ method: 'removeProximity', account: accountPubkey });
   await platform.noise.removeIdentity(accountPubkey);
-  await db
-    .delete(proximityAccounts)
-    .where(eq(proximityAccounts.accountPubkey, accountPubkey));
+  await db.delete(proximityAccounts).where(eq(proximityAccounts.accountPubkey, accountPubkey));
   await removeProximityEnabledPreference(accountPubkey);
 }

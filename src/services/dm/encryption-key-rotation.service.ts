@@ -105,9 +105,13 @@ type RotationCheck = Pick<RotationContext, 'accountPubkey' | 'signal'> & {
 };
 
 /** Check the signed announcement before preparing a signer or rotating. */
-export async function rotateEncryptionKeyIfDue(
-  { accountPubkey, signal, now, canRotate = () => true, prepare }: RotationCheck,
-): Promise<boolean> {
+export async function rotateEncryptionKeyIfDue({
+  accountPubkey,
+  signal,
+  now,
+  canRotate = () => true,
+  prepare,
+}: RotationCheck): Promise<boolean> {
   const isCurrent = () => !signal?.aborted && dmService.getAccountPubkey() === accountPubkey;
   const isDue = async () => {
     const intervalDays = await getKeyRotationIntervalDays(accountPubkey);
@@ -120,9 +124,13 @@ export async function rotateEncryptionKeyIfDue(
     // A just-received declaration may still be getting written to the cache.
     const live = dmService.getLatestKeyAnnouncement();
     const announcement = live && (!cached || isNewerEvent(live, cached)) ? live : cached;
-    if (!announcement || getEncryptionPubkeyFromEvent(announcement) !== currentKey.pubkey) return false;
+    if (!announcement || getEncryptionPubkeyFromEvent(announcement) !== currentKey.pubkey)
+      return false;
     const createdAt = getEncryptionKeyAnnouncementCreatedAt(announcement);
-    return createdAt !== null && (now ?? Math.floor(Date.now() / 1000)) - createdAt >= intervalDays * SECONDS_PER_DAY;
+    return (
+      createdAt !== null &&
+      (now ?? Math.floor(Date.now() / 1000)) - createdAt >= intervalDays * SECONDS_PER_DAY
+    );
   };
   if (!(await isDue()) || !canRotate()) return false;
   const context = await prepare();
@@ -131,7 +139,11 @@ export async function rotateEncryptionKeyIfDue(
     await rotateEncryptionKey({ accountPubkey, signal, ...context });
     return true;
   } finally {
-    try { await context.signer.destroy?.(); } catch { /* The rotation has settled. */ }
+    try {
+      await context.signer.destroy?.();
+    } catch {
+      /* The rotation has settled. */
+    }
   }
 }
 
@@ -152,17 +164,25 @@ export function startEncryptionKeyRotationChecks(accountPubkey: string, signal: 
         accountPubkey,
         signal,
         canRotate: () => {
-          const ready = isActive() && selfEventStream.hasCaughtUpKeyAnnouncement(accountPubkey) &&
+          const ready =
+            isActive() &&
+            selfEventStream.hasCaughtUpKeyAnnouncement(accountPubkey) &&
             !relayMessageOutbox.isSending(accountPubkey);
           deferred = !ready;
           return ready;
         },
         prepare: async () => {
           const [account, dmRelays, announcementRelays] = await Promise.all([
-            getAccount(accountPubkey), loadAccountDmRelays(accountPubkey), ownKeyAnnouncementRelays(accountPubkey),
+            getAccount(accountPubkey),
+            loadAccountDmRelays(accountPubkey),
+            ownKeyAnnouncementRelays(accountPubkey),
           ]);
           if (!account || signal.aborted) throw new Error('Messaging session is no longer active.');
-          const signer = await createSigner({ accountPubkey, signerType: account.signerType, signerPayload: account.signerPayload });
+          const signer = await createSigner({
+            accountPubkey,
+            signerType: account.signerType,
+            signerPayload: account.signerPayload,
+          });
           return { signer, dmRelays, announcementRelays };
         },
       });
@@ -177,9 +197,13 @@ export function startEncryptionKeyRotationChecks(accountPubkey: string, signal: 
     if (state === 'active') void run();
     else clearTimeout(timer);
   });
-  signal.addEventListener('abort', () => {
-    clearTimeout(timer);
-    unsubscribe();
-  }, { once: true });
+  signal.addEventListener(
+    'abort',
+    () => {
+      clearTimeout(timer);
+      unsubscribe();
+    },
+    { once: true },
+  );
   void run();
 }

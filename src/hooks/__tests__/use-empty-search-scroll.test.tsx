@@ -6,12 +6,14 @@ it('dismisses empty desktop search on wheel or scroll and cleans up for results'
   const originalDocument = Object.getOwnPropertyDescriptor(globalThis, 'document');
   Object.defineProperty(globalThis, 'document', { configurable: true, value: {} });
   const listeners = new Map<string, (event: unknown) => void>();
-  const surface = { current: {
-    addEventListener: (type: string, listener: (event: unknown) => void) => {
-      listeners.set(type, listener);
+  const surface = {
+    current: {
+      addEventListener: (type: string, listener: (event: unknown) => void) => {
+        listeners.set(type, listener);
+      },
+      removeEventListener: (type: string) => listeners.delete(type),
     },
-    removeEventListener: (type: string) => listeners.delete(type),
-  } };
+  };
   const cancel = jest.fn();
   let renderer: ReactTestRenderer | undefined;
   function Harness({ enabled }: { enabled: boolean }) {
@@ -20,7 +22,9 @@ it('dismisses empty desktop search on wheel or scroll and cleans up for results'
   }
 
   try {
-    act(() => { renderer = create(<Harness enabled />); });
+    act(() => {
+      renderer = create(<Harness enabled />);
+    });
     expect(listeners.has('wheel')).toBe(true);
     expect(listeners.has('scroll')).toBe(true);
     act(() => listeners.get('wheel')?.({ ctrlKey: true, deltaY: 20 }));

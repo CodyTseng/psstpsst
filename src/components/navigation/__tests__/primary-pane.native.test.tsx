@@ -96,8 +96,12 @@ jest.mock('react-native-reanimated', () => {
       if (!ref.current) {
         ref.current = {
           current: initial,
-          get() { return this.current; },
-          set(next) { this.current = next; },
+          get() {
+            return this.current;
+          },
+          set(next) {
+            this.current = next;
+          },
         };
       }
       return ref.current;
@@ -197,14 +201,22 @@ it('keeps the default width responsive until the user customizes it', () => {
   let renderer!: ReactTestRenderer;
 
   act(() => {
-    renderer = create(<PrimaryPane windowWidth={700}><View /></PrimaryPane>);
+    renderer = create(
+      <PrimaryPane windowWidth={700}>
+        <View />
+      </PrimaryPane>,
+    );
   });
 
   const handle = () => renderer.root.findByProps({ accessibilityRole: 'adjustable' });
   expect(handle().props.accessibilityValue.now).toBe(280);
 
   act(() => {
-    renderer.update(<PrimaryPane windowWidth={1024}><View /></PrimaryPane>);
+    renderer.update(
+      <PrimaryPane windowWidth={1024}>
+        <View />
+      </PrimaryPane>,
+    );
   });
   expect(handle().props.accessibilityValue.now).toBe(410);
   expect(mockSetPrimaryWidth).not.toHaveBeenCalled();
@@ -216,7 +228,11 @@ it('restores the preferred width without overwriting it when the window is narro
   let renderer!: ReactTestRenderer;
 
   act(() => {
-    renderer = create(<PrimaryPane windowWidth={800}><View /></PrimaryPane>);
+    renderer = create(
+      <PrimaryPane windowWidth={800}>
+        <View />
+      </PrimaryPane>,
+    );
   });
 
   const handle = () => renderer.root.findByProps({ accessibilityRole: 'adjustable' });
@@ -224,7 +240,11 @@ it('restores the preferred width without overwriting it when the window is narro
   expect(mockSetPrimaryWidth).not.toHaveBeenCalled();
 
   act(() => {
-    renderer.update(<PrimaryPane windowWidth={1024}><View /></PrimaryPane>);
+    renderer.update(
+      <PrimaryPane windowWidth={1024}>
+        <View />
+      </PrimaryPane>,
+    );
   });
   expect(handle().props.accessibilityValue.now).toBe(540);
   expect(mockSetPrimaryWidth).not.toHaveBeenCalled();

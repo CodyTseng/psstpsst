@@ -7,11 +7,7 @@ import {
   proximityFileUploads,
   storedFiles,
 } from '@/db/schema';
-import {
-  blossomDownloadUrls,
-  buildBlossomUri,
-  parseBlossomUri,
-} from '@/lib/nostr/blossom-uri';
+import { blossomDownloadUrls, buildBlossomUri, parseBlossomUri } from '@/lib/nostr/blossom-uri';
 import { normalizeBlossomUrl } from '@/lib/nostr/blossom-url';
 import { hexToBytes } from '@/lib/nostr/keys';
 import { platform } from '@/platform';
@@ -258,10 +254,7 @@ class NearbyFileUploadService {
       .select({ localName: proximityFileSpools.localName })
       .from(proximityFileSpools)
       .where(
-        and(
-          eq(proximityFileSpools.accountPubkey, accountPubkey),
-          eq(proximityFileSpools.x, x),
-        ),
+        and(eq(proximityFileSpools.accountPubkey, accountPubkey), eq(proximityFileSpools.x, x)),
       )
       .limit(1)
       .get();
@@ -269,18 +262,12 @@ class NearbyFileUploadService {
       await tx
         .delete(proximityFileUploads)
         .where(
-          and(
-            eq(proximityFileUploads.accountPubkey, accountPubkey),
-            eq(proximityFileUploads.x, x),
-          ),
+          and(eq(proximityFileUploads.accountPubkey, accountPubkey), eq(proximityFileUploads.x, x)),
         );
       await tx
         .delete(proximityFileSpools)
         .where(
-          and(
-            eq(proximityFileSpools.accountPubkey, accountPubkey),
-            eq(proximityFileSpools.x, x),
-          ),
+          and(eq(proximityFileSpools.accountPubkey, accountPubkey), eq(proximityFileSpools.x, x)),
         );
     });
     if (spool) {
@@ -414,10 +401,13 @@ class NearbyFileUploadService {
           }
         }
         if (nextAt != null && !this.timer) {
-          this.timer = setTimeout(() => {
-            this.timer = null;
-            this.wake();
-          }, Math.max(0, nextAt * 1000 - Date.now()));
+          this.timer = setTimeout(
+            () => {
+              this.timer = null;
+              this.wake();
+            },
+            Math.max(0, nextAt * 1000 - Date.now()),
+          );
         }
       } while (this.requested);
     } finally {
@@ -665,8 +655,7 @@ export async function ensureNearbyFileRemotelyAvailable(
         const contentRange = response.headers['content-range']?.match(/^bytes 0-0\/(\d+)$/);
         available =
           (response.status === 206 && Number(contentRange?.[1]) === offer.size) ||
-          (response.status === 200 &&
-            Number(response.headers['content-length']) === offer.size);
+          (response.status === 200 && Number(response.headers['content-length']) === offer.size);
       }
       if (available) return;
     } catch {
@@ -714,11 +703,7 @@ export async function ensureNearbyFileRemotelyAvailable(
     servers: manifest.servers,
   });
   if (waitForUpload) {
-    await nearbyFileUploadService.waitUntilAvailable(
-      accountPubkey,
-      offer.cipherSha256Hex,
-      signal,
-    );
+    await nearbyFileUploadService.waitUntilAvailable(accountPubkey, offer.cipherSha256Hex, signal);
   }
 }
 

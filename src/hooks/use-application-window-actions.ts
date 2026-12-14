@@ -13,23 +13,34 @@ import { useInlineApplicationLaunch } from './use-inline-application-launch';
 export function useApplicationWindowActions() {
   useInlineApplicationLaunch();
   useEffect(() => applicationPresence.observeWindows(), []);
-  useEffect(() => platform.napplet.windows?.onAction(action => {
-    if (useActiveAccount.getState().status !== 'ready') return;
-    if (action.type === 'visited') {
-      notifyExploreVisit(action);
-    } else if (action.type === 'profile') {
-      router.push(`/profile/${action.pubkey}`);
-    } else if (action.type === 'publisher') {
-      router.push({ pathname: '/explore-publisher', params: { pubkey: action.pubkey } });
-    } else if (useActiveAccount.getState().activePubkey === action.accountPubkey) {
-      if (action.type === 'discover') {
-        const id = useExploreSearchHandoffStore.getState().start({ account: action.accountPubkey, value: '', action: { name: action.name, auxiliary: action.auxiliary } });
-        router.navigate({ pathname: '/explore', params: { searchHandoff: String(id) } });
-        return;
-      }
-      useForwardDraftStore.getState().start({ accountPubkey: action.accountPubkey, sourceConversationKey: null,
-        messages: [{ kind: KIND_CHAT, content: action.address, tags: [] }] });
-      router.push('/forward');
-    }
-  }), []);
+  useEffect(
+    () =>
+      platform.napplet.windows?.onAction((action) => {
+        if (useActiveAccount.getState().status !== 'ready') return;
+        if (action.type === 'visited') {
+          notifyExploreVisit(action);
+        } else if (action.type === 'profile') {
+          router.push(`/profile/${action.pubkey}`);
+        } else if (action.type === 'publisher') {
+          router.push({ pathname: '/explore-publisher', params: { pubkey: action.pubkey } });
+        } else if (useActiveAccount.getState().activePubkey === action.accountPubkey) {
+          if (action.type === 'discover') {
+            const id = useExploreSearchHandoffStore.getState().start({
+              account: action.accountPubkey,
+              value: '',
+              action: { name: action.name, auxiliary: action.auxiliary },
+            });
+            router.navigate({ pathname: '/explore', params: { searchHandoff: String(id) } });
+            return;
+          }
+          useForwardDraftStore.getState().start({
+            accountPubkey: action.accountPubkey,
+            sourceConversationKey: null,
+            messages: [{ kind: KIND_CHAT, content: action.address, tags: [] }],
+          });
+          router.push('/forward');
+        }
+      }),
+    [],
+  );
 }

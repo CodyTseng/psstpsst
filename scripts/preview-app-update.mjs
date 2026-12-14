@@ -8,14 +8,29 @@ import { _electron as electron } from '@playwright/test';
 // A persistent interactive preview uses the real renderer with simulated native
 // update events and its own temporary profile. No release assets are installed.
 const root = path.resolve(import.meta.dirname, '..');
-const currentVersion = JSON.parse(await readFile(path.join(root, 'desktop/package.json'), 'utf8')).version;
+const currentVersion = JSON.parse(
+  await readFile(path.join(root, 'desktop/package.json'), 'utf8'),
+).version;
 const dir = await mkdtemp(path.join(tmpdir(), 'psst-update-preview-'));
 let application;
 try {
-  try { await access(path.join(root, 'desktop/dist/renderer/renderer.js')); }
-  catch { execFileSync('npm', ['run', 'electron:build:renderer'], { cwd: root, stdio: 'inherit' }); }
-  await build({ entryPoints: [path.join(root, 'desktop/preload.ts')], bundle: true, platform: 'node', format: 'cjs', external: ['electron'], outfile: path.join(dir, 'preload.cjs') });
-  await build({ stdin: { resolveDir: root, contents: `
+  try {
+    await access(path.join(root, 'desktop/dist/renderer/renderer.js'));
+  } catch {
+    execFileSync('npm', ['run', 'electron:build:renderer'], { cwd: root, stdio: 'inherit' });
+  }
+  await build({
+    entryPoints: [path.join(root, 'desktop/preload.ts')],
+    bundle: true,
+    platform: 'node',
+    format: 'cjs',
+    external: ['electron'],
+    outfile: path.join(dir, 'preload.cjs'),
+  });
+  await build({
+    stdin: {
+      resolveDir: root,
+      contents: `
     import { app, BrowserWindow, ipcMain, Menu, dialog } from 'electron';
     import { createServer } from 'node:http';
     import { readFile } from 'node:fs/promises';
@@ -135,16 +150,36 @@ try {
       globalThis.updatePreview = { status: () => service.getStatus() };
     });
     app.on('window-all-closed', () => {});
-  ` }, bundle: true, platform: 'node', format: 'cjs', external: ['electron', 'electron-updater'], outfile: path.join(dir, 'main.cjs') });
-  application = await electron.launch({ colorScheme: null, args: [path.join(dir, 'main.cjs')], env: { ...process.env, ELECTRON_DISABLE_SECURITY_WARNINGS: 'true' } });
+  `,
+    },
+    bundle: true,
+    platform: 'node',
+    format: 'cjs',
+    external: ['electron', 'electron-updater'],
+    outfile: path.join(dir, 'main.cjs'),
+  });
+  application = await electron.launch({
+    colorScheme: null,
+    args: [path.join(dir, 'main.cjs')],
+    env: { ...process.env, ELECTRON_DISABLE_SECURITY_WARNINGS: 'true' },
+  });
   const page = await application.firstWindow();
   await page.getByRole('button', { name: '下载更新', exact: true }).waitFor();
-  const systemDark = await application.evaluate(({ nativeTheme }) => nativeTheme.shouldUseDarkColors);
-  const rendererDark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
-  if (systemDark !== rendererDark) throw new Error('Preview color scheme differs from the native system appearance');
+  const systemDark = await application.evaluate(
+    ({ nativeTheme }) => nativeTheme.shouldUseDarkColors,
+  );
+  const rendererDark = await page.evaluate(
+    () => matchMedia('(prefers-color-scheme: dark)').matches,
+  );
+  if (systemDark !== rendererDark)
+    throw new Error('Preview color scheme differs from the native system appearance');
   console.log(`System appearance: ${systemDark ? 'dark' : 'light'}; renderer matches.`);
-  console.log('Update preview is ready. Use the Preview menu to reopen the window, offer another version, change appearance, or simulate failures.');
-  await new Promise(resolve => { application.once('close', resolve); });
+  console.log(
+    'Update preview is ready. Use the Preview menu to reopen the window, offer another version, change appearance, or simulate failures.',
+  );
+  await new Promise((resolve) => {
+    application.once('close', resolve);
+  });
 } finally {
   if (application) await application.close().catch(() => {});
   await rm(dir, { recursive: true, force: true });

@@ -8,4 +8,3 @@ import { PRIMARY_PANE_RESET_MARKER } from './responsive-stack-router';
 export function openSharedConversation(target: ShareTarget): void {
   router.push(shareTargetHref(target), { dangerouslySingular: PRIMARY_PANE_RESET_MARKER });
 }
-

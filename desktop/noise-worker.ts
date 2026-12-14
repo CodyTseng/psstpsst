@@ -285,7 +285,12 @@ function execute(method: string, args: unknown[]): unknown {
         if (payload.length + 64 > value.maxRecordSize || payload.length > 65_519) {
           throw new Error('Nearby payload is too large');
         }
-        const recordHeader = encodeHeader(type, value.sessionId, value.sendSequence, payload.length);
+        const recordHeader = encodeHeader(
+          type,
+          value.sessionId,
+          value.sendSequence,
+          payload.length,
+        );
         const ciphertext = asBytes(value.send.encryptWithAd(recordHeader, payload));
         value.sendSequence += 1n;
         value.sentRecords += 1;

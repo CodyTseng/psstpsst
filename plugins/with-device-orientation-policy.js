@@ -78,9 +78,7 @@ function applyIosOrientationPolicy(infoPlist) {
 }
 
 function ensureAndroidImports(contents) {
-  const missing = ANDROID_IMPORTS.filter(
-    (name) => !contents.includes(`import ${name}\n`),
-  );
+  const missing = ANDROID_IMPORTS.filter((name) => !contents.includes(`import ${name}\n`));
   if (missing.length === 0) return contents;
 
   const packageDeclaration = /^package [^\n]+\n/m;

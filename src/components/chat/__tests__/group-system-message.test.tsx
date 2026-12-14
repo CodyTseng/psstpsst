@@ -11,10 +11,8 @@ import { MESSAGE_DELIVERY_ICON_SIZE } from '../MessageDeliveryStatus';
 jest.mock('@/hooks/use-profile', () => ({ useProfile: () => null }));
 jest.mock('@/hooks/use-contacts', () => ({ useContact: () => null }));
 jest.mock('@/stores/theme.store', () => ({
-  useThemeStore: (selector: (state: {
-    accent: 'blue';
-    preference: 'dark';
-  }) => unknown) => selector({ accent: 'blue', preference: 'dark' }),
+  useThemeStore: (selector: (state: { accent: 'blue'; preference: 'dark' }) => unknown) =>
+    selector({ accent: 'blue', preference: 'dark' }),
 }));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -59,7 +57,10 @@ describe('GroupSystemMessage', () => {
         <GroupSystemMessage
           accountPubkey={'a'.repeat(64)}
           senderPubkey={'b'.repeat(64)}
-          tags={[['action', 'rename'], ['subject', 'New name']]}
+          tags={[
+            ['action', 'rename'],
+            ['subject', 'New name'],
+          ]}
           delivery={null}
         />,
       );
@@ -82,7 +83,10 @@ describe('GroupSystemMessage', () => {
         <GroupSystemMessage
           accountPubkey={accountPubkey}
           senderPubkey={accountPubkey}
-          tags={[['action', 'rename'], ['subject', 'New name']]}
+          tags={[
+            ['action', 'rename'],
+            ['subject', 'New name'],
+          ]}
           delivery={{ rumorId: 'message', phase: 'sent', copies: [] }}
         />,
       );
@@ -101,7 +105,10 @@ describe('GroupSystemMessage', () => {
         <GroupSystemMessage
           accountPubkey={'a'.repeat(64)}
           senderPubkey={'b'.repeat(64)}
-          tags={[['action', 'rename'], ['subject', 'A'.repeat(80)]]}
+          tags={[
+            ['action', 'rename'],
+            ['subject', 'A'.repeat(80)],
+          ]}
           delivery={null}
         />,
       );

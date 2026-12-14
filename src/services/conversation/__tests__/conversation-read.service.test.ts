@@ -20,7 +20,7 @@ describe('conversation read service', () => {
     jest.clearAllMocks();
   });
 
-  it('marks only this account\'s unread pending requests in one update', async () => {
+  it("marks only this account's unread pending requests in one update", async () => {
     await markAllRequestConversationsAsRead('account');
 
     expect(mockUpdate).toHaveBeenCalledTimes(1);

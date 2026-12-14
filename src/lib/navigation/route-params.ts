@@ -8,10 +8,7 @@ const OPAQUE_ID = /^[a-zA-Z0-9._:-]+$/;
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
 
 /** Accept exactly one already-decoded Expo Router parameter within a fixed bound. */
-export function routeStringParam(
-  value: RouteParam,
-  maxLength: number,
-): string | null {
+export function routeStringParam(value: RouteParam, maxLength: number): string | null {
   if (typeof value !== 'string' || value.length === 0 || value.length > maxLength) {
     return null;
   }

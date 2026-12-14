@@ -36,16 +36,27 @@ async function readGuidelines(): Promise<string> {
 }
 
 function parseGuidelines(source: string): Guideline[] {
-  return source.trim().split(/^## /m).map((section) => {
-    const lines = section.trim().split(/\r?\n/);
-    const title = lines.shift()?.replace(/^# /, '') ?? '';
-    const text = lines.join('\n');
-    const paragraphs = text.split(/\n\s*\n|\n(?=- )/).map((paragraph) =>
-      paragraph.trim().replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-        .replace(/\x60/g, '').replace(/^\s*- /, '• ').replace(/\n[ \t]*/g, ' '),
-    ).filter(Boolean);
-    return { title, paragraphs };
-  }).filter(({ title }) => title.length > 0);
+  return source
+    .trim()
+    .split(/^## /m)
+    .map((section) => {
+      const lines = section.trim().split(/\r?\n/);
+      const title = lines.shift()?.replace(/^# /, '') ?? '';
+      const text = lines.join('\n');
+      const paragraphs = text
+        .split(/\n\s*\n|\n(?=- )/)
+        .map((paragraph) =>
+          paragraph
+            .trim()
+            .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+            .replace(/\x60/g, '')
+            .replace(/^\s*- /, '• ')
+            .replace(/\n[ \t]*/g, ' '),
+        )
+        .filter(Boolean);
+      return { title, paragraphs };
+    })
+    .filter(({ title }) => title.length > 0);
 }
 
 export function DesignGallery() {
@@ -57,7 +68,10 @@ export function DesignGallery() {
   );
 }
 
-function GalleryScreen({ theme, onThemeChange }: {
+function GalleryScreen({
+  theme,
+  onThemeChange,
+}: {
   theme: PreviewTheme;
   onThemeChange: (theme: PreviewTheme) => void;
 }) {
@@ -75,19 +89,33 @@ function GalleryScreen({ theme, onThemeChange }: {
     if (tab !== 'guidelines' || guidelines) return;
     let current = true;
     void readGuidelines().then(
-      (text) => { if (current) setGuidelines(parseGuidelines(text)); },
-      () => { if (current) setLoadFailed(true); },
+      (text) => {
+        if (current) setGuidelines(parseGuidelines(text));
+      },
+      () => {
+        if (current) setLoadFailed(true);
+      },
     );
-    return () => { current = false; };
+    return () => {
+      current = false;
+    };
   }, [tab, guidelines, attempt]);
 
   const examples = tab === 'components' ? componentExamples : tokenExamples;
-  const entries = tab === 'guidelines'
-    ? (guidelines ?? []).filter(({ title, paragraphs }) => [title, ...paragraphs].join(' ').toLowerCase().includes(match))
-    : examples.filter(({ title, names }) => [t(title), ...names].join(' ').toLowerCase().includes(match));
+  const entries =
+    tab === 'guidelines'
+      ? (guidelines ?? []).filter(({ title, paragraphs }) =>
+          [title, ...paragraphs].join(' ').toLowerCase().includes(match),
+        )
+      : examples.filter(({ title, names }) =>
+          [t(title), ...names].join(' ').toLowerCase().includes(match),
+        );
 
   return (
-    <AppScreen edges={['bottom']} floatingHeader={<ScreenHeader title={t('design_gallery.title')} />}>
+    <AppScreen
+      edges={['bottom']}
+      floatingHeader={<ScreenHeader title={t('design_gallery.title')} />}
+    >
       <AppContentColumn>
         <FlatList<Guideline | GalleryExample>
           key={tab}
@@ -102,16 +130,27 @@ function GalleryScreen({ theme, onThemeChange }: {
           }}
           ListHeaderComponent={
             <View style={{ gap: spacing.sm }}>
-              <SegmentedControl value={tab} onChange={(next) => { setQuery(''); setTab(next); }} options={[
-                { value: 'components', label: t('design_gallery.components') },
-                { value: 'tokens', label: t('design_gallery.tokens') },
-                { value: 'guidelines', label: t('design_gallery.guidelines') },
-              ]} />
-              <SegmentedControl value={theme} onChange={onThemeChange} options={[
-                { value: 'system', label: t('design_gallery.current_theme') },
-                { value: 'light', label: t('appearance.light') },
-                { value: 'dark', label: t('appearance.dark') },
-              ]} />
+              <SegmentedControl
+                value={tab}
+                onChange={(next) => {
+                  setQuery('');
+                  setTab(next);
+                }}
+                options={[
+                  { value: 'components', label: t('design_gallery.components') },
+                  { value: 'tokens', label: t('design_gallery.tokens') },
+                  { value: 'guidelines', label: t('design_gallery.guidelines') },
+                ]}
+              />
+              <SegmentedControl
+                value={theme}
+                onChange={onThemeChange}
+                options={[
+                  { value: 'system', label: t('design_gallery.current_theme') },
+                  { value: 'light', label: t('appearance.light') },
+                  { value: 'dark', label: t('appearance.dark') },
+                ]}
+              />
               <AppInput
                 accessibilityLabel={t('design_gallery.filter')}
                 placeholder={t('design_gallery.filter')}
@@ -122,25 +161,43 @@ function GalleryScreen({ theme, onThemeChange }: {
             </View>
           }
           ListEmptyComponent={
-            tab === 'guidelines' && !guidelines
-              ? loadFailed
-                ? <AppButton label={t('common.retry')} variant="secondary" onPress={() => {
-                  setLoadFailed(false);
-                  setAttempt((value) => value + 1);
-                }} />
-                : <AppText tone="muted">{t('design_gallery.loading')}</AppText>
-              : <AppText tone="muted">{t('search.empty')}</AppText>
+            tab === 'guidelines' && !guidelines ? (
+              loadFailed ? (
+                <AppButton
+                  label={t('common.retry')}
+                  variant="secondary"
+                  onPress={() => {
+                    setLoadFailed(false);
+                    setAttempt((value) => value + 1);
+                  }}
+                />
+              ) : (
+                <AppText tone="muted">{t('design_gallery.loading')}</AppText>
+              )
+            ) : (
+              <AppText tone="muted">{t('search.empty')}</AppText>
+            )
           }
           renderItem={({ item }) => (
             <View style={{ gap: spacing.sm }}>
               <AppText variant="subtitle" accessibilityRole="header">
                 {'paragraphs' in item ? item.title : t(item.title)}
               </AppText>
-              {'paragraphs' in item ? item.paragraphs.map((paragraph, index) => (
-                <AppText key={index} selectable style={{ writingDirection: 'ltr', textAlign: 'left' }}>{paragraph}</AppText>
-              )) : (
+              {'paragraphs' in item ? (
+                item.paragraphs.map((paragraph, index) => (
+                  <AppText
+                    key={index}
+                    selectable
+                    style={{ writingDirection: 'ltr', textAlign: 'left' }}
+                  >
+                    {paragraph}
+                  </AppText>
+                ))
+              ) : (
                 <>
-                  <AppText variant="caption" style={{ color: c.textMuted }} selectable>{item.names.join(' · ')}</AppText>
+                  <AppText variant="caption" style={{ color: c.textMuted }} selectable>
+                    {item.names.join(' · ')}
+                  </AppText>
                   <item.Example />
                 </>
               )}

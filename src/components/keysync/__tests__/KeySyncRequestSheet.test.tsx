@@ -49,8 +49,7 @@ jest.mock('@/services/dm/dm.service', () => ({
 }));
 jest.mock('@/services/dm/encryption-key.service', () => ({
   exportKeyForTransfer: mockExportKeyForTransfer,
-  getClientPubkeyFromEvent: (event: Event) =>
-    event.tags.find((tag) => tag[0] === 'P')?.[1] ?? null,
+  getClientPubkeyFromEvent: (event: Event) => event.tags.find((tag) => tag[0] === 'P')?.[1] ?? null,
   getEncryptionPubkeyFromEvent: () => null,
   getKeySyncRelayHints: () => [],
   getVerificationCode: () => 'PAIR CODE',
@@ -70,15 +69,17 @@ jest.mock('@/services/relay/relay-list.service', () => ({
   ownKeyTransferRelays: mockOwnKeyTransferRelays,
 }));
 jest.mock('@/stores/active-account.store', () => ({
-  useActiveAccount: (selector: (state: { activePubkey: string; requireResync: () => Promise<void> }) => unknown) =>
-    selector({ activePubkey: 'a'.repeat(64), requireResync: async () => {} }),
+  useActiveAccount: (
+    selector: (state: { activePubkey: string; requireResync: () => Promise<void> }) => unknown,
+  ) => selector({ activePubkey: 'a'.repeat(64), requireResync: async () => {} }),
 }));
 jest.mock('@/theme', () => ({ spacing: { lg: 16 } }));
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }) }));
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
+}));
 
-const { KeySyncRequestSheet } = jest.requireActual<typeof import('../KeySyncRequestSheet')>(
-  '../KeySyncRequestSheet',
-);
+const { KeySyncRequestSheet } =
+  jest.requireActual<typeof import('../KeySyncRequestSheet')>('../KeySyncRequestSheet');
 
 const ACCOUNT_PUBKEY = 'a'.repeat(64);
 const FIRST_CLIENT_PUBKEY = 'b'.repeat(64);
@@ -102,7 +103,10 @@ function keyTransfer(clientPubkey: string): Event {
     pubkey: ACCOUNT_PUBKEY,
     created_at: 101,
     kind: 4455,
-    tags: [['p', ACCOUNT_PUBKEY], ['p', clientPubkey]],
+    tags: [
+      ['p', ACCOUNT_PUBKEY],
+      ['p', clientPubkey],
+    ],
     content: '',
     sig: 'd'.repeat(128),
   };
@@ -118,8 +122,7 @@ function deferred<T>() {
 
 function actionRow() {
   const props = mockActionRow.mock.lastCall?.[0] as
-    | { confirm: { loading?: boolean; onPress: () => void } }
-    | undefined;
+    { confirm: { loading?: boolean; onPress: () => void } } | undefined;
   if (!props) throw new Error('ActionRow was not rendered');
   return props;
 }
@@ -198,10 +201,7 @@ describe('KeySyncRequestSheet', () => {
 
   it('sends a transfer through the account DM and write relays', async () => {
     mockBuildSigner.mockResolvedValue({ signEvent: jest.fn() });
-    mockOwnKeyTransferRelays.mockResolvedValue([
-      'wss://dm.example',
-      'wss://write.example',
-    ]);
+    mockOwnKeyTransferRelays.mockResolvedValue(['wss://dm.example', 'wss://write.example']);
     act(() => {
       renderer = create(<KeySyncRequestSheet />);
     });

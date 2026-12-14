@@ -1,4 +1,3 @@
-import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -6,7 +5,11 @@ import { fileURLToPath } from 'node:url';
 const projectRoot = fileURLToPath(new URL('../', import.meta.url));
 
 test('production Metro excludes development gallery and locale modules on every platform', () => {
-  execFileSync(process.execPath, ['-e', `
+  execFileSync(
+    process.execPath,
+    [
+      '-e',
+      `
     const assert = require('node:assert/strict');
     const path = require('node:path');
     const { resolver } = require('./metro.config');
@@ -24,9 +27,12 @@ test('production Metro excludes development gallery and locale modules on every 
       }
     }
     assert.ok(!resolver.assetExts.includes('md'));
-  `], {
-    cwd: projectRoot,
-    env: { ...process.env, EXPO_PUBLIC_APP_ENV: 'production', NODE_ENV: 'production' },
-    stdio: 'pipe',
-  });
+  `,
+    ],
+    {
+      cwd: projectRoot,
+      env: { ...process.env, EXPO_PUBLIC_APP_ENV: 'production', NODE_ENV: 'production' },
+      stdio: 'pipe',
+    },
+  );
 });

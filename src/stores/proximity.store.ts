@@ -1,7 +1,9 @@
 import { useStore } from 'zustand';
 
-import { proximitySessionStore } from '@/services/proximity/proximity-session';
-import type { ProximitySessionState } from '@/services/proximity/proximity-session';
+import {
+  proximitySessionStore,
+  type ProximitySessionState,
+} from '@/services/proximity/proximity-session';
 
 /**
  * React binding over the service-owned proximity session state
@@ -20,7 +22,7 @@ export type {
 } from '@/services/proximity/proximity-session';
 
 export const useProximityStore = Object.assign(
-  <T,>(selector: (state: ProximitySessionState) => T): T =>
+  <T>(selector: (state: ProximitySessionState) => T): T =>
     useStore(proximitySessionStore, selector),
   {
     getState: proximitySessionStore.getState,

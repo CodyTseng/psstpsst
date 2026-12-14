@@ -26,9 +26,7 @@ export async function uploadCustomEmojiImage(opts: {
   }
   // react-native-view-shot returns a raw POSIX path on iOS, while Expo
   // FileSystem requires a URL with an explicit file scheme.
-  let fileUri = opts.fileUri.startsWith('/')
-    ? `file://${opts.fileUri}`
-    : opts.fileUri;
+  let fileUri = opts.fileUri.startsWith('/') ? `file://${opts.fileUri}` : opts.fileUri;
 
   let stagedUri: string | undefined;
   try {

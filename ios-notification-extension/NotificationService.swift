@@ -5,7 +5,10 @@ final class NotificationService: UNNotificationServiceExtension {
   private let lock = NSLock()
   private var jobs: [UUID: NotificationJob] = [:]
 
-  override func didReceive(_ request: UNNotificationRequest, withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void) {
+  override func didReceive(
+    _ request: UNNotificationRequest,
+    withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void
+  ) {
     let id = UUID()
     let job = NotificationJob(content: request.content, handler: contentHandler) { [weak self] in
       guard let self else { return }
@@ -37,7 +40,10 @@ private final class NotificationJob {
   private var fallback: UNNotificationContent?
   private var avatarRequest: NotificationAvatarRequest?
 
-  init(content: UNNotificationContent, handler: @escaping (UNNotificationContent) -> Void, onFinished: @escaping () -> Void) {
+  init(
+    content: UNNotificationContent, handler: @escaping (UNNotificationContent) -> Void,
+    onFinished: @escaping () -> Void
+  ) {
     original = content
     self.handler = handler
     self.onFinished = onFinished
@@ -60,15 +66,18 @@ private final class NotificationJob {
 
   private func finish(_ result: [String: Any]?) {
     guard result?["status"] as? String == "notify",
-      let mutable = original.mutableCopy() as? UNMutableNotificationContent else {
+      let mutable = original.mutableCopy() as? UNMutableNotificationContent
+    else {
       deliver(nil); return
     }
     mutable.title = result?["title"] as? String ?? ""
     mutable.subtitle = result?["subtitle"] as? String ?? ""
     mutable.body = result?["body"] as? String ?? ""
     mutable.sound = .default
-    mutable.userInfo = ["accountPubkey": result?["accountPubkey"] as? String ?? "",
-      "rumorId": result?["rumorId"] as? String ?? ""]
+    mutable.userInfo = [
+      "accountPubkey": result?["accountPubkey"] as? String ?? "",
+      "rumorId": result?["rumorId"] as? String ?? "",
+    ]
     lock.lock()
     guard handler != nil else { lock.unlock(); return }
     fallback = mutable
@@ -80,7 +89,8 @@ private final class NotificationJob {
       Task {
         guard let self else { return }
         guard self.isActive() else { return }
-        let content = await CommunicationNotification.update(mutable, identity: identity, imageData: image)
+        let content = await CommunicationNotification.update(
+          mutable, identity: identity, imageData: image)
         self.deliver(content)
       }
     }

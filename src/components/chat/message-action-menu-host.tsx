@@ -3,7 +3,11 @@ import { Modal, Platform, View } from 'react-native';
 import { KeyboardEvents, OverKeyboardView } from 'react-native-keyboard-controller';
 
 /** Keeps the native focused composer and measured message geometry in place. */
-export function MessageActionMenuHost({ active, children, onClose }: {
+export function MessageActionMenuHost({
+  active,
+  children,
+  onClose,
+}: {
   active: boolean;
   children: ReactNode;
   onClose: () => void;

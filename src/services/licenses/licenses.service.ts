@@ -22,28 +22,37 @@ let catalogPromise: Promise<LicenseCatalog> | undefined;
 
 /** Loading the small metadata index is deferred until this feature is opened. */
 export function loadLicenseCatalog(): Promise<LicenseCatalog> {
-  return catalogPromise ??= (async () => {
+  return (catalogPromise ??= (async () => {
     await yieldToUI();
     // A static require keeps Metro's native release bundle fully offline.
     const projects: LicensedProject[] = require('@/generated/licenses/catalog.json');
     return {
       projects,
       byId: new Map(projects.map((project) => [project.id, project])),
-      search: new Map(projects.map((project) => [project.id,
-        `${project.name} ${project.version ?? ''} ${project.license}`.toLowerCase()])),
+      search: new Map(
+        projects.map((project) => [
+          project.id,
+          `${project.name} ${project.version ?? ''} ${project.license}`.toLowerCase(),
+        ]),
+      ),
     };
   })().catch((error: unknown) => {
     catalogPromise = undefined;
     throw error;
-  });
+  }));
 }
 
-export function searchLicensedProjects(catalog: LicenseCatalog, query: string): readonly LicensedProject[] {
+export function searchLicensedProjects(
+  catalog: LicenseCatalog,
+  query: string,
+): readonly LicensedProject[] {
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return terms.length === 0 ? catalog.projects : catalog.projects.filter((project) => {
-    const haystack = catalog.search.get(project.id)!;
-    return terms.every((term) => haystack.includes(term));
-  });
+  return terms.length === 0
+    ? catalog.projects
+    : catalog.projects.filter((project) => {
+        const haystack = catalog.search.get(project.id)!;
+        return terms.every((term) => haystack.includes(term));
+      });
 }
 
 /** Bounded text nodes avoid expensive native layout for large bundled collections.
@@ -98,13 +107,19 @@ function loadDocument(id: string): Promise<readonly string[]> {
   return task;
 }
 
-export async function loadProjectNotices(project: LicensedProject): Promise<readonly NoticeChunk[]> {
+export async function loadProjectNotices(
+  project: LicensedProject,
+): Promise<readonly NoticeChunk[]> {
   const chunks: NoticeChunk[] = [];
   // Sequential loading bounds temporary memory even for packages with many notices.
   for (const [fileIndex, doc] of project.documents.entries()) {
     const parts = await loadDocument(doc.id);
     for (const [index, text] of parts.entries()) {
-      chunks.push({ key: `${fileIndex}:${index}`, title: index === 0 ? doc.title : undefined, text });
+      chunks.push({
+        key: `${fileIndex}:${index}`,
+        title: index === 0 ? doc.title : undefined,
+        text,
+      });
     }
   }
   return chunks;

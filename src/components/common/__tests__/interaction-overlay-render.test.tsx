@@ -11,8 +11,7 @@ const mockThemeState: {
 } = { accent: 'blue', preference: 'light' };
 
 jest.mock('@/stores/theme.store', () => ({
-  useThemeStore: (selector: (state: typeof mockThemeState) => unknown) =>
-    selector(mockThemeState),
+  useThemeStore: (selector: (state: typeof mockThemeState) => unknown) => selector(mockThemeState),
 }));
 
 describe('InteractionOverlay', () => {
@@ -44,21 +43,43 @@ describe('InteractionOverlay', () => {
     });
   });
   it('insets the painted layer without changing the surrounding radius or hit target', () => {
-    act(() => { renderer = create(<InteractionOverlay borderRadius={18} inset={2} />); });
+    act(() => {
+      renderer = create(<InteractionOverlay borderRadius={18} inset={2} />);
+    });
     expect(StyleSheet.flatten(renderer!.root.findByType(View).props.style)).toMatchObject({
-      top: 2, bottom: 2, left: 2, right: 2, borderRadius: 16, pointerEvents: 'none',
+      top: 2,
+      bottom: 2,
+      left: 2,
+      right: 2,
+      borderRadius: 16,
+      pointerEvents: 'none',
     });
   });
 
   it('paints the media resting color only as a rim around the active fill', () => {
     act(() => {
-      renderer = create(<InteractionOverlay borderRadius={18} inset={2}
-        color={darkPalette.overlayControlActive} restingColor={darkPalette.overlayControl} />);
+      renderer = create(
+        <InteractionOverlay
+          borderRadius={18}
+          inset={2}
+          color={darkPalette.overlayControlActive}
+          restingColor={darkPalette.overlayControl}
+        />,
+      );
     });
-    const [rim, center] = renderer!.root.findAllByType(View).map(view => StyleSheet.flatten(view.props.style));
-    expect(rim).toMatchObject({ borderWidth: 2, borderColor: darkPalette.overlayControl, pointerEvents: 'none' });
+    const [rim, center] = renderer!.root
+      .findAllByType(View)
+      .map((view) => StyleSheet.flatten(view.props.style));
+    expect(rim).toMatchObject({
+      borderWidth: 2,
+      borderColor: darkPalette.overlayControl,
+      pointerEvents: 'none',
+    });
     expect(rim.backgroundColor).toBeUndefined();
-    expect(center).toMatchObject({ top: 2, left: 2, backgroundColor: darkPalette.overlayControlActive });
+    expect(center).toMatchObject({
+      top: 2,
+      left: 2,
+      backgroundColor: darkPalette.overlayControlActive,
+    });
   });
-
 });

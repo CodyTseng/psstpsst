@@ -16,7 +16,9 @@ function reactionRow({
   tags?: string[][];
 }): MessageRow {
   return {
-    deleted: false, disappearAfterSeconds: null, expiresAt: null,
+    deleted: false,
+    disappearAfterSeconds: null,
+    expiresAt: null,
     accountPubkey: 'self',
     id,
     conversationKey: 'peer',

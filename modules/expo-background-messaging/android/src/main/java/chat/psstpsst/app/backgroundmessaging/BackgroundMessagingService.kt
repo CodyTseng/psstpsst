@@ -94,9 +94,8 @@ class BackgroundMessagingService : Service() {
     private const val EXTRA_CHANNEL_NAME = "channelName"
     private const val EXTRA_MESSAGE = "message"
 
-    fun createStartIntent(context: Context, channelName: String, message: String): Intent =
-      Intent(context, BackgroundMessagingService::class.java)
-        .putExtra(EXTRA_CHANNEL_NAME, channelName)
-        .putExtra(EXTRA_MESSAGE, message)
+    fun createStartIntent(context: Context, channelName: String, message: String): Intent = Intent(context, BackgroundMessagingService::class.java)
+      .putExtra(EXTRA_CHANNEL_NAME, channelName)
+      .putExtra(EXTRA_MESSAGE, message)
   }
 }

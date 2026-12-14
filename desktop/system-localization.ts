@@ -22,7 +22,9 @@ export class DesktopLocalization {
 
   read(): Promise<DesktopDateTimeSettings> {
     if (this.pending) return this.pending;
-    const pending = this.readSettings().finally(() => { if (this.pending === pending) this.pending = undefined; });
+    const pending = this.readSettings().finally(() => {
+      if (this.pending === pending) this.pending = undefined;
+    });
     this.pending = pending;
     return pending;
   }
@@ -48,11 +50,19 @@ export class DesktopLocalization {
     }
     if (this.options.platform !== 'linux') return null;
     // GNOME settings are not authoritative for unrelated desktops, even if installed.
-    if (!this.options.desktop.split(/[:;]/).some(name => name.toLowerCase() === 'gnome')) return null;
+    if (!this.options.desktop.split(/[:;]/).some((name) => name.toLowerCase() === 'gnome'))
+      return null;
     const portal = await this.attempt('gdbus', [
-      'call', '--session', '--dest', 'org.freedesktop.portal.Desktop',
-      '--object-path', '/org/freedesktop/portal/desktop', '--method',
-      'org.freedesktop.portal.Settings.ReadOne', 'org.gnome.desktop.interface', 'clock-format',
+      'call',
+      '--session',
+      '--dest',
+      'org.freedesktop.portal.Desktop',
+      '--object-path',
+      '/org/freedesktop/portal/desktop',
+      '--method',
+      'org.freedesktop.portal.Settings.ReadOne',
+      'org.gnome.desktop.interface',
+      'clock-format',
     ]);
     if (portal != null) return portal;
     return this.attempt('gsettings', ['get', 'org.gnome.desktop.interface', 'clock-format']);

@@ -13,10 +13,11 @@ jest.mock('@/services/account/account.service', () => ({
 }));
 jest.mock('@/services/dm/encryption-key.service', () => ({
   generateClientKeypair: jest.fn(),
-  getClientPubkeyFromEvent: jest.fn((event: { tags: string[][] }) =>
-    event.tags.find((tag) => tag[0] === 'P')?.[1] ??
-    event.tags.find((tag) => tag[0] === 'pubkey')?.[1] ??
-    null,
+  getClientPubkeyFromEvent: jest.fn(
+    (event: { tags: string[][] }) =>
+      event.tags.find((tag) => tag[0] === 'P')?.[1] ??
+      event.tags.find((tag) => tag[0] === 'pubkey')?.[1] ??
+      null,
   ),
   getEncryptionPubkeyFromEvent: jest.fn(),
   getVerificationCode: jest.fn(),
@@ -85,14 +86,13 @@ function harness() {
   let rejectTransfer: (() => void) | null = null;
   const publishClientKeyAnnouncement = jest.fn();
   const markSyncRequestProcessed = jest.fn(async () => {});
-  const subscribeToKeyTransfer = jest.fn((options: {
-    onTransfer: () => void;
-    onRejected?: () => void;
-  }) => {
-    transfer = options.onTransfer;
-    rejectTransfer = options.onRejected ?? null;
-    return unsubscribe;
-  });
+  const subscribeToKeyTransfer = jest.fn(
+    (options: { onTransfer: () => void; onRejected?: () => void }) => {
+      transfer = options.onTransfer;
+      rejectTransfer = options.onRejected ?? null;
+      return unsubscribe;
+    },
+  );
   const dependencies = {
     buildSigner: jest.fn(async () => signer),
     getAccount: jest.fn(async () => ({ encryptionPubkey: ENCRYPTION_PUBKEY })),
@@ -123,12 +123,10 @@ describe('KeySyncSession', () => {
     const current = requestEvent('current', CLIENT_PUBKEY);
 
     expect(classifyKeySyncRequest(null, current)).toBe('accept');
-    expect(classifyKeySyncRequest(current, requestEvent('retry', CLIENT_PUBKEY))).toBe(
-      'duplicate',
+    expect(classifyKeySyncRequest(current, requestEvent('retry', CLIENT_PUBKEY))).toBe('duplicate');
+    expect(classifyKeySyncRequest(current, requestEvent('replacement', 'f'.repeat(64)))).toBe(
+      'replace',
     );
-    expect(
-      classifyKeySyncRequest(current, requestEvent('replacement', 'f'.repeat(64))),
-    ).toBe('replace');
   });
 
   it('recognizes a transfer that fulfills the exact requester client key', () => {
@@ -145,10 +143,13 @@ describe('KeySyncSession', () => {
 
     expect(isKeySyncRequestResolvedByTransfer(request, matchingTransfer)).toBe(true);
     expect(
-      isKeySyncRequestResolvedByTransfer(
-        request,
-        { ...matchingTransfer, tags: [['p', ACCOUNT_PUBKEY], ['p', 'f'.repeat(64)]] },
-      ),
+      isKeySyncRequestResolvedByTransfer(request, {
+        ...matchingTransfer,
+        tags: [
+          ['p', ACCOUNT_PUBKEY],
+          ['p', 'f'.repeat(64)],
+        ],
+      }),
     ).toBe(false);
   });
 
@@ -178,12 +179,8 @@ describe('KeySyncSession', () => {
     expect(onCode).toHaveBeenCalledTimes(1);
     expect(h.subscribeToKeyTransfer).toHaveBeenCalledTimes(1);
     expect(h.publishClientKeyAnnouncement).toHaveBeenCalledTimes(2);
-    expect(h.publishClientKeyAnnouncement.mock.calls[0][0].clientPubkey).toBe(
-      CLIENT_PUBKEY,
-    );
-    expect(h.publishClientKeyAnnouncement.mock.calls[1][0].clientPubkey).toBe(
-      CLIENT_PUBKEY,
-    );
+    expect(h.publishClientKeyAnnouncement.mock.calls[0][0].clientPubkey).toBe(CLIENT_PUBKEY);
+    expect(h.publishClientKeyAnnouncement.mock.calls[1][0].clientPubkey).toBe(CLIENT_PUBKEY);
     expect(h.publishClientKeyAnnouncement.mock.calls[0][0]).toMatchObject({
       relays: KEY_TRANSFER_RELAYS,
       expectedEncryptionPubkey: ENCRYPTION_PUBKEY,
@@ -225,12 +222,8 @@ describe('KeySyncSession', () => {
 
     expect(h.subscribeToKeyTransfer).toHaveBeenCalledTimes(1);
     expect(h.publishClientKeyAnnouncement).toHaveBeenCalledTimes(2);
-    expect(h.publishClientKeyAnnouncement.mock.calls[0][0].clientPubkey).toBe(
-      CLIENT_PUBKEY,
-    );
-    expect(h.publishClientKeyAnnouncement.mock.calls[1][0].clientPubkey).toBe(
-      CLIENT_PUBKEY,
-    );
+    expect(h.publishClientKeyAnnouncement.mock.calls[0][0].clientPubkey).toBe(CLIENT_PUBKEY);
+    expect(h.publishClientKeyAnnouncement.mock.calls[1][0].clientPubkey).toBe(CLIENT_PUBKEY);
   });
 
   it('preserves the local request record when closed while waiting for relay acknowledgement', async () => {

@@ -13,8 +13,10 @@ export function useApplicationGridMetrics(width: number) {
   // Use the measured pane width, so split panes follow the same density as phones.
   const densityUnit = spacing['3xl'] + spacing.xl;
   // Preserve recognizable artwork before adding another column.
-  const iconSize = width < densityUnit * 5
-    ? spacing['3xl'] + spacing.md : spacing['3xl'] + spacing.lg + spacing.xs;
+  const iconSize =
+    width < densityUnit * 5
+      ? spacing['3xl'] + spacing.md
+      : spacing['3xl'] + spacing.lg + spacing.xs;
   const cellWidth = iconSize + spacing.sm;
   const interactionInset = spacing.xs;
   const targetStep = iconSize + spacing.lg + spacing.xs;
@@ -27,12 +29,17 @@ export function useApplicationGridMetrics(width: number) {
     columnGap,
     columnStep: cellWidth + columnGap,
     gridInset: spacing.lg - interactionInset,
-    cellHeight: iconSize + spacing['3xl'] + Math.max(0, Math.ceil(typography.caption.lineHeight * (fontScale - 1))),
+    cellHeight:
+      iconSize +
+      spacing['3xl'] +
+      Math.max(0, Math.ceil(typography.caption.lineHeight * (fontScale - 1))),
   };
 }
 
-type Props = Pick<ComponentProps<typeof AppButton>,
-  'onPress' | 'onLongPress' | 'accessibilityActions' | 'onAccessibilityAction'> & {
+type Props = Pick<
+  ComponentProps<typeof AppButton>,
+  'onPress' | 'onLongPress' | 'accessibilityActions' | 'onAccessibilityAction'
+> & {
   app: GridApp;
   iconSize: number;
   iconRef?: Ref<View>;
@@ -40,8 +47,30 @@ type Props = Pick<ComponentProps<typeof AppButton>,
 };
 
 export function ApplicationTile({ app, iconSize, iconRef, hideLabel = false, ...actions }: Props) {
-  const running = useApplicationRunning(app.key), { t } = useTranslation();
-  return <AppButton variant="ghost" corner="none" compact compactAxis="none" label={app.title} labelHidden={hideLabel} labelVariant="caption" labelNumberOfLines={1}
-    orientation="vertical" interactionFeedback="iconOpacity" accessibilityLabel={running ? `${app.title}, ${t('applications.running')}` : app.title} {...actions}
-    iconLeft={<RunningApplicationIcon sourceId={app.key} release={app} size={iconSize} iconRef={iconRef} />} />;
+  const running = useApplicationRunning(app.key),
+    { t } = useTranslation();
+  return (
+    <AppButton
+      variant="ghost"
+      corner="none"
+      compact
+      compactAxis="none"
+      label={app.title}
+      labelHidden={hideLabel}
+      labelVariant="caption"
+      labelNumberOfLines={1}
+      orientation="vertical"
+      interactionFeedback="iconOpacity"
+      accessibilityLabel={running ? `${app.title}, ${t('applications.running')}` : app.title}
+      {...actions}
+      iconLeft={
+        <RunningApplicationIcon
+          sourceId={app.key}
+          release={app}
+          size={iconSize}
+          iconRef={iconRef}
+        />
+      }
+    />
+  );
 }

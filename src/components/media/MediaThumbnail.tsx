@@ -44,15 +44,29 @@ function MediaThumbnailBase({ item, size, conversationKey, autoLoad }: Props) {
   return item.isVideo ? (
     <Pressable onPress={() => open()} style={{ width: size, height: size }}>
       <View style={{ flex: 1, backgroundColor: c.surfaceMuted, overflow: 'hidden' }}>
-        {item.source === 'attachment'
-          ? <AttachmentVideoCell item={item} placeholder={placeholder} />
-          : <VideoCell placeholder={placeholder} />}
+        {item.source === 'attachment' ? (
+          <AttachmentVideoCell item={item} placeholder={placeholder} />
+        ) : (
+          <VideoCell placeholder={placeholder} />
+        )}
       </View>
     </Pressable>
   ) : item.source === 'attachment' ? (
-    <AttachmentImageCell autoLoad={autoLoad} item={item} placeholder={placeholder} size={size} onOpen={open} />
+    <AttachmentImageCell
+      autoLoad={autoLoad}
+      item={item}
+      placeholder={placeholder}
+      size={size}
+      onOpen={open}
+    />
   ) : (
-    <ImageCell uri={autoLoad ? item.meta.url : undefined} cacheKey={item.meta.sha256 ?? item.meta.url} placeholder={placeholder} size={size} onOpen={open} />
+    <ImageCell
+      uri={autoLoad ? item.meta.url : undefined}
+      cacheKey={item.meta.sha256 ?? item.meta.url}
+      placeholder={placeholder}
+      size={size}
+      onOpen={open}
+    />
   );
 }
 
@@ -64,7 +78,11 @@ type ImageCellProps = {
   onOpen: (preview?: MediaViewerPreview) => void;
 };
 
-function AttachmentImageCell({ item, autoLoad, ...props }: Omit<ImageCellProps, 'uri' | 'cacheKey'> & {
+function AttachmentImageCell({
+  item,
+  autoLoad,
+  ...props
+}: Omit<ImageCellProps, 'uri' | 'cacheKey'> & {
   item: Extract<ConversationMediaItem, { source: 'attachment' }>;
   autoLoad: boolean;
 }) {
@@ -93,7 +111,10 @@ function ImageCell({ uri, cacheKey, size, placeholder, onOpen }: ImageCellProps)
   );
 }
 
-function AttachmentVideoCell({ item, placeholder }: {
+function AttachmentVideoCell({
+  item,
+  placeholder,
+}: {
   item: Extract<ConversationMediaItem, { source: 'attachment' }>;
   placeholder: { thumbhash: string } | undefined;
 }) {
@@ -102,7 +123,13 @@ function AttachmentVideoCell({ item, placeholder }: {
   return <VideoCell uri={uri} placeholder={placeholder} />;
 }
 
-function VideoCell({ uri, placeholder }: { uri?: string; placeholder: { thumbhash: string } | undefined }) {
+function VideoCell({
+  uri,
+  placeholder,
+}: {
+  uri?: string;
+  placeholder: { thumbhash: string } | undefined;
+}) {
   const c = useThemeColors();
   return (
     <>

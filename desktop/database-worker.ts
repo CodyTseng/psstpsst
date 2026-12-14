@@ -50,7 +50,8 @@ function openStream(payload: Record<string, unknown>): string {
   const id = String(payload.streamId);
   const iterator = readDatabase
     .prepare(String(payload.sql))
-    .iterate(...bindParams(payload.params))[Symbol.iterator]();
+    .iterate(...bindParams(payload.params))
+    [Symbol.iterator]();
   streams.set(id, iterator);
   return id;
 }

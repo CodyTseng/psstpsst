@@ -43,7 +43,11 @@ export function DeleteForEveryoneRow({ group, peerName, value, disabled, onValue
         {name ? <AppText weight="bold">{name}</AppText> : null}
         {after}
       </AppText>
-      <View style={{ flexShrink: 0, pointerEvents: 'none' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View
+        style={{ flexShrink: 0, pointerEvents: 'none' }}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
         <Toggle value={value} disabled={disabled} />
       </View>
     </InteractivePressable>

@@ -18,27 +18,41 @@ function event(id: number, createdAt: number): Event {
 
 function complete(opts: QueryOpts, events: Event[], reason?: string) {
   opts.onComplete?.({
-    eosed: true, status: 'complete',
+    eosed: true,
+    status: 'complete',
     relays: [{ url: opts.relays[0], status: 'eose', received: events.length, reason }],
   });
   return events;
 }
 
 function serve(inboxes: Record<string, Event[]>, serverLimit = Infinity) {
-  query.mockImplementation(async (opts) => complete(opts,
-    (inboxes[opts.relays[0]] ?? [])
-      .filter((item) => item.created_at >= opts.filter!.since! && item.created_at <= opts.filter!.until!)
-      .sort((a, b) => b.created_at - a.created_at || a.id.localeCompare(b.id))
-      .slice(0, Math.min(serverLimit, opts.filter!.limit!)),
-  ));
+  query.mockImplementation(async (opts) =>
+    complete(
+      opts,
+      (inboxes[opts.relays[0]] ?? [])
+        .filter(
+          (item) =>
+            item.created_at >= opts.filter!.since! && item.created_at <= opts.filter!.until!,
+        )
+        .sort((a, b) => b.created_at - a.created_at || a.id.localeCompare(b.id))
+        .slice(0, Math.min(serverLimit, opts.filter!.limit!)),
+    ),
+  );
 }
 
 function poll(overrides: Partial<Parameters<typeof pollRecentGiftWraps>[0]> = {}) {
   return pollRecentGiftWraps({
-    accountPubkey: 'self', relays: [first], since: 100, until: 1000,
-    abort: controller.signal, isCurrent: () => true,
-    signAuth: jest.fn(), onReceived: jest.fn(),
-    onEvent: async (item) => { received.add(item.id); },
+    accountPubkey: 'self',
+    relays: [first],
+    since: 100,
+    until: 1000,
+    abort: controller.signal,
+    isCurrent: () => true,
+    signAuth: jest.fn(),
+    onReceived: jest.fn(),
+    onEvent: async (item) => {
+      received.add(item.id);
+    },
     ...overrides,
   });
 }
@@ -54,8 +68,12 @@ it('pages a busy relay independently of a sparse replica and includes the lower 
   serve({ [first]: busy, [second]: [event(999, 101)] });
   expect(await poll({ relays: [first, second] })).toEqual([]);
   expect(received.size).toBe(651);
-  expect(query.mock.calls.slice(0, 4).map(([opts]) => opts.relays[0]))
-    .toEqual([first, second, first, second]);
+  expect(query.mock.calls.slice(0, 4).map(([opts]) => opts.relays[0])).toEqual([
+    first,
+    second,
+    first,
+    second,
+  ]);
   expect(query.mock.calls.every(([opts]) => opts.filter!.since === 100)).toBe(true);
   expect(query.mock.calls.every(([opts]) => opts.filter!.until! <= 1000)).toBe(true);
 });
@@ -68,9 +86,7 @@ it('continues after short pages imposed by a lower server limit', async () => {
 });
 
 it('rechecks a full boundary second at a fixed limit and continues to older events', async () => {
-  serve({ [first]: [
-    ...Array.from({ length: 550 }, (_, i) => event(i, 500)), event(999, 499),
-  ] });
+  serve({ [first]: [...Array.from({ length: 550 }, (_, i) => event(i, 500)), event(999, 499)] });
   expect(await poll()).toEqual([]);
   expect(received.size).toBe(501);
   expect(received.has('999')).toBe(true);
@@ -96,9 +112,11 @@ it('accepts timeout EOSE and continues paging both relays', async () => {
 
 it('does not accept effective EOSE on CLOSED as a completed page', async () => {
   query.mockImplementation(async (opts) => {
-    opts.onComplete?.({ eosed: true, status: 'complete', relays: [
-      { url: first, status: 'closed', received: 0, reason: 'restricted' },
-    ] });
+    opts.onComplete?.({
+      eosed: true,
+      status: 'complete',
+      relays: [{ url: first, status: 'closed', received: 0, reason: 'restricted' }],
+    });
     return [];
   });
   expect(await poll()).toEqual([first]);
@@ -106,16 +124,21 @@ it('does not accept effective EOSE on CLOSED as a completed page', async () => {
 
 it('allows a healthy relay to continue after another connection fails', async () => {
   serve({ [second]: [event(2, 300)] });
-  query.mockRejectedValueOnce(new RelayQueryError([
-    { url: first, status: 'connection-failed', received: 0 },
-  ]));
+  query.mockRejectedValueOnce(
+    new RelayQueryError([{ url: first, status: 'connection-failed', received: 0 }]),
+  );
   expect(await poll({ relays: [first, second] })).toEqual([first]);
   expect(received).toEqual(new Set(['2']));
 });
 
 it('stops between messages when the OS expires the task', async () => {
   serve({ [first]: [event(1, 500), event(2, 400)] });
-  await poll({ onEvent: async (item) => { received.add(item.id); controller.abort(); } });
+  await poll({
+    onEvent: async (item) => {
+      received.add(item.id);
+      controller.abort();
+    },
+  });
   expect(received).toEqual(new Set(['1']));
   expect(query).toHaveBeenCalledTimes(1);
 });

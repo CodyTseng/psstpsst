@@ -18,10 +18,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      CI: "true"
-      EXPO_NO_TELEMETRY: "1"
+      CI: 'true'
+      EXPO_NO_TELEMETRY: '1'
       # Type-aware ESLint exceeds Node's default heap limit on the CI runner.
-      NODE_OPTIONS: "--max-old-space-size=4096"
+      NODE_OPTIONS: '--max-old-space-size=4096'
     steps:
       - uses: actions/checkout@v6
         with:
@@ -32,10 +32,14 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Formatting and staged-file regressions
+        run: |
+          npm run format:check -- web
+          node --test scripts/quality.test.mjs
       - name: Lint
-        run: npm run lint
+        run: npm run lint -- web
       - name: Typecheck
-        run: npx tsc --noEmit
+        run: npm run typecheck
       - name: Unit tests
         run: npm test -- --ci
       - name: Dependency security regressions
@@ -59,3 +63,52 @@ jobs:
           python3 -m unittest discover -s scripts -p 'test_check_android_apk.py'
           node --test scripts/release-signing.test.mjs
           node --test scripts/verify-fdroid-reproducibility.test.mjs
+
+  native:
+    name: Swift, Kotlin, C and scripts
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: jdx/mise-action@v3
+        with:
+          version: '2026.12.7'
+      - name: Install PowerShell rules
+        run: mise exec -- pwsh -NoProfile -Command 'Install-PSResource PSScriptAnalyzer -Version 1.24.0 -Scope CurrentUser -TrustRepository -ErrorAction Stop'
+      - name: Check native code and scripts
+        run: |
+          npm run format:check -- swift
+          npm run lint -- swift
+          npm run format:check -- native
+          npm run lint -- native
+
+  rust:
+    name: Rust on ${{ matrix.host }}
+    strategy:
+      matrix:
+        include:
+          - host: linux
+            os: ubuntu-24.04
+          - host: windows
+            os: windows-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.91.1 --profile minimal --component rustfmt,clippy
+      - name: Check platform helpers
+        shell: bash
+        run: |
+          for manifest in desktop/native/*/${{ matrix.host }}/Cargo.toml; do
+            cargo +1.91.1 fmt --manifest-path "$manifest" -- --check
+            cargo +1.91.1 clippy --manifest-path "$manifest" --locked --all-targets -- -D warnings
+          done

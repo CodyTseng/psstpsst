@@ -21,10 +21,9 @@ export function NearbyBlockedDevices() {
   const { peers, loaded } = useBlockedProximityPeers(accountPubkey);
 
   return (
-    <AppScreen edges={['bottom']}
-      floatingHeader={
-        <ScreenHeader title={t('nearby.blocked_devices')} />
-      }
+    <AppScreen
+      edges={['bottom']}
+      floatingHeader={<ScreenHeader title={t('nearby.blocked_devices')} />}
     >
       <ScrollView
         contentContainerStyle={{

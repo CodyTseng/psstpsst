@@ -1,8 +1,14 @@
 import { nappletAdapter, nativeSurface } from '../expo/napplet';
 import { pageAppearance } from '@/lib/page-appearance';
 
-jest.mock('expo-modules-core', () => ({ ...jest.requireActual('expo-modules-core'),
-  requireOptionalNativeModule: () => ({ isAvailable: () => true, isExploreAvailable: () => true, closeAsync: async () => {} }) }));
+jest.mock('expo-modules-core', () => ({
+  ...jest.requireActual('expo-modules-core'),
+  requireOptionalNativeModule: () => ({
+    isAvailable: () => true,
+    isExploreAvailable: () => true,
+    closeAsync: async () => {},
+  }),
+}));
 jest.mock('../expo/application-tasks', () => ({ applicationTasksAdapter: {} }));
 
 it('validates colors and selects contrasting status text for light and dark documents', () => {
@@ -14,12 +20,26 @@ it('validates colors and selects contrasting status text for light and dark docu
 });
 
 it('resets colors on navigation and ignores hints from the previous document', async () => {
-  const id = await nappletAdapter.openPage!({ sourceId: 'https://example.com', url: 'https://example.com', script: '', network: true });
-  const navigation = (document: string) => nativeSurface.message(id, JSON.stringify({ type: 'explore.navigation', document }));
-  const hint = (document: string, color: string) => nativeSurface.message(id, JSON.stringify({ type: 'explore.request', document,
-    raw: JSON.stringify({ type: 'psst.appearance', color }) }));
+  const id = await nappletAdapter.openPage!({
+    sourceId: 'https://example.com',
+    url: 'https://example.com',
+    script: '',
+    network: true,
+  });
+  const navigation = (document: string) =>
+    nativeSurface.message(id, JSON.stringify({ type: 'explore.navigation', document }));
+  const hint = (document: string, color: string) =>
+    nativeSurface.message(
+      id,
+      JSON.stringify({
+        type: 'explore.request',
+        document,
+        raw: JSON.stringify({ type: 'psst.appearance', color }),
+      }),
+    );
   try {
-    navigation('first'); hint('first', '#ffffff');
+    navigation('first');
+    hint('first', '#ffffff');
     expect(nativeSurface.get(id)?.appearance?.background).toBe('#ffffff');
     navigation('second');
     expect(nativeSurface.get(id)?.appearance).toBeUndefined();
@@ -27,12 +47,15 @@ it('resets colors on navigation and ignores hints from the previous document', a
     expect(nativeSurface.get(id)?.appearance).toBeUndefined();
     hint('second', '#121212');
     expect(nativeSurface.get(id)?.appearance?.dark).toBe(true);
-  } finally { await nappletAdapter.close(id); }
+  } finally {
+    await nappletAdapter.close(id);
+  }
 });
 
 it('keeps presentation local to the live surface and deduplicates updates', async () => {
   const id = await nappletAdapter.open('<main>Application</main>');
-  const changed = jest.fn(), protocol = jest.fn();
+  const changed = jest.fn(),
+    protocol = jest.fn();
   const unsubscribe = nativeSurface.subscribe(changed);
   const removeListener = nappletAdapter.addMessageListener(protocol);
   try {
@@ -46,5 +69,9 @@ it('keeps presentation local to the live surface and deduplicates updates', asyn
     expect(nativeSurface.get(id)?.appearance).toBeUndefined();
     nativeSurface.message('closed-surface', hint);
     expect(changed).toHaveBeenCalledTimes(2);
-  } finally { unsubscribe(); removeListener(); await nappletAdapter.close(id); }
+  } finally {
+    unsubscribe();
+    removeListener();
+    await nappletAdapter.close(id);
+  }
 });

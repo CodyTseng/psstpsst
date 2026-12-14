@@ -1,4 +1,11 @@
-import { createContext, type Dispatch, type SetStateAction, useContext, useLayoutEffect, useState } from 'react';
+import {
+  createContext,
+  type Dispatch,
+  type SetStateAction,
+  useContext,
+  useLayoutEffect,
+  useState,
+} from 'react';
 
 export const TabSearchChrome = createContext<{
   setOwner: Dispatch<SetStateAction<symbol | null>>;
@@ -13,7 +20,7 @@ export function useTabSearchChrome(active: boolean) {
   useLayoutEffect(() => {
     if (!active || !setOwner) return;
     setOwner(owner);
-    return () => setOwner(previous => previous === owner ? null : previous);
+    return () => setOwner((previous) => (previous === owner ? null : previous));
   }, [active, owner, setOwner]);
   return chrome?.bottomInset;
 }

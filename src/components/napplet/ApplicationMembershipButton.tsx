@@ -14,17 +14,43 @@ export function ApplicationMembershipButton({ added, onChange }: Props) {
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
   const Icon = added ? Trash : Plus;
-  return <AppButton variant={added ? 'danger' : 'secondary'} size="sm" fullWidth={false} labelVariant="body"
-    label={t(added === undefined ? 'applications.my_apps' : added ? 'applications.remove_app' : 'applications.add_app')}
-    disabled={busy || added === undefined} loading={busy || added === undefined}
-    iconLeft={added === undefined ? undefined : <Icon size={spacing.lg} color={added ? colors.danger : colors.text} strokeWidth={iconStrokeWidth.default} />}
-    onLongPress={event => event.stopPropagation()}
-    onPress={async event => {
-      event.stopPropagation();
-      if (added === undefined || pending.current) return;
-      pending.current = true;
-      setBusy(true);
-      try { await onChange(!added); }
-      finally { pending.current = false; setBusy(false); }
-    }} />;
+  return (
+    <AppButton
+      variant={added ? 'danger' : 'secondary'}
+      size="sm"
+      fullWidth={false}
+      labelVariant="body"
+      label={t(
+        added === undefined
+          ? 'applications.my_apps'
+          : added
+            ? 'applications.remove_app'
+            : 'applications.add_app',
+      )}
+      disabled={busy || added === undefined}
+      loading={busy || added === undefined}
+      iconLeft={
+        added === undefined ? undefined : (
+          <Icon
+            size={spacing.lg}
+            color={added ? colors.danger : colors.text}
+            strokeWidth={iconStrokeWidth.default}
+          />
+        )
+      }
+      onLongPress={(event) => event.stopPropagation()}
+      onPress={async (event) => {
+        event.stopPropagation();
+        if (added === undefined || pending.current) return;
+        pending.current = true;
+        setBusy(true);
+        try {
+          await onChange(!added);
+        } finally {
+          pending.current = false;
+          setBusy(false);
+        }
+      }}
+    />
+  );
 }

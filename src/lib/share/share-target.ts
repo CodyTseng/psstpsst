@@ -9,7 +9,9 @@ export type ShareTarget = {
   groupMemberPubkeys?: string[];
 };
 
-export function shareTargetId(target: Pick<ShareTarget, 'conversationKey' | 'deliveryKind'>): string {
+export function shareTargetId(
+  target: Pick<ShareTarget, 'conversationKey' | 'deliveryKind'>,
+): string {
   return `${target.deliveryKind}:${target.conversationKey}`;
 }
 

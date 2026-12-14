@@ -59,14 +59,18 @@ export function ContactListItem({
   return (
     <IdentityListItem
       onPress={onPress}
-      leading={isNoteToSelf ? <NoteToSelfAvatar size={uiDensity.contactAvatarSize} /> : (
-        <Avatar
-          pubkey={counterpartyPubkey}
-          picture={picture}
-          name={displayName}
-          size={uiDensity.contactAvatarSize}
-        />
-      )}
+      leading={
+        isNoteToSelf ? (
+          <NoteToSelfAvatar size={uiDensity.contactAvatarSize} />
+        ) : (
+          <Avatar
+            pubkey={counterpartyPubkey}
+            picture={picture}
+            name={displayName}
+            size={uiDensity.contactAvatarSize}
+          />
+        )
+      }
       title={displayName}
       subtitle={secondaryName}
       titlePrefix={!isNoteToSelf && blocked ? <BlockedBadge /> : undefined}

@@ -45,9 +45,14 @@ export default function WalletScreen() {
   const balanceVisible = useWalletPrefsStore((s) => s.isBalanceVisible(accountPubkey));
   const loadWalletPrefs = useWalletPrefsStore((s) => s.load);
   const setBalanceVisible = useWalletPrefsStore((s) => s.setBalanceVisible);
-  const [balanceSnapshot, setBalanceSnapshot] = useState<{ walletId: string; balanceMsat: number | null } | null>(null);
+  const [balanceSnapshot, setBalanceSnapshot] = useState<{
+    walletId: string;
+    balanceMsat: number | null;
+  } | null>(null);
   const [refreshingWalletId, setRefreshingWalletId] = useState<string | null>(null);
-  const [errorSnapshot, setErrorSnapshot] = useState<{ walletId: string; message: string } | null>(null);
+  const [errorSnapshot, setErrorSnapshot] = useState<{ walletId: string; message: string } | null>(
+    null,
+  );
   const [pickerOpen, setPickerOpen] = useState(false);
   const [refreshSpin] = useState(() => new Animated.Value(0));
   const refreshing = refreshingWalletId === defaultWalletId;
@@ -135,7 +140,9 @@ export default function WalletScreen() {
 
   const walletName = defaultWallet ? defaultWallet.customName || defaultWallet.name : '';
   const displayedBalanceMsat =
-    balanceSnapshot?.walletId === defaultWalletId ? balanceSnapshot.balanceMsat : defaultWallet?.balanceMsat ?? null;
+    balanceSnapshot?.walletId === defaultWalletId
+      ? balanceSnapshot.balanceMsat
+      : (defaultWallet?.balanceMsat ?? null);
   const error = errorSnapshot?.walletId === defaultWalletId ? errorSnapshot.message : null;
   useErrorToast(error);
   const balanceLabel =
@@ -151,7 +158,8 @@ export default function WalletScreen() {
   });
 
   return (
-    <AppScreen edges={[]}
+    <AppScreen
+      edges={[]}
       floatingHeader={
         <ScreenHeader
           title={defaultWallet ? undefined : t('wallet.title')}
@@ -164,7 +172,9 @@ export default function WalletScreen() {
                 variant="text"
                 corner="full"
                 fullWidth={false}
-                iconRight={<ChevronDown strokeWidth={iconStrokeWidth.default} size={16} color={c.text} />}
+                iconRight={
+                  <ChevronDown strokeWidth={iconStrokeWidth.default} size={16} color={c.text} />
+                }
                 onPress={() => setPickerOpen(true)}
               />
             ) : undefined
@@ -189,7 +199,12 @@ export default function WalletScreen() {
                   size={uiDensity.headerActionSize}
                   icon={<Info size={uiDensity.headerActionIconSize} color={c.text} />}
                   accessibilityLabel={t('wallet.details')}
-                  onPress={() => router.push({ pathname: '/wallet-detail/[id]', params: { id: defaultWallet.id } })}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/wallet-detail/[id]',
+                      params: { id: defaultWallet.id },
+                    })
+                  }
                 />
               </View>
             ) : undefined
@@ -235,7 +250,9 @@ export default function WalletScreen() {
                     onPress={() => {
                       if (accountPubkey) setBalanceVisible(accountPubkey, !balanceVisible);
                     }}
-                    accessibilityLabel={balanceVisible ? t('wallet.hide_balance') : t('wallet.show_balance')}
+                    accessibilityLabel={
+                      balanceVisible ? t('wallet.hide_balance') : t('wallet.show_balance')
+                    }
                   />
                 </View>
               </View>
@@ -284,7 +301,14 @@ export default function WalletScreen() {
             </View>
           </>
         ) : (
-          <View style={{ flex: 1, alignItems: 'center', gap: spacing.lg, paddingTop: spacing['3xl'] * 2 }}>
+          <View
+            style={{
+              flex: 1,
+              alignItems: 'center',
+              gap: spacing.lg,
+              paddingTop: spacing['3xl'] * 2,
+            }}
+          >
             <Wallet size={44} color={c.textMuted} />
             <View style={{ gap: spacing.sm }}>
               <AppText variant="title" weight="semibold" align="center">

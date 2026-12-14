@@ -20,10 +20,12 @@ import org.junit.Test
 class ApplicationTaskDrawerTest {
   @Test fun drawerOptionsConvertFromTheJavaScriptBridgeWithoutReflection() {
     assertNotNull(typeDescriptorOf<ApplicationTaskDrawerOptions>().typeInfo.introspection)
-    val options = convert<ApplicationTaskDrawerOptions>(JavaOnlyMap.of(
-      "viewTag", 42.0, "handleTag", 43.0, "travel", 144.0, "margin", 8.0,
-      "feedbackColor", -3355444.0, "active", true, "expanded", true,
-    ))
+    val options = convert<ApplicationTaskDrawerOptions>(
+      JavaOnlyMap.of(
+        "viewTag", 42.0, "handleTag", 43.0, "travel", 144.0, "margin", 8.0,
+        "feedbackColor", -3355444.0, "active", true, "expanded", true,
+      ),
+    )
     assertEquals(42, options.viewTag)
     assertEquals(43, options.handleTag)
     assertEquals(144.0, options.travel, 0.0)
@@ -39,7 +41,7 @@ class ApplicationTaskDrawerTest {
   @Test fun nativeHandleMovesBothAxesWithoutCapturingDocumentInputAndFillsItsFeedbackRegion() {
     val instrumentation = InstrumentationRegistry.getInstrumentation()
     val activity = instrumentation.startActivitySync(
-      Intent(instrumentation.targetContext, ApplicationBackTestActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      Intent(instrumentation.targetContext, ApplicationBackTestActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
     ) as ApplicationBackTestActivity
     val density = activity.resources.displayMetrics.density
     lateinit var drawer: FrameLayout
@@ -48,7 +50,10 @@ class ApplicationTaskDrawerTest {
     val changes = mutableListOf<Boolean>()
     val placements = mutableListOf<Double>()
     val options = ApplicationTaskDrawerOptions().apply {
-      travel = 144.0; margin = 8.0; feedbackColor = 0x33000000; active = true
+      travel = 144.0
+      margin = 8.0
+      feedbackColor = 0x33000000
+      active = true
     }
     try {
       instrumentation.runOnMainSync {
@@ -74,15 +79,24 @@ class ApplicationTaskDrawerTest {
         fun touch(action: Int, x: Float, y: Float): Boolean {
           if (action == MotionEvent.ACTION_DOWN) downTime = SystemClock.uptimeMillis()
           val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, y, 0)
-          return try { controller.touch(event) } finally { event.recycle() }
+          return try {
+            controller.touch(event)
+          } finally {
+            event.recycle()
+          }
         }
         fun pixel(x: Int, y: Int): Int {
           val bitmap = Bitmap.createBitmap(handle.width, handle.height, Bitmap.Config.ARGB_8888)
-          try { handle.draw(Canvas(bitmap)); return bitmap.getPixel(x, y) }
-          finally { bitmap.recycle() }
+          try {
+            handle.draw(Canvas(bitmap))
+            return bitmap.getPixel(x, y)
+          } finally {
+            bitmap.recycle()
+          }
         }
         assertFalse("Collapsed chrome must not capture page touches", touch(MotionEvent.ACTION_DOWN, rect.left - 80 * density, rect.centerY().toFloat()))
-        val x = rect.centerX().toFloat(); val y = rect.centerY().toFloat()
+        val x = rect.centerX().toFloat()
+        val y = rect.centerY().toFloat()
         assertTrue(touch(MotionEvent.ACTION_DOWN, x, y))
         assertNotEquals("Feedback must reach the handle's first corner", Color.WHITE, pixel(0, 0))
         assertEquals("Feedback must cover the whole rectangle", pixel(0, 0), pixel(handle.width - 1, handle.height - 1))
@@ -92,10 +106,12 @@ class ApplicationTaskDrawerTest {
         assertEquals(listOf(true), changes)
         assertEquals(Color.WHITE, pixel(0, 0))
 
-        options.expanded = true; controller.configure(options)
+        options.expanded = true
+        controller.configure(options)
         assertTrue(handle.getGlobalVisibleRect(rect))
         val startY = drawer.translationY
-        val nextX = rect.centerX().toFloat(); val nextY = rect.centerY().toFloat()
+        val nextX = rect.centerX().toFloat()
+        val nextY = rect.centerY().toFloat()
         touch(MotionEvent.ACTION_DOWN, nextX, nextY)
         touch(MotionEvent.ACTION_MOVE, nextX, nextY - 80 * density)
         touch(MotionEvent.ACTION_UP, nextX, nextY - 80 * density)
@@ -106,16 +122,20 @@ class ApplicationTaskDrawerTest {
         assertEquals("React updates must retain vertical placement", startY - 80 * density, drawer.translationY, 1f)
 
         assertTrue(handle.getGlobalVisibleRect(rect))
-        val closeX = rect.centerX().toFloat(); val closeY = rect.centerY().toFloat()
+        val closeX = rect.centerX().toFloat()
+        val closeY = rect.centerY().toFloat()
         touch(MotionEvent.ACTION_DOWN, closeX, closeY)
         touch(MotionEvent.ACTION_MOVE, closeX + 144 * density, closeY)
         touch(MotionEvent.ACTION_UP, closeX + 144 * density, closeY)
         assertEquals(listOf(true, false), changes)
         assertEquals(144 * density, drawer.translationX, 1f)
-        options.active = false; controller.configure(options)
+        options.active = false
+        controller.configure(options)
         assertFalse(touch(MotionEvent.ACTION_DOWN, closeX, closeY))
         controller.dispose()
       }
-    } finally { instrumentation.runOnMainSync { activity.finish() } }
+    } finally {
+      instrumentation.runOnMainSync { activity.finish() }
+    }
   }
 }

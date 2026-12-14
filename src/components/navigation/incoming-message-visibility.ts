@@ -13,10 +13,11 @@ export function incomingMessageVisibility(state: RouteState, wide: boolean) {
   const primary = state.routes.find((route) => route.name === '(tabs)');
   const tabs = primary?.state;
   const selectedTab = tabs?.routes[tabs.index ?? 0]?.name ?? 'index';
-  const chatsVisible = !!primary && selectedTab === 'index' &&
-    (wide || active === primary);
-  const key = active?.name === 'chat/[key]' && active.params && 'key' in active.params
-    ? active.params.key : null;
+  const chatsVisible = !!primary && selectedTab === 'index' && (wide || active === primary);
+  const key =
+    active?.name === 'chat/[key]' && active.params && 'key' in active.params
+      ? active.params.key
+      : null;
 
   return {
     chatsVisible,

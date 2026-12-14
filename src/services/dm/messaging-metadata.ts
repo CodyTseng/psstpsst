@@ -40,8 +40,11 @@ export class MessagingMetadataUnavailableError extends Error {
 }
 
 export function isNewerAnnouncement(incoming: Event, current: Event | null): boolean {
-  return !current || incoming.created_at > current.created_at ||
-    (incoming.created_at === current.created_at && incoming.id < current.id);
+  return (
+    !current ||
+    incoming.created_at > current.created_at ||
+    (incoming.created_at === current.created_at && incoming.id < current.id)
+  );
 }
 
 async function signMissingConfiguration(
@@ -103,7 +106,11 @@ export async function resolveMessagingMetadata(
     const inbox = latest.get(KIND_DM_RELAY_LIST);
     for (const tag of inbox?.tags ?? []) {
       if (tag[0] !== 'relay' || !tag[1]) continue;
-      try { targets.add(normalizeRelayUrl(tag[1])); } catch { /* Ignore malformed URLs. */ }
+      try {
+        targets.add(normalizeRelayUrl(tag[1]));
+      } catch {
+        /* Ignore malformed URLs. */
+      }
     }
   };
   addAdvertisedRelays();
@@ -112,19 +119,27 @@ export async function resolveMessagingMetadata(
   for (let round = 0; round < MAX_DISCOVERY_ROUNDS; round++) {
     const relays = [...targets].filter((url) => !queried.has(url));
     if (relays.length === 0) break;
-    const events = await relayPool.query({
-      label: 'dm.prepare',
-      relays,
-      // Separate limits so a relay cannot satisfy one kind at another's expense.
-      filters: METADATA_KINDS.map((kind) => ({ kinds: [kind], authors: [accountPubkey], limit: 1 })),
-      signAuth: options.signAuth,
-      abort: options.abort,
-      onComplete: (result) => { relayResults.push(...result.relays); },
-    }).catch((error: unknown) => {
-      checkAborted();
-      if (!(error instanceof RelayQueryError)) throw error;
-      return [] as Event[];
-    });
+    const events = await relayPool
+      .query({
+        label: 'dm.prepare',
+        relays,
+        // Separate limits so a relay cannot satisfy one kind at another's expense.
+        filters: METADATA_KINDS.map((kind) => ({
+          kinds: [kind],
+          authors: [accountPubkey],
+          limit: 1,
+        })),
+        signAuth: options.signAuth,
+        abort: options.abort,
+        onComplete: (result) => {
+          relayResults.push(...result.relays);
+        },
+      })
+      .catch((error: unknown) => {
+        checkAborted();
+        if (!(error instanceof RelayQueryError)) throw error;
+        return [] as Event[];
+      });
     checkAborted();
     for (const event of events) {
       if (event.pubkey !== accountPubkey || !METADATA_KINDS.includes(event.kind)) continue;
@@ -139,7 +154,12 @@ export async function resolveMessagingMetadata(
   if ([...targets].some((url) => !queried.has(url))) {
     throw new Error('Messaging relay discovery did not settle.');
   }
-  if (!relayResults.some((relay) => relay.status === 'eose' && (!options.requireWireEose || relay.reason === undefined))) {
+  if (
+    !relayResults.some(
+      (relay) =>
+        relay.status === 'eose' && (!options.requireWireEose || relay.reason === undefined),
+    )
+  ) {
     throw new MessagingMetadataUnavailableError(relayResults);
   }
   const announcement = latest.get(KIND_ENCRYPTION_KEY_ANNOUNCEMENT) ?? null;
@@ -171,7 +191,8 @@ export async function resolveMessagingMetadata(
     if (
       !local ||
       (local.kind !== KIND_ENCRYPTION_KEY_ANNOUNCEMENT && local.kind !== KIND_DM_RELAY_LIST)
-    ) continue;
+    )
+      continue;
     const remote = relayLatest.get(local.kind) ?? null;
     if (!remote || isNewerAnnouncement(local, remote)) {
       await enqueueConfigurationEvent(local);
@@ -184,10 +205,7 @@ export async function resolveMessagingMetadata(
   // can be reconstructed without guessing: the current encryption key and DM
   // inbox list. NIP-65 is never repaired automatically.
   let currentKey: Awaited<ReturnType<typeof loadEncryptionKeypair>> = null;
-  if (
-    !latest.has(KIND_ENCRYPTION_KEY_ANNOUNCEMENT) ||
-    !latest.has(KIND_DM_RELAY_LIST)
-  ) {
+  if (!latest.has(KIND_ENCRYPTION_KEY_ANNOUNCEMENT) || !latest.has(KIND_DM_RELAY_LIST)) {
     currentKey = await loadEncryptionKeypair(accountPubkey);
     checkAborted();
   }

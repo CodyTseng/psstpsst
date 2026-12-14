@@ -10,14 +10,23 @@ export class KeyVaultService {
   private serial = 0;
   private closed = false;
   revision = 0;
-  private pending = new Map<number, { resolve(value: unknown): void; reject(error: Error): void }>();
+  private pending = new Map<
+    number,
+    { resolve(value: unknown): void; reject(error: Error): void }
+  >();
   constructor(private storage: SecureStorageService) {
     const bundled = path.join(__dirname, 'key-vault-worker.js');
-    const workerPath = bundled.replace(`${path.sep}app.asar${path.sep}`, `${path.sep}app.asar.unpacked${path.sep}`);
+    const workerPath = bundled.replace(
+      `${path.sep}app.asar${path.sep}`,
+      `${path.sep}app.asar.unpacked${path.sep}`,
+    );
     this.worker = new Worker(workerPath);
-    this.worker.on('message', message => {
+    this.worker.on('message', (message) => {
       if (message.storage) {
-        void this.storageRequest(message).then(value => this.worker.postMessage({ storage: true, id: message.id, value }), () => this.worker.postMessage({ storage: true, id: message.id, error: true }));
+        void this.storageRequest(message).then(
+          (value) => this.worker.postMessage({ storage: true, id: message.id, value }),
+          () => this.worker.postMessage({ storage: true, id: message.id, error: true }),
+        );
         return;
       }
       const waiter = this.pending.get(message.id);
@@ -33,9 +42,14 @@ export class KeyVaultService {
     this.worker.on('error', fail);
     this.worker.on('exit', fail);
   }
-  private async storageRequest(message: { method: string; key: string; value?: string }): Promise<string | null> {
+  private async storageRequest(message: {
+    method: string;
+    key: string;
+    value?: string;
+  }): Promise<string | null> {
     if (message.method === 'getItem') return this.storage.getItem(message.key);
-    if (message.method === 'setItem' && typeof message.value === 'string') await this.storage.setItem(message.key, message.value);
+    if (message.method === 'setItem' && typeof message.value === 'string')
+      await this.storage.setItem(message.key, message.value);
     else if (message.method === 'deleteItem') await this.storage.deleteItem(message.key);
     else throw new Error('Invalid vault storage operation');
     return null;
@@ -52,10 +66,34 @@ export class KeyVaultService {
     if (action === 'trusted') this.revision++;
     return this.send({ walletInternal: { action, account, value } });
   }
-  isBunkerBound(account: string, peer: string): Promise<unknown> { return this.send({ binding: { account, peer } }); }
-  bindBunker(account: string, peer: string): Promise<unknown> { this.revision++; return this.send({ binding: { account, peer, confirm: true } }); }
+  isBunkerBound(account: string, peer: string): Promise<unknown> {
+    return this.send({ binding: { account, peer } });
+  }
+  bindBunker(account: string, peer: string): Promise<unknown> {
+    this.revision++;
+    return this.send({ binding: { account, peer, confirm: true } });
+  }
   execute(command: VaultCommand): Promise<unknown> {
-    if (['migrateStorage', 'removeProximity', 'walletImport', 'walletRemove', 'walletRemovePin', 'persistIdentity', 'releaseEphemeral', 'commitBunkerPairing', 'migrateBunkerSecret', 'removeIdentity', 'removeBunker', 'removeMessaging', 'generateMessaging', 'importTransfer', 'endSession'].includes(command.method)) this.revision++;
+    if (
+      [
+        'migrateStorage',
+        'removeProximity',
+        'walletImport',
+        'walletRemove',
+        'walletRemovePin',
+        'persistIdentity',
+        'releaseEphemeral',
+        'commitBunkerPairing',
+        'migrateBunkerSecret',
+        'removeIdentity',
+        'removeBunker',
+        'removeMessaging',
+        'generateMessaging',
+        'importTransfer',
+        'endSession',
+      ].includes(command.method)
+    )
+      this.revision++;
     return this.send({ command });
   }
   importIdentity(nsec: string): Promise<unknown> {
@@ -73,5 +111,4 @@ export class KeyVaultService {
     if (value === null || typeof value === 'string') return value;
     throw new Error('Invalid backup response');
   }
-
 }

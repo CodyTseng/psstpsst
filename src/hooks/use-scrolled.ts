@@ -39,23 +39,32 @@ export function useScrolled({ inverted = false, resetKey }: Options = {}) {
     setScrolled(false);
   }, [resetKey]);
 
-  const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
-    metrics.current = {
-      offset: contentOffset.y,
-      contentHeight: contentSize.height,
-      viewportHeight: layoutMeasurement.height,
-    };
-    update();
-  }, [update]);
-  const onLayout = useCallback((e: LayoutChangeEvent) => {
-    metrics.current.viewportHeight = e.nativeEvent.layout.height;
-    update();
-  }, [update]);
-  const onContentSizeChange = useCallback((_width: number, height: number) => {
-    metrics.current.contentHeight = height;
-    update();
-  }, [update]);
+  const onScroll = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+      metrics.current = {
+        offset: contentOffset.y,
+        contentHeight: contentSize.height,
+        viewportHeight: layoutMeasurement.height,
+      };
+      update();
+    },
+    [update],
+  );
+  const onLayout = useCallback(
+    (e: LayoutChangeEvent) => {
+      metrics.current.viewportHeight = e.nativeEvent.layout.height;
+      update();
+    },
+    [update],
+  );
+  const onContentSizeChange = useCallback(
+    (_width: number, height: number) => {
+      metrics.current.contentHeight = height;
+      update();
+    },
+    [update],
+  );
 
   return {
     scrolled,

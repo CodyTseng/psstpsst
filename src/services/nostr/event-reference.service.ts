@@ -138,9 +138,7 @@ async function flushPersistedReads() {
 
 /** Fetch a supported note/nevent pointer. Successful immutable events persist
  * in SQLite; memory also keeps a bounded LRU and short-lived negative entries. */
-export async function fetchReferencedEvent(
-  reference: NostrEventReference,
-): Promise<Event | null> {
+export async function fetchReferencedEvent(reference: NostrEventReference): Promise<Event | null> {
   if (!canResolveReferencedEvent(reference) || !reference.id) return null;
   const key = reference.id;
   const cached = readFreshMemoryCache(key);
@@ -185,9 +183,7 @@ export async function fetchReferencedEvent(
   return request;
 }
 
-export function getCachedReferencedEvent(
-  reference: NostrEventReference,
-): Event | null | undefined {
+export function getCachedReferencedEvent(reference: NostrEventReference): Event | null | undefined {
   if (!canResolveReferencedEvent(reference) || !reference.id) return null;
   return readFreshMemoryCache(reference.id);
 }

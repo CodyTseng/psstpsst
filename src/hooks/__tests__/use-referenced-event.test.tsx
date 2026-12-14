@@ -1,7 +1,10 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 import type { NostrEventReference } from '@/lib/nostr/event-reference';
-import { fetchReferencedEvent, getCachedReferencedEvent } from '@/services/nostr/event-reference.service';
+import {
+  fetchReferencedEvent,
+  getCachedReferencedEvent,
+} from '@/services/nostr/event-reference.service';
 
 import { useReferencedEvent } from '../use-referenced-event';
 
@@ -22,11 +25,15 @@ it('reads cached event content while held and fetches only after activation', as
     return null;
   }
   let renderer!: ReactTestRenderer;
-  act(() => { renderer = create(<Preview enabled={false} />); });
+  act(() => {
+    renderer = create(<Preview enabled={false} />);
+  });
   expect(state?.event).toBe(cached);
   expect(fetchReferencedEvent).not.toHaveBeenCalled();
   jest.mocked(getCachedReferencedEvent).mockReturnValue(undefined);
-  await act(async () => { renderer.update(<Preview enabled />); });
+  await act(async () => {
+    renderer.update(<Preview enabled />);
+  });
   expect(fetchReferencedEvent).toHaveBeenCalledTimes(1);
   act(() => renderer.unmount());
 });

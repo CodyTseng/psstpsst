@@ -26,11 +26,15 @@ describe('observed peer encryption key migration', () => {
     `);
 
     expect(
-      sqlite.prepare(`
+      sqlite
+        .prepare(
+          `
         SELECT peer_pubkey, encryption_pubkey, source,
                evidence_id, evidence_created_at, observed_at
         FROM observed_peer_encryption_keys
-      `).all(),
+      `,
+        )
+        .all(),
     ).toEqual([
       {
         peer_pubkey: 'peer',
@@ -45,11 +49,15 @@ describe('observed peer encryption key migration', () => {
 
     sqlite.exec(migrations.migrations.m0053);
     expect(
-      sqlite.prepare(`
+      sqlite
+        .prepare(
+          `
         SELECT announcement_checked_at
         FROM observed_peer_encryption_keys
         WHERE peer_pubkey = 'peer'
-      `).get(),
+      `,
+        )
+        .get(),
     ).toEqual({ announcement_checked_at: 456 });
     sqlite.close();
   });

@@ -19,9 +19,6 @@ describe('Electron file-saver adapter', () => {
       }),
     ).resolves.toBe(true);
 
-    expect(saveFile).toHaveBeenCalledWith(
-      'psstpsst-file://attachments/hash.bin',
-      'recording.mp3',
-    );
+    expect(saveFile).toHaveBeenCalledWith('psstpsst-file://attachments/hash.bin', 'recording.mp3');
   });
 });

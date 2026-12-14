@@ -42,8 +42,9 @@ export function ResponsiveAppNavigator({ backgroundColor }: Props) {
       initialRouteName={PRIMARY_ROUTE_NAME}
       router={responsiveStackRouter}
       screenOptions={({ route }) => {
-        const opensScanner = route.name === 'wallet-send'
-          && !(route.params && 'input' in route.params && route.params.input);
+        const opensScanner =
+          route.name === 'wallet-send' &&
+          !(route.params && 'input' in route.params && route.params.input);
         return {
           ...NATIVE_SWIPE_BACK_SCREEN_OPTIONS,
           gestureEnabled: route.name !== 'explore-run' && route.name !== 'napplet-run',
@@ -90,9 +91,11 @@ function WideNavigatorView({ width }: { width: number }) {
   const lastTransitionEndRouteKey = useRef<string | null>(null);
   const primaryDescriptor = primaryRoute ? descriptors[primaryRoute.key] : undefined;
   const detailDescriptor =
-    activeRoute && activeRoute.name !== PRIMARY_ROUTE_NAME ? descriptors[activeRoute.key] : undefined;
-  const detailOwnsSearch = activeRoute?.name === 'open-source'
-    || activeRoute?.name === 'chat-search/[key]';
+    activeRoute && activeRoute.name !== PRIMARY_ROUTE_NAME
+      ? descriptors[activeRoute.key]
+      : undefined;
+  const detailOwnsSearch =
+    activeRoute?.name === 'open-source' || activeRoute?.name === 'chat-search/[key]';
   const primarySafeEdge = isRTL ? 'right' : 'left';
   const detailSafeEdge = isRTL ? 'left' : 'right';
 

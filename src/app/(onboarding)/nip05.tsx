@@ -71,12 +71,7 @@ export default function OnboardingNip05() {
       contentContainerStyle={{ paddingBottom: spacing['2xl'] }}
     >
       {pubkey ? (
-        <Nip05ClaimForm
-          pubkey={pubkey}
-          inputRef={inputRef}
-          intro
-          onClaimed={handleClaimed}
-        />
+        <Nip05ClaimForm pubkey={pubkey} inputRef={inputRef} intro onClaimed={handleClaimed} />
       ) : null}
       <AppButton
         label={pubkey ? t('nip05.skip') : t('common.done')}

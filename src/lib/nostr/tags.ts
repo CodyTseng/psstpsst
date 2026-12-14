@@ -3,7 +3,10 @@ export function pickTagValue(tags: string[][], name: string): string | undefined
 }
 
 export function pickAllTagValues(tags: string[][], name: string): string[] {
-  return tags.filter((t) => t[0] === name).map((t) => t[1]).filter(Boolean);
+  return tags
+    .filter((t) => t[0] === name)
+    .map((t) => t[1])
+    .filter(Boolean);
 }
 
 export function getPTags(tags: string[][]): string[] {

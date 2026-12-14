@@ -55,21 +55,23 @@ function sealEvidence(peerPubkey: string, encryptionPubkey: string) {
 it('returns complete local metadata immediately and queues its background refresh', async () => {
   const pendingAnnouncement = deferred<null>();
   const pendingRelays = deferred<string[]>();
-  jest.mocked(observedPeerKeyService.resolve).mockResolvedValue(
-    sealEvidence('local-peer', 'local-key'),
-  );
+  jest
+    .mocked(observedPeerKeyService.resolve)
+    .mockResolvedValue(sealEvidence('local-peer', 'local-key'));
   jest.mocked(getKnownDmRelays).mockResolvedValue(['wss://local.example']);
-  jest.mocked(encryptionKeyWatcher.refreshAnnouncementIfStale).mockReturnValue(
-    pendingAnnouncement.promise,
-  );
+  jest
+    .mocked(encryptionKeyWatcher.refreshAnnouncementIfStale)
+    .mockReturnValue(pendingAnnouncement.promise);
   jest.mocked(fetchDmRelays).mockReturnValue(pendingRelays.promise);
   const onRelayQuery = jest.fn();
 
-  await expect(resolvePeerMessagingMetadata({
-    peerPubkey: 'local-peer',
-    searchRelays: [],
-    onRelayQuery,
-  })).resolves.toEqual({
+  await expect(
+    resolvePeerMessagingMetadata({
+      peerPubkey: 'local-peer',
+      searchRelays: [],
+      onRelayQuery,
+    }),
+  ).resolves.toEqual({
     encryptionPubkey: 'local-key',
     dmRelays: ['wss://local.example'],
   });
@@ -86,17 +88,15 @@ it('returns complete local metadata immediately and queues its background refres
 });
 
 it('waits for missing key and relay metadata before resolving', async () => {
-  jest.mocked(observedPeerKeyService.resolve)
-    .mockResolvedValueOnce(null)
-    .mockResolvedValueOnce({
-      peerPubkey: 'missing-peer',
-      encryptionPubkey: 'prepared-key',
-      source: 'kind-10044',
-      evidenceId: 'announcement-id',
-      evidenceCreatedAt: 3_000,
-      announcementCheckedAt: 3,
-      observedAt: 3,
-    });
+  jest.mocked(observedPeerKeyService.resolve).mockResolvedValueOnce(null).mockResolvedValueOnce({
+    peerPubkey: 'missing-peer',
+    encryptionPubkey: 'prepared-key',
+    source: 'kind-10044',
+    evidenceId: 'announcement-id',
+    evidenceCreatedAt: 3_000,
+    announcementCheckedAt: 3,
+    observedAt: 3,
+  });
   jest.mocked(encryptionKeyWatcher.resolveAnnouncement).mockResolvedValue({
     encryptionPubkey: 'prepared-key',
     eventId: 'announcement-id',
@@ -105,10 +105,12 @@ it('waits for missing key and relay metadata before resolving', async () => {
   });
   jest.mocked(fetchDmRelays).mockResolvedValue(['wss://prepared.example']);
 
-  await expect(resolvePeerMessagingMetadata({
-    peerPubkey: 'missing-peer',
-    searchRelays: ['wss://search.example'],
-  })).resolves.toEqual({
+  await expect(
+    resolvePeerMessagingMetadata({
+      peerPubkey: 'missing-peer',
+      searchRelays: ['wss://search.example'],
+    }),
+  ).resolves.toEqual({
     encryptionPubkey: 'prepared-key',
     dmRelays: ['wss://prepared.example'],
   });
@@ -120,44 +122,55 @@ it('waits for missing key and relay metadata before resolving', async () => {
   });
 });
 
-it.each(['key', 'relays'] as const)('reports a missing %s lookup only when it leaves local state', async missing => {
-  const local = deferred<ReturnType<typeof sealEvidence> | null>();
-  const queried = deferred<void>();
-  const remote = deferred<null>();
-  const onRelayQuery = jest.fn();
-  jest.mocked(observedPeerKeyService.resolve).mockReturnValue(local.promise);
-  jest.mocked(getKnownDmRelays).mockResolvedValue(missing === 'key' ? ['wss://peer.example'] : null);
-  jest.mocked(encryptionKeyWatcher.resolveAnnouncement).mockImplementation((_peer, onQuery) => {
-    onQuery?.();
-    queried.resolve();
-    return remote.promise;
-  });
-  jest.mocked(fetchDmRelays).mockImplementation(async opts => {
-    opts.onRelayQuery?.();
-    queried.resolve();
-    await remote.promise;
-    return ['wss://peer.example'];
-  });
+it.each(['key', 'relays'] as const)(
+  'reports a missing %s lookup only when it leaves local state',
+  async (missing) => {
+    const local = deferred<ReturnType<typeof sealEvidence> | null>();
+    const queried = deferred<void>();
+    const remote = deferred<null>();
+    const onRelayQuery = jest.fn();
+    jest.mocked(observedPeerKeyService.resolve).mockReturnValue(local.promise);
+    jest
+      .mocked(getKnownDmRelays)
+      .mockResolvedValue(missing === 'key' ? ['wss://peer.example'] : null);
+    jest.mocked(encryptionKeyWatcher.resolveAnnouncement).mockImplementation((_peer, onQuery) => {
+      onQuery?.();
+      queried.resolve();
+      return remote.promise;
+    });
+    jest.mocked(fetchDmRelays).mockImplementation(async (opts) => {
+      opts.onRelayQuery?.();
+      queried.resolve();
+      await remote.promise;
+      return ['wss://peer.example'];
+    });
 
-  const result = resolvePeerMessagingMetadata({ peerPubkey: 'peer', searchRelays: [], onRelayQuery });
-  expect(onRelayQuery).not.toHaveBeenCalled();
-  local.resolve(missing === 'key' ? null : sealEvidence('peer', 'key'));
-  await queried.promise;
-  expect(onRelayQuery).toHaveBeenCalledTimes(1);
-  remote.resolve(null);
-  await result;
-});
+    const result = resolvePeerMessagingMetadata({
+      peerPubkey: 'peer',
+      searchRelays: [],
+      onRelayQuery,
+    });
+    expect(onRelayQuery).not.toHaveBeenCalled();
+    local.resolve(missing === 'key' ? null : sealEvidence('peer', 'key'));
+    await queried.promise;
+    expect(onRelayQuery).toHaveBeenCalledTimes(1);
+    remote.resolve(null);
+    await result;
+  },
+);
 
 it('notifies concurrent callers joining before and after a shared relay query starts', async () => {
   const local = deferred<null>();
   const queried = deferred<void>();
   const remote = deferred<string[]>();
   jest.mocked(observedPeerKeyService.resolve).mockReturnValue(local.promise);
-  jest.mocked(encryptionKeyWatcher.resolveAnnouncement).mockImplementation(async (_peer, onQuery) => {
-    onQuery?.();
-    return null;
-  });
-  jest.mocked(fetchDmRelays).mockImplementation(opts => {
+  jest
+    .mocked(encryptionKeyWatcher.resolveAnnouncement)
+    .mockImplementation(async (_peer, onQuery) => {
+      onQuery?.();
+      return null;
+    });
+  jest.mocked(fetchDmRelays).mockImplementation((opts) => {
     opts.onRelayQuery?.();
     queried.resolve();
     return remote.promise;
@@ -166,12 +179,20 @@ it('notifies concurrent callers joining before and after a shared relay query st
   const late = jest.fn();
   // Prefetch can own the request before the chat subscribes to its progress.
   const first = resolvePeerMessagingMetadata({ peerPubkey: 'peer', searchRelays: [] });
-  const second = resolvePeerMessagingMetadata({ peerPubkey: 'peer', searchRelays: [], onRelayQuery: early });
+  const second = resolvePeerMessagingMetadata({
+    peerPubkey: 'peer',
+    searchRelays: [],
+    onRelayQuery: early,
+  });
   expect(early).not.toHaveBeenCalled();
   local.resolve(null);
   await queried.promise;
   expect(early).toHaveBeenCalledTimes(1);
-  const third = resolvePeerMessagingMetadata({ peerPubkey: 'peer', searchRelays: [], onRelayQuery: late });
+  const third = resolvePeerMessagingMetadata({
+    peerPubkey: 'peer',
+    searchRelays: [],
+    onRelayQuery: late,
+  });
   expect(late).toHaveBeenCalledTimes(1);
   remote.resolve(['wss://peer.example']);
   await Promise.all([first, second, third]);
@@ -181,17 +202,19 @@ it('notifies concurrent callers joining before and after a shared relay query st
 });
 
 it('force-refreshes both key and relay metadata through the same resolver', async () => {
-  jest.mocked(observedPeerKeyService.resolve).mockResolvedValue(
-    sealEvidence('peer', 'current-key'),
-  );
+  jest
+    .mocked(observedPeerKeyService.resolve)
+    .mockResolvedValue(sealEvidence('peer', 'current-key'));
   jest.mocked(encryptionKeyWatcher.forceRefreshAnnouncement).mockResolvedValue(null);
   jest.mocked(fetchDmRelays).mockResolvedValue(['wss://fresh.example']);
 
-  await expect(resolvePeerMessagingMetadata({
-    peerPubkey: 'peer',
-    searchRelays: ['wss://search.example'],
-    force: true,
-  })).resolves.toEqual({
+  await expect(
+    resolvePeerMessagingMetadata({
+      peerPubkey: 'peer',
+      searchRelays: ['wss://search.example'],
+      force: true,
+    }),
+  ).resolves.toEqual({
     encryptionPubkey: 'current-key',
     dmRelays: ['wss://fresh.example'],
   });
@@ -200,9 +223,7 @@ it('force-refreshes both key and relay metadata through the same resolver', asyn
 });
 
 it('merges the daily background announcement refresh into the materialized row', async () => {
-  jest.mocked(observedPeerKeyService.resolve).mockResolvedValue(
-    sealEvidence('peer', 'local-key'),
-  );
+  jest.mocked(observedPeerKeyService.resolve).mockResolvedValue(sealEvidence('peer', 'local-key'));
   jest.mocked(getKnownDmRelays).mockResolvedValue(['wss://local.example']);
   jest.mocked(encryptionKeyWatcher.refreshAnnouncementIfStale).mockResolvedValue({
     encryptionPubkey: 'announced-key',

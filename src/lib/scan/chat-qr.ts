@@ -34,7 +34,11 @@ export async function resolveChatQrScan(input: string): Promise<ChatQrScanResult
   if (raw.length <= 8192) {
     const code = raw.match(/(?:naddr|nevent|note)1[023456789acdefghjklmnpqrstuvwxyz]+/i)?.[0];
     const reference = code ? parseNostrEventReference(code) : null;
-    if (reference && reference.identifier === undefined && (reference.kind === undefined || [15129, 35129].includes(reference.kind))) {
+    if (
+      reference &&
+      reference.identifier === undefined &&
+      (reference.kind === undefined || [15129, 35129].includes(reference.kind))
+    ) {
       return { kind: 'napplet', address: reference.bech32 };
     }
   }
@@ -74,6 +78,9 @@ function isLikelyPaymentTarget(input: string): boolean {
 
 function isLnurlEndpoint(input: string): boolean {
   if (!/^https?:\/\//i.test(input)) return false;
-  try { return /\/(?:lnurlp|lnurl|lnurl-pay)(?:\/|$)/i.test(new URL(input).pathname); }
-  catch { return false; }
+  try {
+    return /\/(?:lnurlp|lnurl|lnurl-pay)(?:\/|$)/i.test(new URL(input).pathname);
+  } catch {
+    return false;
+  }
 }

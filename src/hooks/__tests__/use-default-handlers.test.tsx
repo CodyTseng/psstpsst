@@ -1,17 +1,42 @@
 import { useEffect } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { useDefaultHandlers } from '../use-default-handlers';
-import { findCatalogueHandler, readDefaultHandlerCandidates, readDefaultHandlers, readHandlerCandidates, setDefaultHandler, type DefaultHandler } from '@/services/explore/default-handlers';
+import {
+  findCatalogueHandler,
+  readDefaultHandlerCandidates,
+  readDefaultHandlers,
+  readHandlerCandidates,
+  setDefaultHandler,
+  type DefaultHandler,
+} from '@/services/explore/default-handlers';
 import type { ExploreEntry } from '@/services/explore/model';
 
 jest.mock('expo-router', () => ({ useIsFocused: () => true }));
-jest.mock('@/services/explore/default-handlers', () => ({ findCatalogueHandler: jest.fn(), readDefaultHandlerCandidates: jest.fn(), readDefaultHandlers: jest.fn(), readHandlerCandidates: jest.fn(), setDefaultHandler: jest.fn() }));
-const entry: DefaultHandler = { type: { kind: 'action', name: 'edit', auxiliary: false }, sourceId: 'editor', title: 'Editor', address: 'editor' };
-const replacement = { key: 'replacement', title: 'Replacement', address: 'replacement', kind: 'napp' } as ExploreEntry;
+jest.mock('@/services/explore/default-handlers', () => ({
+  findCatalogueHandler: jest.fn(),
+  readDefaultHandlerCandidates: jest.fn(),
+  readDefaultHandlers: jest.fn(),
+  readHandlerCandidates: jest.fn(),
+  setDefaultHandler: jest.fn(),
+}));
+const entry: DefaultHandler = {
+  type: { kind: 'action', name: 'edit', auxiliary: false },
+  sourceId: 'editor',
+  title: 'Editor',
+  address: 'editor',
+};
+const replacement = {
+  key: 'replacement',
+  title: 'Replacement',
+  address: 'replacement',
+  kind: 'napp',
+} as ExploreEntry;
 let state!: ReturnType<typeof useDefaultHandlers>;
 function Probe({ account }: { account: string }) {
   const value = useDefaultHandlers(account);
-  useEffect(() => { state = value; }, [value]);
+  useEffect(() => {
+    state = value;
+  }, [value]);
   return null;
 }
 let renderer: ReactTestRenderer;
@@ -22,7 +47,9 @@ beforeEach(async () => {
   jest.mocked(readHandlerCandidates).mockResolvedValue([replacement]);
   jest.mocked(setDefaultHandler).mockResolvedValue();
   jest.mocked(findCatalogueHandler).mockReturnValue(undefined);
-  await act(async () => { renderer = create(<Probe key="account" account="account" />); });
+  await act(async () => {
+    renderer = create(<Probe key="account" account="account" />);
+  });
 });
 afterEach(() => act(() => renderer.unmount()));
 
@@ -61,13 +88,23 @@ it('rejects a candidate removed since the picker opened', async () => {
 
 it('does not let a late previous-account read populate the next account', async () => {
   let finish!: (value: DefaultHandler[]) => void;
-  jest.mocked(readDefaultHandlers).mockReturnValueOnce(new Promise(resolve => { finish = resolve; })).mockResolvedValueOnce([]);
-  await act(async () => { renderer.update(<Probe key="first" account="first" />); });
-  await act(async () => { renderer.update(<Probe key="second" account="second" />); });
+  jest
+    .mocked(readDefaultHandlers)
+    .mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    )
+    .mockResolvedValueOnce([]);
+  await act(async () => {
+    renderer.update(<Probe key="first" account="first" />);
+  });
+  await act(async () => {
+    renderer.update(<Probe key="second" account="second" />);
+  });
   await act(async () => finish([entry]));
   expect(state.entries).toEqual([]);
 });
-
 
 it('saves a compatible catalogue application without requiring My apps membership', async () => {
   await act(async () => state.select(entry));

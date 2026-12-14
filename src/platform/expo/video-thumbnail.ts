@@ -39,9 +39,14 @@ export const videoThumbnailAdapter: VideoThumbnailPort = {
       if (!thumbnail) return undefined;
       try {
         const posterUri = options?.posterUri
-          ? await savePoster(thumbnail, options.posterUri).catch(() => undefined) : undefined;
-        const thumbhash = options?.includeThumbhash === false ? undefined
-          : await Image.generateThumbhashAsync(thumbnail as unknown as ImageRef).catch(() => undefined);
+          ? await savePoster(thumbnail, options.posterUri).catch(() => undefined)
+          : undefined;
+        const thumbhash =
+          options?.includeThumbhash === false
+            ? undefined
+            : await Image.generateThumbhashAsync(thumbnail as unknown as ImageRef).catch(
+                () => undefined,
+              );
         return { width: thumbnail.width, height: thumbnail.height, thumbhash, posterUri };
       } finally {
         thumbnail.release();

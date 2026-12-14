@@ -20,7 +20,10 @@ export type ApnsIntakeResult = {
 /** APNs only adapts delivery inputs; validation and persistence are the DM receiver's. */
 export async function processApnsGiftWrap(
   payload: unknown,
-  runtime: Pick<GiftWrapReceiveContext, 'userPresent' | 'activeConversation' | 'isCurrent' | 'getCurrentPresence'>,
+  runtime: Pick<
+    GiftWrapReceiveContext,
+    'userPresent' | 'activeConversation' | 'isCurrent' | 'getCurrentPresence'
+  >,
 ): Promise<ApnsIntakeResult | null> {
   const receiver = new DmService();
   for (const input of await resolveApnsGiftWrap(payload)) {
@@ -33,17 +36,30 @@ export async function processApnsGiftWrap(
       sourceRelays: [input.sourceRelay],
     });
     const userPresent = runtime.getCurrentPresence?.().userPresent ?? runtime.userPresent;
-    const qualifying = await evaluateNotificationRumors(rumors, input.accountPubkey, userPresent, 'relay');
+    const qualifying = await evaluateNotificationRumors(
+      rumors,
+      input.accountPubkey,
+      userPresent,
+      'relay',
+    );
     if (!runtime.isCurrent() || qualifying.length === 0) continue;
     const latest = qualifying.reduce((current, candidate) =>
       isMessageOrderNewer(
         { orderAt: messageOrderAt(candidate.rumor), id: candidate.rumor.id },
         { orderAt: messageOrderAt(current.rumor), id: current.rumor.id },
-      ) ? candidate : current);
-    const content = await buildNotificationContent(latest.rumor, qualifying.length, input.accountPubkey, {
-      conversation: latest.conversation,
-      hasReactions: qualifying.some(candidate => candidate.rumor.kind === KIND_REACTION),
-    });
+      )
+        ? candidate
+        : current,
+    );
+    const content = await buildNotificationContent(
+      latest.rumor,
+      qualifying.length,
+      input.accountPubkey,
+      {
+        conversation: latest.conversation,
+        hasReactions: qualifying.some((candidate) => candidate.rumor.kind === KIND_REACTION),
+      },
+    );
     if (!runtime.isCurrent()) return null;
     return { accountPubkey: input.accountPubkey, rumorId: latest.rumor.id, ...content };
   }

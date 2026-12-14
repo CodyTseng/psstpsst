@@ -29,6 +29,8 @@ private struct PendingWrite {
 
 public final class ExpoProximityModule: Module {
   private let bluetoothQueue = DispatchQueue(label: "chat.psstpsst.app.proximity.bluetooth")
+  // CoreBluetooth delegates are weak. This module retains its proxy, which holds a weak owner.
+  // swiftlint:disable:next weak_delegate
   private lazy var bluetoothDelegate = ExpoProximityBluetoothDelegate(owner: self)
   private var central: CBCentralManager?
   private var peripheralManager: CBPeripheralManager?
@@ -63,13 +65,15 @@ public final class ExpoProximityModule: Module {
   private var advertisingRequested = false
 
   private func discoverPeerServices(_ peripheral: CBPeripheral) {
-    guard serviceDiscoveryEndpoints.insert(peripheral.identifier.uuidString).inserted else { return }
+    guard serviceDiscoveryEndpoints.insert(peripheral.identifier.uuidString).inserted else {
+      return
+    }
     peripheral.discoverServices([serviceUUID])
   }
 
   private func trace(_ message: @autoclosure () -> String) {
     #if DEBUG
-    print("[nearby-native] \(message())")
+      print("[nearby-native] \(message())")
     #endif
   }
 
@@ -127,7 +131,9 @@ public final class ExpoProximityModule: Module {
         self.stopScan()
         self.rejectAllWrites(message: "The nearby session stopped.")
         self.clearAllInbound()
-        for peripheral in self.peripherals.values { self.central?.cancelPeripheralConnection(peripheral) }
+        for peripheral in self.peripherals.values {
+          self.central?.cancelPeripheralConnection(peripheral)
+        }
         self.peripheralManager?.stopAdvertising()
         self.peripheralManager?.removeAllServices()
         self.profileCharacteristic = nil
@@ -243,9 +249,11 @@ public final class ExpoProximityModule: Module {
         self.activeConnectionEndpoints.remove(endpointId)
         let generation = self.activateConnectionGeneration(endpointId: endpointId)
         self.pendingCentralReconnectEndpoints.remove(rawEndpoint)
-        self.sendEvent("onConnection", [
-          "endpointId": endpointId, "state": "connected", "generation": generation,
-        ])
+        self.sendEvent(
+          "onConnection",
+          [
+            "endpointId": endpointId, "state": "connected", "generation": generation,
+          ])
         if let characteristic = self.profileByEndpoint[rawEndpoint] {
           peripheral.readValue(for: characteristic)
         } else {
@@ -269,7 +277,8 @@ public final class ExpoProximityModule: Module {
           "outbound packet endpoint=\(endpointId) generation=\(self.connectionGenerations[endpointId] ?? 0) type=\(bytes.count > 1 ? String(format: "0x%02x", bytes[1]) : "truncated") bytes=\(bytes.count)"
         )
         guard self.pendingWrites[endpointId] == nil else {
-          promise.reject("ERR_PROXIMITY_BUSY", "Another nearby message is already being sent to this peer.")
+          promise.reject(
+            "ERR_PROXIMITY_BUSY", "Another nearby message is already being sent to this peer.")
           return
         }
         let maximumFrameSize: Int
@@ -291,7 +300,10 @@ public final class ExpoProximityModule: Module {
           return
         }
         self.nextPacketIds[endpointId] = packetId + 1
-        guard let frames = self.frames(payload: bytes, packetId: packetId, maximumFrameSize: maximumFrameSize) else {
+        guard
+          let frames = self.frames(
+            payload: bytes, packetId: packetId, maximumFrameSize: maximumFrameSize)
+        else {
           promise.reject("ERR_PROXIMITY_TOO_LARGE", "The nearby message needs too many BLE chunks.")
           return
         }
@@ -315,7 +327,9 @@ public final class ExpoProximityModule: Module {
   }
 
   private func ensureManagers() {
-    if central == nil { central = CBCentralManager(delegate: bluetoothDelegate, queue: bluetoothQueue) }
+    if central == nil {
+      central = CBCentralManager(delegate: bluetoothDelegate, queue: bluetoothQueue)
+    }
     if peripheralManager == nil {
       peripheralManager = CBPeripheralManager(delegate: bluetoothDelegate, queue: bluetoothQueue)
     }
@@ -341,7 +355,8 @@ public final class ExpoProximityModule: Module {
       options: [CBCentralManagerScanOptionAllowDuplicatesKey: durationMs <= 0]
     )
     if durationMs > 0 {
-      bluetoothQueue.asyncAfter(deadline: .now() + .milliseconds(max(1_000, durationMs))) { [weak self] in
+      bluetoothQueue.asyncAfter(deadline: .now() + .milliseconds(max(1_000, durationMs))) {
+        [weak self] in
         guard let self, self.scanGeneration == generation else { return }
         self.central?.stopScan()
         self.scanIsContinuous = false
@@ -357,7 +372,9 @@ public final class ExpoProximityModule: Module {
   }
 
   private func configurePeripheralIfReady() {
-    guard advertisingRequested, let manager = peripheralManager, manager.state == .poweredOn else { return }
+    guard advertisingRequested, let manager = peripheralManager, manager.state == .poweredOn else {
+      return
+    }
     manager.stopAdvertising()
     manager.removeAllServices()
     let profile = CBMutableCharacteristic(
@@ -395,14 +412,17 @@ public final class ExpoProximityModule: Module {
     }
   }
 
-  fileprivate func peripheralManager(_ peripheral: CBPeripheralManager, didAdd service: CBService, error: Error?) {
+  fileprivate func peripheralManager(
+    _ peripheral: CBPeripheralManager, didAdd service: CBService, error: Error?
+  ) {
     guard advertisingRequested, error == nil else { return }
     peripheral.startAdvertising([CBAdvertisementDataServiceUUIDsKey: [serviceUUID]])
   }
 
-  fileprivate func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
-    advertisementData: [String: Any], rssi RSSI: NSNumber)
-  {
+  fileprivate func centralManager(
+    _ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
+    advertisementData: [String: Any], rssi RSSI: NSNumber
+  ) {
     let endpoint = peripheral.identifier.uuidString
     recordSignal(endpoint: endpoint, rssi: RSSI.intValue)
     let suppressed = peripheralOnlyEndpoints.contains(endpoint)
@@ -422,30 +442,36 @@ public final class ExpoProximityModule: Module {
         activeConnectionEndpoints.remove(endpointId)
         let generation = activateConnectionGeneration(endpointId: endpointId)
         trace("reactivated connected Central endpoint=\(endpointId) generation=\(generation)")
-        sendEvent("onConnection", [
-          "endpointId": endpointId, "state": "connected", "generation": generation,
-        ])
+        sendEvent(
+          "onConnection",
+          [
+            "endpointId": endpointId, "state": "connected", "generation": generation,
+          ])
       }
       discoverPeerServices(peripheral)
     }
   }
 
-  fileprivate func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
+  fileprivate func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral)
+  {
     let endpoint = peripheral.identifier.uuidString
     let endpointId = "c:\(endpoint)"
     if pendingCentralReconnectEndpoints.remove(endpoint) != nil {
       activeConnectionEndpoints.remove(endpointId)
     }
     let generation = activateConnectionGeneration(endpointId: endpointId)
-    sendEvent("onConnection", [
-      "endpointId": endpointId, "state": "connected", "generation": generation,
-    ])
+    sendEvent(
+      "onConnection",
+      [
+        "endpointId": endpointId, "state": "connected", "generation": generation,
+      ])
     discoverPeerServices(peripheral)
   }
 
-  fileprivate func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral,
-    error: Error?)
-  {
+  fileprivate func centralManager(
+    _ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral,
+    error: Error?
+  ) {
     let endpoint = peripheral.identifier.uuidString
     profileByEndpoint.removeValue(forKey: endpoint)
     serviceDiscoveryEndpoints.remove(endpoint)
@@ -456,9 +482,11 @@ public final class ExpoProximityModule: Module {
     nextPacketIds.removeValue(forKey: endpointId)
     clearInbound(endpointId: endpointId)
     rejectWrite(endpointId: endpointId, message: "The nearby peer disconnected.")
-    sendEvent("onConnection", [
-      "endpointId": endpointId, "state": "disconnected", "generation": generation,
-    ])
+    sendEvent(
+      "onConnection",
+      [
+        "endpointId": endpointId, "state": "disconnected", "generation": generation,
+      ])
     if pendingCentralReconnectEndpoints.contains(endpoint),
       !peripheralOnlyEndpoints.contains(endpoint),
       central.state == .poweredOn
@@ -480,7 +508,9 @@ public final class ExpoProximityModule: Module {
     }
   }
 
-  fileprivate func peripheral(_ peripheral: CBPeripheral, didModifyServices invalidatedServices: [CBService]) {
+  fileprivate func peripheral(
+    _ peripheral: CBPeripheral, didModifyServices invalidatedServices: [CBService]
+  ) {
     guard invalidatedServices.contains(where: { $0.uuid == serviceUUID }) else { return }
     let rawEndpoint = peripheral.identifier.uuidString
     let endpoint = "c:\(rawEndpoint)"
@@ -493,14 +523,17 @@ public final class ExpoProximityModule: Module {
     clearInbound(endpointId: endpoint)
     rejectWrite(endpointId: endpoint, message: "The nearby peer changed its GATT service.")
     central?.cancelPeripheralConnection(peripheral)
-    sendEvent("onConnection", [
-      "endpointId": endpoint, "state": "disconnected", "generation": generation,
-    ])
+    sendEvent(
+      "onConnection",
+      [
+        "endpointId": endpoint, "state": "disconnected", "generation": generation,
+      ])
   }
 
-  fileprivate func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService,
-    error: Error?)
-  {
+  fileprivate func peripheral(
+    _ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService,
+    error: Error?
+  ) {
     guard error == nil else {
       serviceDiscoveryEndpoints.remove(peripheral.identifier.uuidString)
       return
@@ -520,9 +553,10 @@ public final class ExpoProximityModule: Module {
     }
   }
 
-  fileprivate func peripheral(_ peripheral: CBPeripheral,
-    didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?)
-  {
+  fileprivate func peripheral(
+    _ peripheral: CBPeripheral,
+    didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?
+  ) {
     trace(
       "notification state endpoint=c:\(peripheral.identifier.uuidString) notifying=\(characteristic.isNotifying) error=\(error?.localizedDescription ?? "none")"
     )
@@ -532,26 +566,31 @@ public final class ExpoProximityModule: Module {
     peripheral.readValue(for: profile)
   }
 
-  fileprivate func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic,
-    error: Error?)
-  {
+  fileprivate func peripheral(
+    _ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic,
+    error: Error?
+  ) {
     guard error == nil, let value = characteristic.value else { return }
     let endpoint = "c:\(peripheral.identifier.uuidString)"
     if characteristic.uuid == profileUUID {
       guard mailboxByEndpoint[peripheral.identifier.uuidString]?.isNotifying == true else { return }
       let rawEndpoint = peripheral.identifier.uuidString
-      sendEvent("onPeer", [
-        "endpointId": endpoint,
-        "generation": connectionGenerations[endpoint] ?? 0,
-        "profile": value.base64EncodedString(),
-        "rssi": rssiByEndpoint[rawEndpoint] ?? 0,
-      ])
+      sendEvent(
+        "onPeer",
+        [
+          "endpointId": endpoint,
+          "generation": connectionGenerations[endpoint] ?? 0,
+          "profile": value.base64EncodedString(),
+          "rssi": rssiByEndpoint[rawEndpoint] ?? 0,
+        ])
     } else if characteristic.uuid == mailboxUUID {
       accept(frame: value, endpointId: endpoint)
     }
   }
 
-  fileprivate func peripheralManager(_ peripheral: CBPeripheralManager, didReceiveRead request: CBATTRequest) {
+  fileprivate func peripheralManager(
+    _ peripheral: CBPeripheralManager, didReceiveRead request: CBATTRequest
+  ) {
     guard request.characteristic.uuid == profileUUID else {
       peripheral.respond(to: request, withResult: .requestNotSupported)
       return
@@ -565,7 +604,9 @@ public final class ExpoProximityModule: Module {
     peripheral.respond(to: request, withResult: .success)
   }
 
-  fileprivate func peripheralManager(_ peripheral: CBPeripheralManager, didReceiveWrite requests: [CBATTRequest]) {
+  fileprivate func peripheralManager(
+    _ peripheral: CBPeripheralManager, didReceiveWrite requests: [CBATTRequest]
+  ) {
     for request in requests where request.characteristic.uuid == mailboxUUID {
       let endpointId = "p:\(request.central.identifier.uuidString)"
       trace(
@@ -596,9 +637,11 @@ public final class ExpoProximityModule: Module {
     {
       generation = activateConnectionGeneration(endpointId: endpointId)
       trace("reactivated responder endpoint=\(endpointId) generation=\(generation)")
-      sendEvent("onConnection", [
-        "endpointId": endpointId, "state": "connected", "generation": generation,
-      ])
+      sendEvent(
+        "onConnection",
+        [
+          "endpointId": endpointId, "state": "connected", "generation": generation,
+        ])
     } else {
       guard let currentGeneration = connectionGenerations[endpointId] else { return }
       generation = currentGeneration
@@ -643,7 +686,8 @@ public final class ExpoProximityModule: Module {
 
     guard assembly.byteCount + decoded.count <= maximumWireBytes,
       inboundBytes + decoded.count <= maximumInboundBytes,
-      inboundBytesByEndpoint[endpointId, default: 0] + decoded.count <= maximumInboundBytesPerEndpoint
+      inboundBytesByEndpoint[endpointId, default: 0] + decoded.count
+        <= maximumInboundBytesPerEndpoint
     else {
       removeInbound(key: key)
       return
@@ -670,11 +714,13 @@ public final class ExpoProximityModule: Module {
     trace(
       "inbound packet endpoint=\(endpointId) generation=\(generation) packet=\(packetId) type=\(data.count > 1 ? String(format: "0x%02x", data[1]) : "truncated") bytes=\(data.count)"
     )
-    sendEvent("onMessage", [
-      "endpointId": endpointId,
-      "generation": generation,
-      "payload": data.base64EncodedString(),
-    ])
+    sendEvent(
+      "onMessage",
+      [
+        "endpointId": endpointId,
+        "generation": generation,
+        "payload": data.base64EncodedString(),
+      ])
   }
 
   private func scheduleInboundCleanupIfNeeded() {
@@ -685,7 +731,8 @@ public final class ExpoProximityModule: Module {
     let delay = inbound.values.reduce(inboundMessageTimeout) { partial, assembly in
       min(partial, max(0, assembly.updatedAt + inboundMessageTimeout - now))
     }
-    bluetoothQueue.asyncAfter(deadline: .now() + .milliseconds(max(1, Int(delay * 1_000)))) { [weak self] in
+    bluetoothQueue.asyncAfter(deadline: .now() + .milliseconds(max(1, Int(delay * 1_000)))) {
+      [weak self] in
       guard let self, self.inboundCleanupGeneration == generation else { return }
       self.inboundCleanupScheduled = false
       self.removeExpiredInbound(now: ProcessInfo.processInfo.systemUptime)
@@ -703,7 +750,8 @@ public final class ExpoProximityModule: Module {
   private func removeInbound(key: String) {
     guard let assembly = inbound.removeValue(forKey: key) else { return }
     inboundBytes = max(0, inboundBytes - assembly.byteCount)
-    let endpointBytes = max(0, inboundBytesByEndpoint[assembly.endpointId, default: 0] - assembly.byteCount)
+    let endpointBytes = max(
+      0, inboundBytesByEndpoint[assembly.endpointId, default: 0] - assembly.byteCount)
     if endpointBytes == 0 {
       inboundBytesByEndpoint.removeValue(forKey: assembly.endpointId)
     } else {
@@ -747,7 +795,9 @@ public final class ExpoProximityModule: Module {
     writeResolvers.removeAll()
   }
 
-  private func writeNext(endpointId: String, peripheral: CBPeripheral, characteristic: CBCharacteristic) {
+  private func writeNext(
+    endpointId: String, peripheral: CBPeripheral, characteristic: CBCharacteristic
+  ) {
     guard var pending = pendingWrites[endpointId], pending.nextIndex < pending.frames.count else {
       pendingWrites.removeValue(forKey: endpointId)
       writeResolvers.removeValue(forKey: endpointId)?()
@@ -760,9 +810,10 @@ public final class ExpoProximityModule: Module {
     peripheral.writeValue(frame, for: characteristic, type: .withResponse)
   }
 
-  fileprivate func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic,
-    error: Error?)
-  {
+  fileprivate func peripheral(
+    _ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic,
+    error: Error?
+  ) {
     let endpoint = "c:\(peripheral.identifier.uuidString)"
     if let error {
       pendingWrites.removeValue(forKey: endpoint)
@@ -773,22 +824,26 @@ public final class ExpoProximityModule: Module {
     writeNext(endpointId: endpoint, peripheral: peripheral, characteristic: characteristic)
   }
 
-  fileprivate func peripheralManager(_ peripheral: CBPeripheralManager, central: CBCentral,
-    didSubscribeTo characteristic: CBCharacteristic)
-  {
+  fileprivate func peripheralManager(
+    _ peripheral: CBPeripheralManager, central: CBCentral,
+    didSubscribeTo characteristic: CBCharacteristic
+  ) {
     guard characteristic.uuid == mailboxUUID else { return }
     let endpoint = "p:\(central.identifier.uuidString)"
     subscribedCentrals[endpoint] = central
     let generation = activateConnectionGeneration(endpointId: endpoint)
     trace("subscribed endpoint=\(endpoint) generation=\(generation)")
-    sendEvent("onConnection", [
-      "endpointId": endpoint, "state": "connected", "generation": generation,
-    ])
+    sendEvent(
+      "onConnection",
+      [
+        "endpointId": endpoint, "state": "connected", "generation": generation,
+      ])
   }
 
-  fileprivate func peripheralManager(_ peripheral: CBPeripheralManager, central: CBCentral,
-    didUnsubscribeFrom characteristic: CBCharacteristic)
-  {
+  fileprivate func peripheralManager(
+    _ peripheral: CBPeripheralManager, central: CBCentral,
+    didUnsubscribeFrom characteristic: CBCharacteristic
+  ) {
     guard characteristic.uuid == mailboxUUID else { return }
     let endpoint = "p:\(central.identifier.uuidString)"
     let generation = connectionGenerations[endpoint] ?? 0
@@ -798,9 +853,11 @@ public final class ExpoProximityModule: Module {
     nextPacketIds.removeValue(forKey: endpoint)
     clearInbound(endpointId: endpoint)
     rejectWrite(endpointId: endpoint, message: "The nearby peer disconnected.")
-    sendEvent("onConnection", [
-      "endpointId": endpoint, "state": "disconnected", "generation": generation,
-    ])
+    sendEvent(
+      "onConnection",
+      [
+        "endpointId": endpoint, "state": "disconnected", "generation": generation,
+      ])
   }
 
   fileprivate func peripheralManagerIsReady(toUpdateSubscribers peripheral: CBPeripheralManager) {
@@ -835,7 +892,9 @@ public final class ExpoProximityModule: Module {
         return
       }
       let frame = pending.frames[pending.nextIndex]
-      guard manager.updateValue(frame, for: characteristic, onSubscribedCentrals: [central]) else { return }
+      guard manager.updateValue(frame, for: characteristic, onSubscribedCentrals: [central]) else {
+        return
+      }
       pending.nextIndex += 1
       pendingWrites[endpointId] = pending
       sent += 1
@@ -914,23 +973,28 @@ private final class ExpoProximityBluetoothDelegate: NSObject, CBCentralManagerDe
     owner?.peripheralManagerDidUpdateState(peripheral)
   }
 
-  func peripheralManager(_ peripheral: CBPeripheralManager, didAdd service: CBService, error: Error?) {
+  func peripheralManager(
+    _ peripheral: CBPeripheralManager, didAdd service: CBService, error: Error?
+  ) {
     owner?.peripheralManager(peripheral, didAdd: service, error: error)
   }
 
-  func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
-    advertisementData: [String: Any], rssi RSSI: NSNumber)
-  {
-    owner?.centralManager(central, didDiscover: peripheral, advertisementData: advertisementData, rssi: RSSI)
+  func centralManager(
+    _ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
+    advertisementData: [String: Any], rssi RSSI: NSNumber
+  ) {
+    owner?.centralManager(
+      central, didDiscover: peripheral, advertisementData: advertisementData, rssi: RSSI)
   }
 
   func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
     owner?.centralManager(central, didConnect: peripheral)
   }
 
-  func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral,
-    error: Error?)
-  {
+  func centralManager(
+    _ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral,
+    error: Error?
+  ) {
     owner?.centralManager(central, didDisconnectPeripheral: peripheral, error: error)
   }
 
@@ -942,21 +1006,24 @@ private final class ExpoProximityBluetoothDelegate: NSObject, CBCentralManagerDe
     owner?.peripheral(peripheral, didModifyServices: invalidatedServices)
   }
 
-  func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService,
-    error: Error?)
-  {
+  func peripheral(
+    _ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService,
+    error: Error?
+  ) {
     owner?.peripheral(peripheral, didDiscoverCharacteristicsFor: service, error: error)
   }
 
-  func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic,
-    error: Error?)
-  {
+  func peripheral(
+    _ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic,
+    error: Error?
+  ) {
     owner?.peripheral(peripheral, didUpdateValueFor: characteristic, error: error)
   }
 
-  func peripheral(_ peripheral: CBPeripheral,
-    didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?)
-  {
+  func peripheral(
+    _ peripheral: CBPeripheral,
+    didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?
+  ) {
     owner?.peripheral(
       peripheral,
       didUpdateNotificationStateFor: characteristic,
@@ -968,19 +1035,23 @@ private final class ExpoProximityBluetoothDelegate: NSObject, CBCentralManagerDe
     owner?.peripheralManager(peripheral, didReceiveRead: request)
   }
 
-  func peripheralManager(_ peripheral: CBPeripheralManager, didReceiveWrite requests: [CBATTRequest]) {
+  func peripheralManager(
+    _ peripheral: CBPeripheralManager, didReceiveWrite requests: [CBATTRequest]
+  ) {
     owner?.peripheralManager(peripheral, didReceiveWrite: requests)
   }
 
-  func peripheralManager(_ peripheral: CBPeripheralManager, central: CBCentral,
-    didSubscribeTo characteristic: CBCharacteristic)
-  {
+  func peripheralManager(
+    _ peripheral: CBPeripheralManager, central: CBCentral,
+    didSubscribeTo characteristic: CBCharacteristic
+  ) {
     owner?.peripheralManager(peripheral, central: central, didSubscribeTo: characteristic)
   }
 
-  func peripheralManager(_ peripheral: CBPeripheralManager, central: CBCentral,
-    didUnsubscribeFrom characteristic: CBCharacteristic)
-  {
+  func peripheralManager(
+    _ peripheral: CBPeripheralManager, central: CBCentral,
+    didUnsubscribeFrom characteristic: CBCharacteristic
+  ) {
     owner?.peripheralManager(peripheral, central: central, didUnsubscribeFrom: characteristic)
   }
 
@@ -988,9 +1059,10 @@ private final class ExpoProximityBluetoothDelegate: NSObject, CBCentralManagerDe
     owner?.peripheralManagerIsReady(toUpdateSubscribers: peripheral)
   }
 
-  func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic,
-    error: Error?)
-  {
+  func peripheral(
+    _ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic,
+    error: Error?
+  ) {
     owner?.peripheral(peripheral, didWriteValueFor: characteristic, error: error)
   }
 }

@@ -57,8 +57,7 @@ import {
 import { getProximityEnabled } from '@/services/proximity/proximity-preferences';
 import { proximityService } from '@/services/proximity/proximity.service';
 import { useActiveAccount } from '@/stores/active-account.store';
-import { useProximityStore } from '@/stores/proximity.store';
-import type { NearbyPeer } from '@/stores/proximity.store';
+import { useProximityStore, type NearbyPeer } from '@/stores/proximity.store';
 import { useScreenshotPreviewStore } from '@/stores/screenshot-preview.store';
 import { showToast } from '@/stores/toast.store';
 import { radius, spacing, uiDensity, useThemeColors } from '@/theme';
@@ -119,15 +118,9 @@ function NearbyPeerRows({
                   ? 'warning'
                   : 'muted'
             }
-            infoIcon={
-              isTrusted ? (
-                <DangerCircle size={22} color={c.textMuted} />
-              ) : undefined
-            }
+            infoIcon={isTrusted ? <DangerCircle size={22} color={c.textMuted} /> : undefined}
             infoAccessibilityLabel={t('nearby.view_details')}
-            onInfoPress={
-              isTrusted ? () => onOpenProfile(peer) : undefined
-            }
+            onInfoPress={isTrusted ? () => onOpenProfile(peer) : undefined}
             showSeparator={index < peers.length - 1}
             onPress={() => void onOpenPeer(peer)}
           />
@@ -170,13 +163,9 @@ function LiveNearbyPage() {
 
   const { identity, loaded: identityLoaded } = useProximityIdentity(accountPubkey);
   const featureEnabled =
-    featureSetting?.accountPubkey === accountPubkey
-      ? featureSetting.enabled
-      : null;
+    featureSetting?.accountPubkey === accountPubkey ? featureSetting.enabled : null;
   const canStart =
-    identityLoaded &&
-    featureEnabled === true &&
-    (identity != null || permissionRequested);
+    identityLoaded && featureEnabled === true && (identity != null || permissionRequested);
   const { peers: storedPeers, loaded: storedPeersLoaded } = useProximityPeers(accountPubkey);
   const storedPeersByPubkey = useMemo(
     () => new Map((storedPeers ?? []).map((peer) => [peer.proximityPubkey, peer])),
@@ -215,23 +204,26 @@ function LiveNearbyPage() {
     focusedRef.current = true;
     let release: (() => void) | null = null;
     let cancelled = false;
-    void proximityService.acquire(accountPubkey, { continuousScan: true }).then((cleanup) => {
-      if (cancelled) cleanup();
-      else {
-        release = cleanup;
-        sessionReadyRef.current = true;
-        if (useProximityStore.getState().bluetoothState !== 'unknown') setStarting(false);
-        setError(null);
-        setRetrying(false);
-      }
-    }).catch((reason: unknown) => {
-      if (!cancelled) {
-        setError(nearbyError(reason));
-        setStarting(false);
-        sessionReadyRef.current = false;
-        setRetrying(false);
-      }
-    });
+    void proximityService
+      .acquire(accountPubkey, { continuousScan: true })
+      .then((cleanup) => {
+        if (cancelled) cleanup();
+        else {
+          release = cleanup;
+          sessionReadyRef.current = true;
+          if (useProximityStore.getState().bluetoothState !== 'unknown') setStarting(false);
+          setError(null);
+          setRetrying(false);
+        }
+      })
+      .catch((reason: unknown) => {
+        if (!cancelled) {
+          setError(nearbyError(reason));
+          setStarting(false);
+          sessionReadyRef.current = false;
+          setRetrying(false);
+        }
+      });
     return () => {
       focusedRef.current = false;
       cancelled = true;
@@ -324,7 +316,8 @@ function LiveNearbyPage() {
       setError(null);
       return;
     }
-    void proximityService.refresh()
+    void proximityService
+      .refresh()
       .catch((reason: unknown) => setError(nearbyError(reason)))
       .finally(() => setRetrying(false));
   }
@@ -334,7 +327,8 @@ function LiveNearbyPage() {
     setStarting(true);
     setError(null);
     setTimeout(() => {
-      void proximityService.setFeatureEnabled(accountPubkey, true)
+      void proximityService
+        .setFeatureEnabled(accountPubkey, true)
         .then(() => {
           useProximityStore.getState().setBluetoothState('unknown');
           sessionReadyRef.current = false;
@@ -368,18 +362,24 @@ function LiveNearbyPage() {
   const permissionBlocked = bluetoothState === 'unauthorized';
   const bluetoothUnsupported = bluetoothState === 'unsupported';
   const developmentBuildRequired = error === 'developmentBuildRequired';
-  const unavailable = retrying || error != null || permissionBlocked || bluetoothUnsupported || bluetoothState === 'poweredOff';
+  const unavailable =
+    retrying ||
+    error != null ||
+    permissionBlocked ||
+    bluetoothUnsupported ||
+    bluetoothState === 'poweredOff';
   const firstUse = starting || (identityLoaded && identity == null && !permissionRequested);
 
   return (
-    <AppScreen edges={['bottom']}
-      floatingHeader={
-        <ScreenHeader title={t('nearby.title')} />
-      }
-    >
+    <AppScreen edges={['bottom']} floatingHeader={<ScreenHeader title={t('nearby.title')} />}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: top + spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.lg }}
+        contentContainerStyle={{
+          paddingTop: top + spacing.sm,
+          paddingHorizontal: spacing.lg,
+          paddingBottom: spacing.xl,
+          gap: spacing.lg,
+        }}
       >
         {!identityLoaded || featureEnabled == null ? (
           <View style={{ minHeight: spacing['2xl'] }} />
@@ -392,7 +392,15 @@ function LiveNearbyPage() {
             <AppText variant="body" tone="muted" align="center">
               {t('nearby.intro_message')}
             </AppText>
-            <View style={{ width: '100%', maxWidth: 320, paddingTop: spacing.sm, flexDirection: 'row', justifyContent: 'center' }}>
+            <View
+              style={{
+                width: '100%',
+                maxWidth: 320,
+                paddingTop: spacing.sm,
+                flexDirection: 'row',
+                justifyContent: 'center',
+              }}
+            >
               <AppButton
                 label={t('nearby.start')}
                 variant="primary"
@@ -482,7 +490,9 @@ function LiveNearbyPage() {
             ) : null}
 
             {!featureEnabled ? (
-              <View style={{ gap: spacing.md, alignItems: 'center', paddingVertical: spacing['2xl'] }}>
+              <View
+                style={{ gap: spacing.md, alignItems: 'center', paddingVertical: spacing['2xl'] }}
+              >
                 <Radar size={40} color={c.textMuted} />
                 <AppText variant="subtitle" weight="semibold" align="center">
                   {t('nearby.disabled_title')}
@@ -492,7 +502,9 @@ function LiveNearbyPage() {
                 </AppText>
               </View>
             ) : unavailable ? (
-              <View style={{ gap: spacing.md, alignItems: 'center', paddingVertical: spacing['2xl'] }}>
+              <View
+                style={{ gap: spacing.md, alignItems: 'center', paddingVertical: spacing['2xl'] }}
+              >
                 <Radar size={40} color={c.textMuted} />
                 <AppText variant="subtitle" weight="semibold" align="center">
                   {t(
@@ -512,15 +524,24 @@ function LiveNearbyPage() {
                         : 'nearby.unavailable_message',
                   )}
                 </AppText>
-                <View style={{ width: '100%', maxWidth: 320, gap: spacing.sm, paddingTop: spacing.sm }}>
+                <View
+                  style={{ width: '100%', maxWidth: 320, gap: spacing.sm, paddingTop: spacing.sm }}
+                >
                   {permissionBlocked || bluetoothUnsupported || developmentBuildRequired ? null : (
-                    <AppButton label={t('nearby.try_again')} variant="primary" loading={retrying} onPress={retry} />
+                    <AppButton
+                      label={t('nearby.try_again')}
+                      variant="primary"
+                      loading={retrying}
+                      onPress={retry}
+                    />
                   )}
                   {bluetoothUnsupported || developmentBuildRequired ? null : (
                     <AppButton
                       label={t('nearby.open_settings')}
                       variant="secondary"
-                      onPress={() => void Linking.openSettings().catch(() => setError('unavailable'))}
+                      onPress={() =>
+                        void Linking.openSettings().catch(() => setError('unavailable'))
+                      }
                     />
                   )}
                 </View>
@@ -545,10 +566,10 @@ function LiveNearbyPage() {
                     ) : null}
 
                     <View style={{ gap: spacing.sm }}>
-                      <View
-                        style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}
-                      >
-                        <AppText variant="caption" tone="muted">{t('nearby.people')}</AppText>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+                        <AppText variant="caption" tone="muted">
+                          {t('nearby.people')}
+                        </AppText>
                         <View
                           style={{
                             width: spacing.xl,
@@ -557,9 +578,7 @@ function LiveNearbyPage() {
                             justifyContent: 'center',
                           }}
                         >
-                          {scanning ? (
-                            <ActivityIndicator size="small" color={c.textMuted} />
-                          ) : null}
+                          {scanning ? <ActivityIndicator size="small" color={c.textMuted} /> : null}
                         </View>
                       </View>
                       {nearbyPeers.length > 0 ? (
@@ -577,12 +596,7 @@ function LiveNearbyPage() {
                           }}
                         >
                           <Radar size={36} color={c.textMuted} />
-                          <AppText
-                            variant="subtitle"
-                            tone="muted"
-                            weight="semibold"
-                            align="center"
-                          >
+                          <AppText variant="subtitle" tone="muted" weight="semibold" align="center">
                             {t('nearby.empty_title')}
                           </AppText>
                           <AppText variant="body" tone="muted" align="center">
@@ -610,7 +624,7 @@ function LiveNearbyPage() {
         />
       ) : null}
       <NearbyOutgoingRequestSheet
-        peerPubkey={featureEnabled === true ? outgoingSheetPeer?.proximityPubkey ?? null : null}
+        peerPubkey={featureEnabled === true ? (outgoingSheetPeer?.proximityPubkey ?? null) : null}
         awaitingRequest={featureEnabled === true && outgoingSheetPeer != null}
         onClose={() => setOutgoingSheetPeer(null)}
       />

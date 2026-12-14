@@ -5,9 +5,22 @@ import { StyleSheet, View } from 'react-native';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
 import { useThemeStore } from '@/stores/theme.store';
-import { accentForegroundTones, isCustomAccent, resolveAccentPair, type AccentMode, type CustomAccent } from '@/theme/accents';
+import {
+  accentForegroundTones,
+  isCustomAccent,
+  resolveAccentPair,
+  type AccentMode,
+  type CustomAccent,
+} from '@/theme/accents';
 import { iconStrokeWidth } from '@/theme/icons';
-import { ACCENT_KEYS, radius, spacing, uiDensity, useEffectiveColorScheme, useThemeColors } from '@/theme';
+import {
+  ACCENT_KEYS,
+  radius,
+  spacing,
+  uiDensity,
+  useEffectiveColorScheme,
+  useThemeColors,
+} from '@/theme';
 
 import { ColorPickerSheet } from './ColorPickerSheet';
 import { ColorWheelSwatch } from './ColorWheelSwatch';
@@ -50,61 +63,131 @@ export function AccentPicker() {
 
   return (
     <>
-        <View style={{
-          flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md,
-          padding: uiDensity.cardPadding, borderRadius: radius.lg, backgroundColor: c.surfaceElevated,
-        }}>
-          {ACCENT_KEYS.map((key) => {
-            const pair = resolveAccentPair(key);
-            const isSelected = key === selected;
-            return (
-              <Pressable key={key} onPress={() => setAccent(key)} accessibilityRole="button"
-                accessibilityState={{ selected: isSelected }} accessibilityLabel={t(`appearance.colors.${key}`)}
-                accessibilityValue={valueLabel(pair)} style={frame(isSelected)}>
-                {swatch(pair, isSelected)}
-              </Pressable>
-            );
-          })}
-          <View style={{ flexDirection: 'row', alignItems: 'center', borderStartWidth: StyleSheet.hairlineWidth,
-            borderColor: c.border, paddingStart: spacing.md }}>
-            <Pressable accessibilityRole="button" accessibilityLabel={t('appearance.customColor')}
-              accessibilityState={{ selected: customSelected }}
-              accessibilityValue={customSelected ? valueLabel(selectedPair) : undefined}
-              onPress={() => {
-                const colors = customSelected && typeof selected === 'object'
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          gap: spacing.md,
+          padding: uiDensity.cardPadding,
+          borderRadius: radius.lg,
+          backgroundColor: c.surfaceElevated,
+        }}
+      >
+        {ACCENT_KEYS.map((key) => {
+          const pair = resolveAccentPair(key);
+          const isSelected = key === selected;
+          return (
+            <Pressable
+              key={key}
+              onPress={() => setAccent(key)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: isSelected }}
+              accessibilityLabel={t(`appearance.colors.${key}`)}
+              accessibilityValue={valueLabel(pair)}
+              style={frame(isSelected)}
+            >
+              {swatch(pair, isSelected)}
+            </Pressable>
+          );
+        })}
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            borderStartWidth: StyleSheet.hairlineWidth,
+            borderColor: c.border,
+            paddingStart: spacing.md,
+          }}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('appearance.customColor')}
+            accessibilityState={{ selected: customSelected }}
+            accessibilityValue={customSelected ? valueLabel(selectedPair) : undefined}
+            onPress={() => {
+              const colors =
+                customSelected && typeof selected === 'object'
                   ? selected
                   : { light: { ...selectedPair.light }, dark: { ...selectedPair.dark } };
-                setSession({ colors, mode: scheme });
-                setOpen(true);
-              }} style={frame(customSelected)}>
-              {customSelected ? swatch(selectedPair, true) : (
-                <View style={{ width: DOT, height: DOT, borderRadius: radius.full, overflow: 'hidden' }}>
-                  <ColorWheelSwatch />
-                </View>
-              )}
-            </Pressable>
-          </View>
+              setSession({ colors, mode: scheme });
+              setOpen(true);
+            }}
+            style={frame(customSelected)}
+          >
+            {customSelected ? (
+              swatch(selectedPair, true)
+            ) : (
+              <View
+                style={{ width: DOT, height: DOT, borderRadius: radius.full, overflow: 'hidden' }}
+              >
+                <ColorWheelSwatch />
+              </View>
+            )}
+          </Pressable>
         </View>
+      </View>
       {session != null ? (
-        <ColorPickerSheet initialColors={session.colors} initialMode={session.mode} autoForeground={typeof selected === 'string'} visible={open}
-          onApply={(colors) => { setAccent(colors); setOpen(false); }}
-          onClose={() => setOpen(false)} onClosed={() => setSession(null)} />
+        <ColorPickerSheet
+          initialColors={session.colors}
+          initialMode={session.mode}
+          autoForeground={typeof selected === 'string'}
+          visible={open}
+          onApply={(colors) => {
+            setAccent(colors);
+            setOpen(false);
+          }}
+          onClose={() => setOpen(false)}
+          onClosed={() => setSession(null)}
+        />
       ) : null}
     </>
   );
 }
 
-function SplitColorSwatch({ light, dark, selected, lightForeground, darkForeground }: {
-  light: string; dark: string; selected: boolean; lightForeground: string; darkForeground: string;
+function SplitColorSwatch({
+  light,
+  dark,
+  selected,
+  lightForeground,
+  darkForeground,
+}: {
+  light: string;
+  dark: string;
+  selected: boolean;
+  lightForeground: string;
+  darkForeground: string;
 }) {
   return (
-    <View style={{ width: DOT, height: DOT, borderRadius: radius.full, overflow: 'hidden', direction: 'ltr', flexDirection: 'row' }}>
+    <View
+      style={{
+        width: DOT,
+        height: DOT,
+        borderRadius: radius.full,
+        overflow: 'hidden',
+        direction: 'ltr',
+        flexDirection: 'row',
+      }}
+    >
       {[light, dark].map((color, index) => (
-        <View key={index} style={{ width: DOT / 2, height: DOT, backgroundColor: color, overflow: 'hidden' }}>
+        <View
+          key={index}
+          style={{ width: DOT / 2, height: DOT, backgroundColor: color, overflow: 'hidden' }}
+        >
           {selected ? (
-            <View style={{ width: DOT, height: DOT, alignItems: 'center', justifyContent: 'center',
-              transform: [{ translateX: index === 0 ? 0 : -DOT / 2 }] }}>
-              <Check strokeWidth={iconStrokeWidth.default} size={18} color={index === 0 ? lightForeground : darkForeground} />
+            <View
+              style={{
+                width: DOT,
+                height: DOT,
+                alignItems: 'center',
+                justifyContent: 'center',
+                transform: [{ translateX: index === 0 ? 0 : -DOT / 2 }],
+              }}
+            >
+              <Check
+                strokeWidth={iconStrokeWidth.default}
+                size={18}
+                color={index === 0 ? lightForeground : darkForeground}
+              />
             </View>
           ) : null}
         </View>

@@ -5,7 +5,10 @@ import { db, type Database } from '@/db/client';
 import { blockedUsers } from '@/db/schema';
 
 import { canApplyConfigurationEvent } from '../relay/configuration-publish.service';
-import { markPrivateListDirty, queuePrivateListPublication } from '../relay/private-list-sync.service';
+import {
+  markPrivateListDirty,
+  queuePrivateListPublication,
+} from '../relay/private-list-sync.service';
 import type { Signer } from '../signer/signer.interface';
 
 /**
@@ -67,7 +70,10 @@ export async function loadBlockedIntoCache(accountPubkey: string): Promise<void>
 }
 
 /** Live-table read of the account's blocked pubkeys (newest first not needed). */
-export async function getBlockedPubkeys(accountPubkey: string, tx: Database = db): Promise<string[]> {
+export async function getBlockedPubkeys(
+  accountPubkey: string,
+  tx: Database = db,
+): Promise<string[]> {
   const rows = await tx
     .select({ pubkey: blockedUsers.pubkey })
     .from(blockedUsers)
@@ -77,8 +83,12 @@ export async function getBlockedPubkeys(accountPubkey: string, tx: Database = db
 
 function queueBlockedSet(accountPubkey: string, signer?: Signer): void {
   queuePrivateListPublication({
-    accountPubkey, dTag: BLOCKED_D, title: BLOCKED_TITLE, signer,
-    readTags: async (tx) => (await getBlockedPubkeys(accountPubkey, tx)).map((pubkey) => ['p', pubkey]),
+    accountPubkey,
+    dTag: BLOCKED_D,
+    title: BLOCKED_TITLE,
+    signer,
+    readTags: async (tx) =>
+      (await getBlockedPubkeys(accountPubkey, tx)).map((pubkey) => ['p', pubkey]),
   });
 }
 
@@ -92,7 +102,8 @@ export async function blockUser(
 ): Promise<void> {
   await db.transaction(async (tx) => {
     await markPrivateListDirty(accountPubkey, BLOCKED_D, tx);
-    await tx.insert(blockedUsers)
+    await tx
+      .insert(blockedUsers)
       .values({ accountPubkey, pubkey, blockedAt: Math.floor(Date.now() / 1000) })
       .onConflictDoNothing();
   });
@@ -108,7 +119,8 @@ export async function unblockUser(
 ): Promise<void> {
   await db.transaction(async (tx) => {
     await markPrivateListDirty(accountPubkey, BLOCKED_D, tx);
-    await tx.delete(blockedUsers)
+    await tx
+      .delete(blockedUsers)
       .where(and(eq(blockedUsers.accountPubkey, accountPubkey), eq(blockedUsers.pubkey, pubkey)));
   });
   blockedByAccount.get(accountPubkey)?.delete(pubkey);
@@ -141,12 +153,16 @@ export async function applyBlockedEvent(
 
   const now = Math.floor(Date.now() / 1000);
   const applied = await db.transaction(async (tx) => {
-    if (!(await canApplyConfigurationEvent(accountPubkey, KIND_FOLLOW_SET, BLOCKED_D, event, tx))) return;
+    if (!(await canApplyConfigurationEvent(accountPubkey, KIND_FOLLOW_SET, BLOCKED_D, event, tx)))
+      return;
     if (remote.length > 0) {
       await tx
         .delete(blockedUsers)
         .where(
-          and(eq(blockedUsers.accountPubkey, accountPubkey), notInArray(blockedUsers.pubkey, remote)),
+          and(
+            eq(blockedUsers.accountPubkey, accountPubkey),
+            notInArray(blockedUsers.pubkey, remote),
+          ),
         )
         .run();
     } else {

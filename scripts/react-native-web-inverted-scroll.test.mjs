@@ -17,20 +17,57 @@ for (const implementation of implementations) {
   const source = readFileSync(path.join(packageRoot, implementation), 'utf8');
   // Exercise the dependency's actual handler without booting a DOM or renderer.
   // Both published builds and the Flow source use this self-contained callback.
-  const handler = source.match(/(?:this\.)?invertedWheelEventHandler = (?:\([^)]*\)|\w+) => \{([\s\S]*?)\n\s{4}\};/);
+  const handler = source.match(
+    /(?:this\.)?invertedWheelEventHandler = (?:\([^)]*\)|\w+) => \{([\s\S]*?)\n\s{4}\};/,
+  );
   assert.ok(handler, `Missing inverted wheel handler in ${implementation}`);
   const body = handler[1].replaceAll('(this._scrollRef: any)', 'this._scrollRef');
   const wheel = vm.runInNewContext(`(function(ev) {${body}\n})`);
 
-  function scroll({ offset = 6000, delta = 40, measured = 1200, length = 20000, viewport = 800, targetRoot = false, expectPrevented = true } = {}) {
-    const node = { scrollTop: offset, scrollLeft: offset, scrollHeight: length, scrollWidth: length, clientHeight: viewport, clientWidth: viewport };
+  function scroll({
+    offset = 6000,
+    delta = 40,
+    measured = 1200,
+    length = 20000,
+    viewport = 800,
+    targetRoot = false,
+    expectPrevented = true,
+  } = {}) {
+    const node = {
+      scrollTop: offset,
+      scrollLeft: offset,
+      scrollHeight: length,
+      scrollWidth: length,
+      clientHeight: viewport,
+      clientWidth: viewport,
+    };
     const event = {
       // A wheel gesture over a message bubbles to the inverted list.
-      target: targetRoot ? node : { scrollTop: 0, scrollLeft: 0, scrollHeight: 0, scrollWidth: 0, clientHeight: 0, clientWidth: 0 },
-      deltaY: delta, deltaX: delta, prevented: false,
-      preventDefault() { this.prevented = true; },
+      target: targetRoot
+        ? node
+        : {
+            scrollTop: 0,
+            scrollLeft: 0,
+            scrollHeight: 0,
+            scrollWidth: 0,
+            clientHeight: 0,
+            clientWidth: 0,
+          },
+      deltaY: delta,
+      deltaX: delta,
+      prevented: false,
+      preventDefault() {
+        this.prevented = true;
+      },
     };
-    wheel.call({ props: { inverted: true, horizontal: false }, _totalCellLength: measured, _scrollRef: { getScrollableNode: () => node } }, event);
+    wheel.call(
+      {
+        props: { inverted: true, horizontal: false },
+        _totalCellLength: measured,
+        _scrollRef: { getScrollableNode: () => node },
+      },
+      event,
+    );
     assert.equal(event.prevented, expectPrevented);
     return node.scrollTop;
   }

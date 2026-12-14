@@ -12,25 +12,25 @@ beforeEach(() => {
   readNostrEventUrl.mockResolvedValue(null);
 });
 
-it.each(['https://example.com/', 'http://example.com/', 'nostrconnect://signer', 'bunker://signer'])(
-  'opens existing supported links without querying preferences: %s', async (value) => {
-    await openExternalUrl(value, dependencies);
-    expect(open).toHaveBeenCalledWith(value);
-    expect(readNostrEventUrl).not.toHaveBeenCalled();
-  },
-);
+it.each([
+  'https://example.com/',
+  'http://example.com/',
+  'nostrconnect://signer',
+  'bunker://signer',
+])('opens existing supported links without querying preferences: %s', async (value) => {
+  await openExternalUrl(value, dependencies);
+  expect(open).toHaveBeenCalledWith(value);
+  expect(readNostrEventUrl).not.toHaveBeenCalled();
+});
 
 it.each([
   'lightning:lnbc1u1qpzry9x8gf2tvdw0s3jn54khce6mua7l',
   'LIGHTNING:LNTB20N1QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L',
-])(
-  'opens a valid Lightning payment request without querying preferences: %s',
-  async (value) => {
-    await openExternalUrl(value, dependencies);
-    expect(open).toHaveBeenCalledWith(value.toLowerCase());
-    expect(readNostrEventUrl).not.toHaveBeenCalled();
-  },
-);
+])('opens a valid Lightning payment request without querying preferences: %s', async (value) => {
+  await openExternalUrl(value, dependencies);
+  expect(open).toHaveBeenCalledWith(value.toLowerCase());
+  expect(readNostrEventUrl).not.toHaveBeenCalled();
+});
 
 it.each([
   'lightning:javascript:alert(1)',
@@ -81,6 +81,8 @@ it.each([
 
 it('does not open a custom link when reading its saved configuration fails', async () => {
   readNostrEventUrl.mockRejectedValue(new Error('database unavailable'));
-  await expect(openExternalUrl(`nostr:${identifier}`, dependencies)).rejects.toThrow('database unavailable');
+  await expect(openExternalUrl(`nostr:${identifier}`, dependencies)).rejects.toThrow(
+    'database unavailable',
+  );
   expect(open).not.toHaveBeenCalled();
 });

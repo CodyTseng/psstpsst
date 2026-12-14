@@ -5,14 +5,7 @@ import { getLanguageDirection } from '@/i18n/direction';
 import { type FontWeight, fontWeight, type TextVariant, typography, useThemeColors } from '@/theme';
 
 type Tone =
-  | 'default'
-  | 'muted'
-  | 'subtle'
-  | 'accent'
-  | 'danger'
-  | 'warning'
-  | 'success'
-  | 'inverse';
+  'default' | 'muted' | 'subtle' | 'accent' | 'danger' | 'warning' | 'success' | 'inverse';
 
 // Logical alignment — `start`/`end` resolve against the writing direction so
 // the same code reads correctly in LTR and RTL (Arabic and Persian) locales. Never

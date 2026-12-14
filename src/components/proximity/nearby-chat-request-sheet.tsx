@@ -30,8 +30,7 @@ export function NearbyChatRequestSheet() {
       ? identity.proximityPubkey
       : getCachedProximityPubkey(accountPubkey);
   const pairingCode = useMemo(
-    () =>
-      localPubkey && request ? proximityPairingCode(localPubkey, request.peerPubkey) : '',
+    () => (localPubkey && request ? proximityPairingCode(localPubkey, request.peerPubkey) : ''),
     [localPubkey, request],
   );
   const busy = response != null;

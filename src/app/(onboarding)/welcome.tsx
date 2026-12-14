@@ -28,13 +28,7 @@ import { pubkeyToNpub } from '@/lib/nostr/keys';
 import { isWideLayoutSize } from '@/lib/layout/wide-layout';
 import { IS_ELECTRON } from '@/lib/platform';
 import { useActiveAccount } from '@/stores/active-account.store';
-import {
-  desktopChrome,
-  shadow,
-  spacing,
-  uiDensity,
-  useThemeColors,
-} from '@/theme';
+import { desktopChrome, shadow, spacing, uiDensity, useThemeColors } from '@/theme';
 
 const WELCOME_BRAND_MARK_SIZE = 48;
 const WELCOME_ARTWORK_BRAND_MARK_SIZE = 64;
@@ -45,7 +39,10 @@ function WelcomeBackButton() {
       ref={(node) => {
         // Exclude only this button from the artwork's native window drag region.
         if (IS_ELECTRON) {
-          (node as unknown as HTMLElement | null)?.style.setProperty('-webkit-app-region', 'no-drag');
+          (node as unknown as HTMLElement | null)?.style.setProperty(
+            '-webkit-app-region',
+            'no-drag',
+          );
         }
       }}
     >
@@ -152,16 +149,20 @@ export default function Welcome() {
                 paddingBottom: spacing.xl,
               }}
             >
-              <View style={{
-                flexDirection: 'row',
-                justifyContent: 'center',
-                alignItems: 'center',
-                gap: spacing.sm,
-                paddingBottom: wide ? spacing['2xl'] : spacing.md,
-              }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  gap: spacing.sm,
+                  paddingBottom: wide ? spacing['2xl'] : spacing.md,
+                }}
+              >
                 <AppBrandMark size={wide ? WELCOME_BRAND_MARK_SIZE : undefined} />
                 {wide ? (
-                  <AppText variant="title" weight="semibold">{t('welcome.title')}</AppText>
+                  <AppText variant="title" weight="semibold">
+                    {t('welcome.title')}
+                  </AppText>
                 ) : null}
               </View>
               <SectionLabel>{t('account.switch_title')}</SectionLabel>
@@ -170,12 +171,14 @@ export default function Welcome() {
             <EdgeFade edge="bottom" color={c.background} height={spacing.xl} />
           </View>
 
-          <View style={{
-            paddingHorizontal: gutter,
-            paddingBottom: wide ? spacing['3xl'] : spacing.lg,
-            paddingTop: wide ? spacing.sm : spacing.xs,
-            gap: spacing.md,
-          }}>
+          <View
+            style={{
+              paddingHorizontal: gutter,
+              paddingBottom: wide ? spacing['3xl'] : spacing.lg,
+              paddingTop: wide ? spacing.sm : spacing.xs,
+              gap: spacing.md,
+            }}
+          >
             <OrDivider label={t('common.or')} />
             <AppButton
               label={t('welcome.login_nsec')}
@@ -215,16 +218,20 @@ export default function Welcome() {
                   alignItems: 'center',
                   justifyContent: 'center',
                   paddingHorizontal: spacing.lg,
-                }, { pointerEvents: 'none' }]}
+                },
+                { pointerEvents: 'none' },
+              ]}
             >
               {/* Account for the SVG's built-in whitespace below the visible mark. */}
               <View style={{ marginBottom: -spacing.xs }}>
-                <AppBrandMark
-                  size={WELCOME_ARTWORK_BRAND_MARK_SIZE}
-                  tone="artwork"
-                />
+                <AppBrandMark size={WELCOME_ARTWORK_BRAND_MARK_SIZE} tone="artwork" />
               </View>
-              <AppText variant="title" weight="semibold" align="center" style={[shadow.artworkText, { color: c.brandArtworkForeground }]}>
+              <AppText
+                variant="title"
+                weight="semibold"
+                align="center"
+                style={[shadow.artworkText, { color: c.brandArtworkForeground }]}
+              >
                 {t('welcome.title')}
               </AppText>
             </View>
@@ -254,7 +261,7 @@ export default function Welcome() {
                     paddingHorizontal: spacing.lg,
                     paddingTop: spacing.lg,
                     paddingBottom: spacing.lg,
-                }
+                  }
             }
           >
             {wide ? (

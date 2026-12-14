@@ -44,7 +44,9 @@ describe('minute clock', () => {
   });
 
   it('ticks at the next wall-clock minute while enabled', () => {
-    act(() => { renderer = create(<Harness />); });
+    act(() => {
+      renderer = create(<Harness />);
+    });
     const initialMinute = minute;
     const initialRenders = renders;
 
@@ -58,7 +60,9 @@ describe('minute clock', () => {
   });
 
   it('pauses in the background and catches up immediately on return', () => {
-    act(() => { renderer = create(<Harness />); });
+    act(() => {
+      renderer = create(<Harness />);
+    });
     const initialMinute = minute;
 
     act(() => {
@@ -76,7 +80,9 @@ describe('minute clock', () => {
   });
 
   it('does not subscribe or schedule while disabled', () => {
-    act(() => { renderer = create(<Harness enabled={false} />); });
+    act(() => {
+      renderer = create(<Harness enabled={false} />);
+    });
     const initialMinute = minute;
     expect(mockListeners.size).toBe(0);
 

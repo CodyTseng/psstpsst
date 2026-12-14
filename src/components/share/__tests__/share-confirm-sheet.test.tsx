@@ -19,9 +19,8 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-const { ShareConfirmSheet } = jest.requireActual<
-  typeof import('../ShareConfirmSheet')
->('../ShareConfirmSheet');
+const { ShareConfirmSheet } =
+  jest.requireActual<typeof import('../ShareConfirmSheet')>('../ShareConfirmSheet');
 
 describe('ShareConfirmSheet', () => {
   let renderer: ReactTestRenderer | undefined;
@@ -42,9 +41,7 @@ describe('ShareConfirmSheet', () => {
           visible
           onClose={() => {}}
           preview={null}
-          recipients={[
-            { conversationKey: 'peer', deliveryKind: 'relay', name: 'Peer' },
-          ]}
+          recipients={[{ conversationKey: 'peer', deliveryKind: 'relay', name: 'Peer' }]}
           sending={false}
           onConfirm={() => {}}
         />,

@@ -20,10 +20,7 @@ export function useGroupPresentation(
   const { t } = useTranslation();
   const members = memberPubkeys ?? [];
   const avatarKey = members.slice(0, MAX_GROUP_AVATAR_MEMBERS).join(',');
-  const avatarPubkeys = useMemo(
-    () => (avatarKey ? avatarKey.split(',') : []),
-    [avatarKey],
-  );
+  const avatarPubkeys = useMemo(() => (avatarKey ? avatarKey.split(',') : []), [avatarKey]);
   const profiles = useProfilesMap(avatarPubkeys, liveDataEnabled);
   const contacts = useContactsMap(accountPubkey, avatarPubkeys, liveDataEnabled);
 
@@ -44,22 +41,16 @@ export function useGroupPresentation(
     const titleNameLimit = getDerivedGroupTitleNameLimit(members.length);
     const titleNames = resolved.slice(0, titleNameLimit).map((member) => member.name);
     const remaining = Math.max(0, members.length - titleNames.length);
-    const fallback = remaining > 0
-      ? t('group.derived_title_with_others', {
-          names: titleNames.join(', '),
-          count: remaining,
-        })
-      : titleNames.join(', ');
+    const fallback =
+      remaining > 0
+        ? t('group.derived_title_with_others', {
+            names: titleNames.join(', '),
+            count: remaining,
+          })
+        : titleNames.join(', ');
     return {
       title: customName || fallback || t('group.unnamed'),
       avatarMembers: resolved,
     };
-  }, [
-    customName,
-    contacts,
-    avatarPubkeys,
-    members.length,
-    profiles,
-    t,
-  ]);
+  }, [customName, contacts, avatarPubkeys, members.length, profiles, t]);
 }

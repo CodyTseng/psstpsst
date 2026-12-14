@@ -15,16 +15,52 @@ import { ComposerPanelMaterial } from '../ComposerPanelMaterial';
 import { darkPalette, lightPalette, spacing, typography } from '@/theme';
 import { AttachmentPanel, attachmentPanelHeight } from '../AttachmentPanel';
 
-jest.mock('@solar-icons/react-native/category/video/Bold/Camera', () => ({ Camera: () => null }), { virtual: true });
-jest.mock('@solar-icons/react-native/category/video/Bold/Gallery', () => ({ Gallery: () => null }), { virtual: true });
-jest.mock('@solar-icons/react-native/category/files/Bold/FileSend', () => ({ FileSend: () => null }), { virtual: true });
-jest.mock('@solar-icons/react-native/category/money/Bold/BillList', () => ({ BillList: () => null }), { virtual: true });
-jest.mock('@solar-icons/react-native/category/users/Bold/UserId', () => ({ UserId: () => null }), { virtual: true });
-jest.mock('@solar-icons/react-native/category/video/Linear/Camera', () => ({ Camera: () => null }), { virtual: true });
-jest.mock('@solar-icons/react-native/category/video/Linear/Gallery', () => ({ Gallery: () => null }), { virtual: true });
-jest.mock('@solar-icons/react-native/category/files/Linear/FileSend', () => ({ FileSend: () => null }), { virtual: true });
-jest.mock('@solar-icons/react-native/category/money/Linear/BillList', () => ({ BillList: () => null }), { virtual: true });
-jest.mock('@solar-icons/react-native/category/users/Linear/UserId', () => ({ UserId: () => null }), { virtual: true });
+jest.mock('@solar-icons/react-native/category/video/Bold/Camera', () => ({ Camera: () => null }), {
+  virtual: true,
+});
+jest.mock(
+  '@solar-icons/react-native/category/video/Bold/Gallery',
+  () => ({ Gallery: () => null }),
+  { virtual: true },
+);
+jest.mock(
+  '@solar-icons/react-native/category/files/Bold/FileSend',
+  () => ({ FileSend: () => null }),
+  { virtual: true },
+);
+jest.mock(
+  '@solar-icons/react-native/category/money/Bold/BillList',
+  () => ({ BillList: () => null }),
+  { virtual: true },
+);
+jest.mock('@solar-icons/react-native/category/users/Bold/UserId', () => ({ UserId: () => null }), {
+  virtual: true,
+});
+jest.mock(
+  '@solar-icons/react-native/category/video/Linear/Camera',
+  () => ({ Camera: () => null }),
+  { virtual: true },
+);
+jest.mock(
+  '@solar-icons/react-native/category/video/Linear/Gallery',
+  () => ({ Gallery: () => null }),
+  { virtual: true },
+);
+jest.mock(
+  '@solar-icons/react-native/category/files/Linear/FileSend',
+  () => ({ FileSend: () => null }),
+  { virtual: true },
+);
+jest.mock(
+  '@solar-icons/react-native/category/money/Linear/BillList',
+  () => ({ BillList: () => null }),
+  { virtual: true },
+);
+jest.mock(
+  '@solar-icons/react-native/category/users/Linear/UserId',
+  () => ({ UserId: () => null }),
+  { virtual: true },
+);
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 34, left: 0 }),
@@ -36,9 +72,12 @@ jest.mock('@/stores/theme.store', () => ({
 }));
 
 it.each([
-  ['ios', 'light'], ['ios', 'dark'],
-  ['android', 'light'], ['android', 'dark'],
-  ['web', 'light'], ['web', 'dark'],
+  ['ios', 'light'],
+  ['ios', 'dark'],
+  ['android', 'light'],
+  ['android', 'dark'],
+  ['web', 'light'],
+  ['web', 'dark'],
 ] as const)(
   'keeps the square attachment buttons and their actions on %s in %s mode',
   (platform, scheme) => {
@@ -52,20 +91,34 @@ it.each([
       act(() => {
         renderer = create(
           <ChromeBlurTarget.Provider value={{ current: null }}>
-            <AttachmentPanel width={375} sources={['camera', 'library', 'file', 'invoice', 'card']} onPick={onPick} />
+            <AttachmentPanel
+              width={375}
+              sources={['camera', 'library', 'file', 'invoice', 'card']}
+              onPick={onPick}
+            />
           </ChromeBlurTarget.Provider>,
         );
       });
       const tray = renderer!.root.findAllByType(View)[0];
       expect(StyleSheet.flatten(tray.props.style)).toMatchObject({
-        paddingTop: spacing.lg, paddingHorizontal: spacing.lg, paddingBottom: 34,
+        paddingTop: spacing.lg,
+        paddingHorizontal: spacing.lg,
+        paddingBottom: 34,
       });
       const buttons = renderer!.root.findAllByType(IconButton);
-      expect(buttons.map(button => button.props.icon.type)).toEqual([Camera, Gallery, FileSend, BillList, UserId]);
+      expect(buttons.map((button) => button.props.icon.type)).toEqual([
+        Camera,
+        Gallery,
+        FileSend,
+        BillList,
+        UserId,
+      ]);
       for (const button of buttons) {
         expect(button.props).toMatchObject({ variant: 'inset', shape: 'square', size: 76.75 });
         expect(button.props.icon.props).toMatchObject({ color: palette.text, size: 32 });
-        act(() => { button.props.onPress(); });
+        act(() => {
+          button.props.onPress();
+        });
       }
       expect(onPick.mock.calls.flat()).toEqual(['camera', 'library', 'file', 'invoice', 'card']);
       expect(renderer!.root.findAllByType(FloatingMaterial)).toHaveLength(0);
@@ -85,7 +138,11 @@ it('reserves the grid padding and safe area for one or two rows', () => {
   expect(attachmentPanelHeight(375, 34, 5)).toBe(spacing.lg + 2 * row + spacing.md + 34);
 });
 
-it.each([['ios', 28], ['android', 28], ['web', 0]] as const)(
+it.each([
+  ['ios', 28],
+  ['android', 28],
+  ['web', 0],
+] as const)(
   'matches the %s keyboard replacement corners on the tray and its material',
   (platform, radius) => {
     jest.isolateModules(() => {
@@ -93,10 +150,13 @@ it.each([['ios', 28], ['android', 28], ['web', 0]] as const)(
       const ios = jest.replaceProperty(flags, 'IS_IOS', platform === 'ios');
       const android = jest.replaceProperty(flags, 'IS_ANDROID', platform === 'android');
       try {
-        const { composerPanelCorners } = jest.requireActual<typeof import('../ComposerPanelMaterial')>(
-          '../ComposerPanelMaterial',
-        );
-        expect(composerPanelCorners).toEqual({ borderTopLeftRadius: radius, borderTopRightRadius: radius });
+        const { composerPanelCorners } = jest.requireActual<
+          typeof import('../ComposerPanelMaterial')
+        >('../ComposerPanelMaterial');
+        expect(composerPanelCorners).toEqual({
+          borderTopLeftRadius: radius,
+          borderTopRightRadius: radius,
+        });
       } finally {
         android.restore();
         ios.restore();
@@ -105,21 +165,26 @@ it.each([['ios', 28], ['android', 28], ['web', 0]] as const)(
   },
 );
 
-it.each(['light', 'dark'] as const)('keeps the Android composer panel borderless in %s mode', scheme => {
-  mockPreference = scheme;
-  const android = jest.replaceProperty(platformFlags, 'IS_ANDROID', true);
-  const ios = jest.replaceProperty(platformFlags, 'IS_IOS', false);
-  let renderer: ReactTestRenderer | undefined;
-  try {
-    act(() => { renderer = create(<ComposerPanelMaterial colorScheme={scheme} />); });
-    const surface = renderer!.root.findByType(FloatingMaterial).findByType(View);
-    const style = StyleSheet.flatten(surface.props.style);
-    expect(style.borderWidth).toBe(0);
-    expect(style.borderTopWidth ?? style.borderWidth).toBe(0);
-  } finally {
-    act(() => renderer?.unmount());
-    android.restore();
-    ios.restore();
-    mockPreference = 'light';
-  }
-});
+it.each(['light', 'dark'] as const)(
+  'keeps the Android composer panel borderless in %s mode',
+  (scheme) => {
+    mockPreference = scheme;
+    const android = jest.replaceProperty(platformFlags, 'IS_ANDROID', true);
+    const ios = jest.replaceProperty(platformFlags, 'IS_IOS', false);
+    let renderer: ReactTestRenderer | undefined;
+    try {
+      act(() => {
+        renderer = create(<ComposerPanelMaterial colorScheme={scheme} />);
+      });
+      const surface = renderer!.root.findByType(FloatingMaterial).findByType(View);
+      const style = StyleSheet.flatten(surface.props.style);
+      expect(style.borderWidth).toBe(0);
+      expect(style.borderTopWidth ?? style.borderWidth).toBe(0);
+    } finally {
+      act(() => renderer?.unmount());
+      android.restore();
+      ios.restore();
+      mockPreference = 'light';
+    }
+  },
+);

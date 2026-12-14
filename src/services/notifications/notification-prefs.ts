@@ -81,9 +81,10 @@ export async function getNotificationContentPreferences(): Promise<NotificationC
     // Older versions stored avatar and display-name choices separately. Only
     // preserve an enabled sender preview when both fields had been allowed, so
     // migration never exposes more identity information than before.
-    const showSender = typeof value.showSender === 'boolean'
-      ? value.showSender
-      : value.showAvatar === true && value.showDisplayName === true;
+    const showSender =
+      typeof value.showSender === 'boolean'
+        ? value.showSender
+        : value.showAvatar === true && value.showDisplayName === true;
     return {
       showSender,
       showMessageContent: value.showMessageContent === true,
@@ -101,10 +102,7 @@ export async function setNotificationContentPreferences(
 
 function isValidMinute(value: unknown): value is number {
   return (
-    typeof value === 'number' &&
-    Number.isInteger(value) &&
-    value >= 0 &&
-    value < MINUTES_PER_DAY
+    typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < MINUTES_PER_DAY
   );
 }
 

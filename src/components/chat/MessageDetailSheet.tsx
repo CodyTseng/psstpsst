@@ -82,9 +82,9 @@ function StatusIcon({
   staticPending?: boolean;
 }) {
   const c = useThemeColors();
-  if (status === 'ok') return <Check strokeWidth={iconStrokeWidth.default} size={size} color={c.success} />;
-  if (status === 'failed')
-    return <CircleAlert size={size} color={c.danger} />;
+  if (status === 'ok')
+    return <Check strokeWidth={iconStrokeWidth.default} size={size} color={c.success} />;
+  if (status === 'failed') return <CircleAlert size={size} color={c.danger} />;
   if (staticPending) return <Clock size={size} color={c.textMuted} />;
   return <ActivityIndicator size="small" color={c.textMuted} />;
 }
@@ -93,20 +93,18 @@ function useDeliveryCopyIdentity(accountPubkey: string, copy: DeliveryCopy) {
   const { t } = useTranslation();
   const profile = useProfile(copy.recipient);
   const contact = useContact(accountPubkey, copy.recipient);
-  const name = copy.recipient === accountPubkey
-    ? t('delivery.self')
-    : resolveDisplayName(copy.recipient, {
-        petname: contact?.petname,
-        displayName: profile?.displayName,
-        name: profile?.name,
-      });
+  const name =
+    copy.recipient === accountPubkey
+      ? t('delivery.self')
+      : resolveDisplayName(copy.recipient, {
+          petname: contact?.petname,
+          displayName: profile?.displayName,
+          name: profile?.name,
+        });
   return { name, picture: profile?.picture };
 }
 
-export function orderDeliveryCopies(
-  copies: DeliveryCopy[],
-  accountPubkey: string,
-): DeliveryCopy[] {
+export function orderDeliveryCopies(copies: DeliveryCopy[], accountPubkey: string): DeliveryCopy[] {
   let selfSeen = false;
   let needsReorder = false;
   for (const copy of copies) {
@@ -165,12 +163,7 @@ export function DeliveryCopyTab({
         selected={selected}
         iconLeft={
           <View>
-            <Avatar
-              pubkey={copy.recipient}
-              picture={picture}
-              name={name}
-              size={avatarSize}
-            />
+            <Avatar pubkey={copy.recipient} picture={picture} name={name} size={avatarSize} />
           </View>
         }
         onPress={onSelect}
@@ -189,11 +182,7 @@ export function DeliveryCopyTab({
           pointerEvents: 'none',
         }}
       >
-        <StatusIcon
-          status={status}
-          size={badgeSize - spacing.xs}
-          staticPending
-        />
+        <StatusIcon status={status} size={badgeSize - spacing.xs} staticPending />
       </View>
     </View>
   );
@@ -276,7 +265,9 @@ export function DeliveryCopyDetail({
         </AppText>
       </View>
       {copy.error ? (
-        <AppText variant="caption" tone="danger">{copy.error}</AppText>
+        <AppText variant="caption" tone="danger">
+          {copy.error}
+        </AppText>
       ) : null}
       {copy.relays.length > 0 ? (
         <View
@@ -313,11 +304,7 @@ export function DeliveryCopyDetail({
                   <StatusIcon status={relay.status} />
                 </View>
                 {failedRelay && reasonOpen ? (
-                  <AppText
-                    variant="caption"
-                    tone="danger"
-                    style={{ marginTop: spacing.xs }}
-                  >
+                  <AppText variant="caption" tone="danger" style={{ marginTop: spacing.xs }}>
                     {relay.error || t('delivery.failed')}
                   </AppText>
                 ) : null}
@@ -351,7 +338,8 @@ export function DeliveryCopyDetail({
 
 function ProximityStatusIcon({ phase }: { phase: MessageDelivery['phase'] }) {
   const c = useThemeColors();
-  if (phase === 'sent') return <Check strokeWidth={iconStrokeWidth.default} size={18} color={c.success} />;
+  if (phase === 'sent')
+    return <Check strokeWidth={iconStrokeWidth.default} size={18} color={c.success} />;
   if (phase === 'failed') return <CircleAlert size={18} color={c.danger} />;
   if (phase === 'sending') return <ActivityIndicator size="small" color={c.textMuted} />;
   if (phase === 'signing') return <Signature size={18} color={c.textMuted} />;
@@ -404,13 +392,7 @@ function SectionCaption({ children }: { children: string }) {
   );
 }
 
-export function DeliverySummaryRow({
-  label,
-  onRetry,
-}: {
-  label: string;
-  onRetry?: () => void;
-}) {
+export function DeliverySummaryRow({ label, onRetry }: { label: string; onRetry?: () => void }) {
   const { t } = useTranslation();
   const direction = useLanguageDirection();
   return (
@@ -493,18 +475,16 @@ export function MessageDetailSheet({
   const liveDelivery = useDelivery(snap?.rumorId ?? '');
   const delivery =
     snap?.transport === 'proximity'
-      ? liveDelivery ?? snap.persistedDelivery ?? null
-      : snap?.persistedDelivery ?? null;
+      ? (liveDelivery ?? snap.persistedDelivery ?? null)
+      : (snap?.persistedDelivery ?? null);
   const shownIsSelf = snap?.isSelf ?? false;
   const shownRumor = snap?.rumor ?? null;
   const relayList = snap?.sourceRelays ?? [];
-  const isProximityDelivery =
-    (snap?.transport ?? delivery?.transport) === 'proximity';
+  const isProximityDelivery = (snap?.transport ?? delivery?.transport) === 'proximity';
 
   const counts = delivery ? deliveryCounts(delivery) : { ok: 0, total: 0 };
   const signing =
-    delivery?.phase === 'signing' ||
-    (delivery?.phase === 'queued' && delivery.copies.length === 0);
+    delivery?.phase === 'signing' || (delivery?.phase === 'queued' && delivery.copies.length === 0);
   const failed = delivery?.phase === 'failed';
   const [jsonOpen, setJsonOpen] = useState(false);
   const [deliverySelection, setDeliverySelection] = useState<{
@@ -517,13 +497,10 @@ export function MessageDetailSheet({
       ? deliverySelection.recipient
       : undefined;
   const selectedRecipient =
-    selectedByUser &&
-    deliveryCopies.some((copy) => copy.recipient === selectedByUser)
+    selectedByUser && deliveryCopies.some((copy) => copy.recipient === selectedByUser)
       ? selectedByUser
       : deliveryCopies[0]?.recipient;
-  const selectedCopy = deliveryCopies.find(
-    (copy) => copy.recipient === selectedRecipient,
-  );
+  const selectedCopy = deliveryCopies.find((copy) => copy.recipient === selectedRecipient);
   // Reset transient UI only when opening a (different) message — not on close,
   // so the retained content stays put during the slide-out.
   useEffect(() => {
@@ -560,7 +537,12 @@ export function MessageDetailSheet({
   const sentAt = shownRumor?.created_at ?? null;
   const deadline = snap?.expiresAt ?? null;
   const timestamps = [
-    { key: 'message_detail.expires_at', time: deadline === null ? null : deadline / 1000, Icon: Timer, tone: 'danger' },
+    {
+      key: 'message_detail.expires_at',
+      time: deadline === null ? null : deadline / 1000,
+      Icon: Timer,
+      tone: 'danger',
+    },
     { key: 'message_detail.time', time: sentAt, Icon: Clock, tone: 'subtle' },
   ] as const;
 
@@ -571,29 +553,31 @@ export function MessageDetailSheet({
       title={t('message_detail.title')}
       contentStyle={{ gap: spacing.lg }}
     >
-      {timestamps.map(({ key, time, Icon, tone }) => time === null ? null : (
-        <View
-          key={key}
-          style={{
-            direction,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: spacing.md,
-            backgroundColor: c.surfaceMuted,
-            borderRadius: radius.md,
-            paddingHorizontal: uiDensity.detailRowHorizontalPadding,
-            paddingVertical: uiDensity.detailRowVerticalPadding,
-          }}
-        >
-          <Icon size={18} color={c.textMuted} />
-          <AppText variant="body" style={{ flex: 1 }}>
-            {t(key)}
-          </AppText>
-          <AppText variant="body" tone={tone} align="end" style={{ flexShrink: 1 }}>
-            {formatDetailTimestamp(time, dateTimeFormatPreferences)}
-          </AppText>
-        </View>
-      ))}
+      {timestamps.map(({ key, time, Icon, tone }) =>
+        time === null ? null : (
+          <View
+            key={key}
+            style={{
+              direction,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: spacing.md,
+              backgroundColor: c.surfaceMuted,
+              borderRadius: radius.md,
+              paddingHorizontal: uiDensity.detailRowHorizontalPadding,
+              paddingVertical: uiDensity.detailRowVerticalPadding,
+            }}
+          >
+            <Icon size={18} color={c.textMuted} />
+            <AppText variant="body" style={{ flex: 1 }}>
+              {t(key)}
+            </AppText>
+            <AppText variant="body" tone={tone} align="end" style={{ flexShrink: 1 }}>
+              {formatDetailTimestamp(time, dateTimeFormatPreferences)}
+            </AppText>
+          </View>
+        ),
+      )}
 
       {/* Self: delivery status. */}
       {shownIsSelf ? (
@@ -609,9 +593,7 @@ export function MessageDetailSheet({
                       ? t('delivery.summary', { ok: counts.ok, total: counts.total })
                       : t('message_detail.delivered_to')
               }
-              onRetry={
-                onRetryAll
-              }
+              onRetry={onRetryAll}
             />
           </View>
           {isProximityDelivery ? (
@@ -688,9 +670,7 @@ export function MessageDetailSheet({
         <View>
           <SectionCaption>{t('message_detail.received_from')}</SectionCaption>
           {relayList.length > 0 ? (
-            <View
-              style={{ backgroundColor: c.surfaceMuted, borderRadius: 12, overflow: 'hidden' }}
-            >
+            <View style={{ backgroundColor: c.surfaceMuted, borderRadius: 12, overflow: 'hidden' }}>
               {relayList.map((url, i) => (
                 <View
                   key={`${url}:${i}`}
@@ -733,9 +713,7 @@ export function MessageDetailSheet({
       {attachmentRows.length > 0 ? (
         <View>
           <SectionCaption>{t('message_detail.attachment')}</SectionCaption>
-          <View
-            style={{ backgroundColor: c.surfaceMuted, borderRadius: 12, overflow: 'hidden' }}
-          >
+          <View style={{ backgroundColor: c.surfaceMuted, borderRadius: 12, overflow: 'hidden' }}>
             {attachmentRows.map((r, i) => (
               <View
                 key={r.label}
@@ -807,7 +785,11 @@ export function MessageDetailSheet({
                 {jsonOpen ? (
                   <ChevronUp strokeWidth={iconStrokeWidth.default} size={18} color={c.textMuted} />
                 ) : (
-                  <ChevronDown strokeWidth={iconStrokeWidth.default} size={18} color={c.textMuted} />
+                  <ChevronDown
+                    strokeWidth={iconStrokeWidth.default}
+                    size={18}
+                    color={c.textMuted}
+                  />
                 )}
               </>
             )}

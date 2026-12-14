@@ -30,33 +30,15 @@ export class ProximityService {
 
   constructor(
     private readonly executablePath: string,
-    private readonly emit: (
-      name: string,
-      value: Record<string, unknown>,
-    ) => void,
+    private readonly emit: (name: string, value: Record<string, unknown>) => void,
     private readonly executableArgs: string[] = [],
   ) {}
 
   static executable(resourcesPath: string, applicationRoot: string): string {
-    const name =
-      process.platform === 'win32'
-        ? 'psstpsst-proximity.exe'
-        : 'psstpsst-proximity';
-    const packaged = path.join(
-      resourcesPath,
-      'proximity',
-      process.platform,
-      name,
-    );
+    const name = process.platform === 'win32' ? 'psstpsst-proximity.exe' : 'psstpsst-proximity';
+    const packaged = path.join(resourcesPath, 'proximity', process.platform, name);
     if (existsSync(packaged)) return packaged;
-    return path.join(
-      applicationRoot,
-      'native',
-      'proximity',
-      'bin',
-      process.platform,
-      name,
-    );
+    return path.join(applicationRoot, 'native', 'proximity', 'bin', process.platform, name);
   }
 
   isAvailable(): boolean {
@@ -74,9 +56,7 @@ export class ProximityService {
 
   private async initializeChild(): Promise<boolean> {
     if (!existsSync(this.executablePath)) {
-      console.error(
-        `[proximity-native] helper is missing: ${this.executablePath}`,
-      );
+      console.error(`[proximity-native] helper is missing: ${this.executablePath}`);
       return false;
     }
     try {
@@ -106,9 +86,7 @@ export class ProximityService {
   private ensureChild(): ChildProcessWithoutNullStreams {
     if (this.child && !this.child.killed) return this.child;
     if (!existsSync(this.executablePath)) {
-      throw new Error(
-        `The ${process.platform} proximity module has not been built`,
-      );
+      throw new Error(`The ${process.platform} proximity module has not been built`);
     }
     const child = spawn(this.executablePath, this.executableArgs, {
       stdio: ['pipe', 'pipe', 'pipe'],
@@ -121,10 +99,7 @@ export class ProximityService {
     });
     child.once('error', (error) => this.failChild(child, error));
     child.once('exit', (code, signal) => {
-      this.failChild(
-        child,
-        new Error(`Proximity module exited (${code ?? signal ?? 'unknown'})`),
-      );
+      this.failChild(child, new Error(`Proximity module exited (${code ?? signal ?? 'unknown'})`));
     });
     return child;
   }
@@ -141,10 +116,7 @@ export class ProximityService {
     clearTimeout(pending.timer);
     this.pending.delete(message.id);
     if (message.ok) pending.resolve(message.value);
-    else
-      pending.reject(
-        new Error(message.error || 'Native proximity request failed'),
-      );
+    else pending.reject(new Error(message.error || 'Native proximity request failed'));
   }
 
   private failChild(child: ChildProcessWithoutNullStreams, error: Error): void {
@@ -167,9 +139,7 @@ export class ProximityService {
     const id = String(++this.nextRequestId);
     return new Promise<T>((resolve, reject) => {
       const timer = setTimeout(() => {
-        const error = new Error(
-          `Native proximity request timed out: ${command}`,
-        );
+        const error = new Error(`Native proximity request timed out: ${command}`);
         this.failChild(child, error);
         if (!child.killed) child.kill();
       }, timeoutMs);
@@ -178,14 +148,11 @@ export class ProximityService {
         reject,
         timer,
       });
-      child.stdin.write(
-        `${JSON.stringify({ id, command, args })}\n`,
-        (error) => {
-          if (!error) return;
-          this.failChild(child, error);
-          if (!child.killed) child.kill();
-        },
-      );
+      child.stdin.write(`${JSON.stringify({ id, command, args })}\n`, (error) => {
+        if (!error) return;
+        this.failChild(child, error);
+        if (!child.killed) child.kill();
+      });
     });
   }
 
@@ -195,9 +162,7 @@ export class ProximityService {
 
   requestPermissions(): Promise<boolean> {
     if (!this.available)
-      return this.initialize().then(
-        (available) => available && this.request('requestPermissions'),
-      );
+      return this.initialize().then((available) => available && this.request('requestPermissions'));
     return this.request('requestPermissions');
   }
 

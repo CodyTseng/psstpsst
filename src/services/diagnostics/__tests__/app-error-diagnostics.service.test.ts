@@ -98,7 +98,8 @@ describe('app error diagnostics', () => {
 
   const playback = {
     code: 3,
-    message: "PipelineStatus::PIPELINE_ERROR_DECODE: https://media.example/it's-private?token=secret",
+    message:
+      "PipelineStatus::PIPELINE_ERROR_DECODE: https://media.example/it's-private?token=secret",
     currentTime: 2.5,
     duration: 42,
     source: 'attachment' as const,
@@ -107,10 +108,19 @@ describe('app error diagnostics', () => {
   };
 
   it('persists only allowlisted playback details and omits legacy mixed records from exports', async () => {
-    mockFiles.set(routeJournalUri, JSON.stringify({
-      version: 1,
-      entries: [{ ...context, occurredAt: Date.now(), videoPlayback: { message: 'legacy-private-token' } }],
-    }));
+    mockFiles.set(
+      routeJournalUri,
+      JSON.stringify({
+        version: 1,
+        entries: [
+          {
+            ...context,
+            occurredAt: Date.now(),
+            videoPlayback: { message: 'legacy-private-token' },
+          },
+        ],
+      }),
+    );
     const legacyExport = await exportAppErrorDiagnostics();
     expect(mockFiles.get(legacyExport!)).not.toContain('legacy-private-token');
 
@@ -184,14 +194,19 @@ describe('app error diagnostics', () => {
       appVersion: '1.2.3',
       chromiumVersion: '150.0.0.0',
     };
-    mockFiles.set(playbackJournalUri, JSON.stringify({
-      version: 1,
-      videoPlaybackErrors: [{
-        ...entry,
-        message: 'Private decoder message',
-        url: 'https://media.example/video?token=private',
-      }],
-    }));
+    mockFiles.set(
+      playbackJournalUri,
+      JSON.stringify({
+        version: 1,
+        videoPlaybackErrors: [
+          {
+            ...entry,
+            message: 'Private decoder message',
+            url: 'https://media.example/video?token=private',
+          },
+        ],
+      }),
+    );
 
     const exported = await exportAppErrorDiagnostics();
     expect(JSON.parse(mockFiles.get(exported!)!).videoPlaybackErrors).toEqual([entry]);
@@ -207,18 +222,28 @@ describe('app error diagnostics', () => {
       currentTime: 2.5,
       source: 'remote',
     };
-    mockFiles.set(routeJournalUri, JSON.stringify({
-      version: 1,
-      entries: [],
-      videoPlaybackErrors: [
-        { ...entry, appVersion: 'https://media.example/?token=private', chromiumVersion: 'private-text' },
-        { ...entry, appVersion: 123, chromiumVersion: '150.0.0.0\n' },
-      ],
-    }));
+    mockFiles.set(
+      routeJournalUri,
+      JSON.stringify({
+        version: 1,
+        entries: [],
+        videoPlaybackErrors: [
+          {
+            ...entry,
+            appVersion: 'https://media.example/?token=private',
+            chromiumVersion: 'private-text',
+          },
+          { ...entry, appVersion: 123, chromiumVersion: '150.0.0.0\n' },
+        ],
+      }),
+    );
 
     const exported = await exportAppErrorDiagnostics();
     const safeEntry = { ...entry, appVersion: 'unknown', chromiumVersion: 'unknown' };
-    expect(JSON.parse(mockFiles.get(exported!)!).videoPlaybackErrors).toEqual([safeEntry, safeEntry]);
+    expect(JSON.parse(mockFiles.get(exported!)!).videoPlaybackErrors).toEqual([
+      safeEntry,
+      safeEntry,
+    ]);
 
     const previousRouteJournal = mockFiles.get(routeJournalUri);
     await recordVideoPlaybackError({

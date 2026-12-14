@@ -7,13 +7,7 @@ export type ConversationDeliveryKind = 'relay' | 'proximity';
 
 /** Content features available in every conversation transport. */
 export type ConversationContentCapability =
-  | 'text'
-  | 'custom-emoji'
-  | 'image'
-  | 'video'
-  | 'audio'
-  | 'file'
-  | 'payment-request';
+  'text' | 'custom-emoji' | 'image' | 'video' | 'audio' | 'file' | 'payment-request';
 
 type ConversationMessage = {
   kind: number;
@@ -32,9 +26,7 @@ const CONVERSATION_CAPABILITIES: ReadonlySet<ConversationContentCapability> = ne
 ]);
 
 /** Single source of truth for content every conversation can send. */
-export function conversationSupportsContent(
-  capability: ConversationContentCapability,
-): boolean {
+export function conversationSupportsContent(capability: ConversationContentCapability): boolean {
   return CONVERSATION_CAPABILITIES.has(capability);
 }
 
@@ -47,9 +39,7 @@ export function fileContentCapability(mime?: string): ConversationContentCapabil
 }
 
 /** Whether a stored/forwarded NIP-17 message uses a supported content feature. */
-export function conversationSupportsMessage(
-  message: ConversationMessage,
-): boolean {
+export function conversationSupportsMessage(message: ConversationMessage): boolean {
   if (message.kind === 15) {
     return conversationSupportsContent(fileContentCapability(fileMime(message.tags)));
   }
@@ -71,9 +61,7 @@ export function conversationSupportsMessage(
 }
 
 /** Whether one normalized operating-system share item is supported. */
-export function conversationSupportsIncomingShareItem(
-  item: IncomingShareItem,
-): boolean {
+export function conversationSupportsIncomingShareItem(item: IncomingShareItem): boolean {
   return item.kind === 'text'
     ? conversationSupportsMessage({ kind: 14, content: item.content, tags: [] })
     : conversationSupportsContent(fileContentCapability(item.mime));
@@ -84,16 +72,10 @@ export function conversationAttachmentSources(
   paymentRequestAvailable: boolean,
 ): ('invoice' | 'camera' | 'library' | 'file' | 'card')[] {
   const sources: ('invoice' | 'camera' | 'library' | 'file' | 'card')[] = [];
-  if (
-    paymentRequestAvailable &&
-    conversationSupportsContent('payment-request')
-  ) {
+  if (paymentRequestAvailable && conversationSupportsContent('payment-request')) {
     sources.push('invoice');
   }
-  if (
-    conversationSupportsContent('image') ||
-    conversationSupportsContent('video')
-  ) {
+  if (conversationSupportsContent('image') || conversationSupportsContent('video')) {
     sources.push('camera', 'library');
   }
   if (conversationSupportsContent('file')) sources.push('file');

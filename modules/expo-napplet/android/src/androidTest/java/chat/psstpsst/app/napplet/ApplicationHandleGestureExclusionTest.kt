@@ -17,7 +17,7 @@ class ApplicationHandleGestureExclusionTest {
   @Test fun exclusionFollowsTheTranslatedDrawerAndLeavesOtherEdgePositionsAvailable() {
     val instrumentation = InstrumentationRegistry.getInstrumentation()
     val activity = instrumentation.startActivitySync(
-      Intent(instrumentation.targetContext, ApplicationBackTestActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      Intent(instrumentation.targetContext, ApplicationBackTestActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
     ) as ApplicationBackTestActivity
     val reported = AtomicReference<List<Rect>>(emptyList())
     lateinit var drawer: View
@@ -40,16 +40,20 @@ class ApplicationHandleGestureExclusionTest {
         drawer = View(activity).apply {
           translationX = 144 * density
         }
-        root.addView(drawer, FrameLayout.LayoutParams((168 * density).toInt(), (56 * density).toInt(), Gravity.RIGHT or Gravity.TOP).apply {
-          topMargin = (100 * density).toInt()
-        })
+        root.addView(
+          drawer,
+          FrameLayout.LayoutParams((168 * density).toInt(), (56 * density).toInt(), Gravity.RIGHT or Gravity.TOP).apply {
+            topMargin = (100 * density).toInt()
+          },
+        )
         exclusion = ApplicationHandleGestureExclusion(drawer)
       }
       instrumentation.waitForIdleSync()
       instrumentation.runOnMainSync {
         val bounds = Rect()
         assertTrue(drawer.getGlobalVisibleRect(bounds))
-        point[0] = bounds.right - (4 * density).toInt(); point[1] = bounds.centerY()
+        point[0] = bounds.right - (4 * density).toInt()
+        point[1] = bounds.centerY()
       }
       awaitCondition("The tucked drawer must exclude its visible right-edge bounds", ::covered)
       instrumentation.runOnMainSync { drawer.translationY = 160 * density }
@@ -59,6 +63,8 @@ class ApplicationHandleGestureExclusionTest {
 
       instrumentation.runOnMainSync { exclusion.dispose() }
       awaitCondition("Disposing the drawer must remove its exclusion", { !covered() })
-    } finally { instrumentation.runOnMainSync { activity.finish() } }
+    } finally {
+      instrumentation.runOnMainSync { activity.finish() }
+    }
   }
 }

@@ -9,7 +9,9 @@ import { desktopChrome, spacing } from '@/theme';
 import { OnboardingFormLayout } from '../OnboardingFormLayout';
 
 jest.mock('@/components/common/AppScreen', () => ({ AppScreen: 'AppScreen' }));
-jest.mock('@/components/common/AppFormScrollView', () => ({ AppFormScrollView: 'AppFormScrollView' }));
+jest.mock('@/components/common/AppFormScrollView', () => ({
+  AppFormScrollView: 'AppFormScrollView',
+}));
 jest.mock('@/components/common/ScreenHeader', () => ({
   ScreenHeader: 'ScreenHeader',
   useScreenHeaderClearance: () => 74,
@@ -22,7 +24,7 @@ jest.mock('@/theme', () => ({
   spacing: { sm: 8, lg: 16, xl: 24 },
 }));
 
-it.each([false, true])('keeps form clearance inside the scrolling content (wide: %s)', wide => {
+it.each([false, true])('keeps form clearance inside the scrolling content (wide: %s)', (wide) => {
   jest.mocked(isWideLayoutSize).mockReturnValue(wide);
   const offset = wide ? desktopChrome.titlebarHeight : 0;
   let renderer!: ReactTestRenderer;
@@ -36,11 +38,13 @@ it.each([false, true])('keeps form clearance inside the scrolling content (wide:
   try {
     const screen = renderer.root.findByType(AppScreen);
     expect(screen.props.floatingHeader).toMatchObject({
-      type: ScreenHeader, props: { title: 'Sign in', topOffset: offset },
+      type: ScreenHeader,
+      props: { title: 'Sign in', topOffset: offset },
     });
     const form = screen.findByType(AppFormScrollView);
     expect(form.props.contentContainerStyle).toMatchObject({
-      paddingTop: 74 + offset + spacing.sm, alignItems: 'center',
+      paddingTop: 74 + offset + spacing.sm,
+      alignItems: 'center',
     });
     expect(form.findByProps({ testID: 'field' })).toBeTruthy();
   } finally {

@@ -19,10 +19,9 @@ export default function CommonGroupsScreen() {
   const clearance = useScreenHeaderClearance();
   const { t } = useTranslation();
   return (
-    <AppScreen edges={['bottom']}
-      floatingHeader={
-        <ScreenHeader title={t('group.common_groups')} />
-      }
+    <AppScreen
+      edges={['bottom']}
+      floatingHeader={<ScreenHeader title={t('group.common_groups')} />}
     >
       {loaded ? (
         <FlatList

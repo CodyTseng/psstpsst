@@ -39,7 +39,9 @@ describe('MessagePreviewText', () => {
     (kind) => {
       const reference = `nostr:${nip19.neventEncode({ id: 'ab'.repeat(32), kind })}`;
       for (const content of [reference, `Try ${reference}`, `:party: ${reference}`]) {
-        const renderer = renderPreview(content, [['emoji', 'party', 'https://cdn.example/party.png']]);
+        const renderer = renderPreview(content, [
+          ['emoji', 'party', 'https://cdn.example/party.png'],
+        ]);
         const serialized = JSON.stringify(renderer.toJSON());
         expect(serialized).toContain('conversations.application_reference_preview');
         expect(serialized).not.toContain('conversations.event_reference_preview');
@@ -49,14 +51,16 @@ describe('MessagePreviewText', () => {
 
   it.each([35129, 35128, 35130])('labels an addressable application of kind %s', (kind) => {
     const reference = `nostr:${nip19.naddrEncode({ pubkey: 'ab'.repeat(32), kind, identifier: 'app' })}`;
-    expect(JSON.stringify(renderPreview(reference).toJSON()))
-      .toContain('conversations.application_reference_preview');
+    expect(JSON.stringify(renderPreview(reference).toJSON())).toContain(
+      'conversations.application_reference_preview',
+    );
   });
 
   it('retains the event label for ordinary event references', () => {
     const reference = `nostr:${nip19.noteEncode('ab'.repeat(32))}`;
-    expect(JSON.stringify(renderPreview(reference).toJSON()))
-      .toContain('conversations.event_reference_preview');
+    expect(JSON.stringify(renderPreview(reference).toJSON())).toContain(
+      'conversations.event_reference_preview',
+    );
   });
 
   it('renders one Sticker label followed by bare shortcodes for a sticker-only message', () => {
@@ -65,9 +69,7 @@ describe('MessagePreviewText', () => {
       ['emoji', 'wave', 'https://cdn.example/wave.gif'],
     ]);
 
-    expect(renderer.root.findByType('Text' as never).props.children).toBe(
-      '[Sticker] party, wave',
-    );
+    expect(renderer.root.findByType('Text' as never).props.children).toBe('[Sticker] party, wave');
   });
 
   it('replaces an authenticated inline shortcode without colons', () => {
@@ -90,16 +92,14 @@ describe('MessagePreviewText', () => {
   it('prefixes a group preview with its sender inside the same truncated line', () => {
     let renderer: ReactTestRenderer | undefined;
     act(() => {
-      renderer = create(
-        <MessagePreviewText content="Hello" senderName="Alice" />,
-      );
+      renderer = create(<MessagePreviewText content="Hello" senderName="Alice" />);
     });
 
     const serialized = JSON.stringify(renderer!.toJSON());
     expect(serialized).toContain('Alice: ');
     expect(serialized).toContain('Hello');
     const text = renderer!.root.findAllByType('Text' as never);
-    expect(text.map(node => node.props.variant)).toEqual(['body', 'body']);
+    expect(text.map((node) => node.props.variant)).toEqual(['body', 'body']);
     expect(text[0].props.numberOfLines).toBe(1);
   });
 });

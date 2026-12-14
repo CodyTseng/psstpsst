@@ -8,14 +8,14 @@
 
 ## Which documents to read
 
-| Document | Owns |
-| --- | --- |
-| [Design](docs/DESIGN.md) | Shared visual and interaction constraints. Read it before any UI change. Follow its hard rules and record the reason for any approved exception in the PR or commit message. |
-| [Architecture](docs/ARCHITECTURE.md) | System boundaries, state and data ownership, lifecycle, and performance invariants. Read it before changing how these fit together. |
-| [Protocols](docs/protocols/README.md) | Observable contracts that peers, clients, or embedded apps rely on. Read the relevant spec before changing a contract. |
-| [Implementation notes](docs/implementation/README.md) | Feature-specific rationale, compatibility constraints, and platform caveats that are hard to recover from code. Read the relevant note when working in that area. |
-| [Contributing](CONTRIBUTING.md) | Development setup, quality checks, and contribution workflow. |
-| [Releasing](docs/RELEASING.md) | Builds, signing, publishing, and changelog conventions. Read it before release or changelog work. |
+| Document                                              | Owns                                                                                                                                                                         |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Design](docs/DESIGN.md)                              | Shared visual and interaction constraints. Read it before any UI change. Follow its hard rules and record the reason for any approved exception in the PR or commit message. |
+| [Architecture](docs/ARCHITECTURE.md)                  | System boundaries, state and data ownership, lifecycle, and performance invariants. Read it before changing how these fit together.                                          |
+| [Protocols](docs/protocols/README.md)                 | Observable contracts that peers, clients, or embedded apps rely on. Read the relevant spec before changing a contract.                                                       |
+| [Implementation notes](docs/implementation/README.md) | Feature-specific rationale, compatibility constraints, and platform caveats that are hard to recover from code. Read the relevant note when working in that area.            |
+| [Contributing](CONTRIBUTING.md)                       | Development setup, quality checks, and contribution workflow.                                                                                                                |
+| [Releasing](docs/RELEASING.md)                        | Builds, signing, publishing, and changelog conventions. Read it before release or changelog work.                                                                            |
 
 ## Keep documentation current
 

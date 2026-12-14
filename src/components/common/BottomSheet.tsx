@@ -22,11 +22,7 @@ import {
 } from 'react-native';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
-import {
-  Gesture,
-  GestureDetector,
-  GestureHandlerRootView,
-} from 'react-native-gesture-handler';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import Animated, {
   Easing,
@@ -41,7 +37,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IS_ELECTRON } from '@/lib/platform';
 import { isWideLayoutSize } from '@/lib/layout/wide-layout';
 import { useOverlayPresentation } from '@/hooks/use-overlay-presentation';
-import { contentWidth, desktopChrome, radius, sheetCornerRadius, spacing, useThemeColors } from '@/theme';
+import {
+  contentWidth,
+  desktopChrome,
+  radius,
+  sheetCornerRadius,
+  spacing,
+  useThemeColors,
+} from '@/theme';
 
 import { createSheetContentPan, type SheetContentPanState } from './bottom-sheet-content-gesture';
 import { scheduleBottomSheetInputFocus } from './bottom-sheet-input-focus';
@@ -189,8 +192,15 @@ export function BottomSheet<ItemT = never>(props: Props<ItemT>) {
     setSnapshot(null);
     notifyClosed?.();
   }, [notifyClosed]);
-  return <BottomSheetSurface {...(props.visible ? props : snapshot ?? props)}
-    visible={props.visible} onClose={props.onClose} onClosed={onClosed} modalOverlay={props.modalOverlay} />;
+  return (
+    <BottomSheetSurface
+      {...(props.visible ? props : (snapshot ?? props))}
+      visible={props.visible}
+      onClose={props.onClose}
+      onClosed={onClosed}
+      modalOverlay={props.modalOverlay}
+    />
+  );
 }
 
 function BottomSheetSurface<ItemT = never>({
@@ -280,9 +290,11 @@ function BottomSheetSurface<ItemT = never>({
       cancelOpenAnimationRef.current = null;
       const config = { duration: OPEN_MS, easing: Easing.out(Easing.cubic) };
       dragY.set(withTiming(0, config));
-      translateY.set(withTiming(0, config, (finished) => {
-        if (finished) runOnJS(finishOpen)();
-      }));
+      translateY.set(
+        withTiming(0, config, (finished) => {
+          if (finished) runOnJS(finishOpen)();
+        }),
+      );
       backdrop.value = withTiming(1, {
         duration: OPEN_MS,
         easing: Easing.out(Easing.cubic),
@@ -318,12 +330,15 @@ function BottomSheetSurface<ItemT = never>({
   // A drag-committed close owns its UI-thread animation. The parent still flips
   // `visible` immediately, but that state change must not replace the in-flight
   // animation with a fresh timing after a JS round trip.
-  const finishClose = useCallback((closingPresentation: number) => {
-    if (presentationRef.current !== closingPresentation) return;
-    setMounted(false);
-    setDragClosing(false);
-    onClosed?.();
-  }, [onClosed]);
+  const finishClose = useCallback(
+    (closingPresentation: number) => {
+      if (presentationRef.current !== closingPresentation) return;
+      setMounted(false);
+      setDragClosing(false);
+      onClosed?.();
+    },
+    [onClosed],
+  );
   const beginDragClose = useCallback(() => {
     setDragClosing(true);
     onClose();
@@ -346,7 +361,9 @@ function BottomSheetSurface<ItemT = never>({
     // eslint-disable-next-line react-hooks/immutability -- Reanimated shared values are mutable.
     scrollY.value = 0;
   }, [scrollY]);
-  useEffect(() => { resetScroll(); }, [resetScroll, scrollResetKey]);
+  useEffect(() => {
+    resetScroll();
+  }, [resetScroll, scrollResetKey]);
 
   // Drag-to-dismiss in two flavours so a downward pull always closes the sheet —
   // even when the body scrolls or is wall-to-wall Pressables with no bare drag zone:
@@ -417,9 +434,14 @@ function BottomSheetSurface<ItemT = never>({
       // fresh downward pull before the native scroller claims its drag slop.
       native: usePlainListPan ? undefined : native,
       activationDistance: usePlainListPan ? 4 : undefined,
-      scrollY, translateY: dragY, state: contentPanState, enabled: canDrag,
-      settle: settleBack, dismiss: dismissFromDrag,
-      dismissDistance: DISMISS_DISTANCE, dismissVelocity: DISMISS_VELOCITY,
+      scrollY,
+      translateY: dragY,
+      state: contentPanState,
+      enabled: canDrag,
+      settle: settleBack,
+      dismiss: dismissFromDrag,
+      dismissDistance: DISMISS_DISTANCE,
+      dismissVelocity: DISMISS_VELOCITY,
     });
     if (!usePlainListPan) native.simultaneousWithExternalGesture(content);
     return {
@@ -431,21 +453,39 @@ function BottomSheetSurface<ItemT = never>({
       listGesture: usePlainListPan ? content : Gesture.Simultaneous(content, native),
       bodyGestures: [content, native] as const,
     };
-  }, [backdrop, beginDragClose, canDrag, contentPanState, dragY, finishClose, height, presentation, scrollY, translateY, usePlainListPan]);
-  const fixedBodyScroll = useMemo(() => fixedBodyScrolls ? {
-    renderList: <ItemT,>(props: Omit<FlatListProps<ItemT>, 'CellRendererComponent'>) => (
-      <GestureDetector gesture={listGesture}>
-        <Animated.FlatList
-          {...props}
-          onScroll={scrollHandler}
-          scrollEventThrottle={16}
-          bounces={false}
-          overScrollMode="never"
-        />
-      </GestureDetector>
-    ),
-    resetScroll,
-  } : null, [fixedBodyScrolls, listGesture, resetScroll, scrollHandler]);
+  }, [
+    backdrop,
+    beginDragClose,
+    canDrag,
+    contentPanState,
+    dragY,
+    finishClose,
+    height,
+    presentation,
+    scrollY,
+    translateY,
+    usePlainListPan,
+  ]);
+  const fixedBodyScroll = useMemo(
+    () =>
+      fixedBodyScrolls
+        ? {
+            renderList: <ItemT,>(props: Omit<FlatListProps<ItemT>, 'CellRendererComponent'>) => (
+              <GestureDetector gesture={listGesture}>
+                <Animated.FlatList
+                  {...props}
+                  onScroll={scrollHandler}
+                  scrollEventThrottle={16}
+                  bounces={false}
+                  overScrollMode="never"
+                />
+              </GestureDetector>
+            ),
+            resetScroll,
+          }
+        : null,
+    [fixedBodyScrolls, listGesture, resetScroll, scrollHandler],
+  );
 
   useEffect(() => {
     if (visible) {
@@ -571,11 +611,7 @@ function BottomSheetSurface<ItemT = never>({
       key={scrollResetKey}
       ref={listRef}
       {...listProps}
-      style={[
-        { flexShrink: 1, maxHeight: maxScrollHeight },
-        scrollStyle,
-        listProps.style,
-      ]}
+      style={[{ flexShrink: 1, maxHeight: maxScrollHeight }, scrollStyle, listProps.style]}
       contentContainerStyle={[contentStyle, listProps.contentContainerStyle]}
       keyboardShouldPersistTaps={listProps.keyboardShouldPersistTaps ?? 'handled'}
       overScrollMode={usePlainListPan ? 'never' : listProps.overScrollMode}
@@ -589,7 +625,9 @@ function BottomSheetSurface<ItemT = never>({
       <GestureDetector gesture={fixedBodyPan}>
         <View style={{ flex: 1 }}>{fixedBody}</View>
       </GestureDetector>
-    ) : fixedBody
+    ) : (
+      fixedBody
+    )
   ) : (
     <GestureDetector gesture={listGesture}>
       <Animated.ScrollView
@@ -602,8 +640,7 @@ function BottomSheetSurface<ItemT = never>({
           {
             paddingHorizontal: spacing.lg,
             gap: spacing.lg,
-            paddingTop:
-              showHandle || title != null || fixedSubheader != null ? 0 : spacing.xl,
+            paddingTop: showHandle || title != null || fixedSubheader != null ? 0 : spacing.xl,
             paddingBottom: fixedFooter == null ? Math.max(insets.bottom, spacing.xl) : 0,
           },
           contentStyle,
@@ -620,10 +657,7 @@ function BottomSheetSurface<ItemT = never>({
 
   const body = scrollOverlay ? (
     <View
-      style={[
-        { position: 'relative', flexShrink: 1, maxHeight: maxScrollHeight },
-        scrollStyle,
-      ]}
+      style={[{ position: 'relative', flexShrink: 1, maxHeight: maxScrollHeight }, scrollStyle]}
     >
       {bodyScrollView}
       {scrollOverlay}
@@ -668,25 +702,36 @@ function BottomSheetSurface<ItemT = never>({
       {title != null ? (
         <GestureDetector gesture={sheetHeaderPan}>
           <View>
-            <SheetHeader title={title} onClose={onClose} onBack={onHeaderBack} action={headerAction} showHandle={showHandle} />
+            <SheetHeader
+              title={title}
+              onClose={onClose}
+              onBack={onHeaderBack}
+              action={headerAction}
+              showHandle={showHandle}
+            />
           </View>
         </GestureDetector>
       ) : null}
       {fixedSubheader != null ? (
         <GestureDetector gesture={fixedSubheaderPan}>
           <View
-            style={[{
-              paddingHorizontal: spacing.lg,
-              paddingTop: showHandle || title != null ? 0 : spacing.xl,
-              paddingBottom: spacing.lg,
-            }, fixedSubheaderStyle]}
+            style={[
+              {
+                paddingHorizontal: spacing.lg,
+                paddingTop: showHandle || title != null ? 0 : spacing.xl,
+                paddingBottom: spacing.lg,
+              },
+              fixedSubheaderStyle,
+            ]}
           >
             {fixedSubheader}
           </View>
         </GestureDetector>
       ) : null}
       <SheetBodyGestureContext.Provider value={bodyGestures}>
-        <SheetBodyScrollContext.Provider value={fixedBodyScroll}>{body}</SheetBodyScrollContext.Provider>
+        <SheetBodyScrollContext.Provider value={fixedBodyScroll}>
+          {body}
+        </SheetBodyScrollContext.Provider>
       </SheetBodyGestureContext.Provider>
       {fixedFooter != null ? (
         <GestureDetector gesture={fixedFooterPan}>
@@ -719,13 +764,13 @@ function BottomSheetSurface<ItemT = never>({
             not RN's KeyboardAvoidingView, so it can also tuck behind the keyboard. */}
         <View style={{ flex: 1, justifyContent: 'flex-end' }}>
           <Animated.View
-            style={[
-              StyleSheet.absoluteFill,
-              { backgroundColor: c.sheetBackdrop },
-              backdropStyle,
-            ]}
+            style={[StyleSheet.absoluteFill, { backgroundColor: c.sheetBackdrop }, backdropStyle]}
           >
-            <Pressable hoverFeedback={false} style={{ flex: 1 }} onPress={dismissOnBackdropPress ? onClose : undefined} />
+            <Pressable
+              hoverFeedback={false}
+              style={{ flex: 1 }}
+              onPress={dismissOnBackdropPress ? onClose : undefined}
+            />
           </Animated.View>
           {/* No card-wide pan: drag-to-dismiss lives on the fixed regions and the
               body (listGesture), so a body full

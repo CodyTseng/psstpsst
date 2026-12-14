@@ -153,11 +153,44 @@ changes and device verification for native and Bluetooth changes.
 
 ## Quality checks
 
-Run the same checks used by the quality and third-party notices workflows:
+Run `npm ci` to install the JS tools and the Husky pre-commit hook. The hook
+uses lint-staged to check and format staged files only. For everyday JS/TS
+work use `npm run lint -- web` and `npm run format -- web`. The web group also
+covers Electron, Expo modules, plugins, scripts and project documentation.
+Use the workspace Prettier with format on save in your editor.
+
+For the complete checks, install [mise](https://mise.jdx.dev/), JDK 17 and
+Rust 1.91.1 with rustfmt and Clippy. Review `mise.toml` before trusting it.
+On macOS install Xcode for Swift and the SDK headers. Install the tools once:
+
+```sh
+mise trust mise.toml
+mise install
+mise exec -- pwsh -NoProfile -Command 'Install-PSResource PSScriptAnalyzer -Version 1.24.0 -Scope CurrentUser -TrustRepository -ErrorAction Stop'
+```
+
+- `npm run format` writes formatting. `npm run format:check` verifies it.
+- `npm run lint` checks code. `npm run lint:fix` also applies ESLint and Ruff
+  fixes and formats files. Review the diff before committing.
+- Append `-- web`, `-- rust`, `-- swift` or `-- native` to scope either tool.
+  Native covers C-family files, Kotlin and shell, Python and PowerShell scripts.
+  The first C check downloads pinned Clang tools through uv. clang-tidy checks
+  portable C sources. JNI and Apple wrappers are format-only.
+- Swift checks run on macOS. Rust formatting covers all helpers. Clippy runs
+  on the matching Linux or Windows host so it sees the platform implementation.
+  CI covers both Rust hosts and runs native and Swift checks on macOS.
+- `npm run lint:review` reports additional import order, nesting and complexity
+  suggestions. Review these manually to preserve module initialization order.
+
+The runner uses Git's tracked and non-ignored new files. Keep exclusions for
+vendored code, generated files and migration snapshots in `.prettierignore`,
+which the native tools also share through the runner. Regenerate derived
+files with their owning scripts.
+
+Run the following checks before sending a pull request:
 
 ```bash
-npm run lint
-npx tsc --noEmit
+npm run check
 npm test -- --ci
 npm run test:dependencies
 npm run licenses:check

@@ -107,7 +107,8 @@ struct PresenceLockHarness {
 
     // Permanent open failures must not schedule foreground recovery callbacks.
     var invalidPathRecovered = false
-    precondition(!presence.setPresent(true, path: path + "/missing/lock") { invalidPathRecovered = true })
+    precondition(
+      !presence.setPresent(true, path: path + "/missing/lock") { invalidPathRecovered = true })
     RunLoop.main.run(until: Date().addingTimeInterval(0.1))
     precondition(!invalidPathRecovered)
     print("ok")

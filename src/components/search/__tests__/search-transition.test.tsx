@@ -56,11 +56,11 @@ describe('SearchTransition', () => {
 
     expect(renderer!.root.findByProps({ testID: 'resting-content' })).toBeTruthy();
     expect(
-      StyleSheet.flatten(renderer!.root.findByProps({ testID: 'resting-content' }).parent?.props?.style)?.pointerEvents,
+      StyleSheet.flatten(
+        renderer!.root.findByProps({ testID: 'resting-content' }).parent?.props?.style,
+      )?.pointerEvents,
     ).toBe('none');
-    expect(
-      renderer!.root.findAllByProps({ testID: 'active-content' }).length,
-    ).toBeGreaterThan(0);
+    expect(renderer!.root.findAllByProps({ testID: 'active-content' }).length).toBeGreaterThan(0);
   });
 
   it('keeps resting content visible until the query has searchable text', () => {
@@ -80,7 +80,9 @@ describe('SearchTransition', () => {
     });
 
     expect(
-      StyleSheet.flatten(renderer!.root.findByProps({ testID: 'resting-content' }).parent?.props?.style)?.pointerEvents,
+      StyleSheet.flatten(
+        renderer!.root.findByProps({ testID: 'resting-content' }).parent?.props?.style,
+      )?.pointerEvents,
     ).toBe('auto');
     expect(renderer!.root.findAllByProps({ testID: 'active-content' })).toHaveLength(0);
     expect(renderer!.root.findByProps({ testID: 'active-chrome' })).toBeTruthy();
@@ -101,7 +103,9 @@ describe('SearchTransition', () => {
     });
 
     expect(
-      StyleSheet.flatten(renderer!.root.findByProps({ testID: 'resting-content' }).parent?.props?.style)?.pointerEvents,
+      StyleSheet.flatten(
+        renderer!.root.findByProps({ testID: 'resting-content' }).parent?.props?.style,
+      )?.pointerEvents,
     ).toBe('none');
     expect(renderer!.root.findByProps({ testID: 'active-content' })).toBeTruthy();
   });
@@ -159,32 +163,52 @@ describe('SearchTransition', () => {
 
   it('retains the last result props while clearing the query and releases them after the fade', () => {
     const completions: ((result: { finished: boolean }) => void)[] = [];
-    jest.spyOn(Animated, 'timing').mockImplementation(() => ({
-      start: (completion?: (result: { finished: boolean }) => void) => {
-        if (completion) completions.push(completion);
-      },
-      stop: jest.fn(),
-      reset: jest.fn(),
-    }) as Animated.CompositeAnimation);
+    jest.spyOn(Animated, 'timing').mockImplementation(
+      () =>
+        ({
+          start: (completion?: (result: { finished: boolean }) => void) => {
+            if (completion) completions.push(completion);
+          },
+          stop: jest.fn(),
+          reset: jest.fn(),
+        }) as Animated.CompositeAnimation,
+    );
     const renderedQueries: string[] = [];
     function Results({ query }: { query: string }) {
       renderedQueries.push(query);
       return <View testID={query ? 'filtered-results' : 'all-apps-list'} />;
     }
-    const screen = (query: string) => <SearchTransition active contentActive={!!query.trim()}
-      activeContent={<Results query={query} />} activeChrome={<View testID="editable-search" />}
-      onActivate={onActivate} onCancel={onCancel}>
-      <View testID="favorites-grid" />
-    </SearchTransition>;
-    act(() => { renderer = create(screen('notes')); });
-    act(() => { renderer!.update(screen('photo')); });
+    const screen = (query: string) => (
+      <SearchTransition
+        active
+        contentActive={!!query.trim()}
+        activeContent={<Results query={query} />}
+        activeChrome={<View testID="editable-search" />}
+        onActivate={onActivate}
+        onCancel={onCancel}
+      >
+        <View testID="favorites-grid" />
+      </SearchTransition>
+    );
+    act(() => {
+      renderer = create(screen('notes'));
+    });
+    act(() => {
+      renderer!.update(screen('photo'));
+    });
     const results = renderer!.root.findByType(Results);
-    act(() => { renderer!.update(screen('')); });
+    act(() => {
+      renderer!.update(screen(''));
+    });
     expect(renderer!.root.findByType(Results)).toBe(results);
     expect(results.props.query).toBe('photo');
     expect(renderedQueries).not.toContain('');
     expect(renderer!.root.findAllByProps({ testID: 'all-apps-list' })).toHaveLength(0);
-    expect(StyleSheet.flatten(renderer!.root.findByProps({ testID: 'favorites-grid' }).parent?.props?.style)?.pointerEvents).toBe('auto');
+    expect(
+      StyleSheet.flatten(
+        renderer!.root.findByProps({ testID: 'favorites-grid' }).parent?.props?.style,
+      )?.pointerEvents,
+    ).toBe('auto');
     expect(renderer!.root.findByProps({ testID: 'editable-search' })).toBeTruthy();
     act(() => completions.at(-1)?.({ finished: true }));
     expect(renderer!.root.findAllByType(Results)).toHaveLength(0);
@@ -197,9 +221,9 @@ describe('SearchTransition', () => {
     expect(isSearchActivationShortcut({ key: 'K', ctrlKey: true }, 'win32')).toBe(true);
     expect(isSearchActivationShortcut({ key: 'k', ctrlKey: true }, 'linux')).toBe(true);
     expect(isSearchActivationShortcut({ key: 'k', metaKey: true }, 'win32')).toBe(false);
-    expect(
-      isSearchActivationShortcut({ key: 'k', ctrlKey: true, shiftKey: true }, 'linux'),
-    ).toBe(false);
+    expect(isSearchActivationShortcut({ key: 'k', ctrlKey: true, shiftKey: true }, 'linux')).toBe(
+      false,
+    );
     expect(getSearchActivationShortcutLabel('darwin')).toBe('⌘K');
     expect(getSearchActivationShortcutLabel('win32')).toBe('Ctrl+K');
     expect(getSearchActivationShortcutLabel('linux')).toBe('Ctrl+K');
@@ -327,15 +351,25 @@ describe('SearchTransition', () => {
       const panes = (split: boolean, active: boolean) => (
         <>
           <SearchShortcutPaneContext.Provider value={split ? 'primary' : 'single'}>
-            <SearchTransition active={active} activeContent={<View />} onActivate={onActivate}
-              onRefocus={refocusPrimary} onCancel={onCancel}>
+            <SearchTransition
+              active={active}
+              activeContent={<View />}
+              onActivate={onActivate}
+              onRefocus={refocusPrimary}
+              onCancel={onCancel}
+            >
               <View />
             </SearchTransition>
           </SearchShortcutPaneContext.Provider>
           {split ? (
             <SearchShortcutPaneContext.Provider value="detail">
-              <SearchTransition active={active} activeContent={<View />} onActivate={activateDetail}
-                onRefocus={refocusDetail} onCancel={cancelDetail}>
+              <SearchTransition
+                active={active}
+                activeContent={<View />}
+                onActivate={activateDetail}
+                onRefocus={refocusDetail}
+                onCancel={cancelDetail}
+              >
                 <View />
               </SearchTransition>
             </SearchShortcutPaneContext.Provider>

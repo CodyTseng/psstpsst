@@ -11,13 +11,13 @@ lookup even when they predate the current length or trailing-character rules.
 
 ## Service endpoints
 
-| Operation | Request | Success | Failure |
-| --- | --- | --- | --- |
-| Lookup | `GET /.well-known/nostr.json?name=<name>` | `200 {"names":{"alice":"<pubkey>"}}`; empty `names` when absent | `400` missing parameter |
-| Reverse lookup | `GET /.well-known/nostr.json?pubkey=<hex>` | Same response shape; empty `names` when absent | `400` missing parameter |
-| Availability | `GET /api/names/:name/availability` | `200` available | `400` invalid, `403` reserved, `409` taken |
-| Register or rename | `PUT /api/names/:name` with no body | `201 {name, pubkey}`, or `200` when already owned | `400`, `401`, `403`, `409` |
-| Delete | `DELETE /api/names/:name` | `200 {"deleted":"<name>"}` | `401`, `403`, `404` |
+| Operation          | Request                                    | Success                                                         | Failure                                    |
+| ------------------ | ------------------------------------------ | --------------------------------------------------------------- | ------------------------------------------ |
+| Lookup             | `GET /.well-known/nostr.json?name=<name>`  | `200 {"names":{"alice":"<pubkey>"}}`; empty `names` when absent | `400` missing parameter                    |
+| Reverse lookup     | `GET /.well-known/nostr.json?pubkey=<hex>` | Same response shape; empty `names` when absent                  | `400` missing parameter                    |
+| Availability       | `GET /api/names/:name/availability`        | `200` available                                                 | `400` invalid, `403` reserved, `409` taken |
+| Register or rename | `PUT /api/names/:name` with no body        | `201 {name, pubkey}`, or `200` when already owned               | `400`, `401`, `403`, `409`                 |
+| Delete             | `DELETE /api/names/:name`                  | `200 {"deleted":"<name>"}`                                      | `401`, `403`, `404`                        |
 
 A pubkey can own at most one name. `PUT` binds the requested name to the NIP-98
 signer and releases that key's previous name. Repeating a `PUT` for an already

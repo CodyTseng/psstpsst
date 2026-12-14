@@ -13,14 +13,19 @@ import type { NappletInstallation } from '../../src/services/napplet/protocol';
 initPlatformAdapters({
   database: { drizzle: () => ({}) },
   appState: { currentState: () => 'active', addChangeListener: () => () => {} },
-  networkState: { getState: async () => ({ isConnected: false }), addStateListener: () => () => {} },
+  networkState: {
+    getState: async () => ({ isConnected: false }),
+    addStateListener: () => () => {},
+  },
   localization: { preferredLanguageTag: () => 'en' },
 } as unknown as PlatformAdapters);
-const profile = require('../../src/hooks/use-display-name') as typeof import('../../src/hooks/use-display-name');
+const profile =
+  require('../../src/hooks/use-display-name') as typeof import('../../src/hooks/use-display-name');
 profile.useDisplayName = () => ({ name: 'Alice', profile: null });
 const { ApplicationGrid } =
   require('../../src/components/napplet/ApplicationGrid') as typeof import('../../src/components/napplet/ApplicationGrid');
-const { ApplicationRecentPage } = require('../../src/components/napplet/ApplicationRecentPage') as typeof import('../../src/components/napplet/ApplicationRecentPage');
+const { ApplicationRecentPage } =
+  require('../../src/components/napplet/ApplicationRecentPage') as typeof import('../../src/components/napplet/ApplicationRecentPage');
 const { AppText } =
   require('../../src/components/common/AppText') as typeof import('../../src/components/common/AppText');
 const { useThemeColors } = require('../../src/theme') as typeof import('../../src/theme');
@@ -52,7 +57,11 @@ const names = [
 const long = new URLSearchParams(location.search).has('long');
 if (long) names.push(...Array.from({ length: 80 }, (_, index) => `App ${index + 1}`));
 const history = new URLSearchParams(location.search).has('history');
-const storageKey = history ? 'gallery-desktop-history' : long ? 'gallery-desktop-long' : 'gallery-desktop';
+const storageKey = history
+  ? 'gallery-desktop-history'
+  : long
+    ? 'gallery-desktop-long'
+    : 'gallery-desktop';
 const apps = names.map((title, index) => ({
   eventKey: title,
   key: title,
@@ -68,7 +77,8 @@ const apps = names.map((title, index) => ({
   desktopPosition: index < 9 ? index : null,
   previousManifest: null,
 })) as unknown as (NappletInstallation & { key: string })[];
-const { AppButton } = require('../../src/components/common/AppButton') as typeof import('../../src/components/common/AppButton');
+const { AppButton } =
+  require('../../src/components/common/AppButton') as typeof import('../../src/components/common/AppButton');
 function Gallery() {
   const [recentPage, setRecentPage] = useState(false);
   const paged = new URLSearchParams(location.search).has('paged');
@@ -77,15 +87,30 @@ function Gallery() {
   const [opened, setOpened] = useState<string | null>(null);
   const [keys, setKeys] = useState<string[]>(() => {
     const saved = localStorage.getItem(storageKey);
-    return saved ? JSON.parse(saved) : (long && !history ? apps : apps.slice(0, 9)).map((app) => app.eventKey);
+    return saved
+      ? JSON.parse(saved)
+      : (long && !history ? apps : apps.slice(0, 9)).map((app) => app.eventKey);
   });
-  const [recent, setRecent] = useState(long ? apps : [apps[9], apps[0], apps[1], apps[5], apps[10], apps[11]]);
-  const items = keys.map((key, desktopPosition) => ({ ...apps.find((app) => app.eventKey === key)!, desktopPosition }));
-  useEffect(() => { localStorage.setItem(storageKey, JSON.stringify(keys)); }, [keys]);
-  const currentRecent = recent.map((app) => ({ ...app, desktopPosition: keys.includes(app.eventKey) ? keys.indexOf(app.eventKey) : null }));
+  const [recent, setRecent] = useState(
+    long ? apps : [apps[9], apps[0], apps[1], apps[5], apps[10], apps[11]],
+  );
+  const items = keys.map((key, desktopPosition) => ({
+    ...apps.find((app) => app.eventKey === key)!,
+    desktopPosition,
+  }));
+  useEffect(() => {
+    localStorage.setItem(storageKey, JSON.stringify(keys));
+  }, [keys]);
+  const currentRecent = recent.map((app) => ({
+    ...app,
+    desktopPosition: keys.includes(app.eventKey) ? keys.indexOf(app.eventKey) : null,
+  }));
   function open(app: NappletInstallation) {
     document.title = `Opened ${app.title}`;
-    setRecent((old) => [{ ...app, key: app.eventKey }, ...old.filter((item) => item.eventKey !== app.eventKey)]);
+    setRecent((old) => [
+      { ...app, key: app.eventKey },
+      ...old.filter((item) => item.eventKey !== app.eventKey),
+    ]);
     setOpened(app.title);
   }
   function move(app: NappletInstallation, index: number | null) {
@@ -98,13 +123,23 @@ function Gallery() {
       });
     };
     if (new URLSearchParams(location.search).has('slow-drop')) {
-      return new Promise<void>((resolve) => setTimeout(() => { apply(); resolve(); }, 240));
+      return new Promise<void>((resolve) =>
+        setTimeout(() => {
+          apply();
+          resolve();
+        }, 240),
+      );
     }
     apply();
   }
-  const removeRecent = (app: NappletInstallation) => setRecent((old) => old.filter((item) => item.eventKey !== app.eventKey));
-  const details = (app: NappletInstallation) => { document.title = `Details ${app.title}`; };
-  const addRecent = (app: NappletInstallation) => { if (app.desktopPosition === null) return move(app, items.length); };
+  const removeRecent = (app: NappletInstallation) =>
+    setRecent((old) => old.filter((item) => item.eventKey !== app.eventKey));
+  const details = (app: NappletInstallation) => {
+    document.title = `Details ${app.title}`;
+  };
+  const addRecent = (app: NappletInstallation) => {
+    if (app.desktopPosition === null) return move(app, items.length);
+  };
   const c = useThemeColors();
   return (
     <SafeAreaProvider>
@@ -113,25 +148,64 @@ function Gallery() {
       >
         <GestureHandlerRootView style={{ flex: 1 }}>
           <View style={{ flex: 1, backgroundColor: c.background, direction: rtl ? 'rtl' : 'ltr' }}>
-            {recentPage && !opened ? <ApplicationRecentPage recent={currentRecent} onBack={() => setRecentPage(false)}
-              onUnfavorite={app => { void move(app, null); }} onAdd={addRecent} onRemove={removeRecent} onDetails={details} onPermissions={(app) => { document.title = `Permissions ${app.title}`; }} onShare={(app) => { document.title = `Share ${app.title}`; }} /> : <View style={{ flex: 1, paddingTop: 48, backgroundColor: c.background }}>
-            <AppText variant="title" align="center">
-              Explore
-            </AppText>
-            {opened ? <AppButton label="Close app" onPress={() => setOpened(null)} /> : <ApplicationGrid
-              items={items}
-              visibleCount={paged ? pageCount : undefined}
-              loadingMore={loadingPage}
-              onLoadMore={paged ? () => {
-                if (loadingPage || pageCount >= items.length) return;
-                setLoadingPage(true);
-                setTimeout(() => { setPageCount(count => Math.min(items.length, count + 50)); setLoadingPage(false); }, 20);
-              } : undefined}
-              bottomInset={48}
-              recent={currentRecent}
-              onShowRecent={() => setRecentPage(true)} onRemoveRecent={removeRecent} onDetails={details} onPermissions={(app) => { document.title = `Permissions ${app.title}`; }} onShare={(app) => { document.title = `Share ${app.title}`; }} onOpen={open} onMove={move}
-            />}
-            </View>}
+            {recentPage && !opened ? (
+              <ApplicationRecentPage
+                recent={currentRecent}
+                onBack={() => setRecentPage(false)}
+                onUnfavorite={(app) => {
+                  void move(app, null);
+                }}
+                onAdd={addRecent}
+                onRemove={removeRecent}
+                onDetails={details}
+                onPermissions={(app) => {
+                  document.title = `Permissions ${app.title}`;
+                }}
+                onShare={(app) => {
+                  document.title = `Share ${app.title}`;
+                }}
+              />
+            ) : (
+              <View style={{ flex: 1, paddingTop: 48, backgroundColor: c.background }}>
+                <AppText variant="title" align="center">
+                  Explore
+                </AppText>
+                {opened ? (
+                  <AppButton label="Close app" onPress={() => setOpened(null)} />
+                ) : (
+                  <ApplicationGrid
+                    items={items}
+                    visibleCount={paged ? pageCount : undefined}
+                    loadingMore={loadingPage}
+                    onLoadMore={
+                      paged
+                        ? () => {
+                            if (loadingPage || pageCount >= items.length) return;
+                            setLoadingPage(true);
+                            setTimeout(() => {
+                              setPageCount((count) => Math.min(items.length, count + 50));
+                              setLoadingPage(false);
+                            }, 20);
+                          }
+                        : undefined
+                    }
+                    bottomInset={48}
+                    recent={currentRecent}
+                    onShowRecent={() => setRecentPage(true)}
+                    onRemoveRecent={removeRecent}
+                    onDetails={details}
+                    onPermissions={(app) => {
+                      document.title = `Permissions ${app.title}`;
+                    }}
+                    onShare={(app) => {
+                      document.title = `Share ${app.title}`;
+                    }}
+                    onOpen={open}
+                    onMove={move}
+                  />
+                )}
+              </View>
+            )}
           </View>
         </GestureHandlerRootView>
       </NavigationContext.Provider>

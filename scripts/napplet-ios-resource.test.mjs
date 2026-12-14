@@ -5,19 +5,30 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-test('iOS resource DNS rejects private answers and preserves native failure reasons', {
-  skip: process.platform !== 'darwin',
-}, () => {
-  const module = readFileSync(new URL('../modules/expo-napplet/ios/ExpoNappletModule.swift', import.meta.url), 'utf8');
-  const transport = module.slice(module.indexOf('private func publicIP'), module.indexOf('public class ExpoNappletModule'));
-  assert.ok(transport.includes('class PublicFetch'));
-  const directory = mkdtempSync(join(tmpdir(), 'psst-ios-resource-'));
-  try {
-    const input = join(directory, 'main.swift');
-    const output = join(directory, 'probe');
-    // Expo's JS runtime is unavailable on macOS; keep the actual transport,
-    // error subclass, Foundation DNS and Network.framework implementation.
-    writeFileSync(input, `
+test(
+  'iOS resource DNS rejects private answers and preserves native failure reasons',
+  {
+    skip: process.platform !== 'darwin',
+  },
+  () => {
+    const module = readFileSync(
+      new URL('../modules/expo-napplet/ios/ExpoNappletModule.swift', import.meta.url),
+      'utf8',
+    );
+    const transport = module.slice(
+      module.indexOf('private func publicIP'),
+      module.indexOf('public class ExpoNappletModule'),
+    );
+    assert.ok(transport.includes('class PublicFetch'));
+    const directory = mkdtempSync(join(tmpdir(), 'psst-ios-resource-'));
+    try {
+      const input = join(directory, 'main.swift');
+      const output = join(directory, 'probe');
+      // Expo's JS runtime is unavailable on macOS; keep the actual transport,
+      // error subclass, Foundation DNS and Network.framework implementation.
+      writeFileSync(
+        input,
+        `
 import Foundation
 import Network
 import Security
@@ -92,10 +103,16 @@ let cancelled = DispatchSemaphore(value: 0)
 private let request = PublicFetch(Promise(done: cancelled, expected: "cancelled")) { }
 request.cancel()
 precondition(cancelled.wait(timeout: .now() + 3) == .success)
-`);
-    execFileSync('xcrun', ['swiftc', '-module-cache-path', join(directory, 'cache'), input, '-o', output], { stdio: 'pipe' });
-    execFileSync(output, [], { stdio: 'pipe', timeout: 30000 });
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
-});
+`,
+      );
+      execFileSync(
+        'xcrun',
+        ['swiftc', '-module-cache-path', join(directory, 'cache'), input, '-o', output],
+        { stdio: 'pipe' },
+      );
+      execFileSync(output, [], { stdio: 'pipe', timeout: 30000 });
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  },
+);

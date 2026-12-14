@@ -13,31 +13,48 @@ jest.mock('../routing-settings-edits', () => ({ readRoutingSettingsEdit: async (
 jest.mock('@/db/client', () => ({ db: {} }));
 jest.mock('../relay-pool', () => ({ relayPool: { query: jest.fn() } }));
 jest.mock('../replaceable-events.service', () => ({
-  markReplaceableFetched: jest.fn(), storeReplaceableEvent: jest.fn(),
-  getReplaceableEvent: async () => ({ tags: [['r', 'wss://write.example/', 'write'], ['r', 'wss://read.example/', 'read'], ['r', 'wss://write.example/', 'write'], ['r', 'wss://unknown.example/', 'future-marker'], ['r', 'wss://empty-marker.example/', '']] }),
+  markReplaceableFetched: jest.fn(),
+  storeReplaceableEvent: jest.fn(),
+  getReplaceableEvent: async () => ({
+    tags: [
+      ['r', 'wss://write.example/', 'write'],
+      ['r', 'wss://read.example/', 'read'],
+      ['r', 'wss://write.example/', 'write'],
+      ['r', 'wss://unknown.example/', 'future-marker'],
+      ['r', 'wss://empty-marker.example/', ''],
+    ],
+  }),
 }));
 
 const A = 'wss://a.example/';
 const B = 'wss://b.example/';
 const C = 'wss://c.example/';
 const query = jest.mocked(relayPool.query);
-let calls: Map<string, {
-  options: QueryOpts;
-  resolve: (events: Event[]) => void;
-  reject: (error: Error) => void;
-}>;
+let calls: Map<
+  string,
+  {
+    options: QueryOpts;
+    resolve: (events: Event[]) => void;
+    reject: (error: Error) => void;
+  }
+>;
 
 beforeEach(() => {
   calls = new Map();
-  query.mockReset().mockImplementation((options) => new Promise((resolve, reject) => {
-    calls.set(options.relays[0], { options, resolve, reject });
-    options.abort?.addEventListener('abort', () => reject(new Error('aborted')), { once: true });
-  }));
+  query.mockReset().mockImplementation(
+    (options) =>
+      new Promise((resolve, reject) => {
+        calls.set(options.relays[0], { options, resolve, reject });
+        options.abort?.addEventListener('abort', () => reject(new Error('aborted')), {
+          once: true,
+        });
+      }),
+  );
 });
 
 async function flushQueries() {
   await Promise.resolve();
-  await new Promise(resolve => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
 function event(author: string): Event {
@@ -52,11 +69,13 @@ it('shares one subscription for profiles and commands with independent filters a
   ]);
   await flushQueries();
   expect(query).toHaveBeenCalledTimes(1);
-  expect(calls.get(A)!.options.filters).toEqual(expect.arrayContaining([
-    { kinds: [0], authors: ['alice'] },
-    { kinds: [31992], authors: ['alice'], limit: 256 },
-    { kinds: [5], authors: ['alice'], limit: 256 },
-  ]));
+  expect(calls.get(A)!.options.filters).toEqual(
+    expect.arrayContaining([
+      { kinds: [0], authors: ['alice'] },
+      { kinds: [31992], authors: ['alice'], limit: 256 },
+      { kinds: [5], authors: ['alice'], limit: 256 },
+    ]),
+  );
   const declaration = { ...event('alice'), kind: 31992, id: 'command', created_at: 99 };
   const deletion = { ...event('alice'), kind: 5, id: 'deletion' };
   calls.get(A)!.options.onEvent?.(declaration);
@@ -67,15 +86,17 @@ it('shares one subscription for profiles and commands with independent filters a
 
 it('unions authors only for matching kinds and preserves per-author command limits', async () => {
   const profile = fetchReplaceable([A], 0, 'alice');
-  const commands = ['bob', 'carol'].map(author => queryMetadataRelay(A, [
-    { kinds: [31992], authors: [author], limit: 256 },
-  ]));
+  const commands = ['bob', 'carol'].map((author) =>
+    queryMetadataRelay(A, [{ kinds: [31992], authors: [author], limit: 256 }]),
+  );
   await flushQueries();
   expect(query).toHaveBeenCalledTimes(1);
-  expect(calls.get(A)!.options.filters).toEqual(expect.arrayContaining([
-    { kinds: [0], authors: ['alice'] },
-    { kinds: [31992], authors: ['bob', 'carol'], limit: 512 },
-  ]));
+  expect(calls.get(A)!.options.filters).toEqual(
+    expect.arrayContaining([
+      { kinds: [0], authors: ['alice'] },
+      { kinds: [31992], authors: ['bob', 'carol'], limit: 512 },
+    ]),
+  );
   calls.get(A)!.resolve([]);
   await profile;
   await Promise.all(commands);
@@ -137,16 +158,20 @@ it('rejects only after all target relays fail and permits retry', async () => {
 
 it.each(['query timed out', 'auth-required: sign in', 'rate-limited: slow down'])(
   'does not treat %s or an empty reply from a newly added relay as an established baseline',
-  async reason => {
+  async (reason) => {
     const pending = fetchReplaceable([A, B], 10002, 'alice', { confirmedMissRelays: [A] });
     const outcome = expect(pending).rejects.toBeInstanceOf(RelayQueryError);
     await flushQueries();
-    calls.get(A)!.options.onComplete?.({ status: 'complete', eosed: true, relays: [
-      { url: A, status: 'eose', received: 0, reason },
-    ] });
-    calls.get(B)!.options.onComplete?.({ status: 'complete', eosed: true, relays: [
-      { url: B, status: 'eose', received: 0 },
-    ] });
+    calls.get(A)!.options.onComplete?.({
+      status: 'complete',
+      eosed: true,
+      relays: [{ url: A, status: 'eose', received: 0, reason }],
+    });
+    calls.get(B)!.options.onComplete?.({
+      status: 'complete',
+      eosed: true,
+      relays: [{ url: B, status: 'eose', received: 0 }],
+    });
     calls.get(A)!.resolve([]);
     calls.get(B)!.resolve([]);
     await outcome;
@@ -156,9 +181,11 @@ it.each(['query timed out', 'auth-required: sign in', 'rate-limited: slow down']
 it('accepts wire EOSE from a prior relay as a confirmed miss', async () => {
   const pending = fetchReplaceable([A, B], 10002, 'alice', { confirmedMissRelays: [A] });
   await flushQueries();
-  calls.get(A)!.options.onComplete?.({ status: 'complete', eosed: true, relays: [
-    { url: A, status: 'eose', received: 0 },
-  ] });
+  calls.get(A)!.options.onComplete?.({
+    status: 'complete',
+    eosed: true,
+    relays: [{ url: A, status: 'eose', received: 0 }],
+  });
   calls.get(A)!.resolve([]);
   calls.get(B)!.reject(new RelayQueryError([]));
   await expect(pending).resolves.toBeNull();
@@ -183,23 +210,47 @@ it('retains events already received from a slower relay when another sends empty
   await expect(pending).resolves.toEqual(event('alice'));
 });
 
-it.each([0, 10002, 10050, 10063, 10030, 30000, 30030])('routes configuration kind %i to current write and discovery relays', async (kind) => {
-  expect(await configurationPublishRelays({ ...event('alice'), kind }))
-    .toEqual(['wss://write.example/', 'wss://empty-marker.example/', ...DISCOVERY_RELAYS.map(normalizeRelayUrl)]);
-});
+it.each([0, 10002, 10050, 10063, 10030, 30000, 30030])(
+  'routes configuration kind %i to current write and discovery relays',
+  async (kind) => {
+    expect(await configurationPublishRelays({ ...event('alice'), kind })).toEqual([
+      'wss://write.example/',
+      'wss://empty-marker.example/',
+      ...DISCOVERY_RELAYS.map(normalizeRelayUrl),
+    ]);
+  },
+);
 
 it('also routes key announcements to current inbox relays', async () => {
-  expect(await configurationPublishRelays({ ...event('alice'), kind: 10044 }))
-    .toEqual(['wss://dm.example/', 'wss://write.example/', 'wss://empty-marker.example/', ...DISCOVERY_RELAYS.map(normalizeRelayUrl)]);
+  expect(await configurationPublishRelays({ ...event('alice'), kind: 10044 })).toEqual([
+    'wss://dm.example/',
+    'wss://write.example/',
+    'wss://empty-marker.example/',
+    ...DISCOVERY_RELAYS.map(normalizeRelayUrl),
+  ]);
 });
 
 it('publishes encrypted message expiry settings only to configured write relays', async () => {
-  expect(await configurationPublishRelays({
-    ...event('alice'), kind: 30078, tags: [['d', 'psstpsst-message-expiry']],
-  })).toEqual(['wss://write.example/', 'wss://empty-marker.example/']);
+  expect(
+    await configurationPublishRelays({
+      ...event('alice'),
+      kind: 30078,
+      tags: [['d', 'psstpsst-message-expiry']],
+    }),
+  ).toEqual(['wss://write.example/', 'wss://empty-marker.example/']);
 });
 
 it('publishes a write-relay edit to its old and new write relays plus discovery', async () => {
-  expect(await configurationPublishRelays({ ...event('alice'), kind: 10002, tags: [['r', 'wss://new.example/', 'write']] }))
-    .toEqual(['wss://write.example/', 'wss://empty-marker.example/', 'wss://new.example/', ...DISCOVERY_RELAYS.map(normalizeRelayUrl)]);
+  expect(
+    await configurationPublishRelays({
+      ...event('alice'),
+      kind: 10002,
+      tags: [['r', 'wss://new.example/', 'write']],
+    }),
+  ).toEqual([
+    'wss://write.example/',
+    'wss://empty-marker.example/',
+    'wss://new.example/',
+    ...DISCOVERY_RELAYS.map(normalizeRelayUrl),
+  ]);
 });

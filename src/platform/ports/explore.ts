@@ -33,4 +33,10 @@ export type ExploreMessage = {
   url?: string;
   error?: string;
 };
-export type BrowserRequest = { id: string; action: 'window' | 'external' | 'permission' | 'download'; url?: string; resources?: string[]; filename?: string };
+export type BrowserRequest = {
+  id: string;
+  action: 'window' | 'external' | 'permission' | 'download';
+  url?: string;
+  resources?: string[];
+  filename?: string;
+};

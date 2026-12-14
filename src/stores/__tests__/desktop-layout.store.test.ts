@@ -1,4 +1,7 @@
-import { getDevicePreference, trySetDevicePreference } from '@/services/preferences/device-preferences.service';
+import {
+  getDevicePreference,
+  trySetDevicePreference,
+} from '@/services/preferences/device-preferences.service';
 import { useDesktopLayoutStore } from '../desktop-layout.store';
 
 jest.mock('@/services/preferences/device-preferences.service', () => ({
@@ -20,15 +23,22 @@ it('persists a committed width and restores it in a fresh session', async () => 
   expect(useDesktopLayoutStore.getState()).toMatchObject({ primaryWidth: 900, loaded: true });
 });
 
-it.each([null, '', 'NaN', 'Infinity', '-50', '279', '320.5'])('ignores invalid stored width %s', async (value) => {
-  jest.mocked(getDevicePreference).mockResolvedValue(value);
-  await useDesktopLayoutStore.getState().load();
-  expect(useDesktopLayoutStore.getState()).toMatchObject({ primaryWidth: 320, loaded: true });
-});
+it.each([null, '', 'NaN', 'Infinity', '-50', '279', '320.5'])(
+  'ignores invalid stored width %s',
+  async (value) => {
+    jest.mocked(getDevicePreference).mockResolvedValue(value);
+    await useDesktopLayoutStore.getState().load();
+    expect(useDesktopLayoutStore.getState()).toMatchObject({ primaryWidth: 320, loaded: true });
+  },
+);
 
 it('does not overwrite a user change with an older pending read', async () => {
   let resolve!: (value: string) => void;
-  jest.mocked(getDevicePreference).mockReturnValue(new Promise((done) => { resolve = done; }));
+  jest.mocked(getDevicePreference).mockReturnValue(
+    new Promise((done) => {
+      resolve = done;
+    }),
+  );
   const loading = useDesktopLayoutStore.getState().load();
   useDesktopLayoutStore.getState().setPrimaryWidth(700);
   resolve('400');

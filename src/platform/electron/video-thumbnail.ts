@@ -53,7 +53,9 @@ export const electronVideoThumbnailAdapter: VideoThumbnailPort = {
         if (!context) return dimensions;
         context.drawImage(video, 0, 0, width, height);
         if (options?.posterUri) {
-          const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.8));
+          const blob = await new Promise<Blob | null>((resolve) =>
+            canvas.toBlob(resolve, 'image/jpeg', 0.8),
+          );
           if (blob) {
             await files.writeBytes(options.posterUri, new Uint8Array(await blob.arrayBuffer()));
             posterUri = options.posterUri;
@@ -66,9 +68,13 @@ export const electronVideoThumbnailAdapter: VideoThumbnailPort = {
           canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
           context.drawImage(video, 0, 0, canvas.width, canvas.height);
         }
-        const thumbhash = base64.encode(rgbaToThumbHash(
-          canvas.width, canvas.height, context.getImageData(0, 0, canvas.width, canvas.height).data,
-        ));
+        const thumbhash = base64.encode(
+          rgbaToThumbHash(
+            canvas.width,
+            canvas.height,
+            context.getImageData(0, 0, canvas.width, canvas.height).data,
+          ),
+        );
         return { ...dimensions, thumbhash, posterUri };
       } catch {
         return { ...dimensions, posterUri };

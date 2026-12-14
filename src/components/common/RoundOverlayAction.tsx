@@ -16,7 +16,14 @@ type Props = {
 export const roundOverlayActionLabelHeight = 18;
 export const roundOverlayActionGap = spacing.xs;
 
-export function RoundOverlayAction({ label, icon, onPress, size = 64, width = 88, disabled }: Props) {
+export function RoundOverlayAction({
+  label,
+  icon,
+  onPress,
+  size = 64,
+  width = 88,
+  disabled,
+}: Props) {
   const c = useThemeColors();
 
   return (

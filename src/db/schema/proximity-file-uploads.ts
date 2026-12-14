@@ -15,10 +15,6 @@ export const proximityFileUploads = sqliteTable(
   },
   (t) => [
     primaryKey({ columns: [t.accountPubkey, t.x, t.server] }),
-    index('idx_proximity_file_upload_drain').on(
-      t.accountPubkey,
-      t.status,
-      t.nextAttemptAt,
-    ),
+    index('idx_proximity_file_upload_drain').on(t.accountPubkey, t.status, t.nextAttemptAt),
   ],
 );

@@ -20,7 +20,11 @@ import {
 
 let mockStoredValue: string | null = null;
 let mockIsIos = true;
-jest.mock('@/lib/platform', () => ({ get IS_IOS() { return mockIsIos; } }));
+jest.mock('@/lib/platform', () => ({
+  get IS_IOS() {
+    return mockIsIos;
+  },
+}));
 
 jest.mock('@/services/preferences/device-preferences.service', () => ({
   getDevicePreference: jest.fn(async () => mockStoredValue),

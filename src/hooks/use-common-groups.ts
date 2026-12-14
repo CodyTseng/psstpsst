@@ -33,9 +33,10 @@ function selectSavedGroups(accountPubkey: string) {
     );
 }
 
-export function useSavedGroups(
-  accountPubkey: string,
-): { groups: ConversationWithLast[]; loaded: boolean } {
+export function useSavedGroups(accountPubkey: string): {
+  groups: ConversationWithLast[];
+  loaded: boolean;
+} {
   const { data, isResolved } = useLiveQuery(selectSavedGroups(accountPubkey), [
     accountPubkey,
     'saved-groups',
@@ -57,10 +58,7 @@ export function useIsGroupSaved(
       .select({ groupId: savedGroups.groupId })
       .from(savedGroups)
       .where(
-        and(
-          eq(savedGroups.accountPubkey, accountPubkey),
-          eq(savedGroups.groupId, groupId ?? ''),
-        ),
+        and(eq(savedGroups.accountPubkey, accountPubkey), eq(savedGroups.groupId, groupId ?? '')),
       )
       .limit(1),
     [accountPubkey, groupId],

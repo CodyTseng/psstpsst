@@ -19,7 +19,12 @@ jest.mock('@/stores/unread-count.store', () => ({
   useUnreadIndicatorsEnabled: () => mockIndicatorsEnabled,
 }));
 jest.mock('@/platform', () => ({
-  platform: { database: { addChangeListener: (listener: (event: { tableName?: string }) => void) => mockAddChangeListener(listener) } },
+  platform: {
+    database: {
+      addChangeListener: (listener: (event: { tableName?: string }) => void) =>
+        mockAddChangeListener(listener),
+    },
+  },
 }));
 jest.mock('@/db/client', () => {
   const { DatabaseSync } = jest.requireActual('node:sqlite');
@@ -31,7 +36,8 @@ jest.mock('@/db/client', () => {
   )`);
   const queries: string[] = [];
   return {
-    sqlite, queries,
+    sqlite,
+    queries,
     db: drizzle(async (query: string, params: unknown[]) => {
       queries.push(query);
       const statement = sqlite.prepare(query);
@@ -42,7 +48,8 @@ jest.mock('@/db/client', () => {
 });
 
 const { sqlite, queries } = jest.requireMock('@/db/client') as {
-  sqlite: DatabaseSync; queries: string[];
+  sqlite: DatabaseSync;
+  queries: string[];
 };
 let renderer: ReactTestRenderer | undefined;
 let result = false;
@@ -50,8 +57,12 @@ let count = 0;
 function Harness({ account }: { account: string }) {
   const hasUnreadRequests = useHasUnreadRequests(account);
   const unreadCount = useUnreadRequestCount(account);
-  useEffect(() => { count = unreadCount; }, [unreadCount]);
-  useEffect(() => { result = hasUnreadRequests; }, [hasUnreadRequests]);
+  useEffect(() => {
+    count = unreadCount;
+  }, [unreadCount]);
+  useEffect(() => {
+    result = hasUnreadRequests;
+  }, [hasUnreadRequests]);
   return null;
 }
 async function render(account = 'self') {
@@ -61,7 +72,8 @@ async function render(account = 'self') {
   });
 }
 function seed(account: string, key: string, unread = 1, replied = 0, deleted = 0) {
-  sqlite.prepare('INSERT INTO conversations VALUES (?, ?, ?, ?, ?)')
+  sqlite
+    .prepare('INSERT INTO conversations VALUES (?, ?, ?, ?, ?)')
     .run(account, key, deleted, replied, unread);
 }
 
@@ -151,14 +163,14 @@ it('updates the Contacts count when a new request arrives in the foreground', as
   await act(async () => {
     seed('self', 'new-stranger', 1);
     for (const listener of mockChangeListeners) listener({ tableName: 'conversations' });
-    await new Promise(resolve => setTimeout(resolve, 20));
+    await new Promise((resolve) => setTimeout(resolve, 20));
   });
   expect(count).toBe(1);
   expect(result).toBe(true);
   await act(async () => {
     sqlite.exec('UPDATE conversations SET unread_count = 20');
     for (const listener of mockChangeListeners) listener({ tableName: 'conversations' });
-    await new Promise(resolve => setTimeout(resolve, 20));
+    await new Promise((resolve) => setTimeout(resolve, 20));
   });
   expect(count).toBe(1);
 });

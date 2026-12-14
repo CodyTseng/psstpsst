@@ -115,20 +115,8 @@
           },
           "android": {
             "enabled": true,
-            "singleShareMimeTypes": [
-              "text/*",
-              "image/*",
-              "video/*",
-              "audio/*",
-              "application/*"
-            ],
-            "multipleShareMimeTypes": [
-              "image/*",
-              "video/*",
-              "audio/*",
-              "application/*",
-              "*/*"
-            ]
+            "singleShareMimeTypes": ["text/*", "image/*", "video/*", "audio/*", "application/*"],
+            "multipleShareMimeTypes": ["image/*", "video/*", "audio/*", "application/*", "*/*"]
           }
         }
       ],

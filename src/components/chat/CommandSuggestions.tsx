@@ -17,7 +17,15 @@ export function commandSuggestionsHeight(count: number) {
 
 /** Single-line completions distinguish the command from its supporting copy. */
 export function CommandSuggestions({
-  commands, selectedIndex, onSelect, onInsert, contentInset, surfaceRadius, actionSize, actionIconSize, actionInset,
+  commands,
+  selectedIndex,
+  onSelect,
+  onInsert,
+  contentInset,
+  surfaceRadius,
+  actionSize,
+  actionIconSize,
+  actionInset,
 }: {
   commands: Command[];
   selectedIndex: number;
@@ -63,16 +71,28 @@ export function CommandSuggestions({
               active={index === selectedIndex}
               onPress={() => onSelect(command)}
             />
-            <View style={{
-              position: 'absolute', top: 0, bottom: 0, end: actionInset,
-              justifyContent: 'center', pointerEvents: 'box-none',
-            }}>
+            <View
+              style={{
+                position: 'absolute',
+                top: 0,
+                bottom: 0,
+                end: actionInset,
+                justifyContent: 'center',
+                pointerEvents: 'box-none',
+              }}
+            >
               <IconButton
                 size={actionSize}
                 hitSlop={{ top: spacing.xs, bottom: spacing.xs }}
                 accessibilityLabel={t('composer.insert_command', { command: title })}
                 onPress={() => onInsert(command)}
-                icon={<ArrowDownLeft size={actionIconSize} strokeWidth={iconStrokeWidth.default} color={c.text} />}
+                icon={
+                  <ArrowDownLeft
+                    size={actionIconSize}
+                    strokeWidth={iconStrokeWidth.default}
+                    color={c.text}
+                  />
+                }
               />
             </View>
           </View>

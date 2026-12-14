@@ -51,7 +51,7 @@ function commitPending() {
   useConversationDeletionStore.setState({ deadline: null });
   for (const [key, { commit, onError }] of entries) {
     void commit().then(
-      cutoff => settle(key, cutoff),
+      (cutoff) => settle(key, cutoff),
       () => {
         settle(key);
         onError();

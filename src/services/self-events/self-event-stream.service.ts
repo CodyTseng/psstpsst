@@ -6,12 +6,19 @@ import type { Event, Filter } from 'nostr-tools';
 
 import { KIND_USER_EMOJI_LIST } from '@/lib/nostr/custom-emoji';
 import { DISCOVERY_RELAYS, normalizeRelayUrl } from '@/lib/nostr/relay-url';
-import { MESSAGE_EXPIRY_SETTINGS_D, MESSAGE_EXPIRY_SETTINGS_KIND } from '@/lib/nostr/disappearing-message';
+import {
+  MESSAGE_EXPIRY_SETTINGS_D,
+  MESSAGE_EXPIRY_SETTINGS_KIND,
+} from '@/lib/nostr/disappearing-message';
 import { PINNED_D } from '@/lib/nostr/pinned-users';
 import { platform } from '@/platform';
 
 import { applyContactsEvent, CONTACTS_D } from '../contact/contact.service';
-import { applyMutedEvent, applyPinnedEvent, MUTED_D } from '../conversation/conversation-prefs.service';
+import {
+  applyMutedEvent,
+  applyPinnedEvent,
+  MUTED_D,
+} from '../conversation/conversation-prefs.service';
 import {
   applyMessageExpirySettingsEvent,
   cacheMessageExpirySettingsEvent,
@@ -27,10 +34,7 @@ import {
 import { applyBlockedEvent, BLOCKED_D } from '../dm/block.service';
 import { getEncryptionKeyAnnouncementCreatedAt } from '../dm/encryption-key.service';
 import { applyUserEmojiListEvent } from '../emoji/custom-emoji.service';
-import {
-  applyMediaServersEvent,
-  KIND_BLOSSOM_SERVER_LIST,
-} from '../files/media-server.service';
+import { applyMediaServersEvent, KIND_BLOSSOM_SERVER_LIST } from '../files/media-server.service';
 import type { SignAuth } from '../relay/managed-relay-pool';
 import {
   applyOwnDmRelayListEvent,
@@ -38,10 +42,7 @@ import {
   loadAccountWriteRelays,
 } from '../relay/relay-list.service';
 import { relayPool } from '../relay/relay-pool';
-import {
-  getReplaceableEvent,
-  storeReplaceableEvent,
-} from '../relay/replaceable-events.service';
+import { getReplaceableEvent, storeReplaceableEvent } from '../relay/replaceable-events.service';
 import type { Signer } from '../signer/signer.interface';
 
 /** NIP-51 follow set for private account lists. */
@@ -187,10 +188,7 @@ class SelfEventStream {
     const dm = normalizeSet(dmRelays);
     const write = normalizeSet(writeRelays);
     const writeOnly = difference(write, dm);
-    const discoveryOnly = difference(
-      normalizeSet(DISCOVERY_RELAYS),
-      new Set([...dm, ...write]),
-    );
+    const discoveryOnly = difference(normalizeSet(DISCOVERY_RELAYS), new Set([...dm, ...write]));
 
     const self = config.accountPubkey;
     const fiveMinAgo = Math.floor(Date.now() / 1000) - KEY_SYNC_WINDOW_SECONDS;
@@ -203,7 +201,11 @@ class SelfEventStream {
         since: fiveMinAgo,
       },
     ];
-    const favoritesFilter: Filter = { kinds: [KIND_APP_FAVORITES], authors: [self], '#d': [MY_APPS_D] };
+    const favoritesFilter: Filter = {
+      kinds: [KIND_APP_FAVORITES],
+      authors: [self],
+      '#d': [MY_APPS_D],
+    };
     const ownListFilters: Filter[] = [
       { kinds: [0], authors: [self] },
       favoritesFilter,
@@ -240,30 +242,50 @@ class SelfEventStream {
 
     // Each relay must retain the union of its filter demands when lanes overlap.
     const metadataRelays = new Set([...write, ...normalizeSet(DISCOVERY_RELAYS)]);
-    const dmMetadata = [...dm].filter(relay => metadataRelays.has(relay));
+    const dmMetadata = [...dm].filter((relay) => metadataRelays.has(relay));
     const dmKeysOnly = difference(dm, metadataRelays);
     const keys = [keyAnnouncementFilter, ...keySyncFilters];
-    subscribe('self.dm', dmMetadata.length ? dmMetadata : dmKeysOnly, [...keys, ...(dmMetadata.length ? ownListFilters : [])]);
+    subscribe('self.dm', dmMetadata.length ? dmMetadata : dmKeysOnly, [
+      ...keys,
+      ...(dmMetadata.length ? ownListFilters : []),
+    ]);
     if (dmMetadata.length) subscribe('self.dm.keys', dmKeysOnly, keys);
-    subscribe('self.write', writeOnly, [keyAnnouncementFilter, ...keySyncFilters, ...ownListFilters]);
+    subscribe('self.write', writeOnly, [
+      keyAnnouncementFilter,
+      ...keySyncFilters,
+      ...ownListFilters,
+    ]);
     subscribe('self.discovery', discoveryOnly, [keyAnnouncementFilter, ...ownListFilters]);
-    subscribe('self.message-expiry', [...write], [{
-      kinds: [MESSAGE_EXPIRY_SETTINGS_KIND], authors: [self], '#d': [MESSAGE_EXPIRY_SETTINGS_D],
-    }]);
+    subscribe(
+      'self.message-expiry',
+      [...write],
+      [
+        {
+          kinds: [MESSAGE_EXPIRY_SETTINGS_KIND],
+          authors: [self],
+          '#d': [MESSAGE_EXPIRY_SETTINGS_D],
+        },
+      ],
+    );
     void resumeMessageExpiryPublication(self).catch(() => {});
   }
 
   /** Recovery polls may skip metadata refresh only while its live watchers work. */
   isHealthy(): boolean {
-    return this.subscriptionLabels.length > 0 &&
-      this.subscriptionLabels.every((label) => relayPool.hasHealthySubscription(label));
+    return (
+      this.subscriptionLabels.length > 0 &&
+      this.subscriptionLabels.every((label) => relayPool.hasHealthySubscription(label))
+    );
   }
 
   hasCaughtUpKeyAnnouncement(accountPubkey: string): boolean {
     // All self lanes except message expiry include kind 10044. One caught-up
     // relay is enough, as with startup reconciliation.
-    return this.config?.accountPubkey === accountPubkey && this.subscriptionLabels.some(
-      (label) => label !== 'self.message-expiry' && relayPool.hasCaughtUpSubscriptionRelay(label),
+    return (
+      this.config?.accountPubkey === accountPubkey &&
+      this.subscriptionLabels.some(
+        (label) => label !== 'self.message-expiry' && relayPool.hasCaughtUpSubscriptionRelay(label),
+      )
     );
   }
 
@@ -307,7 +329,11 @@ class SelfEventStream {
         this.enqueue('key-transfer', () => config.handlers.onKeyTransfer(event));
         return;
       case KIND_ENCRYPTION_KEY_ANNOUNCEMENT:
-        if (getEncryptionKeyAnnouncementCreatedAt(event) === null || !this.isNewerReplaceable(event)) return;
+        if (
+          getEncryptionKeyAnnouncementCreatedAt(event) === null ||
+          !this.isNewerReplaceable(event)
+        )
+          return;
         // A new key must stop message intake before another event can decrypt
         // with the old key. This control signal cannot wait behind a UI yield.
         config.handlers.onKeyAnnouncement(event);
@@ -322,12 +348,14 @@ class SelfEventStream {
         });
         return;
       case MESSAGE_EXPIRY_SETTINGS_KIND: {
-        if (dTagOf(event) !== MESSAGE_EXPIRY_SETTINGS_D || event.pubkey !== config.accountPubkey) return;
+        if (dTagOf(event) !== MESSAGE_EXPIRY_SETTINGS_D || event.pubkey !== config.accountPubkey)
+          return;
         const cached = cacheMessageExpirySettingsEvent(event);
         this.enqueue('message-expiry', async () => {
           await cached;
           const signer = await this.loadSigner(config);
-          if (signer && this.config === config) await applyMessageExpirySettingsEvent(config.accountPubkey, event, signer);
+          if (signer && this.config === config)
+            await applyMessageExpirySettingsEvent(config.accountPubkey, event, signer);
         });
         return;
       }
@@ -360,11 +388,15 @@ class SelfEventStream {
     const dTag = dTagOf(event);
     if (dTag === PINNED_D) {
       if (event.pubkey !== config.accountPubkey || !this.isNewerReplaceable(event)) return;
-      const cached = storeReplaceableEvent(event).then(() => true, () => false);
+      const cached = storeReplaceableEvent(event).then(
+        () => true,
+        () => false,
+      );
       this.enqueue('pinned', async () => {
         if (!(await cached) || this.config !== config) return;
         const signer = await this.loadSigner(config);
-        if (signer && this.config === config) await applyPinnedEvent(config.accountPubkey, event, signer);
+        if (signer && this.config === config)
+          await applyPinnedEvent(config.accountPubkey, event, signer);
       });
       return;
     }
@@ -434,10 +466,7 @@ class SelfEventStream {
   private isNewerReplaceable(event: Event): boolean {
     const address = `${event.kind}:${event.pubkey}:${dTagOf(event)}`;
     const latest = this.replaceableLatest.get(address);
-    if (
-      latest &&
-      !isReplaceableNewer(event, { created_at: latest.createdAt, id: latest.id })
-    ) {
+    if (latest && !isReplaceableNewer(event, { created_at: latest.createdAt, id: latest.id })) {
       return false;
     }
     this.replaceableLatest.set(address, { createdAt: event.created_at, id: event.id });

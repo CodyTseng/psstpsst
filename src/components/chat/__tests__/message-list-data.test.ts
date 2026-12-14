@@ -5,27 +5,52 @@ import { MessageListData, MessageListRowCache } from '../message-list-data';
 
 type Row = typeof messages.$inferSelect;
 const row = (orderAt: number, overrides: Partial<Row> = {}): Row => ({
-  deleted: false, disappearAfterSeconds: null, expiresAt: null,
-  accountPubkey: 'account', conversationKey: 'conversation', id: `id-${orderAt}`,
-  senderPubkey: 'peer', kind: 14, content: '', createdAt: 1, orderAt,
-  replyToId: null, subject: null, tags: [], rumor: {} as Row['rumor'],
-  deliveryStatus: null, deliveryError: null, sourceRelays: null, ...overrides,
+  deleted: false,
+  disappearAfterSeconds: null,
+  expiresAt: null,
+  accountPubkey: 'account',
+  conversationKey: 'conversation',
+  id: `id-${orderAt}`,
+  senderPubkey: 'peer',
+  kind: 14,
+  content: '',
+  createdAt: 1,
+  orderAt,
+  replyToId: null,
+  subject: null,
+  tags: [],
+  rumor: {} as Row['rumor'],
+  deliveryStatus: null,
+  deliveryError: null,
+  sourceRelays: null,
+  ...overrides,
 });
 const pending = (orderAt: number, tempId: string): PendingAttachment => ({
-  accountPubkey: 'account', conversationKey: 'conversation', tempId,
-  localUri: 'local-file', mime: 'application/octet-stream',
-  messageOrderAt: orderAt, status: 'paused',
+  accountPubkey: 'account',
+  conversationKey: 'conversation',
+  tempId,
+  localUri: 'local-file',
+  mime: 'application/octet-stream',
+  messageOrderAt: orderAt,
+  status: 'paused',
 });
 
 function fixture() {
   const windows = new LoadedMessageWindowCache(() => false);
   const cache = new MessageListRowCache();
-  return (rows: Row[], overlay: PendingAttachment[] = [], count = rows.length) => new MessageListData({
-    window: windows.read(rows), count, pending: overlay, prepared: {},
-    oldestBoundaryCreatedAt: null, boundaryIsSelf: null, cache,
-  });
+  return (rows: Row[], overlay: PendingAttachment[] = [], count = rows.length) =>
+    new MessageListData({
+      window: windows.read(rows),
+      count,
+      pending: overlay,
+      prepared: {},
+      oldestBoundaryCreatedAt: null,
+      boundaryIsSelf: null,
+      cache,
+    });
 }
-const ids = (data: MessageListData) => Array.from(data, (item) => item.kind === 'message' ? item.message.id : item.pending.tempId);
+const ids = (data: MessageListData) =>
+  Array.from(data, (item) => (item.kind === 'message' ? item.message.id : item.pending.tempId));
 
 describe('lazy message list data', () => {
   it('merges pending rows and resolves message indices in both directions', () => {
@@ -85,8 +110,15 @@ describe('lazy message list data', () => {
     const window = windows.read(rows);
     const cache = new MessageListRowCache();
     const materialize = jest.spyOn(cache.items, 'set');
-    const data = new MessageListData({ window, count: rows.length, pending: [], prepared: {},
-      oldestBoundaryCreatedAt: null, boundaryIsSelf: null, cache });
+    const data = new MessageListData({
+      window,
+      count: rows.length,
+      pending: [],
+      prepared: {},
+      oldestBoundaryCreatedAt: null,
+      boundaryIsSelf: null,
+      cache,
+    });
     expect(data.length).toBe(50_000);
     expect(data.get('id-100')).toBe(49_899);
     expect(materialize).not.toHaveBeenCalled();

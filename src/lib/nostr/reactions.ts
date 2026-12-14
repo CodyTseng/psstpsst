@@ -1,8 +1,5 @@
 import type { messages as messagesSchema } from '@/db/schema';
-import {
-  customEmojisFromMessageTags,
-  type CustomEmoji,
-} from '@/lib/nostr/custom-emoji';
+import { customEmojisFromMessageTags, type CustomEmoji } from '@/lib/nostr/custom-emoji';
 
 type MessageRow = typeof messagesSchema.$inferSelect;
 
@@ -96,11 +93,7 @@ export function aggregateReactionsByTarget(
       selfReactionId: null,
     };
     entry.count += 1;
-    if (
-      proximity
-        ? r.senderPubkey !== r.conversationKey
-        : r.senderPubkey === accountPubkey
-    ) {
+    if (proximity ? r.senderPubkey !== r.conversationKey : r.senderPubkey === accountPubkey) {
       entry.selfReacted = true;
       entry.selfReactionId = r.id;
     }

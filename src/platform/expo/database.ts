@@ -1,4 +1,9 @@
-import { addDatabaseChangeListener, defaultDatabaseDirectory, openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
+import {
+  addDatabaseChangeListener,
+  defaultDatabaseDirectory,
+  openDatabaseAsync,
+  type SQLiteDatabase,
+} from 'expo-sqlite';
 
 import { createAsyncDatabase } from '../create-async-database';
 import { loadLocalNotifications } from './local-notifications';
@@ -13,21 +18,20 @@ import type {
 export const SQLITE_BUSY_TIMEOUT_MS = 5_000;
 
 const sqlitePromise = (async () => {
-  const directory = await loadLocalNotifications()?.sharedDatabaseDirectoryAsync?.(defaultDatabaseDirectory);
+  const directory =
+    await loadLocalNotifications()?.sharedDatabaseDirectoryAsync?.(defaultDatabaseDirectory);
   return openDatabaseAsync('psstpsst.db', { enableChangeListener: true }, directory);
-})().then(
-  async (sqlite) => {
-    // WAL lets readers continue while a writer commits. `busy_timeout` covers
-    // the remaining short writer/writer overlap from a headless task or the
-    // development inspector instead of failing an otherwise valid upsert.
-    await sqlite.execAsync(`
+})().then(async (sqlite) => {
+  // WAL lets readers continue while a writer commits. `busy_timeout` covers
+  // the remaining short writer/writer overlap from a headless task or the
+  // development inspector instead of failing an otherwise valid upsert.
+  await sqlite.execAsync(`
       PRAGMA busy_timeout = ${SQLITE_BUSY_TIMEOUT_MS};
       PRAGMA journal_mode = WAL;
       PRAGMA foreign_keys = ON;
     `);
-    return sqlite;
-  },
-);
+  return sqlite;
+});
 
 type DatabaseChangeListener = (event: { tableName?: string; external?: boolean }) => void;
 
@@ -38,9 +42,12 @@ let nativeDatabaseChangeSubscription: ReturnType<typeof addDatabaseChangeListene
 function subscribeToDatabaseChanges(listener: DatabaseChangeListener): () => void {
   databaseChangeListeners.add(listener);
   if (!nativeDatabaseChangeSubscription) {
-    sharedDatabaseSubscription = loadLocalNotifications()?.addListener?.('onSharedDatabaseChanged', () => {
-      for (const current of databaseChangeListeners) current({ external: true });
-    });
+    sharedDatabaseSubscription = loadLocalNotifications()?.addListener?.(
+      'onSharedDatabaseChanged',
+      () => {
+        for (const current of databaseChangeListeners) current({ external: true });
+      },
+    );
     nativeDatabaseChangeSubscription = addDatabaseChangeListener((event) => {
       for (const current of databaseChangeListeners) current(event);
     });

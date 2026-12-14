@@ -54,21 +54,24 @@ export function Toggle({ value, onValueChange, disabled, accessibilityLabel }: T
   }));
   const thumbStyle = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(progress.value, [0, 1], [c.text, c.accentForeground]),
-    transform: [
-      { translateX: interpolate(progress.value, [0, 1], [0, isRTL ? -TRAVEL : TRAVEL]) },
-    ],
+    transform: [{ translateX: interpolate(progress.value, [0, 1], [0, isRTL ? -TRAVEL : TRAVEL]) }],
   }));
 
   const track = (
-    <View style={{
-      width: TRACK_W,
-      height: TRACK_H,
-      borderRadius: radius.full,
-      padding: PAD,
-      direction: isRTL ? 'rtl' : 'ltr',
-    }}>
+    <View
+      style={{
+        width: TRACK_W,
+        height: TRACK_H,
+        borderRadius: radius.full,
+        padding: PAD,
+        direction: isRTL ? 'rtl' : 'ltr',
+      }}
+    >
       <FloatingMaterial />
-      <Animated.View pointerEvents="none" style={[styles.trackAccent, { backgroundColor: c.accent }, accentStyle]} />
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.trackAccent, { backgroundColor: c.accent }, accentStyle]}
+      />
       <Animated.View
         style={[
           {
@@ -83,7 +86,15 @@ export function Toggle({ value, onValueChange, disabled, accessibilityLabel }: T
     </View>
   );
   if (!onValueChange) {
-    return <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{track}</View>;
+    return (
+      <View
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        {track}
+      </View>
+    );
   }
 
   return (

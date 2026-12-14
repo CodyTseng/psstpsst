@@ -65,18 +65,22 @@ describe('NIP-56 profile reports', () => {
       return new Promise<RelayPublishResult[]>(() => {});
     });
 
-    await expect(reportUser({
-      accountPubkey: ACCOUNT,
-      reportedPubkey: REPORTED,
-      type: 'spam',
-    })).resolves.toMatchObject({ id: 'report-id' });
+    await expect(
+      reportUser({
+        accountPubkey: ACCOUNT,
+        reportedPubkey: REPORTED,
+        type: 'spam',
+      }),
+    ).resolves.toMatchObject({ id: 'report-id' });
   });
 
   it('fails when every relay rejects the report', async () => {
-    mockPublishEvent.mockImplementation(async ({ relays }) => relays.map((url) => ({
-      url,
-      outcome: { ok: false, reason: 'blocked' },
-    })));
+    mockPublishEvent.mockImplementation(async ({ relays }) =>
+      relays.map((url) => ({
+        url,
+        outcome: { ok: false, reason: 'blocked' },
+      })),
+    );
 
     await expect(
       reportUser({

@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
@@ -13,10 +22,11 @@ test('cleanup removes artifacts while preserving source, configuration, and exte
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, content);
   };
-  const run = (args = []) => execFileSync(process.execPath, [join(root, 'scripts/clean.mjs'), ...args], {
-    cwd: temp,
-    encoding: 'utf8',
-  });
+  const run = (args = []) =>
+    execFileSync(process.execPath, [join(root, 'scripts/clean.mjs'), ...args], {
+      cwd: temp,
+      encoding: 'utf8',
+    });
   try {
     put('scripts/clean.mjs');
     copyFileSync(new URL('./clean.mjs', import.meta.url), join(root, 'scripts/clean.mjs'));
@@ -30,19 +40,35 @@ test('cleanup removes artifacts while preserving source, configuration, and exte
     put('dist/tracked.txt', 'edited');
 
     const removed = [
-      'node_modules/pkg/index.js', 'desktop/node_modules/pkg/index.js',
-      'modules/example/node_modules/pkg/index.js', '.expo/settings.json',
-      'expo-env.d.ts', 'ios/Pods/file', 'android/app/build/file',
-      'desktop/dist/main.js', 'dist/generated.js', 'web-build/index.html',
-      'release/app.dmg', 'desktop/native/proximity/bin/darwin/helper',
+      'node_modules/pkg/index.js',
+      'desktop/node_modules/pkg/index.js',
+      'modules/example/node_modules/pkg/index.js',
+      '.expo/settings.json',
+      'expo-env.d.ts',
+      'ios/Pods/file',
+      'android/app/build/file',
+      'desktop/dist/main.js',
+      'dist/generated.js',
+      'web-build/index.html',
+      'release/app.dmg',
+      'desktop/native/proximity/bin/darwin/helper',
       'desktop/native/proximity/linux/target/debug/helper',
-      'modules/example/android/build/file', 'modules/example/android/.cxx/file',
-      'coverage/lcov.info', 'scripts/__pycache__/test.pyc',
-      'tsconfig.tsbuildinfo', '.metro-health-check-test', 'npm-debug.log',
+      'modules/example/android/build/file',
+      'modules/example/android/.cxx/file',
+      'coverage/lcov.info',
+      'scripts/__pycache__/test.pyc',
+      'tsconfig.tsbuildinfo',
+      '.metro-health-check-test',
+      'npm-debug.log',
     ];
     const preserved = [
-      '.env', '.env.local', 'signing.key', '.vscode/settings.json',
-      '.claude/settings.json', 'src/untracked.ts', '__debug_userdata__/data.db',
+      '.env',
+      '.env.local',
+      'signing.key',
+      '.vscode/settings.json',
+      '.claude/settings.json',
+      'src/untracked.ts',
+      '__debug_userdata__/data.db',
     ];
     removed.forEach((name) => put(name));
     preserved.forEach((name) => put(name));
@@ -54,7 +80,10 @@ test('cleanup removes artifacts while preserving source, configuration, and exte
 
     run(['--dry-run']);
     removed.forEach((name) => assert.ok(existsSync(join(root, name)), `Preview deleted ${name}`));
-    assert.equal(spawnSync(process.execPath, [join(root, 'scripts/clean.mjs'), '--unknown']).status, 1);
+    assert.equal(
+      spawnSync(process.execPath, [join(root, 'scripts/clean.mjs'), '--unknown']).status,
+      1,
+    );
     run();
     removed.forEach((name) => assert.ok(!existsSync(join(root, name)), `Not removed: ${name}`));
     preserved.concat(['src/keep.ts', 'package-lock.json']).forEach((name) => {

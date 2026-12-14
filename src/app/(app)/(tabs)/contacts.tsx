@@ -29,12 +29,7 @@ import { getTabBarBottomClearance } from '@/lib/layout/bottom-chrome';
 import { syncPersonalConfigs } from '@/services/relay/personal-configs.service';
 import { useScreenshotPreviewStore } from '@/stores/screenshot-preview.store';
 import { useActiveAccount } from '@/stores/active-account.store';
-import {
-  radius,
-  spacing,
-  uiDensity,
-  useThemeColors,
-} from '@/theme';
+import { radius, spacing, uiDensity, useThemeColors } from '@/theme';
 
 export default function Contacts() {
   const { t } = useTranslation();
@@ -47,15 +42,29 @@ export default function Contacts() {
   const previewAnchor = useScreenshotPreviewStore((state) => state.timelineAnchorMs);
   const real = useContactEntries(preview ? null : accountPubkey);
   const selfName = t('conversations.note_to_self');
-  const previewConversations = useMemo(() => preview ? buildScreenshotConversations(previewAnchor) : [], [preview, previewAnchor]);
+  const previewConversations = useMemo(
+    () => (preview ? buildScreenshotConversations(previewAnchor) : []),
+    [preview, previewAnchor],
+  );
   const previewEntries = useMemo<ContactEntry[]>(() => {
     if (!preview) return [];
     const entries: ContactEntry[] = previewConversations.map(({ pubkey, name, picture }) => ({
-      pubkey, displayName: name, secondaryName: null, picture, hasResolvedName: true, index: getContactIndex(name, true),
+      pubkey,
+      displayName: name,
+      secondaryName: null,
+      picture,
+      hasResolvedName: true,
+      index: getContactIndex(name, true),
     }));
     if (accountPubkey) {
-      entries.push({ pubkey: accountPubkey, displayName: selfName, secondaryName: null,
-        picture: null, hasResolvedName: true, index: getContactIndex(selfName, true) });
+      entries.push({
+        pubkey: accountPubkey,
+        displayName: selfName,
+        secondaryName: null,
+        picture: null,
+        hasResolvedName: true,
+        index: getContactIndex(selfName, true),
+      });
     }
     return entries.sort((a, b) => compareContactIndexes(a.index, b.index));
   }, [accountPubkey, preview, previewConversations, selfName]);
@@ -66,7 +75,7 @@ export default function Contacts() {
     () => entries.filter((entry) => entry.pubkey !== accountPubkey),
     [accountPubkey, entries],
   );
-  const hasUnreadRequests = useHasUnreadRequests(preview ? '' : accountPubkey ?? '');
+  const hasUnreadRequests = useHasUnreadRequests(preview ? '' : (accountPubkey ?? ''));
   const focused = usePrimaryPaneFocused();
   const navigation = useNavigation();
   const groupedListRef = useRef<ContactSectionListHandle>(null);
@@ -126,36 +135,45 @@ export default function Contacts() {
   }
 
   return (
-    <PageSearch active={searchActive} focused={focused} tab
-      query={query} onChangeText={setQuery} placeholder={t('search.contacts_placeholder')}
-      onActivate={openSearch} onClose={exitSearch}
-      renderResults={(footer, topClearance) => filtered ? (
-        <FlatList
-          data={filtered}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          contentContainerStyle={{ paddingTop: topClearance }}
-          keyExtractor={(item) => item.pubkey}
-          renderItem={({ item }) => (
-            <ContactListItem
-              counterpartyPubkey={item.pubkey}
-              displayName={item.displayName}
-              secondaryName={item.secondaryName}
-              picture={item.picture}
-              liveDataEnabled={!preview}
-              onPress={() => openChat(item.pubkey)}
-            />
-          )}
-          ListEmptyComponent={
-            <View style={{ paddingTop: 48, alignItems: 'center' }}>
-              <AppText variant="body" tone="muted">
-                {t('search.empty')}
-              </AppText>
-            </View>
-          }
-          ListFooterComponent={footer}
-        />
-      ) : null}>
+    <PageSearch
+      active={searchActive}
+      focused={focused}
+      tab
+      query={query}
+      onChangeText={setQuery}
+      placeholder={t('search.contacts_placeholder')}
+      onActivate={openSearch}
+      onClose={exitSearch}
+      renderResults={(footer, topClearance) =>
+        filtered ? (
+          <FlatList
+            data={filtered}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            contentContainerStyle={{ paddingTop: topClearance }}
+            keyExtractor={(item) => item.pubkey}
+            renderItem={({ item }) => (
+              <ContactListItem
+                counterpartyPubkey={item.pubkey}
+                displayName={item.displayName}
+                secondaryName={item.secondaryName}
+                picture={item.picture}
+                liveDataEnabled={!preview}
+                onPress={() => openChat(item.pubkey)}
+              />
+            )}
+            ListEmptyComponent={
+              <View style={{ paddingTop: 48, alignItems: 'center' }}>
+                <AppText variant="body" tone="muted">
+                  {t('search.empty')}
+                </AppText>
+              </View>
+            }
+            ListFooterComponent={footer}
+          />
+        ) : null
+      }
+    >
       <AppScreen
         edges={[]}
         floatingTabBar
@@ -169,12 +187,16 @@ export default function Contacts() {
                 <View>
                   <FloatingIconButton
                     size={uiDensity.headerActionSize}
-                    onPress={() => { if (!preview) openInDetailPane('/add-contact'); }}
+                    onPress={() => {
+                      if (!preview) openInDetailPane('/add-contact');
+                    }}
                     icon={<UserPlus size={uiDensity.headerActionIconSize} color={c.text} />}
                     accessibilityLabel={t('contacts.add')}
                   />
                   {hasUnreadRequests ? (
-                    <NotificationDot style={{ position: 'absolute', top: 5, end: 5, pointerEvents: 'none' }} />
+                    <NotificationDot
+                      style={{ position: 'absolute', top: 5, end: 5, pointerEvents: 'none' }}
+                    />
                   ) : null}
                 </View>
               </View>
@@ -202,7 +224,7 @@ export default function Contacts() {
                 }}
               >
                 <IdentityListItem
-                  leading={(
+                  leading={
                     <View
                       style={{
                         width: uiDensity.contactAvatarSize,
@@ -215,9 +237,11 @@ export default function Contacts() {
                     >
                       <UsersGroup size={uiDensity.headerActionIconSize} color={c.text} />
                     </View>
-                  )}
+                  }
                   title={t('group.list_title')}
-                  onPress={() => { if (!preview) openInDetailPane('/groups'); }}
+                  onPress={() => {
+                    if (!preview) openInDetailPane('/groups');
+                  }}
                   active={selection.contactsItem === 'groups'}
                 />
                 {selfEntry ? (

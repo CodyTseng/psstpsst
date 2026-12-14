@@ -3,11 +3,7 @@ import { useLocalSearchParams, useNavigation } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ActivityIndicator,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { releaseCapture } from 'react-native-view-shot';
 
 import { AppFormScrollView } from '@/components/common/AppFormScrollView';
@@ -81,24 +77,15 @@ export default function AddCustomEmojiScreen() {
   const width = Number(widthParam);
   const height = Number(heightParam);
   const sourceValid =
-    !!sourceUri &&
-    Number.isFinite(width) &&
-    width > 0 &&
-    Number.isFinite(height) &&
-    height > 0;
-  const animatedGif = isAnimatedGifImage(
-    sourceMime,
-    sourceFileName,
-    sourceUri,
-  );
+    !!sourceUri && Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0;
+  const animatedGif = isAnimatedGifImage(sourceMime, sourceFileName, sourceUri);
   const [shortcode, setShortcode] = useState('');
   const [cropReady, setCropReady] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveCompleted, setSaveCompleted] = useState(false);
   const normalized = normalizeEmojiShortcode(shortcode);
   const valid = isValidEmojiShortcode(normalized);
-  const draftRequestValid =
-    !draftRequestId || hasEmojiDraftRequest(draftRequestId);
+  const draftRequestValid = !draftRequestId || hasEmojiDraftRequest(draftRequestId);
   const duplicate =
     !saving &&
     (draftRequestId
@@ -137,9 +124,7 @@ export default function AddCustomEmojiScreen() {
     if (duplicate) {
       void platform.confirmationDialog.notify({
         title: t(
-          draftRequestId
-            ? 'emoji.duplicate_shortcode'
-            : 'emoji.duplicate_standalone_shortcode',
+          draftRequestId ? 'emoji.duplicate_shortcode' : 'emoji.duplicate_standalone_shortcode',
         ),
         okLabel: t('common.ok'),
       });
@@ -150,10 +135,7 @@ export default function AddCustomEmojiScreen() {
       const save = (async () => {
         let capturedUri: string | undefined;
         try {
-          if (
-            draftRequestId &&
-            !hasEmojiDraftRequest(draftRequestId)
-          ) {
+          if (draftRequestId && !hasEmojiDraftRequest(draftRequestId)) {
             throw new Error('Emoji draft request is no longer available.');
           }
           const emoji = animatedGif
@@ -177,10 +159,7 @@ export default function AddCustomEmojiScreen() {
                 });
               })();
           if (draftRequestId) {
-            const completed = completeEmojiDraftRequest(
-              draftRequestId,
-              emoji,
-            );
+            const completed = completeEmojiDraftRequest(draftRequestId, emoji);
             if (!completed) {
               throw new Error('Emoji draft request is no longer available.');
             }
@@ -210,7 +189,8 @@ export default function AddCustomEmojiScreen() {
   if (invalidRoute) return <InvalidRouteRedirect />;
 
   return (
-    <AppScreen edges={[]}
+    <AppScreen
+      edges={[]}
       floatingHeader={
         <ScreenHeader
           title={t('emoji.name_custom_emoji')}
@@ -296,9 +276,7 @@ export default function AddCustomEmojiScreen() {
               value={shortcode}
               onChangeText={(value) =>
                 setShortcode(
-                  value
-                    .replace(/[^A-Za-z0-9_-]/g, '')
-                    .slice(0, MAX_EMOJI_SHORTCODE_LENGTH),
+                  value.replace(/[^A-Za-z0-9_-]/g, '').slice(0, MAX_EMOJI_SHORTCODE_LENGTH),
                 )
               }
               autoCapitalize="none"
@@ -314,13 +292,9 @@ export default function AddCustomEmojiScreen() {
               variant="primary"
               accessibilityState={{ busy: saving }}
               disabled={
-                saving ||
-                !draftRequestValid ||
-                (!animatedGif && !cropReady) ||
-                !valid ||
-                duplicate
+                saving || !draftRequestValid || (!animatedGif && !cropReady) || !valid || duplicate
               }
-              iconLeft={(
+              iconLeft={
                 <View
                   style={{
                     width: spacing.lg,
@@ -332,10 +306,14 @@ export default function AddCustomEmojiScreen() {
                   {saving ? (
                     <ActivityIndicator size={spacing.lg} color={c.accentForeground} />
                   ) : (
-                    <Plus strokeWidth={iconStrokeWidth.default} size={spacing.lg} color={c.accentForeground} />
+                    <Plus
+                      strokeWidth={iconStrokeWidth.default}
+                      size={spacing.lg}
+                      color={c.accentForeground}
+                    />
                   )}
                 </View>
-              )}
+              }
               onPress={beginSave}
             />
           </>

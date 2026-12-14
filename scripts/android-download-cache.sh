@@ -23,20 +23,20 @@ copy_sdk_archives() {
 }
 
 case "$mode" in
-  restore)
-    copy_directory "$cache/npm/_cacache" "$user_home/.npm/_cacache"
-    copy_directory "$cache/gradle/wrapper" "$user_home/.cache/gradlew-fdroid"
-    copy_directory "$cache/gradle/maven-files" "$user_home/.gradle/caches/modules-2/files-2.1"
-    copy_sdk_archives "$cache/sdk" "$sdk_cache"
-    ;;
-  save)
-    copy_directory "$user_home/.npm/_cacache" "$cache/npm/_cacache"
-    copy_directory "$user_home/.cache/gradlew-fdroid" "$cache/gradle/wrapper"
-    copy_directory "$user_home/.gradle/caches/modules-2/files-2.1" "$cache/gradle/maven-files"
-    copy_sdk_archives "$sdk_cache" "$cache/sdk"
-    ;;
-  *)
-    echo "Unknown download cache operation: $mode" >&2
-    exit 1
-    ;;
+restore)
+  copy_directory "$cache/npm/_cacache" "$user_home/.npm/_cacache"
+  copy_directory "$cache/gradle/wrapper" "$user_home/.cache/gradlew-fdroid"
+  copy_directory "$cache/gradle/maven-files" "$user_home/.gradle/caches/modules-2/files-2.1"
+  copy_sdk_archives "$cache/sdk" "$sdk_cache"
+  ;;
+save)
+  copy_directory "$user_home/.npm/_cacache" "$cache/npm/_cacache"
+  copy_directory "$user_home/.cache/gradlew-fdroid" "$cache/gradle/wrapper"
+  copy_directory "$user_home/.gradle/caches/modules-2/files-2.1" "$cache/gradle/maven-files"
+  copy_sdk_archives "$sdk_cache" "$cache/sdk"
+  ;;
+*)
+  echo "Unknown download cache operation: $mode" >&2
+  exit 1
+  ;;
 esac

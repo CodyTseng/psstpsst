@@ -78,7 +78,9 @@ test(
       let uploadBytes;
       let configReads = 0;
       let resolveFirstFrame;
-      const firstFrame = new Promise((resolve) => { resolveFirstFrame = resolve; });
+      const firstFrame = new Promise((resolve) => {
+        resolveFirstFrame = resolve;
+      });
       let attemptedNetwork = 0;
       await page.route('https://blocked.example/**', (route) => {
         attemptedNetwork++;
@@ -89,37 +91,83 @@ test(
         messages.push(m);
         if (m.type === 'psst.frameReady') {
           const frame = page.frames().find((candidate) => candidate.parentFrame());
-          resolveFirstFrame(await frame.evaluate(() => ({ painted: window.results.painted, loaded: document.readyState })));
+          resolveFirstFrame(
+            await frame.evaluate(() => ({
+              painted: window.results.painted,
+              loaded: document.readyState,
+            })),
+          );
           return;
         }
         if (m.type.startsWith('upload.transfer.')) {
-          if (m.type === 'upload.transfer.start') assert.equal(m.size,130000);
-          if (m.type === 'upload.transfer.chunk') uploadChunks.push(Buffer.from(m.data,'base64'));
+          if (m.type === 'upload.transfer.start') assert.equal(m.size, 130000);
+          if (m.type === 'upload.transfer.chunk') uploadChunks.push(Buffer.from(m.data, 'base64'));
           if (m.type === 'upload.transfer.end') {
-            uploadBytes=Buffer.concat(uploadChunks);
-            assert.equal(uploadBytes.length,130000);
-            assert(uploadBytes.every((byte,index)=>byte===index%251));
-            await page.evaluate((id)=>window.__hostReceive({type:'upload.upload.result',id,result:{ok:true,uploadId:'fixture-upload',status:'pending',rail:'blossom'}}),m.id);
-            await page.evaluate(()=>window.__hostReceive({type:'upload.status.changed',status:{ok:true,uploadId:'fixture-upload',status:'complete',rail:'blossom',url:'https://media.example/file',updatedAt:Date.now()}}));
+            uploadBytes = Buffer.concat(uploadChunks);
+            assert.equal(uploadBytes.length, 130000);
+            assert(uploadBytes.every((byte, index) => byte === index % 251));
+            await page.evaluate(
+              (id) =>
+                window.__hostReceive({
+                  type: 'upload.upload.result',
+                  id,
+                  result: {
+                    ok: true,
+                    uploadId: 'fixture-upload',
+                    status: 'pending',
+                    rail: 'blossom',
+                  },
+                }),
+              m.id,
+            );
+            await page.evaluate(() =>
+              window.__hostReceive({
+                type: 'upload.status.changed',
+                status: {
+                  ok: true,
+                  uploadId: 'fixture-upload',
+                  status: 'complete',
+                  rail: 'blossom',
+                  url: 'https://media.example/file',
+                  updatedAt: Date.now(),
+                },
+              }),
+            );
           }
-          await page.evaluate((m)=>window.__hostReceive({type:'psst.upload.ack',id:m.id,seq:m.seq}),m);
+          await page.evaluate(
+            (m) => window.__hostReceive({ type: 'psst.upload.ack', id: m.id, seq: m.seq }),
+            m,
+          );
           return;
         }
         let reply = { type: `${m.type}.result`, id: m.id };
         if (m.type === 'shell.ready')
           reply = {
             type: 'shell.init',
-            capabilities: { domains: ['shell', 'identity', 'storage', 'config', 'resource', 'upload'] },
+            capabilities: {
+              domains: ['shell', 'identity', 'storage', 'config', 'resource', 'upload'],
+            },
             services: [],
           };
         else if (m.type === 'identity.getPublicKey') reply.pubkey = 'a'.repeat(64);
         else if (m.type === 'storage.get') reply.value = 'value';
         else if (m.type === 'config.registerSchema') reply.ok = true;
         else if (m.type === 'config.get')
-          reply = ++configReads === 2 ? { type: 'config.values', id: m.id, error: 'permission-denied' }
-            : { type: 'config.values', id: m.id, values: { enabled: true } };
-        else if (m.type === 'upload.info') reply.info={rails:[{rail:'blossom',enabled:true}]};
-        else if (m.type === 'upload.status') reply.status={ok:true,uploadId:m.uploadId,status:'complete',rail:'blossom',url:'https://media.example/file',updatedAt:Date.now()};
+          reply =
+            ++configReads === 2
+              ? { type: 'config.values', id: m.id, error: 'permission-denied' }
+              : { type: 'config.values', id: m.id, values: { enabled: true } };
+        else if (m.type === 'upload.info')
+          reply.info = { rails: [{ rail: 'blossom', enabled: true }] };
+        else if (m.type === 'upload.status')
+          reply.status = {
+            ok: true,
+            uploadId: m.uploadId,
+            status: 'complete',
+            rail: 'blossom',
+            url: 'https://media.example/file',
+            updatedAt: Date.now(),
+          };
         else if (m.type === 'resource.bytes') {
           const svg = Buffer.from(
             '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="red"/></svg>',
@@ -152,10 +200,10 @@ test(
       assert.deepEqual(result.config, { enabled: true });
       assert.equal(result.configDenied, 'permission-denied');
       assert.equal(result.imageType, 'image/png');
-      assert.equal(result.upload.status,'pending');
-      assert.equal(result.uploadStatus.status,'complete');
-      assert.deepEqual(result.uploadStatuses,['complete']);
-      assert.equal(uploadChunks.length,3);
+      assert.equal(result.upload.status, 'pending');
+      assert.equal(result.uploadStatus.status, 'complete');
+      assert.deepEqual(result.uploadStatuses, ['complete']);
+      assert.equal(uploadChunks.length, 3);
       assert.equal(result.domains.includes('dm'), false);
       assert.equal(await frame.evaluate(() => typeof window.nostr?.getPublicKey), 'function');
       assert.ok(messages.some((message) => message.type === 'storage.set'));
@@ -164,28 +212,63 @@ test(
         ['#09090B', 'rgb(9, 9, 11)', '#F2F2F7', 'rgb(242, 242, 247)'],
       ]) {
         const canvasPage = await browser.newPage();
-        await canvasPage.setContent(await buildDocument(
-          '<script>window.firstBackground=getComputedStyle(document.documentElement).backgroundColor;</script><main>Canvas</main>',
-          [], 'Canvas fixture', background,
-        ));
+        await canvasPage.setContent(
+          await buildDocument(
+            '<script>window.firstBackground=getComputedStyle(document.documentElement).backgroundColor;</script><main>Canvas</main>',
+            [],
+            'Canvas fixture',
+            background,
+          ),
+        );
         const canvasFrame = canvasPage.frames().find((candidate) => candidate.parentFrame());
         await canvasFrame.waitForFunction(() => window.firstBackground);
         assert.equal(await canvasFrame.evaluate(() => window.firstBackground), expected);
-        assert.deepEqual(await canvasPage.evaluate(() => [document.documentElement, document.body, document.querySelector('iframe')]
-          .map((element) => getComputedStyle(element).backgroundColor)), [expected, expected, expected]);
+        assert.deepEqual(
+          await canvasPage.evaluate(() =>
+            [document.documentElement, document.body, document.querySelector('iframe')].map(
+              (element) => getComputedStyle(element).backgroundColor,
+            ),
+          ),
+          [expected, expected, expected],
+        );
         // Container theme changes also work when the app has not requested THEME.
-        await canvasPage.evaluate((background) => window.__hostReceive({ type: 'theme.changed', theme: { colors: { background } } }), changed);
-        await canvasFrame.waitForFunction((expected) => getComputedStyle(document.documentElement).backgroundColor === expected, changedExpected);
-        assert.equal(await canvasPage.evaluate(() => getComputedStyle(document.body).backgroundColor), changedExpected);
+        await canvasPage.evaluate(
+          (background) =>
+            window.__hostReceive({ type: 'theme.changed', theme: { colors: { background } } }),
+          changed,
+        );
+        await canvasFrame.waitForFunction(
+          (expected) => getComputedStyle(document.documentElement).backgroundColor === expected,
+          changedExpected,
+        );
+        assert.equal(
+          await canvasPage.evaluate(() => getComputedStyle(document.body).backgroundColor),
+          changedExpected,
+        );
         // An app's own stylesheet still controls its page fill.
         await canvasFrame.evaluate(() => {
           const style = document.createElement('style');
           style.textContent = 'html{background-color:rgb(12,34,56)}';
           document.head.appendChild(style);
         });
-        await canvasPage.evaluate((background) => window.__hostReceive({ type: 'theme.changed', theme: { colors: { background } } }), background);
-        await canvasFrame.waitForFunction((background) => getComputedStyle(document.documentElement).getPropertyValue('--psst-host-background').trim() === background, background);
-        assert.equal(await canvasFrame.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(12, 34, 56)');
+        await canvasPage.evaluate(
+          (background) =>
+            window.__hostReceive({ type: 'theme.changed', theme: { colors: { background } } }),
+          background,
+        );
+        await canvasFrame.waitForFunction(
+          (background) =>
+            getComputedStyle(document.documentElement)
+              .getPropertyValue('--psst-host-background')
+              .trim() === background,
+          background,
+        );
+        assert.equal(
+          await canvasFrame.evaluate(
+            () => getComputedStyle(document.documentElement).backgroundColor,
+          ),
+          'rgb(12, 34, 56)',
+        );
         await canvasPage.close();
       }
     } finally {

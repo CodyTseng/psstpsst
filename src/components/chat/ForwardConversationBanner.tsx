@@ -7,7 +7,10 @@ import { StyleSheet, View } from 'react-native';
 import { openSharedConversation } from '@/components/navigation/open-shared-conversation';
 import { AppText } from '@/components/common/AppText';
 import { InteractionOverlay } from '@/components/common/InteractionOverlay';
-import { InteractivePressable, supportsHoverPointer } from '@/components/common/InteractivePressable';
+import {
+  InteractivePressable,
+  supportsHoverPointer,
+} from '@/components/common/InteractivePressable';
 import { useDirectionalIconStyle } from '@/i18n/direction';
 import { dismissForwardNotice } from '@/services/conversation/forward-notice';
 import { useForwardNotice } from '@/stores/forward-notice.store';
@@ -17,7 +20,10 @@ import { iconStrokeWidth } from '@/theme/icons';
 const VISIBLE_MS = 2000;
 
 /** Multi-target sends are quiet acknowledgements; only one target offers a link. */
-export function ForwardConversationBanner({ accountPubkey, sourceConversationKey }: {
+export function ForwardConversationBanner({
+  accountPubkey,
+  sourceConversationKey,
+}: {
   accountPubkey: string;
   sourceConversationKey: string;
 }) {
@@ -45,19 +51,43 @@ export function ForwardConversationBanner({ accountPubkey, sourceConversationKey
   };
   const onHoverOut = () => setHoveredNoticeId(null);
   const cardStyle = {
-    backgroundColor: c.surfaceElevated, borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth, borderColor: c.border, overflow: 'hidden',
+    backgroundColor: c.surfaceElevated,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: c.border,
+    overflow: 'hidden',
   } as const;
   const content = (linked: boolean) => (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
-      paddingHorizontal: spacing.md, paddingVertical: spacing.sm, minHeight: uiDensity.composerActionSize }}>
-      <Check size={spacing.lg} color={c.textMuted} strokeWidth={iconStrokeWidth.compact} accessible={false} />
-      <AppText variant="caption" tone="muted" style={{ flex: 1 }}>{t('share.sent')}</AppText>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.sm,
+        paddingHorizontal: spacing.md,
+        paddingVertical: spacing.sm,
+        minHeight: uiDensity.composerActionSize,
+      }}
+    >
+      <Check
+        size={spacing.lg}
+        color={c.textMuted}
+        strokeWidth={iconStrokeWidth.compact}
+        accessible={false}
+      />
+      <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
+        {t('share.sent')}
+      </AppText>
       {linked ? (
         <>
-          <AppText variant="caption" tone="accent" style={{ flexShrink: 1 }}>{t('share.enter_conversation')}</AppText>
-          <ChevronRight size={spacing.lg} color={c.accent}
-            strokeWidth={iconStrokeWidth.default} style={directionalStyle} />
+          <AppText variant="caption" tone="accent" style={{ flexShrink: 1 }}>
+            {t('share.enter_conversation')}
+          </AppText>
+          <ChevronRight
+            size={spacing.lg}
+            color={c.accent}
+            strokeWidth={iconStrokeWidth.default}
+            style={directionalStyle}
+          />
         </>
       ) : null}
     </View>
@@ -76,7 +106,9 @@ export function ForwardConversationBanner({ accountPubkey, sourceConversationKey
           onHoverIn={onHoverIn}
           onHoverOut={onHoverOut}
           accessibilityRole="button"
-          accessibilityLabel={[target.name, t('share.sent'), t('share.enter_conversation')].filter(Boolean).join(', ')}
+          accessibilityLabel={[target.name, t('share.sent'), t('share.enter_conversation')]
+            .filter(Boolean)
+            .join(', ')}
           fallbackHoverOpacity={false}
           style={cardStyle}
         >

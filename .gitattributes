@@ -1,3 +1,34 @@
+# Keep formatter inputs and the POSIX hook on LF even with core.autocrlf=true.
+*.js text eol=lf
+*.cjs text eol=lf
+*.mjs text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.css text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.rs text eol=lf
+*.c text eol=lf
+*.cc text eol=lf
+*.cpp text eol=lf
+*.h text eol=lf
+*.hpp text eol=lf
+*.m text eol=lf
+*.mm text eol=lf
+*.swift text eol=lf
+*.kt text eol=lf
+*.py text eol=lf
+*.sh text eol=lf
+*.ps1 text eol=lf
+.husky/pre-commit text eol=lf
+
+# Preserve upstream sources verbatim.
+**/vendor/** -text !eol
+**/secp256k1/** -text !eol
+**/shared/scrypt/** -text !eol
+
 # Preserve reviewed upstream notice bytes across platforms.
 licenses/third-party/**/*.txt -text
 licenses/third-party/**/*.json text eol=lf

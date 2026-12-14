@@ -7,7 +7,9 @@ import {
 
 const hidden = (key: string, cutoff: number | null = null, accountPubkey = 'account') =>
   isConversationDeletionHidden(useConversationDeletionStore.getState().hidden, {
-    accountPubkey, conversationKey: key, deletedOrderAt: cutoff,
+    accountPubkey,
+    conversationKey: key,
+    deletedOrderAt: cutoff,
   });
 
 beforeEach(() => jest.useFakeTimers());
@@ -37,7 +39,12 @@ it('hides rows immediately and undoes all scheduled removals without touching hi
 
 it('keeps a stale row hidden across commit and accepts the reopened conversation', async () => {
   let finish!: (cutoff: number) => void;
-  const commit = jest.fn(() => new Promise<number>(resolve => { finish = resolve; }));
+  const commit = jest.fn(
+    () =>
+      new Promise<number>((resolve) => {
+        finish = resolve;
+      }),
+  );
   const deletion = { commit, onError: jest.fn() };
   scheduleConversationDeletion('account', 'first', deletion);
   scheduleConversationDeletion('account', 'first', deletion);
@@ -58,7 +65,9 @@ it('keeps a stale row hidden across commit and accepts the reopened conversation
 it('restores the row if permanent deletion fails', async () => {
   const onError = jest.fn();
   scheduleConversationDeletion('account', 'first', {
-    commit: async () => { throw new Error('Database is unavailable'); },
+    commit: async () => {
+      throw new Error('Database is unavailable');
+    },
     onError,
   });
   await jest.advanceTimersByTimeAsync(5000);

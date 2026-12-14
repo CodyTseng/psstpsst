@@ -11,11 +11,22 @@ export function isRoutingSettingsKind(kind: number): boolean {
 }
 
 export function routingSettingsSlot(accountPubkey: string, kind: number) {
-  return and(eq(routingSettingsEdits.accountPubkey, accountPubkey), eq(routingSettingsEdits.kind, kind));
+  return and(
+    eq(routingSettingsEdits.accountPubkey, accountPubkey),
+    eq(routingSettingsEdits.kind, kind),
+  );
 }
 
-export async function readRoutingSettingsEdit(accountPubkey: string, kind: number, tx: Database = db) {
-  const [row] = await tx.select().from(routingSettingsEdits).where(routingSettingsSlot(accountPubkey, kind)).limit(1);
+export async function readRoutingSettingsEdit(
+  accountPubkey: string,
+  kind: number,
+  tx: Database = db,
+) {
+  const [row] = await tx
+    .select()
+    .from(routingSettingsEdits)
+    .where(routingSettingsSlot(accountPubkey, kind))
+    .limit(1);
   return row;
 }
 
@@ -24,15 +35,25 @@ export async function persistRoutingSettingsEvent(event: Event, tx: Database): P
   const accountPubkey = event.pubkey;
   const updatedAt = event.created_at;
   if (event.kind === 10050) {
-    const urls = normalizeRelayUrls(event.tags.filter(([name, url]) => name === 'relay' && url).map(tag => tag[1]));
+    const urls = normalizeRelayUrls(
+      event.tags.filter(([name, url]) => name === 'relay' && url).map((tag) => tag[1]),
+    );
     await tx.delete(relayLists).where(eq(relayLists.accountPubkey, accountPubkey)).run();
     for (const relayUrl of urls) {
-      await tx.insert(relayLists).values({ accountPubkey, relayUrl, updatedAt, read: false, write: false }).run();
+      await tx
+        .insert(relayLists)
+        .values({ accountPubkey, relayUrl, updatedAt, read: false, write: false })
+        .run();
     }
   } else if (event.kind === 10063) {
-    const urls = normalizeBlossomUrls(event.tags.filter(([name, url]) => name === 'server' && url).map(tag => tag[1]));
+    const urls = normalizeBlossomUrls(
+      event.tags.filter(([name, url]) => name === 'server' && url).map((tag) => tag[1]),
+    );
     if (!urls.length) return;
-    await tx.delete(mediaServerLists).where(eq(mediaServerLists.accountPubkey, accountPubkey)).run();
+    await tx
+      .delete(mediaServerLists)
+      .where(eq(mediaServerLists.accountPubkey, accountPubkey))
+      .run();
     for (const serverUrl of urls) {
       await tx.insert(mediaServerLists).values({ accountPubkey, serverUrl, updatedAt }).run();
     }

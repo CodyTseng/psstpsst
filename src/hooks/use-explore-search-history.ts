@@ -4,7 +4,10 @@ import { subscribeExploreVisits } from '@/services/explore/visits';
 import { platform } from '@/platform';
 
 export function useExploreSearchHistory(account: string | null, active: boolean, query: string) {
-  const [history, setHistory] = useState<{ account: string | null; addresses: string[] }>({ account: null, addresses: [] });
+  const [history, setHistory] = useState<{ account: string | null; addresses: string[] }>({
+    account: null,
+    addresses: [],
+  });
   useEffect(() => {
     if (!account || !active) return;
     let cancelled = false;
@@ -12,9 +15,11 @@ export function useExploreSearchHistory(account: string | null, active: boolean,
     let timer: ReturnType<typeof setTimeout> | undefined;
     const read = () => {
       const started = ++revision;
-      void readSearchHistory(account).then(addresses => {
-        if (!cancelled && started === revision) setHistory({ account, addresses });
-      }).catch(error => console.warn('[explore] Failed to read website history', error));
+      void readSearchHistory(account)
+        .then((addresses) => {
+          if (!cancelled && started === revision) setHistory({ account, addresses });
+        })
+        .catch((error) => console.warn('[explore] Failed to read website history', error));
     };
     const refresh = () => {
       if (timer) clearTimeout(timer);
@@ -23,16 +28,23 @@ export function useExploreSearchHistory(account: string | null, active: boolean,
       timer = setTimeout(read, 40);
     };
     read();
-    const stopVisits = subscribeExploreVisits(visit => { if (visit.accountPubkey === account) refresh(); });
-    const stopDatabase = platform.database?.addChangeListener?.(event => {
+    const stopVisits = subscribeExploreVisits((visit) => {
+      if (visit.accountPubkey === account) refresh();
+    });
+    const stopDatabase = platform.database?.addChangeListener?.((event) => {
       if (event.tableName === 'explore_history') refresh();
     });
     return () => {
       cancelled = true;
       if (timer) clearTimeout(timer);
-      stopVisits(); stopDatabase?.();
+      stopVisits();
+      stopDatabase?.();
     };
   }, [account, active]);
-  const suggestions = useMemo(() => active && history.account === account ? matchSearchHistory(history.addresses, query) : [], [active, history, account, query]);
+  const suggestions = useMemo(
+    () =>
+      active && history.account === account ? matchSearchHistory(history.addresses, query) : [],
+    [active, history, account, query],
+  );
   return { suggestions };
 }

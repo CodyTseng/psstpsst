@@ -37,17 +37,22 @@ export default function LoginNsec() {
   }
 
   return (
-    <OnboardingFormLayout
-      title={t('login.nsec.title')}
-      contentContainerStyle={{ flexGrow: 1 }}
-    >
+    <OnboardingFormLayout title={t('login.nsec.title')} contentContainerStyle={{ flexGrow: 1 }}>
       <AppText variant="body" tone="muted">
         {t('login.nsec.subtitle')}
       </AppText>
 
-      <AppInput ref={inputRef} placeholder={t('login.nsec.placeholder')} value={nsec}
-        onChangeText={setNsec} autoCapitalize="none" autoCorrect={false} secureTextEntry
-        editable={!loading} error={error ?? undefined} />
+      <AppInput
+        ref={inputRef}
+        placeholder={t('login.nsec.placeholder')}
+        value={nsec}
+        onChangeText={setNsec}
+        autoCapitalize="none"
+        autoCorrect={false}
+        secureTextEntry
+        editable={!loading}
+        error={error ?? undefined}
+      />
 
       <AppButton
         label={t('login.nsec.submit')}

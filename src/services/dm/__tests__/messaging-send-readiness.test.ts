@@ -11,7 +11,9 @@ afterEach(() => cancelMessagingSendPreparation());
 it('keeps sends pending until startup completes', async () => {
   beginMessagingSendPreparation('account');
   let settled = false;
-  const waiting = waitForMessagingSendReadiness('account').then(() => { settled = true; });
+  const waiting = waitForMessagingSendReadiness('account').then(() => {
+    settled = true;
+  });
 
   await Promise.resolve();
   expect(settled).toBe(false);

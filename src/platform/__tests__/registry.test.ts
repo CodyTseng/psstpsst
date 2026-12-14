@@ -50,5 +50,4 @@ describe('platform registry', () => {
       expect(() => Reflect.get(platform, 'secureStorage')).toThrow();
     });
   });
-
 });

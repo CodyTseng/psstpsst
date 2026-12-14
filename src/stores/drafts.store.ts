@@ -90,7 +90,10 @@ function scheduleWrite(accountPubkey: string, conversationKey: string, text: str
   const id = `${accountPubkey}\n${conversationKey}`;
   pending.set(id, { accountPubkey, conversationKey, text });
   clearTimer(id);
-  writeTimers.set(id, setTimeout(() => flushPending(id), DEBOUNCE_MS));
+  writeTimers.set(
+    id,
+    setTimeout(() => flushPending(id), DEBOUNCE_MS),
+  );
 }
 
 function flushWrite(accountPubkey: string, conversationKey: string, text: string): void {

@@ -177,13 +177,15 @@ describe('placeTouchMessageActionMenu', () => {
   });
 
   it('clips the stationary bubble when neither gutter fits the full menu', () => {
-    expect(placeTouchMessageActionMenu({
-      ...touchBase,
-      bubbleTop: 335,
-      bubbleBottom: 385,
-      safeBottom: 710,
-      menuHeight: 350,
-    })).toEqual({
+    expect(
+      placeTouchMessageActionMenu({
+        ...touchBase,
+        bubbleTop: 335,
+        bubbleBottom: 385,
+        safeBottom: 710,
+        menuHeight: 350,
+      }),
+    ).toEqual({
       visibleTop: 335,
       visibleBottom: 350,
       pillTop: 276,
@@ -315,14 +317,16 @@ describe('placeDesktopMessageActionMenu', () => {
   });
 
   it('stacks below the pointer when neither surface clears it horizontally', () => {
-    expect(placeDesktopMessageActionMenu({
-      ...base,
-      safeRight: 368,
-      anchor: { x: 190, y: 110 },
-      menuWidth: 184,
-      pillWidth: 308,
-      pillHeight: 44,
-    })).toEqual({
+    expect(
+      placeDesktopMessageActionMenu({
+        ...base,
+        safeRight: 368,
+        anchor: { x: 190, y: 110 },
+        menuWidth: 184,
+        pillWidth: 308,
+        pillHeight: 44,
+      }),
+    ).toEqual({
       menuLeft: 12,
       menuTop: 120,
       menuHeight: 250,
@@ -332,15 +336,17 @@ describe('placeDesktopMessageActionMenu', () => {
   });
 
   it('flips both surfaces above the pointer when only the menu fits below it', () => {
-    expect(placeDesktopMessageActionMenu({
-      ...base,
-      safeRight: 368,
-      anchor: { x: 190, y: 440 },
-      menuWidth: 184,
-      menuHeight: 247,
-      pillWidth: 296,
-      pillHeight: 44,
-    })).toEqual({
+    expect(
+      placeDesktopMessageActionMenu({
+        ...base,
+        safeRight: 368,
+        anchor: { x: 190, y: 440 },
+        menuWidth: 184,
+        menuHeight: 247,
+        pillWidth: 296,
+        pillHeight: 44,
+      }),
+    ).toEqual({
       menuLeft: 12,
       menuTop: 135,
       menuHeight: 247,
@@ -349,42 +355,69 @@ describe('placeDesktopMessageActionMenu', () => {
     });
   });
 
-  it.each([true, false])('keeps narrow-window controls within the viewport for reaction pill=%s', (showPill) => {
-    const input = {
-      ...base, safeRight: 368, safeBottom: 468,
-      menuWidth: 184, menuHeight: 280, pillWidth: 308, pillHeight: 44, showPill,
-    };
-    for (const x of [1, 75, 150, 190, 230, 286, 350, 379]) {
-      for (const y of [1, 30, 60, 130, 230, 300, 450, 479]) {
-        const result = placeDesktopMessageActionMenu({ ...input, anchor: { x, y } });
-        const menu = { left: result.menuLeft, top: result.menuTop, width: input.menuWidth, height: result.menuHeight };
-        const pill = { left: result.pillLeft, top: result.pillTop, width: input.pillWidth, height: input.pillHeight };
-        for (const rect of showPill ? [menu, pill] : [menu]) {
-          expect(rect.left).toBeGreaterThanOrEqual(input.safeLeft);
-          expect(rect.left + rect.width).toBeLessThanOrEqual(input.safeRight);
-          expect(rect.top).toBeGreaterThanOrEqual(input.safeTop);
-          expect(rect.top + rect.height).toBeLessThanOrEqual(input.safeBottom);
-          expect(rect.left >= x + input.gap || rect.left + rect.width <= x - input.gap ||
-            rect.top >= y + input.gap || rect.top + rect.height <= y - input.gap).toBe(true);
-        }
-        if (showPill) {
-          expect(pill.top + pill.height <= menu.top || menu.top + menu.height <= pill.top).toBe(true);
+  it.each([true, false])(
+    'keeps narrow-window controls within the viewport for reaction pill=%s',
+    (showPill) => {
+      const input = {
+        ...base,
+        safeRight: 368,
+        safeBottom: 468,
+        menuWidth: 184,
+        menuHeight: 280,
+        pillWidth: 308,
+        pillHeight: 44,
+        showPill,
+      };
+      for (const x of [1, 75, 150, 190, 230, 286, 350, 379]) {
+        for (const y of [1, 30, 60, 130, 230, 300, 450, 479]) {
+          const result = placeDesktopMessageActionMenu({ ...input, anchor: { x, y } });
+          const menu = {
+            left: result.menuLeft,
+            top: result.menuTop,
+            width: input.menuWidth,
+            height: result.menuHeight,
+          };
+          const pill = {
+            left: result.pillLeft,
+            top: result.pillTop,
+            width: input.pillWidth,
+            height: input.pillHeight,
+          };
+          for (const rect of showPill ? [menu, pill] : [menu]) {
+            expect(rect.left).toBeGreaterThanOrEqual(input.safeLeft);
+            expect(rect.left + rect.width).toBeLessThanOrEqual(input.safeRight);
+            expect(rect.top).toBeGreaterThanOrEqual(input.safeTop);
+            expect(rect.top + rect.height).toBeLessThanOrEqual(input.safeBottom);
+            expect(
+              rect.left >= x + input.gap ||
+                rect.left + rect.width <= x - input.gap ||
+                rect.top >= y + input.gap ||
+                rect.top + rect.height <= y - input.gap,
+            ).toBe(true);
+          }
+          if (showPill) {
+            expect(pill.top + pill.height <= menu.top || menu.top + menu.height <= pill.top).toBe(
+              true,
+            );
+          }
         }
       }
-    }
-  });
+    },
+  );
 
   it('lets the action menu scroll on the roomier side of a centered click', () => {
-    expect(placeDesktopMessageActionMenu({
-      ...base,
-      safeRight: 368,
-      safeBottom: 468,
-      anchor: { x: 190, y: 230 },
-      menuWidth: 184,
-      menuHeight: 280,
-      pillWidth: 308,
-      pillHeight: 44,
-    })).toEqual({
+    expect(
+      placeDesktopMessageActionMenu({
+        ...base,
+        safeRight: 368,
+        safeBottom: 468,
+        anchor: { x: 190, y: 230 },
+        menuWidth: 184,
+        menuHeight: 280,
+        pillWidth: 308,
+        pillHeight: 44,
+      }),
+    ).toEqual({
       menuLeft: 12,
       menuTop: 240,
       menuHeight: 228,

@@ -18,7 +18,11 @@ import { useLicenseCatalog, useProjectNotices } from '@/hooks/use-licenses';
 import { routeOpaqueIdParam } from '@/lib/navigation/route-params';
 import { useDirectionalIconStyle } from '@/i18n/direction';
 import { IS_ELECTRON } from '@/lib/platform';
-import { openProjectUrl, openRuntimeNotices, type NoticeChunk } from '@/services/licenses/licenses.service';
+import {
+  openProjectUrl,
+  openRuntimeNotices,
+  type NoticeChunk,
+} from '@/services/licenses/licenses.service';
 import { spacing, useThemeColors } from '@/theme';
 
 const EMPTY_CHUNKS: readonly NoticeChunk[] = [];
@@ -28,10 +32,14 @@ function renderChunk({ item }: { item: NoticeChunk }) {
     <View>
       {item.title ? (
         <View style={{ paddingTop: spacing.xl, paddingBottom: spacing.md }}>
-          <AppText variant="caption" tone="muted" selectable>{item.title}</AppText>
+          <AppText variant="caption" tone="muted" selectable>
+            {item.title}
+          </AppText>
         </View>
       ) : null}
-      <AppText selectable language="en">{item.text}</AppText>
+      <AppText selectable language="en">
+        {item.text}
+      </AppText>
     </View>
   );
 }
@@ -57,11 +65,7 @@ export default function OpenSourceProject() {
   };
   if (!parsedId) return <InvalidRouteRedirect />;
   return (
-    <AppScreen edges={['bottom']}
-      floatingHeader={
-        <ScreenHeader title={t('licenses.details')} />
-      }
-    >
+    <AppScreen edges={['bottom']} floatingHeader={<ScreenHeader title={t('licenses.details')} />}>
       <FlatList
         key={id}
         data={chunks ?? EMPTY_CHUNKS}
@@ -70,37 +74,72 @@ export default function OpenSourceProject() {
         initialNumToRender={3}
         maxToRenderPerBatch={3}
         windowSize={3}
-        contentContainerStyle={{ paddingTop: titleClearance + spacing.sm,
-          paddingHorizontal: spacing.lg, paddingBottom: spacing['3xl'] }}
-        ListHeaderComponent={project ? (
-          <View style={{ gap: spacing.xl }}>
-            <View style={{ gap: spacing.sm }}>
-              <AppText variant="title" selectable>{project.name}</AppText>
-              {project.version ? <AppText tone="muted">{t('about.version', { version: project.version })}</AppText> : null}
-              <AppText tone="muted" selectable>{project.license || t('licenses.see_notices')}</AppText>
+        contentContainerStyle={{
+          paddingTop: titleClearance + spacing.sm,
+          paddingHorizontal: spacing.lg,
+          paddingBottom: spacing['3xl'],
+        }}
+        ListHeaderComponent={
+          project ? (
+            <View style={{ gap: spacing.xl }}>
+              <View style={{ gap: spacing.sm }}>
+                <AppText variant="title" selectable>
+                  {project.name}
+                </AppText>
+                {project.version ? (
+                  <AppText tone="muted">{t('about.version', { version: project.version })}</AppText>
+                ) : null}
+                <AppText tone="muted" selectable>
+                  {project.license || t('licenses.see_notices')}
+                </AppText>
+              </View>
+              {project.repository || project.website ? (
+                <ListGroup>
+                  {project.repository ? (
+                    <ListRow
+                      title={t('licenses.repository')}
+                      trailing={external}
+                      onPress={() => openUrl(project.repository!)}
+                    />
+                  ) : null}
+                  {project.website && project.website !== project.repository ? (
+                    <ListRow
+                      title={t('licenses.website')}
+                      trailing={external}
+                      onPress={() => openUrl(project.website!)}
+                    />
+                  ) : null}
+                </ListGroup>
+              ) : null}
+              {IS_ELECTRON && project.name === 'electron' ? (
+                <ListRow
+                  title={t('licenses.runtime_notices')}
+                  trailing={external}
+                  onPress={() => {
+                    setLinkError(false);
+                    void openRuntimeNotices().catch(() => setLinkError(true));
+                  }}
+                />
+              ) : null}
+              <SectionLabel>{t('licenses.notices')}</SectionLabel>
             </View>
-            {project.repository || project.website ? (
-              <ListGroup>
-                {project.repository ? <ListRow title={t('licenses.repository')} trailing={external}
-                  onPress={() => openUrl(project.repository!)} /> : null}
-                {project.website && project.website !== project.repository ? <ListRow title={t('licenses.website')} trailing={external}
-                  onPress={() => openUrl(project.website!)} /> : null}
-              </ListGroup>
-            ) : null}
-            {IS_ELECTRON && project.name === 'electron' ? (
-              <ListRow title={t('licenses.runtime_notices')} trailing={external}
-                onPress={() => {
-                  setLinkError(false);
-                  void openRuntimeNotices().catch(() => setLinkError(true));
-                }} />
-            ) : null}
-            <SectionLabel>{t('licenses.notices')}</SectionLabel>
-          </View>
-        ) : null}
-        ListEmptyComponent={catalogError ? <View style={{ padding: spacing.xl }}><AppButton variant="secondary" label={t('common.retry')} onPress={retryCatalog} /></View> :
-          catalog && !project ? <LicenseState title={t('licenses.not_found')} /> :
-          error ? <View style={{ padding: spacing.xl }}><AppButton variant="secondary" label={t('common.retry')} onPress={retry} /></View> :
-          project ? <View style={{ padding: spacing.xl }} /> : null}
+          ) : null
+        }
+        ListEmptyComponent={
+          catalogError ? (
+            <View style={{ padding: spacing.xl }}>
+              <AppButton variant="secondary" label={t('common.retry')} onPress={retryCatalog} />
+            </View>
+          ) : catalog && !project ? (
+            <LicenseState title={t('licenses.not_found')} />
+          ) : error ? (
+            <View style={{ padding: spacing.xl }}>
+              <AppButton variant="secondary" label={t('common.retry')} onPress={retry} />
+            </View>
+          ) : project ? (
+            <View style={{ padding: spacing.xl }} />
+          ) : null
+        }
       />
     </AppScreen>
   );

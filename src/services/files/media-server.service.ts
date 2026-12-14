@@ -3,23 +3,32 @@ import type { Event } from 'nostr-tools';
 
 import { db } from '@/db/client';
 import { mediaServerLists } from '@/db/schema';
-import { DEFAULT_BLOSSOM_SERVERS, normalizeBlossomUrl, normalizeBlossomUrls, normalizeAdvertisedBlossomUrl } from '@/lib/nostr/blossom-url';
+import {
+  DEFAULT_BLOSSOM_SERVERS,
+  normalizeBlossomUrl,
+  normalizeBlossomUrls,
+  normalizeAdvertisedBlossomUrl,
+} from '@/lib/nostr/blossom-url';
 
-import { canApplyConfigurationEvent, saveRoutingSettings } from '../relay/configuration-publish.service';
+import {
+  canApplyConfigurationEvent,
+  saveRoutingSettings,
+} from '../relay/configuration-publish.service';
 import { DISCOVERY_RELAYS } from '@/lib/nostr/relay-url';
 import { publicUrl } from '../napplet/protocol';
 import { fetchReplaceable, peerMetaRelays } from '../relay/relay-router';
 import { loadCachedReplaceableEvent } from '../relay/replaceable-events.service';
-import { persistRoutingSettingsEvent, readRoutingSettingsEdit } from '../relay/routing-settings-edits';
+import {
+  persistRoutingSettingsEvent,
+  readRoutingSettingsEdit,
+} from '../relay/routing-settings-edits';
 
 /** BUD-03 "User Server List" — the account's preferred Blossom media servers. */
 export const KIND_BLOSSOM_SERVER_LIST = 10063;
 
 /** Parse media-server URLs out of a kind-10063 event's `server` tags. */
 function parseServerTags(event: Event): string[] {
-  return normalizeBlossomUrls(event.tags
-    .filter((t) => t[0] === 'server' && t[1])
-    .map(t => t[1]));
+  return normalizeBlossomUrls(event.tags.filter((t) => t[0] === 'server' && t[1]).map((t) => t[1]));
 }
 
 /** Load the account's stored media servers (in order), falling back to defaults. */
@@ -42,9 +51,17 @@ export async function loadSenderMediaServers(senderPubkey: string): Promise<stri
   const event = await loadCachedReplaceableEvent(key, {
     relays: async () => {
       const hints = await peerMetaRelays(senderPubkey).catch(() => []);
-      return [...new Set([...hints, ...DISCOVERY_RELAYS].flatMap((hint) => {
-        try { return [publicUrl(hint, true)]; } catch { return []; }
-      }))];
+      return [
+        ...new Set(
+          [...hints, ...DISCOVERY_RELAYS].flatMap((hint) => {
+            try {
+              return [publicUrl(hint, true)];
+            } catch {
+              return [];
+            }
+          }),
+        ),
+      ];
     },
     query: async (relays) => {
       const fetched = await fetchReplaceable(relays, key.kind, key.pubkey);
@@ -55,7 +72,11 @@ export async function loadSenderMediaServers(senderPubkey: string): Promise<stri
   const servers = new Set<string>();
   for (const [type, value] of event.tags) {
     if (type !== 'server' || !value) continue;
-    try { servers.add(normalizeAdvertisedBlossomUrl(value)); } catch { /* An authenticated hint is still an untrusted URL. */ }
+    try {
+      servers.add(normalizeAdvertisedBlossomUrl(value));
+    } catch {
+      /* An authenticated hint is still an untrusted URL. */
+    }
     if (servers.size === 8) break;
   }
   return [...servers];
@@ -90,8 +111,12 @@ export async function applyMediaServersEvent(
     .where(eq(mediaServerLists.accountPubkey, accountPubkey))
     .orderBy(sql`rowid`);
   const localTs = rows.reduce((max, r) => Math.max(max, r.updatedAt), 0);
-  if (event.created_at < localTs || (event.created_at === localTs &&
-    normalizeBlossomUrls(rows.map(row => row.serverUrl)).join('\n') === servers.join('\n'))) return;
+  if (
+    event.created_at < localTs ||
+    (event.created_at === localTs &&
+      normalizeBlossomUrls(rows.map((row) => row.serverUrl)).join('\n') === servers.join('\n'))
+  )
+    return;
 
   await db.transaction(async (tx) => {
     if (!(await canApplyConfigurationEvent(accountPubkey, event.kind, '', event, tx))) return;

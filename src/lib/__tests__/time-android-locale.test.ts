@@ -5,12 +5,22 @@ import { formatDate, formatListTime, formatMonthLabel, formatTime } from '../tim
 it('keeps English timestamps when Android best-fit resolves en-CN to Chinese', () => {
   const NativeDateTimeFormat = Intl.DateTimeFormat;
   // Reproduce the Android Hermes result observed on a Chinese-language device.
-  const formatter = jest.spyOn(Intl, 'DateTimeFormat').mockImplementation((locales, options) =>
-    new NativeDateTimeFormat(locales === 'en-CN' && options?.localeMatcher !== 'lookup' ? 'zh-CN' : locales, options));
+  const formatter = jest
+    .spyOn(Intl, 'DateTimeFormat')
+    .mockImplementation(
+      (locales, options) =>
+        new NativeDateTimeFormat(
+          locales === 'en-CN' && options?.localeMatcher !== 'lookup' ? 'zh-CN' : locales,
+          options,
+        ),
+    );
   const preferences = {
     ...dateTimePreferences.getState(),
-    language: 'en', systemLocale: 'zh-Hans-CN', timeZone: 'UTC',
-    dateFormat: 'system' as const, timeFormat: '12h' as const,
+    language: 'en',
+    systemLocale: 'zh-Hans-CN',
+    timeZone: 'UTC',
+    dateFormat: 'system' as const,
+    timeFormat: '12h' as const,
   };
   const timestamp = Date.UTC(2026, 9, 22, 13, 5) / 1000;
   try {

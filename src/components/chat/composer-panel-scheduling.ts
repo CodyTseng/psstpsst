@@ -31,7 +31,11 @@ export function scheduleComposerPanelWorkAfterPaint(work: () => void): () => voi
 }
 
 /** Adjust for the composer's existing bottom padding as the keyboard moves. */
-export function composerKeyboardOccupiedHeight(height: number, progress: number, offset: number): number {
+export function composerKeyboardOccupiedHeight(
+  height: number,
+  progress: number,
+  offset: number,
+): number {
   'worklet';
   const adjustment = offset * Math.min(1, Math.max(0, progress));
   return height > 0 ? Math.max(0, height + adjustment) : height;
@@ -60,8 +64,13 @@ export function syncComposerKeyboardFallback(
   if (native.completed !== completed) return;
   if (moving.value && native.targetOpen !== null && native.targetOpen !== opening) return;
   // The two final events can cross the native/JS boundary in either order.
-  if (!moving.value && native.completed > 0 && eventTime - native.completedAt <= 100 &&
-      (currentHeight.value > 0) === opening) return;
+  if (
+    !moving.value &&
+    native.completed > 0 &&
+    eventTime - native.completedAt <= 100 &&
+    currentHeight.value > 0 === opening
+  )
+    return;
   if (!afterGracePeriod && (moving.value || currentHeight.value > 0)) return;
   if (moving.value || Math.abs(currentHeight.value - height) > 1) {
     currentHeight.value = height;
@@ -89,8 +98,5 @@ export function interpolateComposerPanelToKeyboard(
 ): number {
   'worklet';
   const clampedProgress = Math.min(1, Math.max(0, progress));
-  return Math.max(
-    safeHeight,
-    panelHeight * (1 - clampedProgress) + keyboardHeight,
-  );
+  return Math.max(safeHeight, panelHeight * (1 - clampedProgress) + keyboardHeight);
 }

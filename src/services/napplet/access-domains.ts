@@ -4,5 +4,5 @@ export function isImplicitNappletDomain(domain: string): boolean {
 }
 
 export function nappletAccessDomains(domains: readonly string[]): string[] {
-  return domains.filter(domain => !isImplicitNappletDomain(domain));
+  return domains.filter((domain) => !isImplicitNappletDomain(domain));
 }

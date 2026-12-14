@@ -22,7 +22,8 @@ type PollOptions = {
  */
 export async function pollRecentGiftWraps(options: PollOptions): Promise<string[]> {
   const pending = Array.from(new Set(options.relays), (url) => ({
-    url, until: options.until,
+    url,
+    until: options.until,
   }));
   const interrupted: string[] = [];
   const current = () => !options.abort.aborted && options.isCurrent();

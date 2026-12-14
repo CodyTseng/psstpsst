@@ -40,17 +40,25 @@
       {
         "from": "../licenses",
         "to": "ThirdPartyNotices/licenses",
-        "filter": ["**/*"]
+        "filter": [
+          "**/*"
+        ]
       },
       {
         "from": "..",
         "to": "ThirdPartyNotices",
-        "filter": ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+        "filter": [
+          "LICENSE",
+          "THIRD_PARTY_NOTICES.md"
+        ]
       },
       {
         "from": "../node_modules/electron/dist",
         "to": "ThirdPartyNotices/electron",
-        "filter": ["LICENSE", "LICENSES.chromium.html"]
+        "filter": [
+          "LICENSE",
+          "LICENSES.chromium.html"
+        ]
       },
       {
         "from": "../assets/images/icon.png",
@@ -59,22 +67,31 @@
       {
         "from": "../assets/images/tray",
         "to": "tray",
-        "filter": ["**/*.png"]
+        "filter": [
+          "**/*.png"
+        ]
       },
       {
         "from": "native/proximity/bin",
         "to": "proximity",
-        "filter": ["**/*"]
+        "filter": [
+          "**/*"
+        ]
       }
     ],
     "protocols": [
       {
         "name": "PsstPsst",
-        "schemes": ["psstpsst"]
+        "schemes": [
+          "psstpsst"
+        ]
       }
     ],
     "mac": {
-      "target": ["dmg", "zip"],
+      "target": [
+        "dmg",
+        "zip"
+      ],
       "icon": "../assets/images/icon.png",
       "category": "public.app-category.social-networking",
       "forceCodeSigning": true,
@@ -96,7 +113,10 @@
       }
     },
     "linux": {
-      "target": ["AppImage", "deb"],
+      "target": [
+        "AppImage",
+        "deb"
+      ],
       "icon": "../assets/images/icon.png",
       "category": "Network"
     },

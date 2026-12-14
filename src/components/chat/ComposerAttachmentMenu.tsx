@@ -9,10 +9,7 @@ import {
 import { actionMenuHeight } from '@/components/common/ActionMenuPanel';
 import { spacing, useThemeColors } from '@/theme';
 
-import {
-  ATTACHMENT_OPTIONS,
-  type AttachmentSource,
-} from './AttachmentPanel';
+import { ATTACHMENT_OPTIONS, type AttachmentSource } from './AttachmentPanel';
 
 type Props = {
   anchor: ContextMenuAnchor;

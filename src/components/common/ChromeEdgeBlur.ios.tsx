@@ -7,10 +7,12 @@ import { useEffectiveColorScheme } from '@/theme';
 import type { ChromeEdgeBlurProps } from './chrome-edge-blur';
 
 const NativeEdgeBlur = requireOptionalNativeModule('ExpoChromeEdgeBlur')
-  ? requireNativeViewManager<ViewProps & {
-    edge: ChromeEdgeBlurProps['edge'];
-    colorScheme: 'light' | 'dark';
-  }>('ExpoChromeEdgeBlur')
+  ? requireNativeViewManager<
+      ViewProps & {
+        edge: ChromeEdgeBlurProps['edge'];
+        colorScheme: 'light' | 'dark';
+      }
+    >('ExpoChromeEdgeBlur')
   : null;
 
 export function useChromeEdgeBlurAvailable() {
@@ -19,13 +21,16 @@ export function useChromeEdgeBlurAvailable() {
     if (!NativeEdgeBlur) return;
     let subscribed = true;
     let changed = false;
-    const listener = AccessibilityInfo.addEventListener('reduceTransparencyChanged', reduced => {
+    const listener = AccessibilityInfo.addEventListener('reduceTransparencyChanged', (reduced) => {
       changed = true;
       setAllowed(!reduced);
     });
-    void AccessibilityInfo.isReduceTransparencyEnabled().then(reduced => {
-      if (subscribed && !changed) setAllowed(!reduced);
-    }, () => {});
+    void AccessibilityInfo.isReduceTransparencyEnabled().then(
+      (reduced) => {
+        if (subscribed && !changed) setAllowed(!reduced);
+      },
+      () => {},
+    );
     return () => {
       subscribed = false;
       listener.remove();

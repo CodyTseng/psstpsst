@@ -51,12 +51,18 @@ export const nappletUsage = sqliteTable(
 );
 
 /** Read-only pre-upgrade records retain values that could not be merged safely. */
-export const nappletDataLegacy = sqliteTable('napplet_data_legacy', {
-  accountPubkey: text('account_pubkey').notNull().references(() => accounts.pubkey, { onDelete: 'cascade' }),
-  appKey: text('app_key').notNull(),
-  artifactHash: text('artifact_hash').notNull(),
-  bucket: text('bucket').notNull(),
-  key: text('key').notNull(),
-  value: text('value').notNull(),
-  bytes: integer('bytes').notNull(),
-}, (t) => [primaryKey({ columns: [t.accountPubkey, t.appKey, t.artifactHash, t.bucket, t.key] })]);
+export const nappletDataLegacy = sqliteTable(
+  'napplet_data_legacy',
+  {
+    accountPubkey: text('account_pubkey')
+      .notNull()
+      .references(() => accounts.pubkey, { onDelete: 'cascade' }),
+    appKey: text('app_key').notNull(),
+    artifactHash: text('artifact_hash').notNull(),
+    bucket: text('bucket').notNull(),
+    key: text('key').notNull(),
+    value: text('value').notNull(),
+    bytes: integer('bytes').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.accountPubkey, t.appKey, t.artifactHash, t.bucket, t.key] })],
+);

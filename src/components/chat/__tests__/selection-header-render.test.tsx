@@ -22,14 +22,24 @@ jest.mock('@/components/common/useNativeGlass', () => ({ useNativeGlass: () => m
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, options?: { count?: number }) =>
-      key === 'common.cancel' ? 'Cancel' : options?.count == null ? key : `${options.count} selected`,
+      key === 'common.cancel'
+        ? 'Cancel'
+        : options?.count == null
+          ? key
+          : `${options.count} selected`,
   }),
 }));
 
-jest.mock('@solar-icons/react-native/category/arrows-action/Linear/Forward',
-  () => ({ Forward: () => null }), { virtual: true });
-jest.mock('@solar-icons/react-native/category/ui/Linear/DangerCircle',
-  () => ({ DangerCircle: () => null }), { virtual: true });
+jest.mock(
+  '@solar-icons/react-native/category/arrows-action/Linear/Forward',
+  () => ({ Forward: () => null }),
+  { virtual: true },
+);
+jest.mock(
+  '@solar-icons/react-native/category/ui/Linear/DangerCircle',
+  () => ({ DangerCircle: () => null }),
+  { virtual: true },
+);
 jest.mock('lucide-react-native/icons/trash-2', () => () => null, { virtual: true });
 jest.mock('@/components/common/ChromeBackdrop', () => ({ ChromeBackdrop: () => null }));
 
@@ -38,9 +48,8 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 
 jest.mock('@/stores/theme.store', () => ({
-  useThemeStore: (
-    selector: (state: { accent: 'blue'; preference: 'light' | 'dark' }) => unknown,
-  ) => selector({ accent: 'blue', preference: mockPreference }),
+  useThemeStore: (selector: (state: { accent: 'blue'; preference: 'light' | 'dark' }) => unknown) =>
+    selector({ accent: 'blue', preference: mockPreference }),
 }));
 
 describe('SelectionHeader', () => {
@@ -55,26 +64,29 @@ describe('SelectionHeader', () => {
   it.each([
     ['light', lightPalette.text],
     ['dark', darkPalette.text],
-  ] as const)('renders Cancel as an enabled %s-theme floating header action', (preference, color) => {
-    mockPreference = preference;
-    const onCancel = jest.fn();
+  ] as const)(
+    'renders Cancel as an enabled %s-theme floating header action',
+    (preference, color) => {
+      mockPreference = preference;
+      const onCancel = jest.fn();
 
-    act(() => {
-      renderer = create(<SelectionHeader count={2} onCancel={onCancel} />);
-    });
+      act(() => {
+        renderer = create(<SelectionHeader count={2} onCancel={onCancel} />);
+      });
 
-    const cancel = renderer!.root.findByType(AppButton);
-    expect(cancel.props).toMatchObject({
-      label: 'Cancel',
-      variant: 'floating',
-    });
-    expect(cancel.findByType(AppText).props.style.color).toBe(color);
+      const cancel = renderer!.root.findByType(AppButton);
+      expect(cancel.props).toMatchObject({
+        label: 'Cancel',
+        variant: 'floating',
+      });
+      expect(cancel.findByType(AppText).props.style.color).toBe(color);
 
-    act(() => {
-      cancel.props.onPress();
-    });
-    expect(onCancel).toHaveBeenCalledTimes(1);
-  });
+      act(() => {
+        cancel.props.onPress();
+      });
+      expect(onCancel).toHaveBeenCalledTimes(1);
+    },
+  );
 });
 
 describe('SelectionActionBar', () => {
@@ -99,7 +111,8 @@ describe('SelectionActionBar', () => {
     });
     expect(renderer!.root.findByType(ChromeBackdrop).props).toMatchObject({
       scrollbarOcclusion: 'bottom',
-      floatingFadeHeight: uiDensity.composerActionSize + uiDensity.composerPaddingBottom + getComposerBottomInset(0),
+      floatingFadeHeight:
+        uiDensity.composerActionSize + uiDensity.composerPaddingBottom + getComposerBottomInset(0),
     });
     const [forward, remove] = renderer!.root.findAllByType(AppButton);
     for (const [button, label, color] of [
@@ -112,31 +125,51 @@ describe('SelectionActionBar', () => {
         iconLeft: { props: { color } },
       });
       expect(button.findByType(AppText).props).toMatchObject({ children: label, style: { color } });
-      act(() => { button.props.onPress(); });
+      act(() => {
+        button.props.onPress();
+      });
     }
     expect(onForward).toHaveBeenCalledTimes(1);
     expect(onDelete).toHaveBeenCalledTimes(1);
   });
 
-  it.each([true, false])('retains the disabled selection surfaces with native glass set to %s', nativeGlass => {
-    mockNativeGlass = nativeGlass;
-    act(() => { renderer = create(<SelectionActionBar count={0} onForward={jest.fn()} onDelete={jest.fn()} />); });
-    const root = renderer!.root;
-    expect(root.findAllByType(GlassView)).toHaveLength(nativeGlass ? 2 : 0);
-    expect(root.findByType(GlassSurface).props.color).toBe(lightPalette.dangerSoft);
-    if (nativeGlass) {
-      expect(root.findByType(GlassSurface).findByType(GlassView).props.tintColor).toBe(lightPalette.dangerSoft);
-    }
-  });
+  it.each([true, false])(
+    'retains the disabled selection surfaces with native glass set to %s',
+    (nativeGlass) => {
+      mockNativeGlass = nativeGlass;
+      act(() => {
+        renderer = create(
+          <SelectionActionBar count={0} onForward={jest.fn()} onDelete={jest.fn()} />,
+        );
+      });
+      const root = renderer!.root;
+      expect(root.findAllByType(GlassView)).toHaveLength(nativeGlass ? 2 : 0);
+      expect(root.findByType(GlassSurface).props.color).toBe(lightPalette.dangerSoft);
+      if (nativeGlass) {
+        expect(root.findByType(GlassSurface).findByType(GlassView).props.tintColor).toBe(
+          lightPalette.dangerSoft,
+        );
+      }
+    },
+  );
 
   it('keeps selection restrictions and omits Delete in nearby chats', () => {
     const props = { onForward: jest.fn(), onDelete: jest.fn() };
-    const disabled = () => renderer!.root.findAllByType(AppButton).map(button => button.props.disabled);
-    act(() => { renderer = create(<SelectionActionBar {...props} count={0} />); });
+    const disabled = () =>
+      renderer!.root.findAllByType(AppButton).map((button) => button.props.disabled);
+    act(() => {
+      renderer = create(<SelectionActionBar {...props} count={0} />);
+    });
     expect(disabled()).toEqual([true, true]);
-    act(() => { renderer!.update(<SelectionActionBar {...props} count={1} deleteDisabled />); });
+    act(() => {
+      renderer!.update(<SelectionActionBar {...props} count={1} deleteDisabled />);
+    });
     expect(disabled()).toEqual([false, true]);
-    act(() => { renderer!.update(<SelectionActionBar count={1} onForward={props.onForward} forwardDisabled />); });
+    act(() => {
+      renderer!.update(
+        <SelectionActionBar count={1} onForward={props.onForward} forwardDisabled />,
+      );
+    });
     expect(renderer!.root.findByType(AppText).props.children).toBe('chat.actions.forward');
     expect(disabled()).toEqual([true]);
   });
@@ -144,14 +177,18 @@ describe('SelectionActionBar', () => {
 
 it.each(['unsupported', 'proximity_identity_changed', 'group_read_only'] as const)(
   'uses floating material for the %s composer notice',
-  status => {
+  (status) => {
     const onPressDetails = jest.fn();
     let renderer!: ReactTestRenderer;
     try {
-      act(() => { renderer = create(<ChatComposerGate status={status} onPressDetails={onPressDetails} />); });
+      act(() => {
+        renderer = create(<ChatComposerGate status={status} onPressDetails={onPressDetails} />);
+      });
       expect(renderer.root.findByType(FloatingMaterial).props.solid).toBeFalsy();
       if (status === 'unsupported') {
-        act(() => { renderer.root.findByType(InteractivePressable).props.onPress(); });
+        act(() => {
+          renderer.root.findByType(InteractivePressable).props.onPress();
+        });
         expect(onPressDetails).toHaveBeenCalledTimes(1);
       } else {
         expect(renderer.root.findAllByType(InteractivePressable)).toHaveLength(0);
@@ -166,9 +203,14 @@ it('lets read-only notices wrap above the resting composer clearance', () => {
   const onPressDetails = jest.fn();
   let renderer!: ReactTestRenderer;
   try {
-    act(() => { renderer = create(<ChatComposerGate status="group_read_only" onPressDetails={onPressDetails} />); });
-    const row = renderer.root.findAllByType(View)
-      .find(view => view.props.style?.minHeight === uiDensity.composerActionSize)?.props.style;
+    act(() => {
+      renderer = create(
+        <ChatComposerGate status="group_read_only" onPressDetails={onPressDetails} />,
+      );
+    });
+    const row = renderer.root
+      .findAllByType(View)
+      .find((view) => view.props.style?.minHeight === uiDensity.composerActionSize)?.props.style;
     expect(row).toMatchObject({
       marginTop: uiDensity.composerPaddingTop,
       marginBottom: uiDensity.composerPaddingBottom,

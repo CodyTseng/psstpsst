@@ -12,8 +12,12 @@ export function reconcileRenderedPendingAttachments(
   remove: (tempId: string) => void,
 ): void {
   for (const item of pending) {
-    if (item.status === 'sent' && item.sentRumorId &&
-        renderedMessageIds.has(item.sentRumorId) && !retainedTempIds.has(item.tempId)) {
+    if (
+      item.status === 'sent' &&
+      item.sentRumorId &&
+      renderedMessageIds.has(item.sentRumorId) &&
+      !retainedTempIds.has(item.tempId)
+    ) {
       remove(item.tempId);
     }
   }

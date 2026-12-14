@@ -28,10 +28,13 @@ export function useMinuteClock(enabled = true): number {
     const scheduleNextMinute = () => {
       stopTimer();
       const now = Date.now();
-      timer = setTimeout(() => {
-        setMinute(currentMinute());
-        scheduleNextMinute();
-      }, MINUTE_MS - (now % MINUTE_MS));
+      timer = setTimeout(
+        () => {
+          setMinute(currentMinute());
+          scheduleNextMinute();
+        },
+        MINUTE_MS - (now % MINUTE_MS),
+      );
     };
     const syncAppState = (state: AppStateStatus) => {
       stopTimer();

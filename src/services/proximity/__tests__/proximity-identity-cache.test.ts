@@ -1,7 +1,4 @@
-import {
-  getCachedProximityPubkey,
-  rememberProximityPubkey,
-} from '../proximity-identity.service';
+import { getCachedProximityPubkey, rememberProximityPubkey } from '../proximity-identity.service';
 
 jest.mock('@/db/client', () => ({ db: {} }));
 

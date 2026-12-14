@@ -3,7 +3,10 @@ export const RELAY_RATE_LIMIT_BACKOFF_MS = 30_000;
 export const MAX_RELAY_RETRY_TIMER_MS = 0x7fffffff;
 
 export class RelayPublishRejection extends Error {
-  constructor(reason: string, readonly retryAfterMs?: number) {
+  constructor(
+    reason: string,
+    readonly retryAfterMs?: number,
+  ) {
     super(reason);
   }
 }

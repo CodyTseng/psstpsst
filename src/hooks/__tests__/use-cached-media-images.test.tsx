@@ -4,36 +4,66 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 import type { ConversationMediaItem } from '../use-conversation-media';
 import { useCachedMediaImages } from '../use-cached-media-images';
-import { getCachedAttachmentUri, getSessionCachedUri } from '@/services/files/file-attachment.service';
+import {
+  getCachedAttachmentUri,
+  getSessionCachedUri,
+} from '@/services/files/file-attachment.service';
 import { getCachedImageUri, getSessionImageUri } from '@/services/emoji/image-cache.service';
 import { platform } from '@/platform';
 
 jest.mock('expo-image', () => ({ Image: { readFromCacheAsync: jest.fn(), loadAsync: jest.fn() } }));
 let mockElectron = false;
-jest.mock('@/lib/platform', () => ({ get IS_ELECTRON() { return mockElectron; } }));
-jest.mock('@/platform', () => ({ platform: { imageCache: { getCachedUri: jest.fn(), download: jest.fn() } } }));
-jest.mock('@/services/files/file-attachment.service', () => ({ getCachedAttachmentUri: jest.fn(), getSessionCachedUri: jest.fn() }));
-jest.mock('@/services/emoji/image-cache.service', () => ({ getCachedImageUri: jest.fn(), getSessionImageUri: jest.fn() }));
+jest.mock('@/lib/platform', () => ({
+  get IS_ELECTRON() {
+    return mockElectron;
+  },
+}));
+jest.mock('@/platform', () => ({
+  platform: { imageCache: { getCachedUri: jest.fn(), download: jest.fn() } },
+}));
+jest.mock('@/services/files/file-attachment.service', () => ({
+  getCachedAttachmentUri: jest.fn(),
+  getSessionCachedUri: jest.fn(),
+}));
+jest.mock('@/services/emoji/image-cache.service', () => ({
+  getCachedImageUri: jest.fn(),
+  getSessionImageUri: jest.fn(),
+}));
 
 const embedded = (id: string): ConversationMediaItem => ({
-  mediaKey: id, source: 'embedded', messageId: id, createdAt: 1, orderAt: 1, isVideo: false,
+  mediaKey: id,
+  source: 'embedded',
+  messageId: id,
+  createdAt: 1,
+  orderAt: 1,
+  isVideo: false,
   meta: { url: `https://media.test/${id}`, kind: 'image', sha256: id },
 });
 const attachment: ConversationMediaItem = {
-  ...embedded('attachment'), source: 'attachment', meta: { url: 'https://media.test/encrypted', cipherSha256Hex: 'cipher', decryptionKeyHex: 'key', decryptionNonceHex: 'nonce' },
+  ...embedded('attachment'),
+  source: 'attachment',
+  meta: {
+    url: 'https://media.test/encrypted',
+    cipherSha256Hex: 'cipher',
+    decryptionKeyHex: 'key',
+    decryptionNonceHex: 'nonce',
+  },
 };
 const decoded = { width: 1600, height: 900 } as ImageRef;
 let result: ReturnType<typeof useCachedMediaImages>;
 let renderer: ReactTestRenderer;
 function Harness({ items }: { items: (ConversationMediaItem | undefined)[] }) {
   const images = useCachedMediaImages(items[0], items[1], items[2], items[3], items[4]);
-  useEffect(() => { result = images; }, [images]);
+  useEffect(() => {
+    result = images;
+  }, [images]);
   return null;
 }
 async function render(items: (ConversationMediaItem | undefined)[]) {
   await act(async () => {
     const element = <Harness items={items} />;
-    if (renderer) renderer.update(element); else renderer = create(element);
+    if (renderer) renderer.update(element);
+    else renderer = create(element);
   });
 }
 beforeEach(() => {
@@ -47,7 +77,10 @@ beforeEach(() => {
   jest.mocked(getCachedImageUri).mockImplementation((url) => platform.imageCache.getCachedUri(url));
   jest.mocked(Image.loadAsync).mockResolvedValue(decoded);
 });
-afterEach(() => { act(() => renderer.unmount()); renderer = undefined!; });
+afterEach(() => {
+  act(() => renderer.unmount());
+  renderer = undefined!;
+});
 
 it('reads direct images by their native cache identity without requesting a remote source', async () => {
   const item = embedded('hash');
@@ -84,7 +117,11 @@ it('retains overlapping bitmaps and drops references outside the three-page wind
 
 it('discards a late cache read after its page leaves the window', async () => {
   let resolve!: (value: ImageRef) => void;
-  jest.mocked(Image.readFromCacheAsync).mockReturnValueOnce(new Promise((done) => { resolve = done; }));
+  jest.mocked(Image.readFromCacheAsync).mockReturnValueOnce(
+    new Promise((done) => {
+      resolve = done;
+    }),
+  );
   await render([embedded('old')]);
   await render([embedded('new')]);
   await act(async () => resolve(decoded));
@@ -130,17 +167,29 @@ it('reuses pending Electron reads across a window shift and publishes the retain
   mockElectron = true;
   let resolve!: (value: string) => void;
   const retained = embedded('retained');
-  jest.mocked(platform.imageCache.getCachedUri).mockReturnValueOnce(new Promise((done) => { resolve = done; }));
+  jest.mocked(platform.imageCache.getCachedUri).mockReturnValueOnce(
+    new Promise((done) => {
+      resolve = done;
+    }),
+  );
   await render([retained]);
   await render([retained, embedded('new')]);
-  expect(jest.mocked(platform.imageCache.getCachedUri).mock.calls.filter(([url]) => url === retained.meta.url)).toHaveLength(1);
+  expect(
+    jest
+      .mocked(platform.imageCache.getCachedUri)
+      .mock.calls.filter(([url]) => url === retained.meta.url),
+  ).toHaveLength(1);
   await act(async () => resolve('file:///retained.jpg'));
   expect(result.get(retained.mediaKey)).toBe('file:///retained.jpg');
 });
 
 it('finishes an overlapping native attachment decode without restarting the cache lookup', async () => {
   let resolve!: (value: string) => void;
-  jest.mocked(getCachedAttachmentUri).mockReturnValueOnce(new Promise((done) => { resolve = done; }));
+  jest.mocked(getCachedAttachmentUri).mockReturnValueOnce(
+    new Promise((done) => {
+      resolve = done;
+    }),
+  );
   await render([attachment]);
   await render([attachment, embedded('new')]);
   expect(getCachedAttachmentUri).toHaveBeenCalledTimes(1);

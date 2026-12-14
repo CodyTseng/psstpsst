@@ -21,10 +21,28 @@ export function MentionCard({ pubkey, metaSlot, interactive = true, loadRemote =
   const { t } = useTranslation();
   const { name, profile } = useDisplayName(pubkey, loadRemote);
   const secondary = profile?.nip05 ?? abbreviateNpub(pubkeyToNpub(pubkey));
-  return <MessageCard type="profile" metaSlot={metaSlot} disabled={!loadRemote}
-    accessibilityLabel={`${name}: ${t('chat.view_profile')}`}
-    onPress={interactive ? () => router.push(`/profile/${encodeURIComponent(pubkey)}`) : undefined}
-    header={<MessageCardHeader title={name}
-      visual={<Avatar pubkey={pubkey} picture={loadRemote ? profile?.picture : undefined} size={MESSAGE_CARD_VISUAL_SIZE} />}
-      subtitle={secondary} />} />;
+  return (
+    <MessageCard
+      type="profile"
+      metaSlot={metaSlot}
+      disabled={!loadRemote}
+      accessibilityLabel={`${name}: ${t('chat.view_profile')}`}
+      onPress={
+        interactive ? () => router.push(`/profile/${encodeURIComponent(pubkey)}`) : undefined
+      }
+      header={
+        <MessageCardHeader
+          title={name}
+          visual={
+            <Avatar
+              pubkey={pubkey}
+              picture={loadRemote ? profile?.picture : undefined}
+              size={MESSAGE_CARD_VISUAL_SIZE}
+            />
+          }
+          subtitle={secondary}
+        />
+      }
+    />
+  );
 }

@@ -19,8 +19,13 @@ export function VideoSurface(props: Props) {
 }
 
 function CoveredVideoSurface({
-  sourceKey, posterUri, thumbhash, immersive = false, showLoading = true,
-  onFirstFrameRender, ...props
+  sourceKey,
+  posterUri,
+  thumbhash,
+  immersive = false,
+  showLoading = true,
+  onFirstFrameRender,
+  ...props
 }: Props) {
   const c = useThemeColors();
   const [hasFrame, setHasFrame] = useState(false);
@@ -36,11 +41,15 @@ function CoveredVideoSurface({
       {!hasFrame ? (
         <View
           testID="video-first-frame-cover"
-          style={[StyleSheet.absoluteFill, {
-            pointerEvents: 'none',
-            backgroundColor: immersive ? c.lightboxBackdrop : c.surfaceMuted,
-            alignItems: 'center', justifyContent: 'center',
-          }]}
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              pointerEvents: 'none',
+              backgroundColor: immersive ? c.lightboxBackdrop : c.surfaceMuted,
+              alignItems: 'center',
+              justifyContent: 'center',
+            },
+          ]}
         >
           {posterUri || thumbhash ? (
             <Image
@@ -53,7 +62,11 @@ function CoveredVideoSurface({
               style={StyleSheet.absoluteFill}
             />
           ) : null}
-          {showLoading ? <ActivityIndicator color={immersive || posterUri || thumbhash ? c.onOverlay : c.textMuted} /> : null}
+          {showLoading ? (
+            <ActivityIndicator
+              color={immersive || posterUri || thumbhash ? c.onOverlay : c.textMuted}
+            />
+          ) : null}
         </View>
       ) : null}
     </>

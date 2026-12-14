@@ -12,12 +12,17 @@ export async function prepareElectronDevRuntime(projectRoot, electronBinary) {
   const runtimeRoot = path.join(projectRoot, 'desktop', '.dev-runtime');
   const bundle = path.join(runtimeRoot, `${identity.name}.app`);
   const marker = path.join(runtimeRoot, 'identity.json');
-  const fingerprint = JSON.stringify({ version: require('electron/package.json').version, identity });
+  const fingerprint = JSON.stringify({
+    version: require('electron/package.json').version,
+    identity,
+  });
   try {
-    if (await readFile(marker, 'utf8') === fingerprint) {
+    if ((await readFile(marker, 'utf8')) === fingerprint) {
       return path.join(bundle, 'Contents', 'MacOS', 'Electron');
     }
-  } catch { /* Prepare a fresh runtime when no completed copy exists. */ }
+  } catch {
+    /* Prepare a fresh runtime when no completed copy exists. */
+  }
 
   await mkdir(runtimeRoot, { recursive: true });
   await rm(marker, { force: true });
@@ -31,9 +36,13 @@ export async function prepareElectronDevRuntime(projectRoot, electronBinary) {
   })) {
     execFileSync('plutil', ['-replace', key, '-string', value, plist]);
   }
-  execFileSync('codesign', ['--force', '--deep', '--sign', '-', '--preserve-metadata=entitlements', bundle], {
-    stdio: 'inherit',
-  });
+  execFileSync(
+    'codesign',
+    ['--force', '--deep', '--sign', '-', '--preserve-metadata=entitlements', bundle],
+    {
+      stdio: 'inherit',
+    },
+  );
   await writeFile(marker, fingerprint);
   return path.join(bundle, 'Contents', 'MacOS', 'Electron');
 }

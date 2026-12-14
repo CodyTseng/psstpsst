@@ -1,6 +1,24 @@
 import { notificationEvents } from '@/db/schema/notification-events';
-import { recordNotificationEvent, type NotificationConversationState } from '@/services/notifications/notification-events.service';
-import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, lt, lte, ne, or, sql } from 'drizzle-orm';
+import {
+  recordNotificationEvent,
+  type NotificationConversationState,
+} from '@/services/notifications/notification-events.service';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  ne,
+  or,
+  sql,
+} from 'drizzle-orm';
 import type { Event, EventTemplate } from 'nostr-tools';
 
 import { db } from '@/db/client';
@@ -34,16 +52,14 @@ import {
   withMessageOrderTag,
 } from '@/lib/nostr/message-order';
 import {
-  DISAPPEAR_AFTER_TAG, MESSAGE_EXPIRATION_TAG, disappearingMessageDuration,
-  messageExpiryFields, isExpiredMessage,
+  DISAPPEAR_AFTER_TAG,
+  MESSAGE_EXPIRATION_TAG,
+  disappearingMessageDuration,
+  messageExpiryFields,
+  isExpiredMessage,
 } from '@/lib/nostr/disappearing-message';
 import { normalizeBareNostrUris } from '@/lib/nostr/normalize-content';
-import {
-  createPerfSpan,
-  profileAsync,
-  profileSync,
-  type PerfSpan,
-} from '@/lib/perf/profiler';
+import { createPerfSpan, profileAsync, profileSync, type PerfSpan } from '@/lib/perf/profiler';
 import { reactionRetractionTarget } from '@/lib/nostr/reaction-retraction';
 import { getPTags, getReplyToId, getSubject } from '@/lib/nostr/tags';
 
@@ -60,16 +76,16 @@ import {
   type SignSeal,
 } from '../crypto/nip17-gift-wrap';
 import { nextRumorTimestamp, rumorTimestampFromOrderAt, type RumorTimestamp } from './rumor-clock';
-import { canApplyMessageDeletion, isDeletableMessage, isSelfAddressedMessageDeletion, resolvePendingMessageDeletions } from './message-deletions';
+import {
+  canApplyMessageDeletion,
+  isDeletableMessage,
+  isSelfAddressedMessageDeletion,
+  resolvePendingMessageDeletions,
+} from './message-deletions';
 import { buildSigner } from '../account/account.service';
 import { canReceiveForAccount } from '../account/account-receive-guard';
-import {
-  recordAttachmentMedia,
-  recordEmbeddedMedia,
-} from '../files/media-index.service';
-import {
-  deleteConversationAttachments,
-} from '../files/file-attachment.service';
+import { recordAttachmentMedia, recordEmbeddedMedia } from '../files/media-index.service';
+import { deleteConversationAttachments } from '../files/file-attachment.service';
 import { queueConversationAttachmentCleanup } from '../files/attachment-index.service';
 import {
   loadAccountDmRelays,
@@ -82,8 +98,16 @@ import { syncStatusStore } from './sync-status';
 import type { Signer } from '../signer/signer.interface';
 import { isBlocked, loadBlockedIntoCache } from './block.service';
 
-import { emitConversationHistoryDeletion, emitMessageDeadlines, emitMessageDeletion, mergeStoredMessageIntoTail } from '../conversation/message-tail-cache';
-import { clearReactionPreviewForDeletedTarget, recordReactionPreview } from '../conversation/reaction-preview.service';
+import {
+  emitConversationHistoryDeletion,
+  emitMessageDeadlines,
+  emitMessageDeletion,
+  mergeStoredMessageIntoTail,
+} from '../conversation/message-tail-cache';
+import {
+  clearReactionPreviewForDeletedTarget,
+  recordReactionPreview,
+} from '../conversation/reaction-preview.service';
 import { isClearedConversationMessage } from '../conversation/conversation-history';
 import { authoredExpirationTags } from '../conversation/message-expiry-preference';
 import { subscribeToStoredMessageExpiry } from '../conversation/message-expiry-signal';
@@ -203,22 +227,39 @@ const deletionTargetFields = {
   disappearAfterSeconds: messages.disappearAfterSeconds,
 };
 
-function privateArchiveDeletionRumor(accountPubkey: string, targetId: string, targetKind: number): Rumor {
+function privateArchiveDeletionRumor(
+  accountPubkey: string,
+  targetId: string,
+  targetKind: number,
+): Rumor {
   const timestamp = nextRumorTimestamp();
-  return buildRumor({
-    kind: KIND_MESSAGE_DELETION,
-    content: '',
-    created_at: timestamp.createdAt,
-    tags: withMessageOrderTag([
-      ['e', targetId],
-      ['k', String(targetKind)],
-      ['p', accountPubkey],
-    ], timestamp.millisecond),
-  }, accountPubkey);
+  return buildRumor(
+    {
+      kind: KIND_MESSAGE_DELETION,
+      content: '',
+      created_at: timestamp.createdAt,
+      tags: withMessageOrderTag(
+        [
+          ['e', targetId],
+          ['k', String(targetKind)],
+          ['p', accountPubkey],
+        ],
+        timestamp.millisecond,
+      ),
+    },
+    accountPubkey,
+  );
 }
 
 function scrubbedRumor(rumor: Pick<Rumor, 'id' | 'kind' | 'pubkey' | 'created_at'>): Rumor {
-  return { id: rumor.id, kind: rumor.kind, pubkey: rumor.pubkey, created_at: rumor.created_at, content: '', tags: [] };
+  return {
+    id: rumor.id,
+    kind: rumor.kind,
+    pubkey: rumor.pubkey,
+    created_at: rumor.created_at,
+    content: '',
+    tags: [],
+  };
 }
 
 /** The unread set: kind-14/15 messages in this account's view of the
@@ -263,7 +304,8 @@ export type SendMessageOpts = {
   recipientPubkeys: string[];
   content: string;
   extraTags?: string[][];
-  replyToId?: string;  subject?: string;
+  replyToId?: string;
+  subject?: string;
   /** Timestamp captured by the UI so the optimistic row and rumor agree. */
   timestamp?: RumorTimestamp;
 };
@@ -347,10 +389,7 @@ export class DmService {
    * stored, bridging to the message row id the UI looks up by. Bounded by
    * {@link GIFT_WRAP_SEEN_LIMIT} + age prune; replaces nostr-tools' unbounded,
    * pool-wide `seenOn`. */
-  private giftWrapSeenOn = new Map<
-    string,
-    { relays: Set<string>; at: number; rumorId?: string }
-  >();
+  private giftWrapSeenOn = new Map<string, { relays: Set<string>; at: number; rumorId?: string }>();
   /** rumor id → gift wrap id, so the message-info drawer can look up the live
    * source-relay union by the row id it has. Pruned alongside `giftWrapSeenOn`. */
   private rumorToGiftWrap = new Map<string, string>();
@@ -409,16 +448,22 @@ export class DmService {
     };
     try {
       checkCurrent();
-      const metadata = opts.metadata ?? await resolveMessagingMetadata(opts.accountPubkey, {
-        signAuth: signWithIdentity,
-        abort: controller.signal,
-      });
+      const metadata =
+        opts.metadata ??
+        (await resolveMessagingMetadata(opts.accountPubkey, {
+          signAuth: signWithIdentity,
+          abort: controller.signal,
+        }));
       checkCurrent();
-      if (metadata.accountPubkey !== opts.accountPubkey) throw new Error('Messaging account mismatch.');
+      if (metadata.accountPubkey !== opts.accountPubkey)
+        throw new Error('Messaging account mismatch.');
       const currentKey = await loadEncryptionKeypair(opts.accountPubkey);
       checkCurrent();
       const remote = metadata.announcement && getEncryptionPubkeyFromEvent(metadata.announcement);
-      const haveRemote = !remote || remote === currentKey?.pubkey || (currentKey !== null && await hasEncryptionKey(opts.accountPubkey, remote));
+      const haveRemote =
+        !remote ||
+        remote === currentKey?.pubkey ||
+        (currentKey !== null && (await hasEncryptionKey(opts.accountPubkey, remote)));
       checkCurrent();
       if (remote && !haveRemote) {
         this.pauseForKeySync(opts.accountPubkey, remote);
@@ -474,7 +519,9 @@ export class DmService {
           onOwnRelayListsChanged: () => this.refreshRelayConfiguration(opts.accountPubkey),
         },
       });
-      await profileAsync(profile, 'relay.startSelfEventStream', () => selfEventStream.start(opts.localWriteRelays));
+      await profileAsync(profile, 'relay.startSelfEventStream', () =>
+        selfEventStream.start(opts.localWriteRelays),
+      );
       checkCurrent();
 
       configureSyncRelays(opts.accountPubkey, this.dmRelays);
@@ -500,11 +547,7 @@ export class DmService {
           onEvent: (event, relayUrl) => {
             if (this.syncEpoch !== epoch) return;
             this.recordGiftWrapSeen(event.id, relayUrl);
-            this.enqueueGiftWrap(
-              event,
-              'live',
-              peekSyncCursor(opts.accountPubkey),
-            );
+            this.enqueueGiftWrap(event, 'live', peekSyncCursor(opts.accountPubkey));
           },
           // The first gift-wrap delivery is recorded in onEvent. Later
           // cross-relay duplicates are deduped before onEvent, so use the
@@ -710,7 +753,9 @@ export class DmService {
 
   setActiveConversation(accountPubkey: string, conversationKey: string): void {
     this.activeConversation = { accountPubkey, conversationKey };
-    void platform.pushNotifications?.setActiveConversation?.(this.activeConversation).catch(() => {});
+    void platform.pushNotifications
+      ?.setActiveConversation?.(this.activeConversation)
+      .catch(() => {});
   }
 
   /** Queue TTL-gated key and DM-relay refreshes without blocking conversation entry. */
@@ -762,7 +807,10 @@ export class DmService {
         .onConflictDoUpdate({ target: peerDmInfo.pubkey, set })
         .catch(() => {});
     } else {
-      await db.delete(peerDmInfo).where(eq(peerDmInfo.pubkey, pubkey)).catch(() => {});
+      await db
+        .delete(peerDmInfo)
+        .where(eq(peerDmInfo.pubkey, pubkey))
+        .catch(() => {});
     }
     return { encryptionKey: !!encKey, relays: relays.length > 0 };
   }
@@ -796,10 +844,7 @@ export class DmService {
   }
 
   /** Zero out unreadCount and advance the read cursor to the newest message. */
-  async markConversationAsRead(
-    accountPubkey: string,
-    conversationKey: string,
-  ): Promise<void> {
+  async markConversationAsRead(accountPubkey: string, conversationKey: string): Promise<void> {
     const newest = await db
       .select({ id: messages.id, createdAt: messages.createdAt, orderAt: messages.orderAt })
       .from(messages)
@@ -905,10 +950,7 @@ export class DmService {
   /** Manually flag a (read) conversation as unread — a self-reminder. Sets a
    * count of 1 so it shows the unread badge and counts toward the tab total;
    * opening the conversation clears it via {@link markConversationAsRead}. */
-  async markConversationAsUnread(
-    accountPubkey: string,
-    conversationKey: string,
-  ): Promise<void> {
+  async markConversationAsUnread(accountPubkey: string, conversationKey: string): Promise<void> {
     await db
       .update(conversations)
       .set({ unreadCount: 1 })
@@ -920,31 +962,53 @@ export class DmService {
       );
   }
 
-  async deleteMessage(accountPubkey: string, messageId: string, forEveryone: boolean): Promise<void> {
+  async deleteMessage(
+    accountPubkey: string,
+    messageId: string,
+    forEveryone: boolean,
+  ): Promise<void> {
     await this.deleteMessages(accountPubkey, [messageId], forEveryone);
   }
 
-  async deleteMessages(accountPubkey: string, messageIds: readonly string[], forEveryone: boolean): Promise<void> {
+  async deleteMessages(
+    accountPubkey: string,
+    messageIds: readonly string[],
+    forEveryone: boolean,
+  ): Promise<void> {
     await this.deleteRelayTargets(accountPubkey, messageIds, forEveryone);
   }
 
-  async retractReaction(accountPubkey: string, conversationKey: string, reactionId: string): Promise<void> {
+  async retractReaction(
+    accountPubkey: string,
+    conversationKey: string,
+    reactionId: string,
+  ): Promise<void> {
     await this.deleteRelayTargets(accountPubkey, [reactionId], true, conversationKey);
   }
 
   private async deleteRelayTargets(
-    accountPubkey: string, messageIds: readonly string[], forEveryone: boolean, reactionConversationKey?: string,
+    accountPubkey: string,
+    messageIds: readonly string[],
+    forEveryone: boolean,
+    reactionConversationKey?: string,
   ): Promise<void> {
     const deleted = await db.transaction(async (tx) => {
-      if (this.independentReceiver && !await canReceiveForAccount(accountPubkey, tx)) return [];
+      if (this.independentReceiver && !(await canReceiveForAccount(accountPubkey, tx))) return [];
       const ids = [...new Set(messageIds)];
       let share = forEveryone;
       for (let start = 0; share && start < ids.length; start += 250) {
-        const peerMessage = await tx.select({ id: messages.id }).from(messages).where(and(
-          eq(messages.accountPubkey, accountPubkey),
-          inArray(messages.id, ids.slice(start, start + 250)),
-          ne(messages.senderPubkey, accountPubkey),
-        )).limit(1).get();
+        const peerMessage = await tx
+          .select({ id: messages.id })
+          .from(messages)
+          .where(
+            and(
+              eq(messages.accountPubkey, accountPubkey),
+              inArray(messages.id, ids.slice(start, start + 250)),
+              ne(messages.senderPubkey, accountPubkey),
+            ),
+          )
+          .limit(1)
+          .get();
         share = !peerMessage;
       }
       const changes: { id: string; conversationKey: string }[] = [];
@@ -952,52 +1016,78 @@ export class DmService {
         const target = await this.findDeletionTarget(tx, accountPubkey, id);
         if (!target || target.deleted || target.conversation.deliveryKind !== 'relay') continue;
         if (reactionConversationKey !== undefined) {
-          if (target.kind !== KIND_REACTION || target.senderPubkey !== accountPubkey ||
-              target.conversationKey !== reactionConversationKey) continue;
-        } else if (!isDeletableMessage(target.kind, target.tags, !!target.conversation.groupId)) continue;
+          if (
+            target.kind !== KIND_REACTION ||
+            target.senderPubkey !== accountPubkey ||
+            target.conversationKey !== reactionConversationKey
+          )
+            continue;
+        } else if (!isDeletableMessage(target.kind, target.tags, !!target.conversation.groupId))
+          continue;
 
         const timestamp = rumorTimestampFromOrderAt(
           Math.max(nextRumorTimestamp().orderAt, target.orderAt + 1),
         );
-        const tags = withMessageOrderTag([
-          ['e', target.id],
-          ['k', String(target.kind)],
-          ...(share ? getPTags(target.tags) : [accountPubkey]).map((pubkey) => ['p', pubkey]),
-        ], timestamp.millisecond);
-        const rumor = buildRumor({
-          kind: KIND_MESSAGE_DELETION,
-          content: '',
-          tags,
-          created_at: timestamp.createdAt,
-        }, accountPubkey);
+        const tags = withMessageOrderTag(
+          [
+            ['e', target.id],
+            ['k', String(target.kind)],
+            ...(share ? getPTags(target.tags) : [accountPubkey]).map((pubkey) => ['p', pubkey]),
+          ],
+          timestamp.millisecond,
+        );
+        const rumor = buildRumor(
+          {
+            kind: KIND_MESSAGE_DELETION,
+            content: '',
+            tags,
+            created_at: timestamp.createdAt,
+          },
+          accountPubkey,
+        );
         const result = await this.storeMessageDeletion(tx, accountPubkey, target, rumor, true);
         if (typeof result === 'string') changes.push({ id, conversationKey: result });
       }
       return changes;
     });
     if (deleted.length === 0) return;
-    for (const { id, conversationKey } of deleted) emitMessageDeletion(accountPubkey, conversationKey, id);
+    for (const { id, conversationKey } of deleted)
+      emitMessageDeletion(accountPubkey, conversationKey, id);
     relayMessageOutbox.wake(accountPubkey);
   }
 
   /** Set the receiver's deadline once, on a foreground viewport observation. */
   async markDisappearingMessagesSeen(
-    accountPubkey: string, conversationKey: string, ids: string[], seenAt = Date.now(),
+    accountPubkey: string,
+    conversationKey: string,
+    ids: string[],
+    seenAt = Date.now(),
   ): Promise<void> {
-    if (!ids.length || platform.appState.currentState() !== 'active' || platform.notifications.shouldNotifyNow()) return;
-    const updated = await db.transaction(async tx => {
-      if (!await canReceiveForAccount(accountPubkey, tx)) return [];
-      return tx.update(messages).set({
-        expiresAt: sql`${seenAt} + ${messages.disappearAfterSeconds} * 1000`,
-      }).where(and(
-        eq(messages.accountPubkey, accountPubkey),
-        eq(messages.conversationKey, conversationKey),
-        inArray(messages.id, ids),
-        ne(messages.senderPubkey, accountPubkey),
-        eq(messages.deleted, false),
-        isNotNull(messages.disappearAfterSeconds),
-        isNull(messages.expiresAt),
-      )).returning({ id: messages.id, expiresAt: messages.expiresAt });
+    if (
+      !ids.length ||
+      platform.appState.currentState() !== 'active' ||
+      platform.notifications.shouldNotifyNow()
+    )
+      return;
+    const updated = await db.transaction(async (tx) => {
+      if (!(await canReceiveForAccount(accountPubkey, tx))) return [];
+      return tx
+        .update(messages)
+        .set({
+          expiresAt: sql`${seenAt} + ${messages.disappearAfterSeconds} * 1000`,
+        })
+        .where(
+          and(
+            eq(messages.accountPubkey, accountPubkey),
+            eq(messages.conversationKey, conversationKey),
+            inArray(messages.id, ids),
+            ne(messages.senderPubkey, accountPubkey),
+            eq(messages.deleted, false),
+            isNotNull(messages.disappearAfterSeconds),
+            isNull(messages.expiresAt),
+          ),
+        )
+        .returning({ id: messages.id, expiresAt: messages.expiresAt });
     });
     if (updated.length) {
       emitMessageDeadlines(accountPubkey, conversationKey, updated);
@@ -1009,13 +1099,20 @@ export class DmService {
   async expireDisappearingMessages(accountPubkey: string): Promise<number | null> {
     const now = Date.now();
     while (true) {
-      const batch = await db.transaction(async tx => {
-        if (!await canReceiveForAccount(accountPubkey, tx)) return [];
-        const due = await tx.select({ id: messages.id }).from(messages).where(and(
-          eq(messages.accountPubkey, accountPubkey),
-          lte(messages.expiresAt, now),
-          eq(messages.deleted, false),
-        )).orderBy(asc(messages.expiresAt)).limit(32);
+      const batch = await db.transaction(async (tx) => {
+        if (!(await canReceiveForAccount(accountPubkey, tx))) return [];
+        const due = await tx
+          .select({ id: messages.id })
+          .from(messages)
+          .where(
+            and(
+              eq(messages.accountPubkey, accountPubkey),
+              lte(messages.expiresAt, now),
+              eq(messages.deleted, false),
+            ),
+          )
+          .orderBy(asc(messages.expiresAt))
+          .limit(32);
         const deleted: { id: string; conversationKey: string }[] = [];
         for (const { id } of due) {
           const target = await this.findDeletionTarget(tx, accountPubkey, id);
@@ -1026,14 +1123,23 @@ export class DmService {
         return deleted;
       });
       if (!batch.length) break;
-      for (const { id, conversationKey } of batch) emitMessageDeletion(accountPubkey, conversationKey, id);
+      for (const { id, conversationKey } of batch)
+        emitMessageDeletion(accountPubkey, conversationKey, id);
     }
 
-    const next = await db.select({ expiresAt: messages.expiresAt }).from(messages).where(and(
-      eq(messages.accountPubkey, accountPubkey),
-      isNotNull(messages.expiresAt),
-      eq(messages.deleted, false),
-    )).orderBy(asc(messages.expiresAt)).limit(1).get();
+    const next = await db
+      .select({ expiresAt: messages.expiresAt })
+      .from(messages)
+      .where(
+        and(
+          eq(messages.accountPubkey, accountPubkey),
+          isNotNull(messages.expiresAt),
+          eq(messages.deleted, false),
+        ),
+      )
+      .orderBy(asc(messages.expiresAt))
+      .limit(1)
+      .get();
     return next?.expiresAt ?? null;
   }
 
@@ -1046,11 +1152,11 @@ export class DmService {
     };
     this.expiryWatch = sweep;
     const refresh = () => this.requestExpirySweep(accountPubkey);
-    const offAppState = platform.appState.addChangeListener(state => {
+    const offAppState = platform.appState.addChangeListener((state) => {
       if (state === 'active') refresh();
     });
     const offUserReturned = platform.notifications.addUserReturnedListener(refresh);
-    const offStored = subscribeToStoredMessageExpiry(storedAccount => {
+    const offStored = subscribeToStoredMessageExpiry((storedAccount) => {
       if (storedAccount === accountPubkey) refresh();
     });
     refresh();
@@ -1072,21 +1178,25 @@ export class DmService {
       return;
     }
     watch.running = true;
-    void this.expireDisappearingMessages(accountPubkey).then(next => {
-      if (this.expiryWatch === watch) {
-        const delay = next === null ? 60_000 : Math.min(60_000, Math.max(0, next - Date.now()));
-        watch.timer = setTimeout(() => this.requestExpirySweep(accountPubkey), delay);
-      }
-    }).catch(error => {
-      console.warn('[dm] Could not expire disappearing messages.', error);
-      if (this.expiryWatch === watch) watch.timer = setTimeout(() => this.requestExpirySweep(accountPubkey), 5000);
-    }).finally(() => {
-      watch.running = false;
-      if (this.expiryWatch === watch && watch.requested) {
-        watch.requested = false;
-        this.requestExpirySweep(accountPubkey);
-      }
-    });
+    void this.expireDisappearingMessages(accountPubkey)
+      .then((next) => {
+        if (this.expiryWatch === watch) {
+          const delay = next === null ? 60_000 : Math.min(60_000, Math.max(0, next - Date.now()));
+          watch.timer = setTimeout(() => this.requestExpirySweep(accountPubkey), delay);
+        }
+      })
+      .catch((error) => {
+        console.warn('[dm] Could not expire disappearing messages.', error);
+        if (this.expiryWatch === watch)
+          watch.timer = setTimeout(() => this.requestExpirySweep(accountPubkey), 5000);
+      })
+      .finally(() => {
+        watch.running = false;
+        if (this.expiryWatch === watch && watch.requested) {
+          watch.requested = false;
+          this.requestExpirySweep(accountPubkey);
+        }
+      });
   }
 
   private findDeletionTarget(
@@ -1094,16 +1204,17 @@ export class DmService {
     accountPubkey: string,
     messageId: string,
   ) {
-    return tx.select({ ...deletionTargetFields, conversation: conversations })
+    return tx
+      .select({ ...deletionTargetFields, conversation: conversations })
       .from(messages)
-      .innerJoin(conversations, and(
-        eq(conversations.accountPubkey, messages.accountPubkey),
-        eq(conversations.conversationKey, messages.conversationKey),
-      ))
-      .where(and(
-        eq(messages.accountPubkey, accountPubkey),
-        eq(messages.id, messageId),
-      ))
+      .innerJoin(
+        conversations,
+        and(
+          eq(conversations.accountPubkey, messages.accountPubkey),
+          eq(conversations.conversationKey, messages.conversationKey),
+        ),
+      )
+      .where(and(eq(messages.accountPubkey, accountPubkey), eq(messages.id, messageId)))
       .get();
   }
 
@@ -1118,14 +1229,22 @@ export class DmService {
     const targetId = targets[0][1];
     const affectedConversation = await db.transaction(async (tx) => {
       if (isCurrent?.() === false) return null;
-      if (this.independentReceiver && !await canReceiveForAccount(accountPubkey, tx)) return null;
+      if (this.independentReceiver && !(await canReceiveForAccount(accountPubkey, tx))) return null;
       const target = await this.findDeletionTarget(tx, accountPubkey, targetId);
       if (isCurrent?.() === false) return null;
       if (target) return this.storeMessageDeletion(tx, accountPubkey, target, rumor, false);
       if (!keepPending) return null;
-      const inserted = await tx.insert(messageDeletions).values({
-        accountPubkey, id: rumor.id, orderAt: messageOrderAt(rumor), rumor, pendingTargetId: targetId,
-      }).onConflictDoNothing().returning({ id: messageDeletions.id });
+      const inserted = await tx
+        .insert(messageDeletions)
+        .values({
+          accountPubkey,
+          id: rumor.id,
+          orderAt: messageOrderAt(rumor),
+          rumor,
+          pendingTargetId: targetId,
+        })
+        .onConflictDoNothing()
+        .returning({ id: messageDeletions.id });
       return isSelfAddressedMessageDeletion(rumor, accountPubkey) ? inserted.length > 0 : null;
     });
 
@@ -1142,9 +1261,16 @@ export class DmService {
     rumor: Rumor,
     enqueue: boolean,
   ): Promise<boolean> {
-    const inserted = await tx.insert(messageDeletions).values({
-      accountPubkey, id: rumor.id, orderAt: messageOrderAt(rumor), rumor,
-    }).onConflictDoNothing().returning({ id: messageDeletions.id });
+    const inserted = await tx
+      .insert(messageDeletions)
+      .values({
+        accountPubkey,
+        id: rumor.id,
+        orderAt: messageOrderAt(rumor),
+        rumor,
+      })
+      .onConflictDoNothing()
+      .returning({ id: messageDeletions.id });
     if (!inserted.length) return false;
     if (enqueue) {
       const createdAt = Math.floor(Date.now() / 1000);
@@ -1152,12 +1278,21 @@ export class DmService {
         // Each original recipient completes independently; one missing key or
         // relay list must neither drop that recipient nor delay the others.
         const participants = new Set([accountPubkey, ...getPTags(rumor.tags)]);
-        await tx.insert(relayOutboxJobs).values(Array.from(participants, recipientPubkey => ({
-          accountPubkey, messageId: rumor.id, scope: 'selected_copy' as const, recipientPubkey, createdAt,
-        })));
+        await tx.insert(relayOutboxJobs).values(
+          Array.from(participants, (recipientPubkey) => ({
+            accountPubkey,
+            messageId: rumor.id,
+            scope: 'selected_copy' as const,
+            recipientPubkey,
+            createdAt,
+          })),
+        );
       } else {
         await tx.insert(relayOutboxJobs).values({
-          accountPubkey, messageId: rumor.id, scope: 'all_recipient_relays', createdAt,
+          accountPubkey,
+          messageId: rumor.id,
+          scope: 'all_recipient_relays',
+          createdAt,
         });
       }
     }
@@ -1171,15 +1306,26 @@ export class DmService {
     rumor: Rumor,
     enqueue: boolean,
   ): Promise<string | boolean | null> {
-    if (target.conversation.deliveryKind !== 'relay' ||
-        !canApplyMessageDeletion(accountPubkey, target, rumor, !!target.conversation.groupId)) return null;
+    if (
+      target.conversation.deliveryKind !== 'relay' ||
+      !canApplyMessageDeletion(accountPubkey, target, rumor, !!target.conversation.groupId)
+    )
+      return null;
 
-    if (!await this.recordMessageDeletion(tx, accountPubkey, rumor, enqueue)) return false;
+    if (!(await this.recordMessageDeletion(tx, accountPubkey, rumor, enqueue))) return false;
     if (target.deleted) return true;
 
-    if (target.disappearAfterSeconds != null && !isSelfAddressedMessageDeletion(rumor, accountPubkey)) {
+    if (
+      target.disappearAfterSeconds != null &&
+      !isSelfAddressedMessageDeletion(rumor, accountPubkey)
+    ) {
       // Preserve an account-only archive marker for an explicit shared deletion.
-      await this.recordMessageDeletion(tx, accountPubkey, privateArchiveDeletionRumor(accountPubkey, target.id, target.kind), false);
+      await this.recordMessageDeletion(
+        tx,
+        accountPubkey,
+        privateArchiveDeletionRumor(accountPubkey, target.id, target.kind),
+        false,
+      );
     }
     return this.hideDeletedMessage(tx, accountPubkey, target);
   }
@@ -1191,46 +1337,74 @@ export class DmService {
   ): Promise<string> {
     const messageScope = and(eq(messages.accountPubkey, accountPubkey), eq(messages.id, target.id));
     if (target.disappearAfterSeconds != null) {
-      await tx.update(messages).set({
-        content: '',
-        tags: [],
-        rumor: scrubbedRumor({
-          id: target.id, kind: target.kind, pubkey: target.senderPubkey,
-          created_at: Math.floor(target.orderAt / 1000),
-        }),
-        replyToId: null,
-        subject: null,
-        deliveryStatus: null,
-        deliveryError: null,
-        sourceRelays: null,
-        deleted: true,
-      }).where(messageScope);
-      await tx.delete(messageMedia).where(and(
-        eq(messageMedia.accountPubkey, accountPubkey), eq(messageMedia.messageId, target.id),
-      ));
-      await tx.delete(messageDeliveryCopies).where(and(
-        eq(messageDeliveryCopies.accountPubkey, accountPubkey), eq(messageDeliveryCopies.messageId, target.id),
-      ));
-      await tx.delete(relayOutboxJobs).where(and(
-        eq(relayOutboxJobs.accountPubkey, accountPubkey), eq(relayOutboxJobs.messageId, target.id),
-      ));
+      await tx
+        .update(messages)
+        .set({
+          content: '',
+          tags: [],
+          rumor: scrubbedRumor({
+            id: target.id,
+            kind: target.kind,
+            pubkey: target.senderPubkey,
+            created_at: Math.floor(target.orderAt / 1000),
+          }),
+          replyToId: null,
+          subject: null,
+          deliveryStatus: null,
+          deliveryError: null,
+          sourceRelays: null,
+          deleted: true,
+        })
+        .where(messageScope);
+      await tx
+        .delete(messageMedia)
+        .where(
+          and(eq(messageMedia.accountPubkey, accountPubkey), eq(messageMedia.messageId, target.id)),
+        );
+      await tx
+        .delete(messageDeliveryCopies)
+        .where(
+          and(
+            eq(messageDeliveryCopies.accountPubkey, accountPubkey),
+            eq(messageDeliveryCopies.messageId, target.id),
+          ),
+        );
+      await tx
+        .delete(relayOutboxJobs)
+        .where(
+          and(
+            eq(relayOutboxJobs.accountPubkey, accountPubkey),
+            eq(relayOutboxJobs.messageId, target.id),
+          ),
+        );
       if (target.conversation.deliveryKind === 'proximity') {
-        await tx.delete(outbox).where(and(eq(outbox.accountPubkey, accountPubkey), eq(outbox.messageId, target.id)));
+        await tx
+          .delete(outbox)
+          .where(and(eq(outbox.accountPubkey, accountPubkey), eq(outbox.messageId, target.id)));
       }
     } else {
       await tx.update(messages).set({ deleted: true }).where(messageScope);
     }
-    await tx.delete(notificationEvents).where(and(
-      eq(notificationEvents.accountPubkey, accountPubkey),
-      eq(notificationEvents.messageId, target.id),
-    ));
+    await tx
+      .delete(notificationEvents)
+      .where(
+        and(
+          eq(notificationEvents.accountPubkey, accountPubkey),
+          eq(notificationEvents.messageId, target.id),
+        ),
+      );
 
     const conversation = target.conversation;
     await clearReactionPreviewForDeletedTarget(tx, conversation, target.id);
     if (target.kind === KIND_REACTION) {
-      await tx.delete(relayOutboxJobs).where(and(
-        eq(relayOutboxJobs.accountPubkey, accountPubkey), eq(relayOutboxJobs.messageId, target.id),
-      ));
+      await tx
+        .delete(relayOutboxJobs)
+        .where(
+          and(
+            eq(relayOutboxJobs.accountPubkey, accountPubkey),
+            eq(relayOutboxJobs.messageId, target.id),
+          ),
+        );
       return target.conversationKey;
     }
     const conversationScope = and(
@@ -1238,23 +1412,39 @@ export class DmService {
       eq(conversations.conversationKey, target.conversationKey),
     );
     if (conversation.lastMessageId === target.id) {
-      const newest = await tx.select({ id: messages.id, createdAt: messages.createdAt, orderAt: messages.orderAt })
-        .from(messages).where(unreadWhere(accountPubkey, target.conversationKey, null))
-        .orderBy(desc(messages.orderAt), asc(messages.id)).limit(1).get();
-      await tx.update(conversations).set({
-        lastMessageId: newest?.id ?? null,
-        lastMessageAt: newest?.createdAt ?? null,
-        lastMessageOrderAt: newest?.orderAt ?? null,
-        updatedAt: newest?.createdAt ?? conversation.createdAt,
-        updatedOrderAt: newest?.orderAt ?? conversation.createdOrderAt,
-      }).where(conversationScope);
+      const newest = await tx
+        .select({ id: messages.id, createdAt: messages.createdAt, orderAt: messages.orderAt })
+        .from(messages)
+        .where(unreadWhere(accountPubkey, target.conversationKey, null))
+        .orderBy(desc(messages.orderAt), asc(messages.id))
+        .limit(1)
+        .get();
+      await tx
+        .update(conversations)
+        .set({
+          lastMessageId: newest?.id ?? null,
+          lastMessageAt: newest?.createdAt ?? null,
+          lastMessageOrderAt: newest?.orderAt ?? null,
+          updatedAt: newest?.createdAt ?? conversation.createdAt,
+          updatedOrderAt: newest?.orderAt ?? conversation.createdOrderAt,
+        })
+        .where(conversationScope);
     }
     const selfPubkey = conversation.proximityAccountPubkey ?? accountPubkey;
     if (conversation.unreadCount > 0 && target.senderPubkey !== selfPubkey) {
-      const cursor = conversation.lastReadOrderAt === null ? null : {
-        orderAt: conversation.lastReadOrderAt, id: conversation.lastReadMessageId ?? '',
-      };
-      const unreadCount = await countUnreadCapped(tx, accountPubkey, target.conversationKey, cursor);
+      const cursor =
+        conversation.lastReadOrderAt === null
+          ? null
+          : {
+              orderAt: conversation.lastReadOrderAt,
+              id: conversation.lastReadMessageId ?? '',
+            };
+      const unreadCount = await countUnreadCapped(
+        tx,
+        accountPubkey,
+        target.conversationKey,
+        cursor,
+      );
       await tx.update(conversations).set({ unreadCount }).where(conversationScope);
     }
     return target.conversationKey;
@@ -1266,9 +1456,16 @@ export class DmService {
     conversationKey: string,
   ): Promise<ConversationDeletionBoundary> {
     const orderAt = nextRumorTimestamp().orderAt;
-    const futureMessages = await db.select({ id: messages.id, orderAt: messages.orderAt }).from(messages)
-      .where(and(eq(messages.accountPubkey, accountPubkey), eq(messages.conversationKey, conversationKey),
-        gt(messages.orderAt, orderAt)));
+    const futureMessages = await db
+      .select({ id: messages.id, orderAt: messages.orderAt })
+      .from(messages)
+      .where(
+        and(
+          eq(messages.accountPubkey, accountPubkey),
+          eq(messages.conversationKey, conversationKey),
+          gt(messages.orderAt, orderAt),
+        ),
+      );
     return { orderAt, futureMessages };
   }
 
@@ -1286,82 +1483,143 @@ export class DmService {
       eq(messages.accountPubkey, accountPubkey),
       eq(messages.conversationKey, conversationKey),
     );
-    const result = await db.transaction(async tx => {
+    const result = await db.transaction(async (tx) => {
       const conversation = await tx.select().from(conversations).where(conversationScope).get();
       if (!conversation) return null;
       if (conversation.groupId && !conversation.membersBootstrapEventId) return 'local-group';
 
-      const deletedOrderAt = Math.max(boundary?.orderAt ?? nextRumorTimestamp().orderAt, (conversation.deletedOrderAt ?? -1) + 1);
-      const futureMessages = boundary?.futureMessages.filter(message => message.orderAt > deletedOrderAt)
-        ?? await tx.select({ id: messages.id, orderAt: messages.orderAt }).from(messages)
-          .where(and(messageScope, gt(messages.orderAt, deletedOrderAt)));
+      const deletedOrderAt = Math.max(
+        boundary?.orderAt ?? nextRumorTimestamp().orderAt,
+        (conversation.deletedOrderAt ?? -1) + 1,
+      );
+      const futureMessages =
+        boundary?.futureMessages.filter((message) => message.orderAt > deletedOrderAt) ??
+        (await tx
+          .select({ id: messages.id, orderAt: messages.orderAt })
+          .from(messages)
+          .where(and(messageScope, gt(messages.orderAt, deletedOrderAt))));
       const futureIds = futureMessages.map(({ id }) => id);
-      const clearedScope = and(messageScope, or(
-        lte(messages.orderAt, deletedOrderAt),
-        sql`${messages.id} IN (SELECT value FROM json_each(${JSON.stringify(futureIds)}))`,
-      ));
+      const clearedScope = and(
+        messageScope,
+        or(
+          lte(messages.orderAt, deletedOrderAt),
+          sql`${messages.id} IN (SELECT value FROM json_each(${JSON.stringify(futureIds)}))`,
+        ),
+      );
       const clearedFutureMessages = Object.fromEntries([
-        ...Object.entries(conversation.clearedFutureMessages ?? {}).filter(([, orderAt]) => orderAt > deletedOrderAt),
+        ...Object.entries(conversation.clearedFutureMessages ?? {}).filter(
+          ([, orderAt]) => orderAt > deletedOrderAt,
+        ),
         ...futureMessages.map(({ id, orderAt }) => [id, orderAt]),
       ]);
       const deletedAt = Math.floor(deletedOrderAt / 1000);
       const messageIds = tx.select({ id: messages.id }).from(messages).where(clearedScope);
       const attachments = await queueConversationAttachmentCleanup(
-        accountPubkey, conversationKey, tx, inArray(messageMedia.messageId, messageIds),
+        accountPubkey,
+        conversationKey,
+        tx,
+        inArray(messageMedia.messageId, messageIds),
       );
 
-      await tx.delete(relayOutboxJobs).where(and(
-        eq(relayOutboxJobs.accountPubkey, accountPubkey), inArray(relayOutboxJobs.messageId, messageIds),
-      ));
-      await tx.delete(messageDeliveryCopies).where(and(
-        eq(messageDeliveryCopies.accountPubkey, accountPubkey), inArray(messageDeliveryCopies.messageId, messageIds),
-      ));
-      await tx.delete(outbox).where(and(
-        eq(outbox.accountPubkey, accountPubkey), inArray(outbox.messageId, messageIds),
-      ));
-      await tx.delete(pendingGroupRumors).where(and(
-        eq(pendingGroupRumors.accountPubkey, accountPubkey),
-        eq(pendingGroupRumors.conversationKey, conversationKey),
-        inArray(pendingGroupRumors.pendingReason, ['pre_bootstrap', 'pre_bootstrap_archive']),
-        lte(pendingGroupRumors.orderAt, deletedOrderAt),
-      ));
+      await tx
+        .delete(relayOutboxJobs)
+        .where(
+          and(
+            eq(relayOutboxJobs.accountPubkey, accountPubkey),
+            inArray(relayOutboxJobs.messageId, messageIds),
+          ),
+        );
+      await tx
+        .delete(messageDeliveryCopies)
+        .where(
+          and(
+            eq(messageDeliveryCopies.accountPubkey, accountPubkey),
+            inArray(messageDeliveryCopies.messageId, messageIds),
+          ),
+        );
+      await tx
+        .delete(outbox)
+        .where(and(eq(outbox.accountPubkey, accountPubkey), inArray(outbox.messageId, messageIds)));
+      await tx
+        .delete(pendingGroupRumors)
+        .where(
+          and(
+            eq(pendingGroupRumors.accountPubkey, accountPubkey),
+            eq(pendingGroupRumors.conversationKey, conversationKey),
+            inArray(pendingGroupRumors.pendingReason, ['pre_bootstrap', 'pre_bootstrap_archive']),
+            lte(pendingGroupRumors.orderAt, deletedOrderAt),
+          ),
+        );
       await tx.delete(messages).where(clearedScope);
-      const newest = await tx.select({ id: messages.id, createdAt: messages.createdAt, orderAt: messages.orderAt })
+      const newest = await tx
+        .select({ id: messages.id, createdAt: messages.createdAt, orderAt: messages.orderAt })
         .from(messages)
-        .where(and(messageScope, eq(messages.deleted, false), inArray(messages.kind, [KIND_CHAT, KIND_FILE])))
-        .orderBy(desc(messages.orderAt), asc(messages.id)).limit(1).get();
-      const keepReadCursor = newest && conversation.lastReadOrderAt !== null
-        && conversation.lastReadOrderAt > deletedOrderAt
-        && !futureIds.includes(conversation.lastReadMessageId ?? '');
+        .where(
+          and(
+            messageScope,
+            eq(messages.deleted, false),
+            inArray(messages.kind, [KIND_CHAT, KIND_FILE]),
+          ),
+        )
+        .orderBy(desc(messages.orderAt), asc(messages.id))
+        .limit(1)
+        .get();
+      const keepReadCursor =
+        newest &&
+        conversation.lastReadOrderAt !== null &&
+        conversation.lastReadOrderAt > deletedOrderAt &&
+        !futureIds.includes(conversation.lastReadMessageId ?? '');
       const readOrderAt = keepReadCursor ? conversation.lastReadOrderAt! : deletedOrderAt;
       const readId = keepReadCursor ? conversation.lastReadMessageId : null;
-      const unreadCount = newest ? await countUnreadCapped(tx, accountPubkey, conversationKey,
-        { orderAt: readOrderAt, id: readId ?? '' }) : 0;
-      const survivingMessages = tx.select({ id: messages.id }).from(messages)
+      const unreadCount = newest
+        ? await countUnreadCapped(tx, accountPubkey, conversationKey, {
+            orderAt: readOrderAt,
+            id: readId ?? '',
+          })
+        : 0;
+      const survivingMessages = tx
+        .select({ id: messages.id })
+        .from(messages)
         .where(and(messageScope, eq(messages.deleted, false)));
-      const keepReaction = newest && conversation.reactionPreviewEventId
-        && await tx.select({ id: messages.id }).from(messages)
-          .where(and(messageScope, eq(messages.id, conversation.reactionPreviewEventId),
-            eq(messages.deleted, false), inArray(messages.replyToId, survivingMessages))).get();
-      await tx.update(conversations).set({
-        deleted: !newest,
-        deletedAt,
-        deletedOrderAt,
-        clearedFutureMessages: Object.keys(clearedFutureMessages).length ? clearedFutureMessages : null,
-        hasReplied: newest ? conversation.hasReplied : false,
-        unreadCount,
-        updatedAt: newest?.createdAt ?? conversation.createdAt,
-        updatedOrderAt: newest?.orderAt ?? conversation.createdOrderAt,
-        lastMessageAt: newest?.createdAt ?? null,
-        lastMessageOrderAt: newest?.orderAt ?? null,
-        lastMessageId: newest?.id ?? null,
-        lastReadAt: keepReadCursor ? conversation.lastReadAt : deletedAt,
-        lastReadOrderAt: readOrderAt,
-        lastReadMessageId: readId,
-        reactionPreviewEventId: keepReaction ? conversation.reactionPreviewEventId : null,
-        reactionPreviewOrderAt: keepReaction ? conversation.reactionPreviewOrderAt : null,
-        reactionPreviewPending: !!keepReaction && conversation.reactionPreviewPending,
-      }).where(conversationScope);
+      const keepReaction =
+        newest &&
+        conversation.reactionPreviewEventId &&
+        (await tx
+          .select({ id: messages.id })
+          .from(messages)
+          .where(
+            and(
+              messageScope,
+              eq(messages.id, conversation.reactionPreviewEventId),
+              eq(messages.deleted, false),
+              inArray(messages.replyToId, survivingMessages),
+            ),
+          )
+          .get());
+      await tx
+        .update(conversations)
+        .set({
+          deleted: !newest,
+          deletedAt,
+          deletedOrderAt,
+          clearedFutureMessages: Object.keys(clearedFutureMessages).length
+            ? clearedFutureMessages
+            : null,
+          hasReplied: newest ? conversation.hasReplied : false,
+          unreadCount,
+          updatedAt: newest?.createdAt ?? conversation.createdAt,
+          updatedOrderAt: newest?.orderAt ?? conversation.createdOrderAt,
+          lastMessageAt: newest?.createdAt ?? null,
+          lastMessageOrderAt: newest?.orderAt ?? null,
+          lastMessageId: newest?.id ?? null,
+          lastReadAt: keepReadCursor ? conversation.lastReadAt : deletedAt,
+          lastReadOrderAt: readOrderAt,
+          lastReadMessageId: readId,
+          reactionPreviewEventId: keepReaction ? conversation.reactionPreviewEventId : null,
+          reactionPreviewOrderAt: keepReaction ? conversation.reactionPreviewOrderAt : null,
+          reactionPreviewPending: !!keepReaction && conversation.reactionPreviewPending,
+        })
+        .where(conversationScope);
       return { deletedOrderAt, attachments, futureIds };
     });
     if (result === 'local-group') {
@@ -1369,7 +1627,12 @@ export class DmService {
       return null;
     }
     if (!result) return;
-    emitConversationHistoryDeletion(accountPubkey, conversationKey, result.deletedOrderAt, result.futureIds);
+    emitConversationHistoryDeletion(
+      accountPubkey,
+      conversationKey,
+      result.deletedOrderAt,
+      result.futureIds,
+    );
     void deleteConversationAttachments(result.attachments).catch(() => {});
     return result.deletedOrderAt;
   }
@@ -1384,19 +1647,24 @@ export class DmService {
   }
 
   private currentReactionPresence(): ConversationPresence {
-    return this.receiveCurrentPresence?.() ?? {
-      userPresent: this.receivePresence ?? !platform.notifications.shouldNotifyNow(),
-      activeConversation: this.activeConversation,
-    };
+    return (
+      this.receiveCurrentPresence?.() ?? {
+        userPresent: this.receivePresence ?? !platform.notifications.shouldNotifyNow(),
+        activeConversation: this.activeConversation,
+      }
+    );
   }
 
   /** Queue a kind-7 reaction through the durable relay outbox. */
   async sendReaction(opts: SendReactionOpts): Promise<{ rumorId: string }> {
     const timestamp = nextRumorTimestamp();
-    const expiration = await this.directExpirationTags(opts.accountPubkey, opts.recipientPubkeys, timestamp.createdAt);
+    const expiration = await this.directExpirationTags(
+      opts.accountPubkey,
+      opts.recipientPubkeys,
+      timestamp.createdAt,
+    );
     const customEmoji = typeof opts.emoji === 'string' ? null : opts.emoji;
-    const content =
-      typeof opts.emoji === 'string' ? opts.emoji : `:${opts.emoji.shortcode}:`;
+    const content = typeof opts.emoji === 'string' ? opts.emoji : `:${opts.emoji.shortcode}:`;
     const tags = withMessageOrderTag(
       [
         ...opts.recipientPubkeys.map((recipient): string[] => ['p', recipient]),
@@ -1421,17 +1689,28 @@ export class DmService {
     return { rumorId: rumor.id! };
   }
 
-  async sendGroupMessage(opts: GroupSendBase & {
-    kind?: typeof KIND_CHAT | typeof KIND_FILE;
-    content: string;
-    contentTags?: string[][];
-    replyToId?: string;
-  }): Promise<{ rumorId: string }> {
+  async sendGroupMessage(
+    opts: GroupSendBase & {
+      kind?: typeof KIND_CHAT | typeof KIND_FILE;
+      content: string;
+      contentTags?: string[][];
+      replyToId?: string;
+    },
+  ): Promise<{ rumorId: string }> {
     const group = await this.loadWritableGroup(opts.accountPubkey, opts.conversationKey);
     const timestamp = opts.timestamp ?? nextRumorTimestamp();
     const kind = opts.kind ?? KIND_CHAT;
     const content = kind === KIND_CHAT ? normalizeBareNostrUris(opts.content) : opts.content;
-    const routingTags = new Set(['p', 'e', 'h', 'subject', 'action', 'ms', DISAPPEAR_AFTER_TAG, MESSAGE_EXPIRATION_TAG]);
+    const routingTags = new Set([
+      'p',
+      'e',
+      'h',
+      'subject',
+      'action',
+      'ms',
+      DISAPPEAR_AFTER_TAG,
+      MESSAGE_EXPIRATION_TAG,
+    ]);
     const groupName = group.name;
     const tags = withMessageOrderTag(
       [
@@ -1461,10 +1740,12 @@ export class DmService {
     return { rumorId: rumor.id! };
   }
 
-  async sendGroupReaction(opts: GroupSendBase & {
-    targetMessageId: string;
-    emoji: string | CustomEmoji;
-  }): Promise<{ rumorId: string }> {
+  async sendGroupReaction(
+    opts: GroupSendBase & {
+      targetMessageId: string;
+      emoji: string | CustomEmoji;
+    },
+  ): Promise<{ rumorId: string }> {
     const group = await this.loadWritableGroup(opts.accountPubkey, opts.conversationKey);
     if (!group.membersBootstrapEventId) {
       throw new Error('Send a text or file message before reacting in a new group');
@@ -1505,11 +1786,14 @@ export class DmService {
     return { rumorId: rumor.id! };
   }
 
-  async sendGroupAction(opts: GroupSendBase & (
-    | { action: 'invite'; memberPubkey: string }
-    | { action: 'remove'; memberPubkey: string }
-    | { action: 'rename'; name: string | null }
-  )): Promise<{ rumorId: string }> {
+  async sendGroupAction(
+    opts: GroupSendBase &
+      (
+        | { action: 'invite'; memberPubkey: string }
+        | { action: 'remove'; memberPubkey: string }
+        | { action: 'rename'; name: string | null }
+      ),
+  ): Promise<{ rumorId: string }> {
     const group = await this.loadWritableGroup(opts.accountPubkey, opts.conversationKey);
     const groupName = group.name;
     if (!group.membersBootstrapEventId) {
@@ -1546,9 +1830,7 @@ export class DmService {
             ['h', group.groupId],
             actionTag,
             ...subjectTags,
-            ...(opts.action === 'invite' && groupName != null
-              ? [['subject', groupName]]
-              : []),
+            ...(opts.action === 'invite' && groupName != null ? [['subject', groupName]] : []),
           ],
           timestamp.millisecond,
         ),
@@ -1601,7 +1883,11 @@ export class DmService {
     };
   }
 
-  private async directExpirationTags(accountPubkey: string, recipients: string[], createdAt: number): Promise<string[][]> {
+  private async directExpirationTags(
+    accountPubkey: string,
+    recipients: string[],
+    createdAt: number,
+  ): Promise<string[][]> {
     const conversationKey = deriveConversationKey(accountPubkey, recipients, accountPubkey);
     return conversationKey ? authoredExpirationTags(accountPubkey, conversationKey, createdAt) : [];
   }
@@ -1611,10 +1897,21 @@ export class DmService {
     const timestamp = opts.timestamp ?? nextRumorTimestamp();
     const content = normalizeBareNostrUris(opts.content);
     let tags: string[][] = opts.recipientPubkeys.map((recipient) => ['p', recipient]);
-    if (opts.extraTags) tags.push(...opts.extraTags.filter(([key]) => key !== DISAPPEAR_AFTER_TAG && key !== MESSAGE_EXPIRATION_TAG));
+    if (opts.extraTags)
+      tags.push(
+        ...opts.extraTags.filter(
+          ([key]) => key !== DISAPPEAR_AFTER_TAG && key !== MESSAGE_EXPIRATION_TAG,
+        ),
+      );
     if (opts.replyToId) tags.push(['e', opts.replyToId]);
     if (opts.subject) tags.push(['subject', opts.subject]);
-    tags.push(...await this.directExpirationTags(opts.accountPubkey, opts.recipientPubkeys, timestamp.createdAt));
+    tags.push(
+      ...(await this.directExpirationTags(
+        opts.accountPubkey,
+        opts.recipientPubkeys,
+        timestamp.createdAt,
+      )),
+    );
     tags = withMessageOrderTag(tags, timestamp.millisecond);
     const rumor = buildRumor(
       { kind: KIND_CHAT, content, tags, created_at: timestamp.createdAt },
@@ -1641,9 +1938,24 @@ export class DmService {
     timestamp?: RumorTimestamp;
   }): Promise<{ rumorId: string }> {
     const timestamp = opts.timestamp ?? nextRumorTimestamp();
-    const routingTags = new Set(['p', 'e', 'h', 'subject', 'action', 'ms', DISAPPEAR_AFTER_TAG, MESSAGE_EXPIRATION_TAG]);
-    const expiration = opts.kind === KIND_CHAT || opts.kind === KIND_FILE
-      ? await this.directExpirationTags(opts.accountPubkey, opts.recipientPubkeys, timestamp.createdAt) : [];
+    const routingTags = new Set([
+      'p',
+      'e',
+      'h',
+      'subject',
+      'action',
+      'ms',
+      DISAPPEAR_AFTER_TAG,
+      MESSAGE_EXPIRATION_TAG,
+    ]);
+    const expiration =
+      opts.kind === KIND_CHAT || opts.kind === KIND_FILE
+        ? await this.directExpirationTags(
+            opts.accountPubkey,
+            opts.recipientPubkeys,
+            timestamp.createdAt,
+          )
+        : [];
     const tags = withMessageOrderTag(
       [
         ...opts.recipientPubkeys.map((recipient) => ['p', recipient]),
@@ -1706,9 +2018,10 @@ export class DmService {
     receiver.receivePresence = context.userPresent;
     receiver.receiveCurrentPresence = context.getCurrentPresence;
     receiver.independentReceiver = true;
-    for (const relay of normalizeRelayUrls(context.sourceRelays)) receiver.recordGiftWrapSeen(giftWrap.id, relay);
+    for (const relay of normalizeRelayUrls(context.sourceRelays))
+      receiver.recordGiftWrapSeen(giftWrap.id, relay);
     await loadBlockedIntoCache(context.accountPubkey);
-    return await receiver.processGiftWrapWithContext(giftWrap, intake, context) ?? [];
+    return (await receiver.processGiftWrapWithContext(giftWrap, intake, context)) ?? [];
   }
 
   private enqueueGiftWrap(
@@ -1761,14 +2074,20 @@ export class DmService {
     const accountPubkey = this.accountPubkey;
     if (!accountPubkey) return Promise.resolve(null);
     const epoch = this.syncEpoch;
-    const task = this.processGiftWrapWithContext(giftWrap, intake, {
-      accountPubkey,
-      encryptionKeypair: this.encryptionKeypair,
-      sourceRelays: Array.from(this.giftWrapSeenOn.get(giftWrap.id)?.relays ?? []),
-      userPresent: !platform.notifications.shouldNotifyNow(),
-      activeConversation: this.activeConversation,
-      isCurrent: () => this.syncEpoch === epoch && this.accountPubkey === accountPubkey,
-    }, syncCursor, previewSince);
+    const task = this.processGiftWrapWithContext(
+      giftWrap,
+      intake,
+      {
+        accountPubkey,
+        encryptionKeypair: this.encryptionKeypair,
+        sourceRelays: Array.from(this.giftWrapSeenOn.get(giftWrap.id)?.relays ?? []),
+        userPresent: !platform.notifications.shouldNotifyNow(),
+        activeConversation: this.activeConversation,
+        isCurrent: () => this.syncEpoch === epoch && this.accountPubkey === accountPubkey,
+      },
+      syncCursor,
+      previewSince,
+    );
     this.inFlightGiftWrapTasks.add(task);
     const forget = () => this.inFlightGiftWrapTasks.delete(task);
     task.then(forget, forget);
@@ -1796,7 +2115,7 @@ export class DmService {
         outcome = 'not-ready';
         return null;
       }
-      if (this.independentReceiver && !await canReceiveForAccount(accountPubkey)) {
+      if (this.independentReceiver && !(await canReceiveForAccount(accountPubkey))) {
         outcome = 'account-unavailable';
         return null;
       }
@@ -1897,8 +2216,11 @@ export class DmService {
       const sourceRelays = entry ? Array.from(entry.relays) : context.sourceRelays;
       // Gift wraps can be backdated. Compare the authenticated inner event
       // to the previous forward checkpoint, outside the history overlap.
-      const recoveryPreview = intake === 'history' && rumor.kind === KIND_REACTION &&
-        previewSince !== undefined && messageOrderAt(rumor) >= previewSince * 1000;
+      const recoveryPreview =
+        intake === 'history' &&
+        rumor.kind === KIND_REACTION &&
+        previewSince !== undefined &&
+        messageOrderAt(rumor) >= previewSince * 1000;
       const groupId = firstGroupId(rumor.tags);
       if (groupId) {
         const conversationKey = groupConversationKey(groupId);
@@ -1920,11 +2242,12 @@ export class DmService {
           if ((groupResult.stored || groupResult.promoted.length > 0) && isCurrent()) {
             const visibleRumors = Array.from(
               new Map(
-                [...(groupResult.stored ? [rumor] : []), ...groupResult.promoted].map((visible) => [visible.id!, visible]),
+                [...(groupResult.stored ? [rumor] : []), ...groupResult.promoted].map((visible) => [
+                  visible.id!,
+                  visible,
+                ]),
               ).values(),
-            ).filter(
-              (visible) => !groupResult.hiddenIds?.has(visible.id),
-            );
+            ).filter((visible) => !groupResult.hiddenIds?.has(visible.id));
             if (intake !== 'history' && intake !== 'archive') {
               for (const visible of visibleRumors) {
                 for (const listener of this.listeners) listener.onNewMessage?.(visible);
@@ -1958,13 +2281,11 @@ export class DmService {
       // can show "received from". Bridge the wrap id (what `receivedEvent` keys
       // by) to the rumor id (what the UI looks up) so relays that arrive *after*
       // this first store still union into the live "received from" set.
-      const inserted = await this.storeRumor(
-        rumor,
-        accountPubkey,
-        sourceRelays,
-        profile,
-        { intake, isCurrent, ...(recoveryPreview ? { recoveryPreview } : {}) },
-      );
+      const inserted = await this.storeRumor(rumor, accountPubkey, sourceRelays, profile, {
+        intake,
+        isCurrent,
+        ...(recoveryPreview ? { recoveryPreview } : {}),
+      });
       if (inserted === true && isCurrent()) {
         if (intake !== 'history' && intake !== 'archive') {
           for (const l of this.listeners) l.onNewMessage?.(rumor);
@@ -1980,7 +2301,11 @@ export class DmService {
       );
       // The freshly-stored rumor (or null when re-seen/blocked/undecryptable) lets
       // the background poll count how many *new* messages to notify about.
-      outcome = stored ? 'stored' : inserted === 'hidden' ? 'stored-hidden' : 'duplicate-or-unsupported';
+      outcome = stored
+        ? 'stored'
+        : inserted === 'hidden'
+          ? 'stored-hidden'
+          : 'duplicate-or-unsupported';
       return stored;
     } finally {
       profile?.end({ result: outcome });
@@ -2009,16 +2334,21 @@ export class DmService {
     if (this.accountPubkey && this.accountPubkey !== accountPubkey) return [];
     // Healthy live intake already receives new messages; history coverage and
     // earlier disconnects do not justify a concurrent notification scan.
-    if (this.accountPubkey === accountPubkey && relayPool.hasHealthySubscription('dm.live')) return [];
+    if (this.accountPubkey === accountPubkey && relayPool.hasHealthySubscription('dm.live'))
+      return [];
     const epoch = this.syncEpoch;
     const receiver = new DmService();
     const controller = new AbortController();
     this.notificationPolls.add(controller);
-    controller.signal.addEventListener('abort', () => {
-      receiver.syncEpoch++;
-      receiver.accountPubkey = null;
-      receiver.encryptionKeypair = null;
-    }, { once: true });
+    controller.signal.addEventListener(
+      'abort',
+      () => {
+        receiver.syncEpoch++;
+        receiver.accountPubkey = null;
+        receiver.encryptionKeypair = null;
+      },
+      { once: true },
+    );
     const cancel = () => controller.abort();
     const sessionSignal = this.receiveAbort?.signal;
     options.abort?.addEventListener('abort', cancel, { once: true });
@@ -2030,7 +2360,8 @@ export class DmService {
       const signer = await buildSigner(accountPubkey);
       const signAuth = (event: EventTemplate) => signer.signEvent(event);
       const metadata = await resolveMessagingMetadata(accountPubkey, {
-        signAuth, abort: controller.signal,
+        signAuth,
+        abort: controller.signal,
       });
       const currentKey = await loadEncryptionKeypair(accountPubkey);
       if (!isCurrent()) return [];
@@ -2039,7 +2370,10 @@ export class DmService {
         if (changed) throw new MessagingKeySyncRequiredError(changed);
       }
       const remote = metadata.announcement && getEncryptionPubkeyFromEvent(metadata.announcement);
-      const haveRemote = !remote || remote === currentKey?.pubkey || (currentKey !== null && await hasEncryptionKey(accountPubkey, remote));
+      const haveRemote =
+        !remote ||
+        remote === currentKey?.pubkey ||
+        (currentKey !== null && (await hasEncryptionKey(accountPubkey, remote)));
       if (!isCurrent()) return [];
       if (remote && !haveRemote) {
         this.pauseForKeySync(accountPubkey, remote);
@@ -2060,13 +2394,20 @@ export class DmService {
         const initialKey = remote ?? currentKey.pubkey;
         stopKeyWatch = relayPool.subscribe({
           label: 'dm.notification-key-watch',
-          relays: metadata.announcementRelays.length > 0
-            ? metadata.announcementRelays : metadata.dmRelays,
+          relays:
+            metadata.announcementRelays.length > 0
+              ? metadata.announcementRelays
+              : metadata.dmRelays,
           filter: { kinds: [KIND_ENCRYPTION_KEY_ANNOUNCEMENT], authors: [accountPubkey], limit: 1 },
           signAuth,
           abort: controller.signal,
           onEvent: (event) => {
-            if (!isCurrent() || event.pubkey !== accountPubkey || !isNewerAnnouncement(event, latest)) return;
+            if (
+              !isCurrent() ||
+              event.pubkey !== accountPubkey ||
+              !isNewerAnnouncement(event, latest)
+            )
+              return;
             const pubkey = getEncryptionPubkeyFromEvent(event);
             if (!pubkey) return;
             latest = event;
@@ -2092,7 +2433,11 @@ export class DmService {
           const task = receiver.processGiftWrap(event, 'recovery');
           this.inFlightGiftWrapTasks.add(task);
           let rumors: Rumor[] | null;
-          try { rumors = await task; } finally { this.inFlightGiftWrapTasks.delete(task); }
+          try {
+            rumors = await task;
+          } finally {
+            this.inFlightGiftWrapTasks.delete(task);
+          }
           if (!isCurrent()) return;
           if (rumors) stored.push(...rumors);
           await yieldToUi();
@@ -2131,38 +2476,45 @@ export class DmService {
     const since = Math.max(0, Math.floor(Date.now() / 1000) - FORWARD_OVERLAP_SECONDS);
     // Queue the work after registering it so synchronous relay callbacks cannot
     // admit a second task for the same replica.
-    const task = Promise.resolve().then(async () => {
-      while (isCurrent()) {
-        const revision = recovery.revision;
-        const interrupted = await pollRecentGiftWraps({
-          label: 'dm.reconnect-recovery',
-          accountPubkey,
-          relays: [relayUrl],
-          since,
-          until: Math.floor(Date.now() / 1000),
-          abort,
-          isCurrent,
-          signAuth,
-          onReceived: (url, id) => this.recordGiftWrapSeen(id, url),
-          onEvent: async (event) => {
-            if (!isCurrent()) return;
-            await this.processGiftWrap(event, 'recovery', peekSyncCursor(accountPubkey));
-            await yieldToUi();
-          },
-        });
-        if (!isCurrent()) return;
-        if (recovery.revision !== revision) continue;
-        if (interrupted.length > 0) {
-          console.warn('[dm] Reconnect recovery incomplete; retry on the next reconnect or history scan.', relayUrl);
+    const task = Promise.resolve()
+      .then(async () => {
+        while (isCurrent()) {
+          const revision = recovery.revision;
+          const interrupted = await pollRecentGiftWraps({
+            label: 'dm.reconnect-recovery',
+            accountPubkey,
+            relays: [relayUrl],
+            since,
+            until: Math.floor(Date.now() / 1000),
+            abort,
+            isCurrent,
+            signAuth,
+            onReceived: (url, id) => this.recordGiftWrapSeen(id, url),
+            onEvent: async (event) => {
+              if (!isCurrent()) return;
+              await this.processGiftWrap(event, 'recovery', peekSyncCursor(accountPubkey));
+              await yieldToUi();
+            },
+          });
+          if (!isCurrent()) return;
+          if (recovery.revision !== revision) continue;
+          if (interrupted.length > 0) {
+            console.warn(
+              '[dm] Reconnect recovery incomplete; retry on the next reconnect or history scan.',
+              relayUrl,
+            );
+          }
+          return;
         }
-        return;
-      }
-    }).catch((error: unknown) => {
-      if (isCurrent()) console.warn('[dm] Reconnect recovery failed.', relayUrl, error);
-    }).finally(() => {
-      this.inFlightReconnectTasks.delete(task);
-      if (this.reconnectRecoveryTasks.get(relayUrl) === recovery) this.reconnectRecoveryTasks.delete(relayUrl);
-    });
+      })
+      .catch((error: unknown) => {
+        if (isCurrent()) console.warn('[dm] Reconnect recovery failed.', relayUrl, error);
+      })
+      .finally(() => {
+        this.inFlightReconnectTasks.delete(task);
+        if (this.reconnectRecoveryTasks.get(relayUrl) === recovery)
+          this.reconnectRecoveryTasks.delete(relayUrl);
+      });
     this.reconnectRecoveryTasks.set(relayUrl, recovery);
     this.inFlightReconnectTasks.add(task);
   }
@@ -2242,17 +2594,27 @@ export class DmService {
   /** Every relay owns a task, durable frontiers, and retry backoff. Foreground
    * starts work; an admitted pass may finish after backgrounding. */
   private startHistoryBackfill(skipRecentForward = false): void {
-    if (platform.appState.currentState() !== 'active' || !this.accountPubkey || !this.dmLiveSubUnsub) return;
+    if (
+      platform.appState.currentState() !== 'active' ||
+      !this.accountPubkey ||
+      !this.dmLiveSubUnsub
+    )
+      return;
     this.historyStartRequested = true;
     this.skipRecentForwardOnReady = skipRecentForward;
-    for (const relayUrl of this.dmRelays) this.startRelayHistoryBackfill(relayUrl, skipRecentForward);
+    for (const relayUrl of this.dmRelays)
+      this.startRelayHistoryBackfill(relayUrl, skipRecentForward);
   }
 
   private startRelayHistoryBackfill(relayUrl: string, skipRecentForward = false): void {
     if (
-      platform.appState.currentState() !== 'active' || !this.accountPubkey ||
-      !this.dmLiveSubUnsub || !this.liveReadyRelays.has(relayUrl) || this.historyBackfillTasks.has(relayUrl)
-    ) return;
+      platform.appState.currentState() !== 'active' ||
+      !this.accountPubkey ||
+      !this.dmLiveSubUnsub ||
+      !this.liveReadyRelays.has(relayUrl) ||
+      this.historyBackfillTasks.has(relayUrl)
+    )
+      return;
     const retry = this.historyRetryTimers.get(relayUrl);
     if (retry) clearTimeout(retry);
     this.historyRetryTimers.delete(relayUrl);
@@ -2261,7 +2623,13 @@ export class DmService {
     const through = Math.floor(Date.now() / 1000);
     this.historyCompletedRelays.delete(relayUrl);
     syncStatusStore.getState().setBackfilling(true);
-    const task = this.backfillRelayHistory(accountPubkey, relayUrl, epoch, through, skipRecentForward)
+    const task = this.backfillRelayHistory(
+      accountPubkey,
+      relayUrl,
+      epoch,
+      through,
+      skipRecentForward,
+    )
       .then((complete) => {
         if (this.syncEpoch !== epoch) return;
         if (complete) {
@@ -2273,7 +2641,11 @@ export class DmService {
       })
       .catch((error: unknown) => {
         if (this.syncEpoch !== epoch) return;
-        console.warn('[dm] Relay history backfill failed; its cursor will resume.', relayUrl, error);
+        console.warn(
+          '[dm] Relay history backfill failed; its cursor will resume.',
+          relayUrl,
+          error,
+        );
         this.scheduleHistoryRetry(relayUrl, epoch);
       })
       .finally(() => {
@@ -2281,11 +2653,20 @@ export class DmService {
         if (this.syncEpoch !== epoch || this.historyBackfillTasks.get(relayUrl) !== task) return;
         this.historyBackfillTasks.delete(relayUrl);
         syncStatusStore.getState().setBackfilling(this.historyBackfillTasks.size > 0);
-        const historyBackfillComplete = this.dmRelays.every(url => this.historyCompletedRelays.has(url));
+        const historyBackfillComplete = this.dmRelays.every((url) =>
+          this.historyCompletedRelays.has(url),
+        );
         const coverage = peekSyncCursor(accountPubkey);
-        if (historyBackfillComplete && coverage?.backwardUntil === BACKFILL_DONE && coverage.forwardSince !== null) {
-          return groupReceiveService.finalizeCoveredHistory(accountPubkey, coverage.forwardSince)
-            .catch(error => console.warn('[dm] Failed to finalize covered group history.', error));
+        if (
+          historyBackfillComplete &&
+          coverage?.backwardUntil === BACKFILL_DONE &&
+          coverage.forwardSince !== null
+        ) {
+          return groupReceiveService
+            .finalizeCoveredHistory(accountPubkey, coverage.forwardSince)
+            .catch((error) =>
+              console.warn('[dm] Failed to finalize covered group history.', error),
+            );
         }
       });
     this.historyBackfillTasks.set(relayUrl, task);
@@ -2295,10 +2676,13 @@ export class DmService {
   private scheduleHistoryRetry(relayUrl: string, epoch: number): void {
     const attempt = this.historyRetryAttempts.get(relayUrl) ?? 0;
     this.historyRetryAttempts.set(relayUrl, Math.min(attempt + 1, 6));
-    const timer = setTimeout(() => {
-      this.historyRetryTimers.delete(relayUrl);
-      if (this.syncEpoch === epoch) this.startRelayHistoryBackfill(relayUrl);
-    }, Math.min(60_000, 1000 * 2 ** attempt));
+    const timer = setTimeout(
+      () => {
+        this.historyRetryTimers.delete(relayUrl);
+        if (this.syncEpoch === epoch) this.startRelayHistoryBackfill(relayUrl);
+      },
+      Math.min(60_000, 1000 * 2 ** attempt),
+    );
     this.historyRetryTimers.set(relayUrl, timer);
   }
 
@@ -2306,28 +2690,44 @@ export class DmService {
    * successes never advance either frontier. Unknown legacy coverage is scanned
    * once from the start; persisted processed IDs skip redundant decryption. */
   private async backfillRelayHistory(
-    accountPubkey: string, relayUrl: string, epoch: number, through: number,
+    accountPubkey: string,
+    relayUrl: string,
+    epoch: number,
+    through: number,
     skipRecentForward: boolean,
   ): Promise<boolean> {
     const cursor = await getRelaySyncCursor(accountPubkey, relayUrl);
     if (this.syncEpoch !== epoch) return false;
     // Only foreground re-entry is throttled. Initial startup, interrupted
     // forward windows, and unfinished deep history still recover immediately.
-    const recent = skipRecentForward && cursor.forwardSince !== null &&
-      through >= cursor.forwardSince && through - cursor.forwardSince < FOREGROUND_HISTORY_INTERVAL_SECONDS;
-    const skipForward = recent && !await getPendingForwardScan(accountPubkey, relayUrl);
+    const recent =
+      skipRecentForward &&
+      cursor.forwardSince !== null &&
+      through >= cursor.forwardSince &&
+      through - cursor.forwardSince < FOREGROUND_HISTORY_INTERVAL_SECONDS;
+    const skipForward = recent && !(await getPendingForwardScan(accountPubkey, relayUrl));
     if (this.syncEpoch !== epoch) return false;
-    const forwardComplete = skipForward || await this.recoverForwardHistory(
-      accountPubkey, relayUrl, cursor.forwardSince, through, epoch,
-    );
+    const forwardComplete =
+      skipForward ||
+      (await this.recoverForwardHistory(
+        accountPubkey,
+        relayUrl,
+        cursor.forwardSince,
+        through,
+        epoch,
+      ));
     // Deep history shares the processed IDs and could claim an overlapping
     // reaction before forward recovery has a chance to surface its preview.
     if (this.syncEpoch !== epoch || !forwardComplete) return false;
     if (cursor.backwardUntil === BACKFILL_DONE) return true;
 
     const backward = await this.drainWindow(
-      accountPubkey, relayUrl, cursor.backwardUntil ?? through, BACKFILL_DONE, epoch,
-      until => setBackwardUntil(accountPubkey, relayUrl, until),
+      accountPubkey,
+      relayUrl,
+      cursor.backwardUntil ?? through,
+      BACKFILL_DONE,
+      epoch,
+      (until) => setBackwardUntil(accountPubkey, relayUrl, until),
     );
     if (this.syncEpoch !== epoch || backward !== 'drained') return false;
     await setBackwardUntil(accountPubkey, relayUrl, BACKFILL_DONE);
@@ -2338,16 +2738,21 @@ export class DmService {
    * Checkpoints never claim complete coverage; only the final atomic commit
    * moves the watermark. Live intake remains independent of this scan. */
   private async recoverForwardHistory(
-    accountPubkey: string, relayUrl: string, forwardSince: number | null,
-    through: number, epoch: number,
+    accountPubkey: string,
+    relayUrl: string,
+    forwardSince: number | null,
+    through: number,
+    epoch: number,
   ): Promise<boolean> {
     let scan = await getPendingForwardScan(accountPubkey, relayUrl);
     while (this.syncEpoch === epoch) {
       if (!scan) {
         scan = {
           through,
-          floor: forwardSince === null
-            ? through : Math.max(BACKFILL_DONE, forwardSince - FORWARD_OVERLAP_SECONDS),
+          floor:
+            forwardSince === null
+              ? through
+              : Math.max(BACKFILL_DONE, forwardSince - FORWARD_OVERLAP_SECONDS),
           nextUntil: through,
         };
         // Persist the fixed bounds before the first request, including the
@@ -2357,11 +2762,19 @@ export class DmService {
       }
       const window = scan;
       // The first anchor has no forward range; deep history covers its past.
-      const result = window.floor === window.through ? 'drained' : await this.drainWindow(
-        accountPubkey, relayUrl, window.nextUntil, window.floor, epoch,
-        nextUntil => setPendingForwardScan(accountPubkey, relayUrl, { ...window, nextUntil }),
-        forwardSince ?? undefined,
-      );
+      const result =
+        window.floor === window.through
+          ? 'drained'
+          : await this.drainWindow(
+              accountPubkey,
+              relayUrl,
+              window.nextUntil,
+              window.floor,
+              epoch,
+              (nextUntil) =>
+                setPendingForwardScan(accountPubkey, relayUrl, { ...window, nextUntil }),
+              forwardSince ?? undefined,
+            );
       if (this.syncEpoch !== epoch || result !== 'drained') return false;
       await setForwardSince(accountPubkey, relayUrl, window.through);
       if (this.syncEpoch !== epoch) return false;
@@ -2374,8 +2787,12 @@ export class DmService {
     return false;
   }
 
-  private async persistHistoryPage(page: Event[], epoch: number, previewSince?: number): Promise<void> {
-    const processedIds = await getProcessedGiftWrapIds(page.map(event => event.id));
+  private async persistHistoryPage(
+    page: Event[],
+    epoch: number,
+    previewSince?: number,
+  ): Promise<void> {
+    const processedIds = await getProcessedGiftWrapIds(page.map((event) => event.id));
     for (const event of page) {
       if (this.syncEpoch !== epoch) return;
       if (processedIds.has(event.id)) continue;
@@ -2407,7 +2824,7 @@ export class DmService {
         isCurrent: () => this.syncEpoch === epoch,
         signAuth: this.signAuth ?? undefined,
         onReceived: (url, id) => this.recordGiftWrapSeen(id, url),
-        onPage: page => this.persistHistoryPage(page, epoch, previewSince),
+        onPage: (page) => this.persistHistoryPage(page, epoch, previewSince),
       });
       if (result.status !== 'page') return result.status;
       until = result.nextUntil;
@@ -2447,11 +2864,14 @@ export class DmService {
   }
 
   private handleEncryptionKeyAnnouncement(event: Event): string | null {
-    if (!this.encryptionKeypair || !isNewerAnnouncement(event, this.latestKeyAnnouncement)) return null;
-    const previousPubkey = this.latestKeyAnnouncement && getEncryptionPubkeyFromEvent(this.latestKeyAnnouncement);
+    if (!this.encryptionKeypair || !isNewerAnnouncement(event, this.latestKeyAnnouncement))
+      return null;
+    const previousPubkey =
+      this.latestKeyAnnouncement && getEncryptionPubkeyFromEvent(this.latestKeyAnnouncement);
     this.latestKeyAnnouncement = event;
     const newPubkey = getEncryptionPubkeyFromEvent(event);
-    if (!newPubkey || newPubkey === previousPubkey || newPubkey === this.encryptionKeypair.pubkey) return null;
+    if (!newPubkey || newPubkey === previousPubkey || newPubkey === this.encryptionKeypair.pubkey)
+      return null;
     this.pauseForKeySync(this.accountPubkey!, newPubkey);
     return newPubkey;
   }
@@ -2461,9 +2881,14 @@ export class DmService {
   private pauseForKeySync(accountPubkey: string, newPubkey: string): void {
     this.destroy();
     relayPool.destroy();
-    receiveSessionStore.setState({
-      status: 'key-required', accountPubkey, encryptionPubkey: newPubkey,
-    }, true);
+    receiveSessionStore.setState(
+      {
+        status: 'key-required',
+        accountPubkey,
+        encryptionPubkey: newPubkey,
+      },
+      true,
+    );
     for (const listener of this.encryptionKeyChangedListeners) listener(newPubkey);
   }
 
@@ -2474,7 +2899,7 @@ export class DmService {
     const reinit = () => {
       this.relayListReinitTimer = null;
       if (epoch !== this.syncEpoch || !this.accountPubkey) return;
-      void this.reinitWithFreshRelayLists(epoch).catch(error =>
+      void this.reinitWithFreshRelayLists(epoch).catch((error) =>
         console.warn('[DM] Could not refresh relay subscriptions.', error),
       );
     };
@@ -2490,7 +2915,11 @@ export class DmService {
       return;
     }
     const session = receiveSessionStore.getState();
-    if (session.status === 'ready' && session.accountPubkey === accountPubkey && this.accountPubkey === accountPubkey) {
+    if (
+      session.status === 'ready' &&
+      session.accountPubkey === accountPubkey &&
+      this.accountPubkey === accountPubkey
+    ) {
       this.scheduleRelayListReinit();
     }
   }
@@ -2504,7 +2933,10 @@ export class DmService {
     ]);
     if (epoch !== this.syncEpoch || this.accountPubkey !== accountPubkey) return;
     const metadata = {
-      accountPubkey, dmRelays, announcement: this.latestKeyAnnouncement, announcementRelays: [],
+      accountPubkey,
+      dmRelays,
+      announcement: this.latestKeyAnnouncement,
+      announcementRelays: [],
     };
     await this.init({ accountPubkey, dmRelays, metadata, localWriteRelays });
   }
@@ -2519,10 +2951,7 @@ export class DmService {
     const valid = rumors
       .filter(
         (r) =>
-          r &&
-          typeof r.id === 'string' &&
-          typeof r.kind === 'number' &&
-          !isRumorTooFarInFuture(r),
+          r && typeof r.id === 'string' && typeof r.kind === 'number' && !isRumorTooFarInFuture(r),
       )
       .sort((a, b) => messageOrderAt(a) - messageOrderAt(b) || b.id.localeCompare(a.id));
     let inserted = 0;
@@ -2530,7 +2959,11 @@ export class DmService {
     let unsupported = 0;
     for (const rumor of valid) {
       if (rumor.kind === KIND_MESSAGE_DELETION) {
-        const result = await this.applyMessageDeletion(accountPubkey, rumor, isSelfAddressedMessageDeletion(rumor, accountPubkey));
+        const result = await this.applyMessageDeletion(
+          accountPubkey,
+          rumor,
+          isSelfAddressedMessageDeletion(rumor, accountPubkey),
+        );
         if (result === true) inserted += 1;
         else if (result === false) existing += 1;
         else unsupported += 1;
@@ -2570,7 +3003,12 @@ export class DmService {
     accountPubkey: string,
     sourceRelays?: string[],
     profile?: PerfSpan | null,
-    options: { enqueueRelay?: boolean; intake: RumorIntake; isCurrent?: () => boolean; recoveryPreview?: boolean } = { intake: 'live' },
+    options: {
+      enqueueRelay?: boolean;
+      intake: RumorIntake;
+      isCurrent?: () => boolean;
+      recoveryPreview?: boolean;
+    } = { intake: 'live' },
   ): Promise<boolean | 'hidden' | null> {
     const pTags = getPTags(rumor.tags);
     const conversationKey = profileSync(profile, 'store.deriveConversation', () =>
@@ -2586,29 +3024,45 @@ export class DmService {
     const absolute = messageExpiryFields(rumor);
     if (isExpiredMessage(rumor)) return false;
     const isLegacyPeerText = conversationKey !== accountPubkey && rumor.content.trim().length > 0;
-    const disappearAfterSeconds = absolute.disappearAfterSeconds ??
+    const disappearAfterSeconds =
+      absolute.disappearAfterSeconds ??
       (isLegacyPeerText ? disappearingMessageDuration(rumor) : null);
-    const expiresAt = absolute.expiresAt ?? (
-      disappearAfterSeconds !== null && rumor.pubkey === accountPubkey
-        ? orderAt + disappearAfterSeconds * 1000 : null);
+    const expiresAt =
+      absolute.expiresAt ??
+      (disappearAfterSeconds !== null && rumor.pubkey === accountPubkey
+        ? orderAt + disappearAfterSeconds * 1000
+        : null);
 
     const stored = await profileAsync(profile, 'db.storeTransaction', () =>
       db.transaction(async (tx) => {
-        if (this.independentReceiver && !await canReceiveForAccount(accountPubkey, tx)) return false;
+        if (this.independentReceiver && !(await canReceiveForAccount(accountPubkey, tx)))
+          return false;
         if (options.isCurrent?.() === false) return false;
         if (absolute.expiresAt !== null && absolute.expiresAt <= Date.now()) return false;
         const conversation = await profileAsync(profile, 'db.selectConversation', () =>
-          tx.select().from(conversations).where(and(
-            eq(conversations.accountPubkey, accountPubkey),
-            eq(conversations.conversationKey, conversationKey),
-          )).get(),
+          tx
+            .select()
+            .from(conversations)
+            .where(
+              and(
+                eq(conversations.accountPubkey, accountPubkey),
+                eq(conversations.conversationKey, conversationKey),
+              ),
+            )
+            .get(),
         );
         if (options.isCurrent?.() === false) return false;
         if (isClearedConversationMessage(conversation, rumor.id, orderAt)) {
-          if (options.enqueueRelay) throw new Error('Conversation was deleted before the send completed');
+          if (options.enqueueRelay)
+            throw new Error('Conversation was deleted before the send completed');
           return false;
         }
-        const pendingDeletion = await resolvePendingMessageDeletions(tx, accountPubkey, rumor, false);
+        const pendingDeletion = await resolvePendingMessageDeletions(
+          tx,
+          accountPubkey,
+          rumor,
+          false,
+        );
         const expired = expiresAt !== null && expiresAt <= Date.now();
         const deleted = pendingDeletion !== null || expired;
         const scrub = deleted && disappearAfterSeconds !== null;
@@ -2632,10 +3086,13 @@ export class DmService {
               tags: scrub ? [] : rumor.tags,
               rumor: scrub ? scrubbedRumor(rumor) : rumor,
               deliveryStatus:
-                !scrub && options.enqueueRelay && (rumor.kind === KIND_CHAT || rumor.kind === KIND_FILE)
+                !scrub &&
+                options.enqueueRelay &&
+                (rumor.kind === KIND_CHAT || rumor.kind === KIND_FILE)
                   ? 'queued'
                   : null,
-              sourceRelays: sourceRelays && sourceRelays.length > 0 ? normalizeRelayUrls(sourceRelays) : null,
+              sourceRelays:
+                sourceRelays && sourceRelays.length > 0 ? normalizeRelayUrls(sourceRelays) : null,
             })
             .onConflictDoNothing()
             .returning({ id: messages.id })
@@ -2645,7 +3102,12 @@ export class DmService {
 
         if (scrub) {
           if (pendingDeletion && !pendingDeletion.selfAddressed) {
-            await this.recordMessageDeletion(tx, accountPubkey, privateArchiveDeletionRumor(accountPubkey, rumor.id, rumor.kind), false);
+            await this.recordMessageDeletion(
+              tx,
+              accountPubkey,
+              privateArchiveDeletionRumor(accountPubkey, rumor.id, rumor.kind),
+              false,
+            );
           }
           return 'hidden';
         }
@@ -2663,7 +3125,10 @@ export class DmService {
           const arrival = options.intake === 'live' || options.intake === 'recovery';
           if (!deleted && (arrival || options.recoveryPreview)) {
             await recordReactionPreview(
-              tx, { accountPubkey, conversationKey }, rumor, orderAt,
+              tx,
+              { accountPubkey, conversationKey },
+              rumor,
+              orderAt,
               () => this.currentReactionPresence(),
               { notify: arrival },
             );
@@ -2683,159 +3148,164 @@ export class DmService {
           );
         }
 
-      const isOutgoing = rumor.pubkey === accountPubkey;
-      const isVisibleMessage = !deleted;
-      const isActive = this.isConversationActive(accountPubkey, conversationKey);
-      // Advance the read cursor to this message when we've evidently seen up to
-      // it: our own send (incl. one synced from another device — we replied
-      // there), or any message arriving while we're viewing the conversation.
-      const advanceRead = (isOutgoing || isActive) && isVisibleMessage;
-      // A message that adds to the unread badge: from the peer, not a reaction,
-      // and not while we're viewing the conversation. Independent of arrival
-      // order — see the out-of-order branch below.
-      const bumpUnread = !isOutgoing && !isActive && isVisibleMessage;
+        const isOutgoing = rumor.pubkey === accountPubkey;
+        const isVisibleMessage = !deleted;
+        const isActive = this.isConversationActive(accountPubkey, conversationKey);
+        // Advance the read cursor to this message when we've evidently seen up to
+        // it: our own send (incl. one synced from another device — we replied
+        // there), or any message arriving while we're viewing the conversation.
+        const advanceRead = (isOutgoing || isActive) && isVisibleMessage;
+        // A message that adds to the unread badge: from the peer, not a reaction,
+        // and not while we're viewing the conversation. Independent of arrival
+        // order — see the out-of-order branch below.
+        const bumpUnread = !isOutgoing && !isActive && isVisibleMessage;
 
-      if (deleted && conversation) return 'hidden';
+        if (deleted && conversation) return 'hidden';
 
-      // The inbox-vs-request gate is per-conversation (`hasReplied`): a stranger's
-      // first message lands in Requests until we reply, and deleting a chat resets
-      // that so a later message becomes a fresh request again. Explicit contacts
-      // are the only bypass — someone the user deliberately saved is trusted and
-      // routes straight to the main inbox, even after a delete. (Contacts are
-      // never auto-added; only an explicit "add" puts someone here.) Checked only
-      // for incoming 1:1 messages, and only when we'd otherwise leave it unreplied.
-      const needsContactCheck = !isOutgoing && conversation?.hasReplied !== true;
+        // The inbox-vs-request gate is per-conversation (`hasReplied`): a stranger's
+        // first message lands in Requests until we reply, and deleting a chat resets
+        // that so a later message becomes a fresh request again. Explicit contacts
+        // are the only bypass — someone the user deliberately saved is trusted and
+        // routes straight to the main inbox, even after a delete. (Contacts are
+        // never auto-added; only an explicit "add" puts someone here.) Checked only
+        // for incoming 1:1 messages, and only when we'd otherwise leave it unreplied.
+        const needsContactCheck = !isOutgoing && conversation?.hasReplied !== true;
         const senderIsContact =
           needsContactCheck &&
-          (await profileAsync(profile, 'db.selectContact', () =>
-            tx
-              .select({ pubkey: contacts.pubkey })
-              .from(contacts)
-              .where(
-                and(
-                  eq(contacts.accountPubkey, accountPubkey),
-                  eq(contacts.pubkey, rumor.pubkey),
-                ),
-              )
-              .limit(1)
-              .all(),
-          )).length > 0;
-      const repliedNow = isOutgoing || senderIsContact;
-      let afterForNotification: NotificationConversationState | null = null;
+          (
+            await profileAsync(profile, 'db.selectContact', () =>
+              tx
+                .select({ pubkey: contacts.pubkey })
+                .from(contacts)
+                .where(
+                  and(eq(contacts.accountPubkey, accountPubkey), eq(contacts.pubkey, rumor.pubkey)),
+                )
+                .limit(1)
+                .all(),
+            )
+          ).length > 0;
+        const repliedNow = isOutgoing || senderIsContact;
+        let afterForNotification: NotificationConversationState | null = null;
 
-      if (!conversation) {
-        await profileAsync(profile, 'db.insertConversation', () =>
-          tx
-            .insert(conversations)
-            .values({
-              accountPubkey,
-              conversationKey,
-              name: subject,
-              createdAt: rumor.created_at,
-              createdOrderAt: orderAt,
-              updatedAt: rumor.created_at,
-              updatedOrderAt: orderAt,
-              lastMessageAt: isVisibleMessage ? rumor.created_at : null,
-              lastMessageOrderAt: isVisibleMessage ? orderAt : null,
-              lastMessageId: isVisibleMessage ? rumor.id! : null,
-              unreadCount: bumpUnread ? 1 : 0,
-              // Seed the read cursor at this message when we've seen up to it (own
-              // send / active view) — so it never counts as unread against us.
-              lastReadAt: advanceRead ? rumor.created_at : null,
-              lastReadOrderAt: advanceRead ? orderAt : null,
-              lastReadMessageId: advanceRead ? rumor.id! : null,
-              hasReplied: repliedNow,
-            })
-            .run(),
-        );
-        afterForNotification = {
-          deleted: false, hasReplied: repliedNow, muted: false,
-          unreadCount: bumpUnread ? 1 : 0, lastMessageId: isVisibleMessage ? rumor.id! : null,
-        };
-      } else {
-        const conv = conversation;
-        // Only the newest message moves the "last message" pointer and
-        // resurrects a soft-deleted row; an out-of-order older one still counts
-        // toward unread (tying that to "is newest" was the under-count bug).
-        const isNewest =
-          !conv.lastMessageId ||
-          conv.lastMessageOrderAt == null ||
-          isMessageOrderNewer(
-            { orderAt, id: rumor.id! },
-            { orderAt: conv.lastMessageOrderAt, id: conv.lastMessageId },
-          );
-        // Advance the read cursor **forward only**. A self/active message that
-        // arrives out of order — older than the cursor, which is the norm during
-        // history backfill (it pages newest→oldest) — must not drag the cursor
-        // backwards and re-mark newer messages (including our own later replies)
-        // unread. `maxCursor` keeps it monotonic.
-        const prevCursor: ReadCursor | null =
-          conv.lastReadOrderAt != null
-            ? { orderAt: conv.lastReadOrderAt, id: conv.lastReadMessageId ?? '' }
-            : null;
-        const nextCursor = advanceRead
-          ? maxCursor({ orderAt, id: rumor.id! }, prevCursor)
-          : prevCursor;
-        const newCursorOrderAt = nextCursor?.orderAt ?? null;
-        const newCursorId = nextCursor?.id || null;
-        // Recompute the unread tally against the (possibly advanced) cursor —
-        // single source of truth for both the list badge and the in-chat count.
-        // Skip only when already maxed and this message can't lower it (doesn't
-        // advance the cursor): it stays 99+, no scan needed.
-        const unread =
-          !advanceRead && conv.unreadCount >= UNREAD_CAP
-            ? conv.unreadCount
-            : await countUnreadCapped(
-                tx,
+        if (!conversation) {
+          await profileAsync(profile, 'db.insertConversation', () =>
+            tx
+              .insert(conversations)
+              .values({
                 accountPubkey,
                 conversationKey,
-                newCursorOrderAt != null
-                  ? { orderAt: newCursorOrderAt, id: newCursorId ?? '' }
-                  : null,
-                profile,
-              );
-        await profileAsync(profile, 'db.updateConversation', () =>
-          tx
-            .update(conversations)
-            .set({
-              lastMessageAt: isNewest ? rumor.created_at : conv.lastMessageAt,
-              lastMessageOrderAt:
-                isNewest ? orderAt : conv.lastMessageOrderAt,
-              lastMessageId: isNewest ? rumor.id! : conv.lastMessageId,
-              ...(isNewest ? { updatedAt: rumor.created_at, updatedOrderAt: orderAt } : {}),
-              unreadCount: unread,
-              lastReadAt: nextCursor?.orderAt === orderAt ? rumor.created_at : conv.lastReadAt,
-              lastReadOrderAt: newCursorOrderAt,
-              lastReadMessageId: newCursorId,
-              hasReplied: repliedNow ? true : conv.hasReplied,
-              name: subject && !conv.name ? subject : conv.name,
-              deleted: isNewest ? false : conv.deleted,
-            })
-            .where(
-              and(
-                eq(conversations.accountPubkey, accountPubkey),
-                eq(conversations.conversationKey, conversationKey),
-              ),
-            )
-            .run(),
-        );
-        afterForNotification = {
-          deleted: isNewest ? false : conv.deleted,
-          hasReplied: repliedNow || conv.hasReplied, muted: conv.muted,
-          unreadCount: unread,
-          lastMessageId: isNewest ? rumor.id! : conv.lastMessageId,
-        };
-      }
-      if (afterForNotification && !deleted) {
-        await recordNotificationEvent(tx, {
-          accountPubkey, conversationKey, rumor,
-          before: conversation ?? null, after: afterForNotification,
-          eligible: options.intake === 'live' || options.intake === 'recovery',
-          incoming: !isOutgoing,
-          userPresent: this.receivePresence ?? !platform.notifications.shouldNotifyNow(),
-        });
-      }
-      return deleted ? 'hidden' : true;
+                name: subject,
+                createdAt: rumor.created_at,
+                createdOrderAt: orderAt,
+                updatedAt: rumor.created_at,
+                updatedOrderAt: orderAt,
+                lastMessageAt: isVisibleMessage ? rumor.created_at : null,
+                lastMessageOrderAt: isVisibleMessage ? orderAt : null,
+                lastMessageId: isVisibleMessage ? rumor.id! : null,
+                unreadCount: bumpUnread ? 1 : 0,
+                // Seed the read cursor at this message when we've seen up to it (own
+                // send / active view) — so it never counts as unread against us.
+                lastReadAt: advanceRead ? rumor.created_at : null,
+                lastReadOrderAt: advanceRead ? orderAt : null,
+                lastReadMessageId: advanceRead ? rumor.id! : null,
+                hasReplied: repliedNow,
+              })
+              .run(),
+          );
+          afterForNotification = {
+            deleted: false,
+            hasReplied: repliedNow,
+            muted: false,
+            unreadCount: bumpUnread ? 1 : 0,
+            lastMessageId: isVisibleMessage ? rumor.id! : null,
+          };
+        } else {
+          const conv = conversation;
+          // Only the newest message moves the "last message" pointer and
+          // resurrects a soft-deleted row; an out-of-order older one still counts
+          // toward unread (tying that to "is newest" was the under-count bug).
+          const isNewest =
+            !conv.lastMessageId ||
+            conv.lastMessageOrderAt == null ||
+            isMessageOrderNewer(
+              { orderAt, id: rumor.id! },
+              { orderAt: conv.lastMessageOrderAt, id: conv.lastMessageId },
+            );
+          // Advance the read cursor **forward only**. A self/active message that
+          // arrives out of order — older than the cursor, which is the norm during
+          // history backfill (it pages newest→oldest) — must not drag the cursor
+          // backwards and re-mark newer messages (including our own later replies)
+          // unread. `maxCursor` keeps it monotonic.
+          const prevCursor: ReadCursor | null =
+            conv.lastReadOrderAt != null
+              ? { orderAt: conv.lastReadOrderAt, id: conv.lastReadMessageId ?? '' }
+              : null;
+          const nextCursor = advanceRead
+            ? maxCursor({ orderAt, id: rumor.id! }, prevCursor)
+            : prevCursor;
+          const newCursorOrderAt = nextCursor?.orderAt ?? null;
+          const newCursorId = nextCursor?.id || null;
+          // Recompute the unread tally against the (possibly advanced) cursor —
+          // single source of truth for both the list badge and the in-chat count.
+          // Skip only when already maxed and this message can't lower it (doesn't
+          // advance the cursor): it stays 99+, no scan needed.
+          const unread =
+            !advanceRead && conv.unreadCount >= UNREAD_CAP
+              ? conv.unreadCount
+              : await countUnreadCapped(
+                  tx,
+                  accountPubkey,
+                  conversationKey,
+                  newCursorOrderAt != null
+                    ? { orderAt: newCursorOrderAt, id: newCursorId ?? '' }
+                    : null,
+                  profile,
+                );
+          await profileAsync(profile, 'db.updateConversation', () =>
+            tx
+              .update(conversations)
+              .set({
+                lastMessageAt: isNewest ? rumor.created_at : conv.lastMessageAt,
+                lastMessageOrderAt: isNewest ? orderAt : conv.lastMessageOrderAt,
+                lastMessageId: isNewest ? rumor.id! : conv.lastMessageId,
+                ...(isNewest ? { updatedAt: rumor.created_at, updatedOrderAt: orderAt } : {}),
+                unreadCount: unread,
+                lastReadAt: nextCursor?.orderAt === orderAt ? rumor.created_at : conv.lastReadAt,
+                lastReadOrderAt: newCursorOrderAt,
+                lastReadMessageId: newCursorId,
+                hasReplied: repliedNow ? true : conv.hasReplied,
+                name: subject && !conv.name ? subject : conv.name,
+                deleted: isNewest ? false : conv.deleted,
+              })
+              .where(
+                and(
+                  eq(conversations.accountPubkey, accountPubkey),
+                  eq(conversations.conversationKey, conversationKey),
+                ),
+              )
+              .run(),
+          );
+          afterForNotification = {
+            deleted: isNewest ? false : conv.deleted,
+            hasReplied: repliedNow || conv.hasReplied,
+            muted: conv.muted,
+            unreadCount: unread,
+            lastMessageId: isNewest ? rumor.id! : conv.lastMessageId,
+          };
+        }
+        if (afterForNotification && !deleted) {
+          await recordNotificationEvent(tx, {
+            accountPubkey,
+            conversationKey,
+            rumor,
+            before: conversation ?? null,
+            after: afterForNotification,
+            eligible: options.intake === 'live' || options.intake === 'recovery',
+            incoming: !isOutgoing,
+            userPresent: this.receivePresence ?? !platform.notifications.shouldNotifyNow(),
+          });
+        }
+        return deleted ? 'hidden' : true;
       }),
     );
     if (stored === true) {
@@ -2862,7 +3332,8 @@ export class DmService {
             ? 'queued'
             : null,
         deliveryError: null,
-        sourceRelays: sourceRelays && sourceRelays.length > 0 ? normalizeRelayUrls(sourceRelays) : null,
+        sourceRelays:
+          sourceRelays && sourceRelays.length > 0 ? normalizeRelayUrls(sourceRelays) : null,
       });
     }
     return stored;

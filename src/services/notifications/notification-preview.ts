@@ -9,11 +9,7 @@ import { resolveDisplayName, resolveName } from '@/lib/nostr/display-name';
 import { KIND_REACTION } from '@/services/crypto/nip17-gift-wrap';
 import { parseReactionPreview, reactionPreviewText } from '@/lib/nostr/reaction-preview';
 import { attachmentLabel } from '@/lib/nostr/attachment-label';
-import {
-  firstGroupId,
-  groupConversationKey,
-  parseGroupAction,
-} from '@/lib/nostr/group-messaging';
+import { firstGroupId, groupConversationKey, parseGroupAction } from '@/lib/nostr/group-messaging';
 
 import type { NotificationConversation } from './notification-filter';
 
@@ -61,11 +57,16 @@ async function resolveIdentity(accountPubkey: string, pubkey: string) {
 export async function getNotificationPreview(
   rumor: Rumor,
   accountPubkey: string,
-  options: { includeIdentity: boolean; conversation?: NotificationConversation } = { includeIdentity: true },
+  options: { includeIdentity: boolean; conversation?: NotificationConversation } = {
+    includeIdentity: true,
+  },
 ): Promise<NotificationPreview> {
   const groupId = options.conversation ? options.conversation.groupId : firstGroupId(rumor.tags);
-  const conversationKey = options.conversation?.conversationKey ?? (groupId ? groupConversationKey(groupId) : rumor.pubkey);
-  const reaction = rumor.kind === KIND_REACTION ? parseReactionPreview(rumor.content, rumor.tags) : null;
+  const conversationKey =
+    options.conversation?.conversationKey ??
+    (groupId ? groupConversationKey(groupId) : rumor.pubkey);
+  const reaction =
+    rumor.kind === KIND_REACTION ? parseReactionPreview(rumor.content, rumor.tags) : null;
   const reactionText = reaction ? reactionPreviewText(i18n.t, reaction) : null;
   if (groupId) {
     const action = parseGroupAction(rumor.tags);
@@ -94,46 +95,52 @@ export async function getNotificationPreview(
           members.map(async (pubkey) => (await resolveIdentity(accountPubkey, pubkey)).name),
         );
         const remaining = Math.max(0, (conversation?.memberPubkeys?.length ?? 0) - names.length);
-        groupName = remaining > 0
-          ? i18n.t('group.derived_title_with_others', {
-              names: names.join(', '),
-              count: remaining,
-            })
-          : names.join(', ') || i18n.t('group.unnamed');
+        groupName =
+          remaining > 0
+            ? i18n.t('group.derived_title_with_others', {
+                names: names.join(', '),
+                count: remaining,
+              })
+            : names.join(', ') || i18n.t('group.unnamed');
       }
     }
 
     let messageContent: string | null;
     if (action.status === 'valid') {
       if (!options.includeIdentity) {
-        messageContent = action.action.type === 'invite'
-          ? i18n.t('group.member_invited')
-          : action.action.type === 'remove'
-            ? action.action.memberPubkey === rumor.pubkey
-              ? i18n.t('group.member_left')
-              : i18n.t('group.member_removed')
-            : i18n.t('group.name_changed');
+        messageContent =
+          action.action.type === 'invite'
+            ? i18n.t('group.member_invited')
+            : action.action.type === 'remove'
+              ? action.action.memberPubkey === rumor.pubkey
+                ? i18n.t('group.member_left')
+                : i18n.t('group.member_removed')
+              : i18n.t('group.name_changed');
       } else if (action.action.type === 'rename') {
         messageContent = action.action.name
           ? i18n.t('group.renamed', { actor: senderName, name: action.action.name })
           : i18n.t('group.cleared_name', { actor: senderName });
       } else {
         const member = await resolveIdentity(accountPubkey, action.action.memberPubkey);
-        messageContent = action.action.type === 'invite'
-          ? i18n.t('group.invited', { actor: senderName, member: member.name })
-          : action.action.memberPubkey === rumor.pubkey
-            ? i18n.t('group.left', { actor: senderName })
-            : i18n.t('group.removed', { actor: senderName, member: member.name });
+        messageContent =
+          action.action.type === 'invite'
+            ? i18n.t('group.invited', { actor: senderName, member: member.name })
+            : action.action.memberPubkey === rumor.pubkey
+              ? i18n.t('group.left', { actor: senderName })
+              : i18n.t('group.removed', { actor: senderName, member: member.name });
       }
     } else {
-      messageContent = rumor.kind === KIND_FILE
-        ? attachmentLabel(rumor.tags, {
-            file: i18n.t('conversations.attachment_file_preview'),
-            image: i18n.t('conversations.attachment_image_preview'),
-            video: i18n.t('conversations.attachment_video_preview'),
-            voice: i18n.t('conversations.attachment_voice_preview'),
-          })
-        : rumor.kind === KIND_REACTION ? reactionText : rumor.content.trim() || null;
+      messageContent =
+        rumor.kind === KIND_FILE
+          ? attachmentLabel(rumor.tags, {
+              file: i18n.t('conversations.attachment_file_preview'),
+              image: i18n.t('conversations.attachment_image_preview'),
+              video: i18n.t('conversations.attachment_video_preview'),
+              voice: i18n.t('conversations.attachment_voice_preview'),
+            })
+          : rumor.kind === KIND_REACTION
+            ? reactionText
+            : rumor.content.trim() || null;
     }
     return {
       displayName: groupName,
@@ -172,11 +179,14 @@ export async function getNotificationPreview(
         .limit(1)
     : [];
 
-  const displayName = row?.deliveryKind === 'proximity' ? row.nearbyName : resolveName({
-    petname: row?.petname,
-    displayName: row?.profileDisplayName,
-    name: row?.profileName,
-  });
+  const displayName =
+    row?.deliveryKind === 'proximity'
+      ? row.nearbyName
+      : resolveName({
+          petname: row?.petname,
+          displayName: row?.profileDisplayName,
+          name: row?.profileName,
+        });
   const messageContent =
     rumor.kind === KIND_FILE
       ? attachmentLabel(rumor.tags, {
@@ -188,11 +198,12 @@ export async function getNotificationPreview(
       : rumor.kind === KIND_REACTION
         ? reactionText
         : !isDisappearingMessage(rumor, options.conversation?.deliveryKind ?? row?.deliveryKind)
-          ? rumor.content.trim() || null : null;
+          ? rumor.content.trim() || null
+          : null;
 
   return {
     displayName,
     messageContent,
-    avatarUrl: row?.deliveryKind === 'proximity' ? null : row?.picture ?? null,
+    avatarUrl: row?.deliveryKind === 'proximity' ? null : (row?.picture ?? null),
   };
 }

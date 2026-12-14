@@ -2,11 +2,11 @@ repository: https://github.com/codytseng/psstpsst
 match: ^PsstPsst-android-arm64\.apk$
 name: PsstPsst
 tags:
-    - messaging
-    - privacy
-    - nostr
+  - messaging
+  - privacy
+  - nostr
 license: MIT
 website: https://psstpsst.chat
 metadata_sources:
-    - fastlane
+  - fastlane
 pubkey: npub1syjmjy0dp62dhccq3g97fr87tngvpvzey08llyt6ul58m2zqpzps9wf6wl

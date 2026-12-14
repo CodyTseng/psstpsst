@@ -10,15 +10,21 @@ export function useNativeGlass() {
 
     let current = true;
     let receivedChange = false;
-    const subscription = AccessibilityInfo.addEventListener('reduceTransparencyChanged', (reduced) => {
-      receivedChange = true;
-      setAvailable(!reduced);
-    });
-    void AccessibilityInfo.isReduceTransparencyEnabled().then((reduced) => {
-      if (current && !receivedChange) setAvailable(!reduced);
-    }, () => {
-      // The opaque surface remains available when the system preference cannot be read.
-    });
+    const subscription = AccessibilityInfo.addEventListener(
+      'reduceTransparencyChanged',
+      (reduced) => {
+        receivedChange = true;
+        setAvailable(!reduced);
+      },
+    );
+    void AccessibilityInfo.isReduceTransparencyEnabled().then(
+      (reduced) => {
+        if (current && !receivedChange) setAvailable(!reduced);
+      },
+      () => {
+        // The opaque surface remains available when the system preference cannot be read.
+      },
+    );
     return () => {
       current = false;
       subscription.remove();

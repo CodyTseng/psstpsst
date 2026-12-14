@@ -6,10 +6,23 @@ import { nappletService } from '@/services/napplet/service';
 jest.mock('../ApplicationListRow', () => ({ ApplicationListRow: 'ApplicationRow' }));
 jest.mock('@/services/napplet/service', () => ({ nappletService: { answer: jest.fn() } }));
 
-it.each([false, true])('answers with an explicit remember=%s choice', remember => {
+it.each([false, true])('answers with an explicit remember=%s choice', (remember) => {
   let renderer!: ReactTestRenderer;
-  act(() => { renderer = create(<ApplicationChoiceRow requestId="request" choice={{ key: 'source:target', title: 'Target' }} remember={remember} />); });
-  act(() => { renderer.root.findByType(ApplicationListRow).props.onPress(); });
-  expect(nappletService.answer).toHaveBeenLastCalledWith('request', remember ? 'default:source:target' : 'source:target');
+  act(() => {
+    renderer = create(
+      <ApplicationChoiceRow
+        requestId="request"
+        choice={{ key: 'source:target', title: 'Target' }}
+        remember={remember}
+      />,
+    );
+  });
+  act(() => {
+    renderer.root.findByType(ApplicationListRow).props.onPress();
+  });
+  expect(nappletService.answer).toHaveBeenLastCalledWith(
+    'request',
+    remember ? 'default:source:target' : 'source:target',
+  );
   act(() => renderer.unmount());
 });

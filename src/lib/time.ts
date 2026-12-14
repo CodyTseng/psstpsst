@@ -5,11 +5,17 @@ import { formatCustomDate } from '@/lib/date-format';
 import { formattingLocale } from '@/lib/locale';
 import { dateTimePreferences } from '@/services/preferences/date-time-state';
 
-export type DateTimeFormatPreferences = ReturnType<typeof dateTimePreferences.getState> & { language?: string };
+export type DateTimeFormatPreferences = ReturnType<typeof dateTimePreferences.getState> & {
+  language?: string;
+};
 
 const dateTimeFormatters = new Map<string, Intl.DateTimeFormat>();
 
-function dateFormatter(locale: string, options: Intl.DateTimeFormatOptions, timeZone: string): Intl.DateTimeFormat {
+function dateFormatter(
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+  timeZone: string,
+): Intl.DateTimeFormat {
   const key = `${locale}:${timeZone}:${JSON.stringify(options)}`;
   let formatter = dateTimeFormatters.get(key);
   if (!formatter) {
@@ -22,8 +28,15 @@ function dateFormatter(locale: string, options: Intl.DateTimeFormatOptions, time
   return formatter;
 }
 
-function localizedDate(ts: number, options: Intl.DateTimeFormatOptions, preferences: DateTimeFormatPreferences): string {
-  const locale = formattingLocale(preferences.language ?? i18n.resolvedLanguage ?? i18n.language, preferences.systemLocale);
+function localizedDate(
+  ts: number,
+  options: Intl.DateTimeFormatOptions,
+  preferences: DateTimeFormatPreferences,
+): string {
+  const locale = formattingLocale(
+    preferences.language ?? i18n.resolvedLanguage ?? i18n.language,
+    preferences.systemLocale,
+  );
   return dateFormatter(locale, options, preferences.timeZone).format(new Date(ts * 1000));
 }
 
@@ -33,8 +46,8 @@ export function parseTimeOfDay(text: string, is24Hour: boolean): number | null {
   const match = TIME_TEXT_PATTERN.exec(text.trim());
   if (!match) return null;
   let hour = Number(match[1]);
-  if (is24Hour ? !!match[3] : (!match[3] || hour < 1 || hour > 12)) return null;
-  if (!is24Hour) hour = hour % 12 + (match[3].toUpperCase() === 'PM' ? 12 : 0);
+  if (is24Hour ? !!match[3] : !match[3] || hour < 1 || hour > 12) return null;
+  if (!is24Hour) hour = (hour % 12) + (match[3].toUpperCase() === 'PM' ? 12 : 0);
   return hour * 60 + Number(match[2]);
 }
 
@@ -42,28 +55,44 @@ let clockLocale: string | undefined;
 let localeUses24Hour = false;
 
 /** Resolve the device preference independently of the UI language. */
-export function uses24HourClock(preferences: DateTimeFormatPreferences = dateTimePreferences.getState()): boolean {
+export function uses24HourClock(
+  preferences: DateTimeFormatPreferences = dateTimePreferences.getState(),
+): boolean {
   const { timeFormat, system24Hour, systemLocale } = preferences;
   if (timeFormat !== 'system') return timeFormat === '24h';
   if (system24Hour != null) return system24Hour;
   if (clockLocale !== systemLocale) {
     clockLocale = systemLocale;
-    localeUses24Hour = !new Intl.DateTimeFormat(systemLocale, { hour: 'numeric' }).resolvedOptions().hour12;
+    localeUses24Hour = !new Intl.DateTimeFormat(systemLocale, { hour: 'numeric' }).resolvedOptions()
+      .hour12;
   }
   return localeUses24Hour;
 }
 
-export function formatTime(ts: number, seconds = false, preferences: DateTimeFormatPreferences = dateTimePreferences.getState()): string {
+export function formatTime(
+  ts: number,
+  seconds = false,
+  preferences: DateTimeFormatPreferences = dateTimePreferences.getState(),
+): string {
   const is24Hour = uses24HourClock(preferences);
-  return localizedDate(ts, {
-    hour: is24Hour ? '2-digit' : 'numeric', minute: '2-digit',
-    ...(seconds ? { second: '2-digit' as const } : {}),
-    hourCycle: is24Hour ? 'h23' : 'h12',
-  }, preferences);
+  return localizedDate(
+    ts,
+    {
+      hour: is24Hour ? '2-digit' : 'numeric',
+      minute: '2-digit',
+      ...(seconds ? { second: '2-digit' as const } : {}),
+      hourCycle: is24Hour ? 'h23' : 'h12',
+    },
+    preferences,
+  );
 }
 
 /** Explicit formats are Gregorian numeric dates; automatic dates combine UI language and device region. */
-export function formatDate(ts: number, options: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: 'numeric' }, preferences: DateTimeFormatPreferences = dateTimePreferences.getState()): string {
+export function formatDate(
+  ts: number,
+  options: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: 'numeric' },
+  preferences: DateTimeFormatPreferences = dateTimePreferences.getState(),
+): string {
   const { dateFormat, customDateFormat } = preferences;
   if (dateFormat === 'system') {
     return localizedDate(ts, options, preferences);
@@ -73,15 +102,28 @@ export function formatDate(ts: number, options: Intl.DateTimeFormatOptions = { y
   const year = String(date.getFullYear()).padStart(4, '0');
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
-  return (dateFormat === 'ymd' ? [year, month, day] : dateFormat === 'dmy' ? [day, month, year] : [month, day, year]).join('-');
+  return (
+    dateFormat === 'ymd'
+      ? [year, month, day]
+      : dateFormat === 'dmy'
+        ? [day, month, year]
+        : [month, day, year]
+  ).join('-');
 }
 
-export function formatDateTime(ts: number, seconds = false, preferences: DateTimeFormatPreferences = dateTimePreferences.getState()): string {
+export function formatDateTime(
+  ts: number,
+  seconds = false,
+  preferences: DateTimeFormatPreferences = dateTimePreferences.getState(),
+): string {
   return `${formatDate(ts, undefined, preferences)} ${formatTime(ts, seconds, preferences)}`;
 }
 
 /** Full localized timestamp used by message details. */
-export function formatDetailTimestamp(ts: number, preferences: DateTimeFormatPreferences = dateTimePreferences.getState()): string {
+export function formatDetailTimestamp(
+  ts: number,
+  preferences: DateTimeFormatPreferences = dateTimePreferences.getState(),
+): string {
   return formatDateTime(ts, true, preferences);
 }
 
@@ -132,7 +174,10 @@ export function formatListTime(
  * date, omitting the current year only in automatic format:
  *   Today / Yesterday / "March 5" / "March 5, 2023".
  */
-export function formatDateSeparator(ts: number, preferences: DateTimeFormatPreferences = dateTimePreferences.getState()): string {
+export function formatDateSeparator(
+  ts: number,
+  preferences: DateTimeFormatPreferences = dateTimePreferences.getState(),
+): string {
   const m = dayjs.unix(ts);
   const now = dayjs();
   if (m.isSame(now, 'day')) return i18n.t('time.today');
@@ -148,7 +193,10 @@ export function isDifferentDay(a: number, b: number): boolean {
 
 /** Month-group header for the media gallery: "June" / "June 2025" (year omitted
  * in the current year), localized like the day separator above. */
-export function formatMonthLabel(ts: number, preferences: DateTimeFormatPreferences = dateTimePreferences.getState()): string {
+export function formatMonthLabel(
+  ts: number,
+  preferences: DateTimeFormatPreferences = dateTimePreferences.getState(),
+): string {
   const m = dayjs.unix(ts);
   const now = dayjs();
   if (m.isSame(now, 'year')) return localizedDate(ts, { month: 'long' }, preferences);

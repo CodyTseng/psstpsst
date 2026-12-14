@@ -1,7 +1,11 @@
 export type ApplicationTaskDrawerOptions = {
-  viewTag: number; handleTag: number;
-  travel: number; margin: number; feedbackColor: number;
-  active: boolean; expanded: boolean;
+  viewTag: number;
+  handleTag: number;
+  travel: number;
+  margin: number;
+  feedbackColor: number;
+  active: boolean;
+  expanded: boolean;
 };
 
 /** Independent Android document tasks share the trusted JS host, not page authority. */

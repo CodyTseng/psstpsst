@@ -121,7 +121,10 @@ export class KeySyncSession {
     if (this.closed) return;
     this.closed = true;
     this.transport?.unsubscribe();
-    if (this.clientKeypair) void vaultAccess.execute({ method: 'releaseEphemeral', account: this.clientKeypair.pubkey }).catch(() => {});
+    if (this.clientKeypair)
+      void vaultAccess
+        .execute({ method: 'releaseEphemeral', account: this.clientKeypair.pubkey })
+        .catch(() => {});
     this.clientKeypair = null;
     void this.transport?.signer.destroy?.();
     this.transport = null;
@@ -154,9 +157,11 @@ export class KeySyncSession {
     if (this.transport) return this.transport;
     this.assertOpen();
 
-    const clientKeypair = this.clientKeypair ?? await this.dependencies.generateClientKeypair();
+    const clientKeypair = this.clientKeypair ?? (await this.dependencies.generateClientKeypair());
     if (this.closed) {
-      void vaultAccess.execute({ method: 'releaseEphemeral', account: clientKeypair.pubkey }).catch(() => {});
+      void vaultAccess
+        .execute({ method: 'releaseEphemeral', account: clientKeypair.pubkey })
+        .catch(() => {});
       this.assertOpen();
     }
     this.clientKeypair = clientKeypair;
@@ -168,9 +173,7 @@ export class KeySyncSession {
       this.options.accountPubkey,
     );
     this.assertOpen();
-    const keyRelays = await this.dependencies.ownKeyAnnouncementRelays(
-      this.options.accountPubkey,
-    );
+    const keyRelays = await this.dependencies.ownKeyAnnouncementRelays(this.options.accountPubkey);
     this.assertOpen();
     const announcement = await this.dependencies.queryEncryptionKeyAnnouncement(
       this.options.accountPubkey,
@@ -181,9 +184,7 @@ export class KeySyncSession {
     this.assertOpen();
 
     const expectedEncryptionPubkey =
-      (announcement
-        ? this.dependencies.getEncryptionPubkeyFromEvent(announcement)
-        : null) ??
+      (announcement ? this.dependencies.getEncryptionPubkeyFromEvent(announcement) : null) ??
       account?.encryptionPubkey ??
       null;
     const expectedEncryptionCreatedAt = announcement?.created_at ?? null;

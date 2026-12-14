@@ -28,7 +28,10 @@ export type ReplaceableKey = {
 
 export type EnsureReplaceableFreshOpts = {
   ttlSeconds: number;
-  query?: (relays: string[], filters: Filter[]) => Promise<NostrEvent[] | { events: NostrEvent[]; eventRelays?: Map<string, string[]> }>;
+  query?: (
+    relays: string[],
+    filters: Filter[],
+  ) => Promise<NostrEvent[] | { events: NostrEvent[]; eventRelays?: Map<string, string[]> }>;
   /** Shared relay set, or a per-key resolver (peer outbox ∪ discovery, etc.). */
   relays: string[] | ((key: ReplaceableKey) => Promise<string[]>);
   /** Called once after a refresh persisted anything (stored events or miss marks). */
@@ -51,7 +54,9 @@ const mirror = new Map<string, CachedRow>();
 const mirrorSizes = new Map<string, number>();
 let mirrorBytes = 0;
 function deleteMirror(key: string) {
-  mirror.delete(key); mirrorBytes -= mirrorSizes.get(key) ?? 0; mirrorSizes.delete(key);
+  mirror.delete(key);
+  mirrorBytes -= mirrorSizes.get(key) ?? 0;
+  mirrorSizes.delete(key);
 }
 
 // Concurrent refreshes of the same key share one in-flight query.
@@ -84,14 +89,17 @@ function cacheKeyOfEvent(event: NostrEvent): string {
 
 function setMirror(cacheKey: string, row: CachedRow): void {
   deleteMirror(cacheKey);
-  const size = (row.event ? JSON.stringify(row.event).length * 2 : 0) + JSON.stringify(row.relays).length * 2;
+  const size =
+    (row.event ? JSON.stringify(row.event).length * 2 : 0) + JSON.stringify(row.relays).length * 2;
   if (size > 16 * 1024 * 1024) return;
   while (mirror.size >= MIRROR_LIMIT || mirrorBytes + size > 16 * 1024 * 1024) {
     const oldest = mirror.keys().next().value;
     if (oldest === undefined) break;
     deleteMirror(oldest);
   }
-  mirror.set(cacheKey, row); mirrorSizes.set(cacheKey, size); mirrorBytes += size;
+  mirror.set(cacheKey, row);
+  mirrorSizes.set(cacheKey, size);
+  mirrorBytes += size;
 }
 
 function nowSeconds(): number {
@@ -111,7 +119,8 @@ async function loadRows(keys: ReplaceableKey[], fresh = false): Promise<Map<stri
     if (cached) {
       result.set(cacheKey, cached);
     } else if (!pendingKeys.has(cacheKey)) {
-      pendingKeys.add(cacheKey); missing.push(normalized);
+      pendingKeys.add(cacheKey);
+      missing.push(normalized);
     }
   }
   for (let offset = 0; offset < missing.length; offset += 128) {
@@ -154,7 +163,11 @@ async function loadRows(keys: ReplaceableKey[], fresh = false): Promise<Map<stri
 }
 
 /** Discard process mirrors after external database writes. */
-export function invalidateReplaceableEvents() { mirror.clear(); mirrorSizes.clear(); mirrorBytes = 0; }
+export function invalidateReplaceableEvents() {
+  mirror.clear();
+  mirrorSizes.clear();
+  mirrorBytes = 0;
+}
 
 /** Latest stored event for one key, or null (never stored, or a cached miss). Reads only. */
 export async function getReplaceableEvent(key: ReplaceableKey): Promise<NostrEvent | null> {
@@ -182,17 +195,21 @@ export async function loadCachedReplaceableEvent(
 }
 
 /** Latest stored events aligned with `keys` (null where absent). Reads only, one batched query. */
-export async function getReplaceableEvents(
-  keys: ReplaceableKey[],
-): Promise<(NostrEvent | null)[]> {
+export async function getReplaceableEvents(keys: ReplaceableKey[]): Promise<(NostrEvent | null)[]> {
   const rows = await loadRows(keys);
   return keys.map((key) => rows.get(cacheKeyOf(key))?.event ?? null);
 }
 
 /** Read manifests and their observed sources as one consistent batched snapshot. */
-export async function getReplaceableEventRecords(keys: ReplaceableKey[], options: { fresh?: boolean } = {}): Promise<{ event: NostrEvent | null; relays: string[] }[]> {
+export async function getReplaceableEventRecords(
+  keys: ReplaceableKey[],
+  options: { fresh?: boolean } = {},
+): Promise<{ event: NostrEvent | null; relays: string[] }[]> {
   const rows = await loadRows(keys, options.fresh);
-  return keys.map(key => { const row = rows.get(cacheKeyOf(key)); return { event: row?.event ?? null, relays: row?.relays ?? [] }; });
+  return keys.map((key) => {
+    const row = rows.get(cacheKeyOf(key));
+    return { event: row?.event ?? null, relays: row?.relays ?? [] };
+  });
 }
 
 /**
@@ -201,22 +218,39 @@ export async function getReplaceableEventRecords(keys: ReplaceableKey[], options
  * on a relay, which still count as a fresh confirmation. Returns true when the
  * stored event actually changed.
  */
-export async function storeReplaceableEvent(event: NostrEvent, options: { confirmed?: boolean; relays?: string[] } = {}): Promise<boolean> {
+export async function storeReplaceableEvent(
+  event: NostrEvent,
+  options: { confirmed?: boolean; relays?: string[] } = {},
+): Promise<boolean> {
   const key = { pubkey: event.pubkey, kind: event.kind, dTag: dTagOfEvent(event) };
   const cacheKey = cacheKeyOfEvent(event);
   const existing = (await loadRows([key])).get(cacheKey);
-  const fetchedAt = options.confirmed === false ? existing?.fetchedAt ?? 0 : nowSeconds();
+  const fetchedAt = options.confirmed === false ? (existing?.fetchedAt ?? 0) : nowSeconds();
   const relays = boundedEventRelays(options.relays);
 
   if (existing?.event && !isNewerEvent(event, existing.event)) {
     await db
       .insert(replaceableEvents)
-      .values({ ...key, event: existing.event, relays: existing.relays, createdAt: existing.createdAt, fetchedAt })
+      .values({
+        ...key,
+        event: existing.event,
+        relays: existing.relays,
+        createdAt: existing.createdAt,
+        fetchedAt,
+      })
       .onConflictDoUpdate({
         target: [replaceableEvents.pubkey, replaceableEvents.kind, replaceableEvents.dTag],
-        set: { fetchedAt: options.confirmed === false ? sql`MAX(${replaceableEvents.fetchedAt},${fetchedAt})` : fetchedAt,
-          ...(relays.length ? { relays: sql`CASE WHEN json_extract(${replaceableEvents.event},'$.id')=${event.id}
-            THEN ${mergeEventRelaySources(replaceableEvents.relays, relays)} ELSE ${replaceableEvents.relays} END` } : {}),
+        set: {
+          fetchedAt:
+            options.confirmed === false
+              ? sql`MAX(${replaceableEvents.fetchedAt},${fetchedAt})`
+              : fetchedAt,
+          ...(relays.length
+            ? {
+                relays: sql`CASE WHEN json_extract(${replaceableEvents.event},'$.id')=${event.id}
+            THEN ${mergeEventRelaySources(replaceableEvents.relays, relays)} ELSE ${replaceableEvents.relays} END`,
+              }
+            : {}),
         },
       });
     deleteMirror(cacheKey);
@@ -229,8 +263,13 @@ export async function storeReplaceableEvent(event: NostrEvent, options: { confir
     .values({ ...key, event, relays, createdAt: event.created_at, fetchedAt })
     .onConflictDoUpdate({
       target: [replaceableEvents.pubkey, replaceableEvents.kind, replaceableEvents.dTag],
-      set: { event, relays: sql`CASE WHEN json_extract(${replaceableEvents.event},'$.id')=${event.id}
-        THEN ${mergeEventRelaySources(replaceableEvents.relays, relays)} ELSE ${JSON.stringify(relays)} END`, createdAt: event.created_at, fetchedAt },
+      set: {
+        event,
+        relays: sql`CASE WHEN json_extract(${replaceableEvents.event},'$.id')=${event.id}
+        THEN ${mergeEventRelaySources(replaceableEvents.relays, relays)} ELSE ${JSON.stringify(relays)} END`,
+        createdAt: event.created_at,
+        fetchedAt,
+      },
       // Guard the read-then-write window against an interleaved newer event.
       setWhere: or(
         isNull(replaceableEvents.createdAt),
@@ -247,22 +286,26 @@ export async function storeReplaceableEvent(event: NostrEvent, options: { confir
 /** Reconcile a completed author/kind snapshot atomically. Unlike a partial
  * lookup, absence here removes a coordinate; present coordinates stay newest-wins. */
 export async function reconcileReplaceableEventCollection(
-  pubkey: string, kind: number, events: readonly NostrEvent[],
+  pubkey: string,
+  kind: number,
+  events: readonly NostrEvent[],
 ): Promise<void> {
   const received = new Map<string, NostrEvent>();
   for (const event of events) {
-    if (event.pubkey !== pubkey || event.kind !== kind) throw new Error('Replaceable snapshot scope mismatch');
+    if (event.pubkey !== pubkey || event.kind !== kind)
+      throw new Error('Replaceable snapshot scope mismatch');
     const dTag = dTagOfEvent(event);
     const prior = received.get(dTag);
     if (!prior || isNewerEvent(event, prior)) received.set(dTag, event);
   }
   const affected = new Set(received.keys());
   const fetchedAt = nowSeconds();
-  await db.transaction(async tx => {
-    const current = await tx.select().from(replaceableEvents).where(and(
-      eq(replaceableEvents.pubkey, pubkey), eq(replaceableEvents.kind, kind),
-    ));
-    const byDTag = new Map(current.map(row => [row.dTag, row]));
+  await db.transaction(async (tx) => {
+    const current = await tx
+      .select()
+      .from(replaceableEvents)
+      .where(and(eq(replaceableEvents.pubkey, pubkey), eq(replaceableEvents.kind, kind)));
+    const byDTag = new Map(current.map((row) => [row.dTag, row]));
     const removed: string[] = [];
     for (const row of current) {
       affected.add(row.dTag);
@@ -271,29 +314,49 @@ export async function reconcileReplaceableEventCollection(
     // Bound bind counts even for authors with many commands. Do not rewrite
     // unrelated cache entries or expose a partially reconciled collection.
     for (let offset = 0; offset < removed.length; offset += 64) {
-      await tx.delete(replaceableEvents).where(and(
-        eq(replaceableEvents.pubkey, pubkey), eq(replaceableEvents.kind, kind),
-        inArray(replaceableEvents.dTag, removed.slice(offset, offset + 64)),
-      ));
+      await tx
+        .delete(replaceableEvents)
+        .where(
+          and(
+            eq(replaceableEvents.pubkey, pubkey),
+            eq(replaceableEvents.kind, kind),
+            inArray(replaceableEvents.dTag, removed.slice(offset, offset + 64)),
+          ),
+        );
     }
     const rows = [...received].map(([dTag, incoming]) => {
       const prior = byDTag.get(dTag);
       const retain = prior?.event && !isNewerEvent(incoming, prior.event);
       const event = retain ? prior.event! : incoming;
-      return { pubkey, kind, dTag, event, relays: retain ? prior.relays : [], createdAt: event.created_at, fetchedAt };
+      return {
+        pubkey,
+        kind,
+        dTag,
+        event,
+        relays: retain ? prior.relays : [],
+        createdAt: event.created_at,
+        fetchedAt,
+      };
     });
     for (let offset = 0; offset < rows.length; offset += 64) {
-      await tx.insert(replaceableEvents).values(rows.slice(offset, offset + 64)).onConflictDoUpdate({
-        target: [replaceableEvents.pubkey, replaceableEvents.kind, replaceableEvents.dTag],
-        set: { event: sql`excluded.event`, relays: sql`excluded.relays`,
-          createdAt: sql`excluded.created_at`, fetchedAt },
-        setWhere: or(
-          isNull(replaceableEvents.createdAt),
-          sql`${replaceableEvents.createdAt} < excluded.created_at`,
-          sql`(${replaceableEvents.createdAt} = excluded.created_at
+      await tx
+        .insert(replaceableEvents)
+        .values(rows.slice(offset, offset + 64))
+        .onConflictDoUpdate({
+          target: [replaceableEvents.pubkey, replaceableEvents.kind, replaceableEvents.dTag],
+          set: {
+            event: sql`excluded.event`,
+            relays: sql`excluded.relays`,
+            createdAt: sql`excluded.created_at`,
+            fetchedAt,
+          },
+          setWhere: or(
+            isNull(replaceableEvents.createdAt),
+            sql`${replaceableEvents.createdAt} < excluded.created_at`,
+            sql`(${replaceableEvents.createdAt} = excluded.created_at
             AND json_extract(${replaceableEvents.event}, '$.id') >= json_extract(excluded.event, '$.id'))`,
-        ),
-      });
+          ),
+        });
     }
   });
   for (const dTag of affected) invalidateReplaceableEvent({ pubkey, kind, dTag });
@@ -400,17 +463,24 @@ async function refreshStaleKeys(
       if (group.relays.length === 0) throw new RelayQueryError([]);
       const filters = buildFilters(group.keys);
       const eventRelays = new Map<string, string[]>();
-      const response = opts.query ? await opts.query(group.relays, filters) : await relayPool.query({
-        label: 'replaceable-refresh', relays: group.relays, filters,
-        onEventSource: (event, relay) => { eventRelays.set(event.id, [relay]); },
-      });
+      const response = opts.query
+        ? await opts.query(group.relays, filters)
+        : await relayPool.query({
+            label: 'replaceable-refresh',
+            relays: group.relays,
+            filters,
+            onEventSource: (event, relay) => {
+              eventRelays.set(event.id, [relay]);
+            },
+          });
       const events = Array.isArray(response) ? response : response.events;
       const sources = Array.isArray(response) ? eventRelays : response.eventRelays;
       for (const event of events) {
         const cacheKey = cacheKeyOfEvent(event);
         if (!requested.has(cacheKey)) continue; // merged filters over-match cross products
         received.add(cacheKey);
-        if (await storeReplaceableEvent(event, { relays: sources?.get(event.id) })) opts.onEventStored?.(event, sources?.get(event.id) ?? []);
+        if (await storeReplaceableEvent(event, { relays: sources?.get(event.id) }))
+          opts.onEventStored?.(event, sources?.get(event.id) ?? []);
       }
       for (const key of group.keys) {
         if (!received.has(cacheKeyOf(key))) await markReplaceableFetched(key);

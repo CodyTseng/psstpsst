@@ -46,10 +46,7 @@ export default function GroupAddMemberScreen() {
   const { t } = useTranslation();
   const clearance = useScreenHeaderClearance();
   const inputRef = useFocusAfterTransition();
-  const members = useMemo(
-    () => conversation?.memberPubkeys ?? [],
-    [conversation?.memberPubkeys],
-  );
+  const members = useMemo(() => conversation?.memberPubkeys ?? [], [conversation?.memberPubkeys]);
   const memberSet = useMemo(() => new Set(members), [members]);
   const choices = useMemo(
     () => entries.filter((entry) => entry.pubkey !== accountPubkey && !memberSet.has(entry.pubkey)),
@@ -58,7 +55,7 @@ export default function GroupAddMemberScreen() {
   const resolvedProfile = useProfile(resolvedPubkey);
   const resolvedContact = useContact(accountPubkey, resolvedPubkey ?? '');
   const resolvedNpub = useMemo(
-    () => resolvedPubkey ? abbreviateNpub(pubkeyToNpub(resolvedPubkey)) : '',
+    () => (resolvedPubkey ? abbreviateNpub(pubkeyToNpub(resolvedPubkey)) : ''),
     [resolvedPubkey],
   );
   const resolvedName = resolvedPubkey
@@ -68,9 +65,8 @@ export default function GroupAddMemberScreen() {
         name: resolvedProfile?.name,
       })
     : '';
-  const resolvedSecondary = resolvedProfile?.nip05 || (
-    resolvedName !== resolvedNpub ? resolvedNpub : null
-  );
+  const resolvedSecondary =
+    resolvedProfile?.nip05 || (resolvedName !== resolvedNpub ? resolvedNpub : null);
 
   async function invite(pubkey: string) {
     if (!conversation || busy) return;
@@ -109,11 +105,13 @@ export default function GroupAddMemberScreen() {
     try {
       const result = await resolveNostrUserInput(raw);
       if (result.status !== 'resolved') {
-        setError(t(
-          result.status === 'nip05_not_found'
-            ? 'add_contact.nip05_not_found'
-            : 'add_contact.invalid',
-        ));
+        setError(
+          t(
+            result.status === 'nip05_not_found'
+              ? 'add_contact.nip05_not_found'
+              : 'add_contact.invalid',
+          ),
+        );
         return;
       }
       if (result.pubkey === accountPubkey || memberSet.has(result.pubkey)) {
@@ -132,11 +130,7 @@ export default function GroupAddMemberScreen() {
   }
 
   return (
-    <AppScreen edges={['bottom']}
-      floatingHeader={
-        <ScreenHeader title={t('group.add_member')} />
-      }
-    >
+    <AppScreen edges={['bottom']} floatingHeader={<ScreenHeader title={t('group.add_member')} />}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_AVOIDING_BEHAVIOR}>
         {conversationLoaded && contactsLoaded ? (
           <ContactSectionList
@@ -171,16 +165,18 @@ export default function GroupAddMemberScreen() {
                     onSubmitEditing={() => {
                       if (input.trim()) void search(input);
                     }}
-                    inputTrailingAccessory={input.length > 0 ? (
-                      <InputClearButton
-                        onPress={() => {
-                          setInput('');
-                          setError(null);
-                          setResolvedPubkey(null);
-                          inputRef.current?.focus();
-                        }}
-                      />
-                    ) : undefined}
+                    inputTrailingAccessory={
+                      input.length > 0 ? (
+                        <InputClearButton
+                          onPress={() => {
+                            setInput('');
+                            setError(null);
+                            setResolvedPubkey(null);
+                            inputRef.current?.focus();
+                          }}
+                        />
+                      ) : undefined
+                    }
                     trailingAccessory={<QrScanButton onScanned={handleScanned} />}
                   />
                   <AppButton
@@ -198,7 +194,7 @@ export default function GroupAddMemberScreen() {
                     secondaryName={resolvedSecondary}
                     picture={resolvedProfile?.picture}
                     showSelfBadge={false}
-                    trailing={(
+                    trailing={
                       <AppButton
                         label={t('group.add_member')}
                         variant="accentText"
@@ -211,10 +207,8 @@ export default function GroupAddMemberScreen() {
                           void invite(resolvedPubkey);
                         }}
                       />
-                    )}
-                    onPress={() => router.push(
-                      `/profile/${encodeURIComponent(resolvedPubkey)}`,
-                    )}
+                    }
+                    onPress={() => router.push(`/profile/${encodeURIComponent(resolvedPubkey)}`)}
                   />
                 ) : null}
               </>

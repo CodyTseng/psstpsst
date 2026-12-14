@@ -83,39 +83,54 @@ describe('AttachmentTransferProgress', () => {
     ).toHaveLength(1);
   });
 
-  it.each(['network', 'bluetooth'] as const)('shares %s progress across different messages and viewers', (source) => {
-    act(() => {
-      renderer = create(<>
-        <AttachmentTransferProgress messageId="first" url={url} fallbackPercent={0} />
-        <AttachmentTransferProgress messageId="second" url={url} fallbackPercent={0} />
-        <AttachmentTransferProgress url={url} size="media" fallbackPercent={0} />
-      </>);
-    });
-    const values = () => renderer!.root.findAllByType(View)
-      .filter((node) => node.props.accessibilityRole === 'progressbar')
-      .map((node) => node.props.accessibilityValue.now);
-    act(() => { attachmentTransferStore.getState().update(key, source, 25, 100); });
-    expect(values()).toEqual([25, 25, 25]);
-    act(() => { attachmentTransferStore.getState().update(key, source, 75, 100); });
-    expect(values()).toEqual([75, 75, 75]);
-    act(() => { attachmentTransferStore.getState().clear(key); });
-    expect(values()).toEqual([0, 0, 0]);
-  });
+  it.each(['network', 'bluetooth'] as const)(
+    'shares %s progress across different messages and viewers',
+    (source) => {
+      act(() => {
+        renderer = create(
+          <>
+            <AttachmentTransferProgress messageId="first" url={url} fallbackPercent={0} />
+            <AttachmentTransferProgress messageId="second" url={url} fallbackPercent={0} />
+            <AttachmentTransferProgress url={url} size="media" fallbackPercent={0} />
+          </>,
+        );
+      });
+      const values = () =>
+        renderer!.root
+          .findAllByType(View)
+          .filter((node) => node.props.accessibilityRole === 'progressbar')
+          .map((node) => node.props.accessibilityValue.now);
+      act(() => {
+        attachmentTransferStore.getState().update(key, source, 25, 100);
+      });
+      expect(values()).toEqual([25, 25, 25]);
+      act(() => {
+        attachmentTransferStore.getState().update(key, source, 75, 100);
+      });
+      expect(values()).toEqual([75, 75, 75]);
+      act(() => {
+        attachmentTransferStore.getState().clear(key);
+      });
+      expect(values()).toEqual([0, 0, 0]);
+    },
+  );
 
   it('retains pending upload progress by temporary message ID', () => {
     const uploadKey = attachmentTransferKey('account', 'pending');
     attachmentTransferStore.getState().update(uploadKey, 'upload', 60, 100);
-    act(() => { renderer = create(<AttachmentTransferProgress messageId="pending" />); });
-    const bar = renderer!.root.findAllByType(View).find((node) => node.props.accessibilityRole === 'progressbar')!;
+    act(() => {
+      renderer = create(<AttachmentTransferProgress messageId="pending" />);
+    });
+    const bar = renderer!.root
+      .findAllByType(View)
+      .find((node) => node.props.accessibilityRole === 'progressbar')!;
     expect(bar.props.accessibilityValue.now).toBe(60);
     attachmentTransferStore.getState().clear(uploadKey);
   });
 
   it('renders preparation as a centred ring before byte progress exists', () => {
     act(() => {
-      renderer = create(
-        <AttachmentTransferProgress messageId="rumor" fallbackPercent={5} />,
-      );
+      renderer = create(<AttachmentTransferProgress messageId="rumor" fallbackPercent={5} />);
     });
 
     const root = renderer!.root
@@ -129,11 +144,7 @@ describe('AttachmentTransferProgress', () => {
   it('completes the publishing ring without a stale pause action', () => {
     act(() => {
       renderer = create(
-        <AttachmentTransferProgress
-          messageId="rumor"
-          fallbackPercent={100}
-          showPause={false}
-        />,
+        <AttachmentTransferProgress messageId="rumor" fallbackPercent={100} showPause={false} />,
       );
     });
 

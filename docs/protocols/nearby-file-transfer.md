@@ -17,10 +17,10 @@ Peers negotiate this extension with capability bit `2`.
 
 One attachment has two hashes:
 
-| Name | Definition | Use |
-| --- | --- | --- |
-| `ox` | SHA-256 of plaintext | Direct-transfer identity |
-| `x` | SHA-256 of `ciphertext || tag` | Blossom blob identity |
+| Name | Definition             | Use                      |
+| ---- | ---------------------- | ------------------------ |
+| `ox` | SHA-256 of plaintext   | Direct-transfer identity |
+| `x`  | SHA-256 of `ciphertext |                          | tag` | Blossom blob identity |
 
 The Blossom representation is `AES-256-GCM(plaintext)` with a 32-byte key,
 12-byte nonce, and 16-byte authentication tag. Direct Nearby records carry
@@ -82,14 +82,14 @@ not prescribe when or whether a client retrieves the Blossom representation.
 All records use the Nearby secure-record envelope and network byte order. `u64`
 values MUST NOT exceed `2^53 - 1`.
 
-| Type | Name | Direction |
-| --- | --- | --- |
-| `0x30` | `FILE_REQUEST` | Receiver to sender |
-| `0x31` | `FILE_ACCEPT` | Sender to receiver |
-| `0x32` | `FILE_CHUNK` | Sender to receiver |
-| `0x33` | `FILE_PROGRESS` | Receiver to sender |
-| `0x34` | `FILE_COMPLETE` | Receiver to sender |
-| `0x35` | `FILE_CANCEL` | Either direction |
+| Type   | Name                    | Direction          |
+| ------ | ----------------------- | ------------------ |
+| `0x30` | `FILE_REQUEST`          | Receiver to sender |
+| `0x31` | `FILE_ACCEPT`           | Sender to receiver |
+| `0x32` | `FILE_CHUNK`            | Sender to receiver |
+| `0x33` | `FILE_PROGRESS`         | Receiver to sender |
+| `0x34` | `FILE_COMPLETE`         | Receiver to sender |
+| `0x35` | `FILE_CANCEL`           | Either direction   |
 | `0x36` | `FILE_REMOTE_AVAILABLE` | Sender to receiver |
 
 ### `FILE_REQUEST`
@@ -174,15 +174,15 @@ retryable           u8
 reserved            u8 = 0
 ```
 
-| Value | Name | Meaning |
-| --- | --- | --- |
-| `0x0001` | `NOT_AVAILABLE` | Missing, unauthorized, deleted, or unavailable |
-| `0x0002` | `INVALID_REQUEST` | Invalid field, offset, state, or negotiation |
-| `0x0003` | `BUSY` | Transfer capacity is occupied |
-| `0x0004` | `INSUFFICIENT_STORAGE` | Receiver cannot reserve space |
-| `0x0005` | `INTEGRITY_FAILURE` | Final size or `ox` mismatch |
-| `0x0006` | `USER_CANCELLED` | Local user cancelled |
-| `0x0007` | `TIMEOUT` | No progress before the peer's deadline |
+| Value    | Name                   | Meaning                                        |
+| -------- | ---------------------- | ---------------------------------------------- |
+| `0x0001` | `NOT_AVAILABLE`        | Missing, unauthorized, deleted, or unavailable |
+| `0x0002` | `INVALID_REQUEST`      | Invalid field, offset, state, or negotiation   |
+| `0x0003` | `BUSY`                 | Transfer capacity is occupied                  |
+| `0x0004` | `INSUFFICIENT_STORAGE` | Receiver cannot reserve space                  |
+| `0x0005` | `INTEGRITY_FAILURE`    | Final size or `ox` mismatch                    |
+| `0x0006` | `USER_CANCELLED`       | Local user cancelled                           |
+| `0x0007` | `TIMEOUT`              | No progress before the peer's deadline         |
 
 Senders MUST use `NOT_AVAILABLE` for both existence and authorization failures
 so the response does not become a file-existence oracle.

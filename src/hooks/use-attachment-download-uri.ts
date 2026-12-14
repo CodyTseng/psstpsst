@@ -18,11 +18,18 @@ export function useAttachmentDownloadUri(meta: FileAttachmentMeta): string | nul
     let current: DownloadTask | null = null;
     const unsubscribe = subscribeAttachmentDownload(key, (task) => {
       current = task;
-      void task.promise.then((uri) => {
-        if (!cancelled && current === task && !task.controller.signal.aborted) setResult({ key, uri });
-      }, () => {});
+      void task.promise.then(
+        (uri) => {
+          if (!cancelled && current === task && !task.controller.signal.aborted)
+            setResult({ key, uri });
+        },
+        () => {},
+      );
     });
-    return () => { cancelled = true; unsubscribe(); };
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
   }, [key]);
   return result?.key === key ? result.uri : null;
 }

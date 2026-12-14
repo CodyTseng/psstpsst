@@ -12,15 +12,25 @@ export function createVaultSigner(key: VaultKey): Signer {
     if (closed) throw new Error('Signer has been destroyed');
     return result as T;
   };
-  const crypto = (algorithm: 'nip04' | 'nip44', operation: 'encrypt' | 'decrypt', peer: string, text: string) =>
-    call<string>(() => vaultAccess.execute({ method: 'crypto', key, algorithm, operation, peer, text }));
+  const crypto = (
+    algorithm: 'nip04' | 'nip44',
+    operation: 'encrypt' | 'decrypt',
+    peer: string,
+    text: string,
+  ) =>
+    call<string>(() =>
+      vaultAccess.execute({ method: 'crypto', key, algorithm, operation, peer, text }),
+    );
   return Object.freeze({
     getPublicKey: () => call<string>(() => vaultAccess.execute({ method: 'publicKey', key })),
-    signEvent: template => call<Event>(() => vaultAccess.execute({ method: 'signEvent', key, template })),
+    signEvent: (template) =>
+      call<Event>(() => vaultAccess.execute({ method: 'signEvent', key, template })),
     nip04Encrypt: (peer, text) => crypto('nip04', 'encrypt', peer, text),
     nip04Decrypt: (peer, text) => crypto('nip04', 'decrypt', peer, text),
     nip44Encrypt: (peer, text) => crypto('nip44', 'encrypt', peer, text),
     nip44Decrypt: (peer, text) => crypto('nip44', 'decrypt', peer, text),
-    destroy: () => { closed = true; },
+    destroy: () => {
+      closed = true;
+    },
   } satisfies Signer);
 }

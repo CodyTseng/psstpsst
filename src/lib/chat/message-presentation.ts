@@ -14,10 +14,7 @@ import {
 import { invoiceMessageDescription, parseInvoiceMessage } from '@/lib/wallet/invoice-message';
 
 export type PreparedMessagePresentation = {
-  customEmojiMap: Map<
-    string,
-    ReturnType<typeof customEmojisFromMessageTags>[number]
-  >;
+  customEmojiMap: Map<string, ReturnType<typeof customEmojisFromMessageTags>[number]>;
   shortCustomEmojis: ReturnType<typeof shortCustomEmojiMessage>;
   shortEmoji: ReturnType<typeof shortEmojiMessage>;
   segments: MessageSegment[];
@@ -52,7 +49,12 @@ function contentBlocks(
   return splitMessageContentBlocks(segments, new Set(embeddedMedia.keys()));
 }
 
-function buildPresentation({ kind, content, tags, disappearing = false }: PrepareParams): PreparedMessagePresentation {
+function buildPresentation({
+  kind,
+  content,
+  tags,
+  disappearing = false,
+}: PrepareParams): PreparedMessagePresentation {
   const customEmojis = customEmojisFromMessageTags(tags);
   const customEmojiMap = new Map(
     customEmojis.map((emoji) => [emoji.shortcode.toLowerCase(), emoji] as const),
@@ -61,10 +63,12 @@ function buildPresentation({ kind, content, tags, disappearing = false }: Prepar
   const shortEmoji = shortEmojiMessage(content);
   const shortEmojiContent = shortEmoji?.content ?? null;
   const segments = shortEmojiContent ? [] : parseMessageSegments(content);
-  const embeddedMedia = disappearing ? new Map<string, EmbeddedMedia>() : embeddedMediaByUrl(
-    segments.flatMap((segment) => (segment.type === 'url' ? [segment.href] : [])),
-    tags ?? [],
-  );
+  const embeddedMedia = disappearing
+    ? new Map<string, EmbeddedMedia>()
+    : embeddedMediaByUrl(
+        segments.flatMap((segment) => (segment.type === 'url' ? [segment.href] : [])),
+        tags ?? [],
+      );
 
   return {
     customEmojiMap,
@@ -85,11 +89,9 @@ function buildPresentation({ kind, content, tags, disappearing = false }: Prepar
 /** Return an immutable, bounded presentation model. Inbox tail warming calls
  * this before navigation, so rich-message parsing is normally absent from the
  * destination render. Message ids are content hashes and therefore safe keys. */
-export function prepareMessagePresentation(
-  params: PrepareParams,
-): PreparedMessagePresentation {
-  const disappearing = params.disappearing ??
-    isDisappearingMessage({ kind: params.kind, tags: params.tags ?? [] });
+export function prepareMessagePresentation(params: PrepareParams): PreparedMessagePresentation {
+  const disappearing =
+    params.disappearing ?? isDisappearingMessage({ kind: params.kind, tags: params.tags ?? [] });
   if (disappearing) return buildPresentation({ ...params, disappearing });
   if (!params.messageId) return buildPresentation(params);
   const cached = preparedByMessageId.get(params.messageId);

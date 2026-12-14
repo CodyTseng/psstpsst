@@ -39,7 +39,5 @@ export function selectCanonicalProximityEndpoint(
     (endpointId) => proximityEndpointRole(endpointId) === preferredRole,
   );
   if (preferred) return preferred;
-  return currentEndpoint && available.has(currentEndpoint)
-    ? currentEndpoint
-    : endpointIds[0];
+  return currentEndpoint && available.has(currentEndpoint) ? currentEndpoint : endpointIds[0];
 }

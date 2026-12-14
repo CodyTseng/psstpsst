@@ -113,12 +113,16 @@ export function formatPlayerClock(seconds: number, totalSeconds = seconds): stri
   const total = Math.max(current, Math.floor(totalSeconds || 0));
   const remainingSeconds = (current % 60).toString().padStart(2, '0');
   if (total < 60 * 60) {
-    const minutes = Math.floor(current / 60).toString().padStart(2, '0');
+    const minutes = Math.floor(current / 60)
+      .toString()
+      .padStart(2, '0');
     return `${minutes}:${remainingSeconds}`;
   }
 
   const hourDigits = Math.max(2, String(Math.floor(total / (60 * 60))).length);
-  const hours = Math.floor(current / (60 * 60)).toString().padStart(hourDigits, '0');
+  const hours = Math.floor(current / (60 * 60))
+    .toString()
+    .padStart(hourDigits, '0');
   const minutes = (Math.floor(current / 60) % 60).toString().padStart(2, '0');
   return `${hours}:${minutes}:${remainingSeconds}`;
 }

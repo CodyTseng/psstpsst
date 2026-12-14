@@ -10,7 +10,13 @@ export type AppUpdateStatus =
   | { state: 'idle' }
   | { state: 'checking' }
   | ({ state: 'available' } & AppUpdateRelease)
-  | ({ state: 'downloading'; percent: number; transferred?: number; total?: number; bytesPerSecond?: number } & AppUpdateRelease)
+  | ({
+      state: 'downloading';
+      percent: number;
+      transferred?: number;
+      total?: number;
+      bytesPerSecond?: number;
+    } & AppUpdateRelease)
   | ({ state: 'downloaded' } & AppUpdateRelease)
   | ({ state: 'installing' } & AppUpdateRelease)
   | ({ state: 'error'; phase: 'download' | 'install' } & AppUpdateRelease);

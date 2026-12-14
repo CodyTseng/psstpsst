@@ -1,10 +1,7 @@
 import { vaultAccess } from '@/platform/vault-access';
 import type { ImportedWallet, WalletOperation } from '@/platform/ports/key-vault';
 import { and, asc, desc, eq } from 'drizzle-orm';
-import {
-  type Event,
-  type EventTemplate,
-} from 'nostr-tools';
+import { type Event, type EventTemplate } from 'nostr-tools';
 
 import { db } from '@/db/client';
 import { wallets, walletTransactions } from '@/db/schema';
@@ -14,7 +11,6 @@ import { platform } from '@/platform';
 import { isRelayRateLimit, relayRetryDeadline } from '@/services/relay/publish-retry';
 import { relayPool, type PublishOutcome } from '@/services/relay/relay-pool';
 import { parseBolt11Invoice } from '@/services/wallet/bolt11';
-
 
 const NWC_RESPONSE_KIND = 23195;
 const REQUEST_TIMEOUT_MS = 60000;
@@ -79,22 +75,45 @@ type NwcTransaction = {
   settled_at?: number;
 };
 
-export async function addWallet(accountPubkey: string, connectionString: string): Promise<WalletRow> {
+export async function addWallet(
+  accountPubkey: string,
+  connectionString: string,
+): Promise<WalletRow> {
   validateWalletConnectionString(connectionString);
   const confirmation = walletConsent();
-  if (!await platform.security.ensureWalletProtection(accountPubkey, confirmation)) throw new WalletError('authentication_failed');
-  const importing = vaultAccess.execute({ method: 'walletImport', account: accountPubkey, connectionString });
+  if (!(await platform.security.ensureWalletProtection(accountPubkey, confirmation)))
+    throw new WalletError('authentication_failed');
+  const importing = vaultAccess.execute({
+    method: 'walletImport',
+    account: accountPubkey,
+    connectionString,
+  });
   connectionString = '';
-  const imported = await importing as { id: string; walletPubkey: string; relays: string[] };
+  const imported = (await importing) as { id: string; walletPubkey: string; relays: string[] };
   return registerImportedWallet(accountPubkey, imported);
 }
 
-async function registerImportedWallet(accountPubkey: string, imported: ImportedWallet): Promise<WalletRow> {
+async function registerImportedWallet(
+  accountPubkey: string,
+  imported: ImportedWallet,
+): Promise<WalletRow> {
   try {
-    const now = nowSec(), relays = imported.relays, walletId = imported.id;
+    const now = nowSec(),
+      relays = imported.relays,
+      walletId = imported.id;
     const existingWallets = await getWallets(accountPubkey);
-    const sortOrder = existingWallets.reduce((max, wallet) => Math.max(max, wallet.sortOrder), -1) + 1;
-    const info = await requestNwc<NwcInfo>({ id: walletId, accountPubkey, walletPubkey: imported.walletPubkey, relaysJson: JSON.stringify(relays) }, 'get_info', {}).catch(() => null);
+    const sortOrder =
+      existingWallets.reduce((max, wallet) => Math.max(max, wallet.sortOrder), -1) + 1;
+    const info = await requestNwc<NwcInfo>(
+      {
+        id: walletId,
+        accountPubkey,
+        walletPubkey: imported.walletPubkey,
+        relaysJson: JSON.stringify(relays),
+      },
+      'get_info',
+      {},
+    ).catch(() => null);
 
     const name = info?.alias || info?.name || shortPubkey(imported.walletPubkey);
     const displayName = nextAvailableWalletName(existingWallets, name);
@@ -127,7 +146,9 @@ async function registerImportedWallet(accountPubkey: string, imported: ImportedW
     });
     return row;
   } catch (error) {
-    await vaultAccess.execute({ method: 'walletRemove', account: accountPubkey, walletId: imported.id }).catch(() => {});
+    await vaultAccess
+      .execute({ method: 'walletRemove', account: accountPubkey, walletId: imported.id })
+      .catch(() => {});
     throw error;
   }
 }
@@ -145,7 +166,10 @@ export function getWallets(accountPubkey: string): Promise<WalletRow[]> {
  * Persist a new wallet order for one account. Selecting the active wallet does
  * not touch this column, so the picker stays stable across wallet switches.
  */
-export async function reorderWallets(accountPubkey: string, walletIdsInOrder: string[]): Promise<void> {
+export async function reorderWallets(
+  accountPubkey: string,
+  walletIdsInOrder: string[],
+): Promise<void> {
   for (let i = 0; i < walletIdsInOrder.length; i++) {
     await db
       .update(wallets)
@@ -182,12 +206,14 @@ export async function setDefaultWallet(accountPubkey: string, walletId: string):
 
 export async function removeWallet(accountPubkey: string, walletId: string): Promise<void> {
   const wasDefault =
-    (await db
-      .select({ isDefault: wallets.isDefault })
-      .from(wallets)
-      .where(and(eq(wallets.accountPubkey, accountPubkey), eq(wallets.id, walletId)))
-      .limit(1)
-      .get())?.isDefault ?? false;
+    (
+      await db
+        .select({ isDefault: wallets.isDefault })
+        .from(wallets)
+        .where(and(eq(wallets.accountPubkey, accountPubkey), eq(wallets.id, walletId)))
+        .limit(1)
+        .get()
+    )?.isDefault ?? false;
 
   await db
     .delete(wallets)
@@ -238,9 +264,12 @@ export function refreshWallet(wallet: WalletRow): Promise<WalletRefreshResult> {
 
   const refresh = refreshWalletNow(wallet);
   inFlightWalletRefreshes.set(wallet.id, refresh);
-  refresh.finally(() => {
-    if (inFlightWalletRefreshes.get(wallet.id) === refresh) inFlightWalletRefreshes.delete(wallet.id);
-  }).catch(() => {});
+  refresh
+    .finally(() => {
+      if (inFlightWalletRefreshes.get(wallet.id) === refresh)
+        inFlightWalletRefreshes.delete(wallet.id);
+    })
+    .catch(() => {});
   return refresh;
 }
 
@@ -251,10 +280,14 @@ async function refreshWalletNow(wallet: WalletRow): Promise<WalletRefreshResult>
     'get_balance',
     {},
   );
-  const transactions = await callWalletWithRetry<{ transactions?: NwcTransaction[] }>(wallet, 'list_transactions', {
+  const transactions = await callWalletWithRetry<{ transactions?: NwcTransaction[] }>(
+    wallet,
+    'list_transactions',
+    {
       limit: 30,
       unpaid: true,
-    }).catch(() => ({ transactions: [] }));
+    },
+  ).catch(() => ({ transactions: [] }));
 
   const now = nowSec();
   const balanceMsat = balance.balance_msat ?? balance.balance ?? null;
@@ -264,7 +297,9 @@ async function refreshWalletNow(wallet: WalletRow): Promise<WalletRefreshResult>
       name: info?.alias || info?.name || wallet.name,
       lud16: info?.lud16 ?? wallet.lud16,
       capabilitiesJson: info?.methods ? JSON.stringify(info.methods) : wallet.capabilitiesJson,
-      notificationsJson: info?.notifications ? JSON.stringify(info.notifications) : wallet.notificationsJson,
+      notificationsJson: info?.notifications
+        ? JSON.stringify(info.notifications)
+        : wallet.notificationsJson,
       budgetJson: info?.budget ? JSON.stringify(info.budget) : wallet.budgetJson,
       balanceMsat,
       lastSyncAt: now,
@@ -292,11 +327,23 @@ export async function makeInvoice(
   wallet: WalletRow,
   params: { amountMsat: number; description?: string },
   guard?: WalletRequestGuard,
-): Promise<{ invoice?: string; payment_request?: string; payment_hash?: string; state?: string; settled_at?: number; preimage?: string }> {
-  return callWallet(wallet, 'make_invoice', {
-    amount: params.amountMsat,
-    description: params.description ?? '',
-  }, guard);
+): Promise<{
+  invoice?: string;
+  payment_request?: string;
+  payment_hash?: string;
+  state?: string;
+  settled_at?: number;
+  preimage?: string;
+}> {
+  return callWallet(
+    wallet,
+    'make_invoice',
+    {
+      amount: params.amountMsat,
+      description: params.description ?? '',
+    },
+    guard,
+  );
 }
 
 export async function lookupInvoiceStatus(
@@ -392,7 +439,10 @@ export async function tryCacheLocalInvoiceTransaction(
   }
 }
 
-export function walletSupportsMethod(wallet: Pick<WalletRow, 'capabilitiesJson'>, method: string): boolean {
+export function walletSupportsMethod(
+  wallet: Pick<WalletRow, 'capabilitiesJson'>,
+  method: string,
+): boolean {
   const methods = parseJson<string[] | null>(wallet.capabilitiesJson, null);
   return methods == null || methods.includes(method);
 }
@@ -401,11 +451,15 @@ async function findInvoiceInTransactions(
   wallet: WalletRow,
   params: { invoice: string; paymentHash?: string | null },
 ): Promise<NwcTransaction | null> {
-  const res = await callWalletWithRetry<{ transactions?: NwcTransaction[] }>(wallet, 'list_transactions', {
-    limit: 20,
-    unpaid: true,
-    type: 'incoming',
-  }).catch(() => ({ transactions: [] }));
+  const res = await callWalletWithRetry<{ transactions?: NwcTransaction[] }>(
+    wallet,
+    'list_transactions',
+    {
+      limit: 20,
+      unpaid: true,
+      type: 'incoming',
+    },
+  ).catch(() => ({ transactions: [] }));
   return (
     res.transactions?.find((tx) =>
       params.paymentHash ? tx.payment_hash === params.paymentHash : tx.invoice === params.invoice,
@@ -451,8 +505,11 @@ function walletRelayAttempt(): WalletRelayAttempt {
 }
 
 async function callWallet<T>(
-  wallet: WalletRow, method: WalletOperation, params: Record<string, unknown>,
-  guard?: WalletRequestGuard, attempt = walletRelayAttempt(),
+  wallet: WalletRow,
+  method: WalletOperation,
+  params: Record<string, unknown>,
+  guard?: WalletRequestGuard,
+  attempt = walletRelayAttempt(),
 ): Promise<T> {
   return enqueueWalletRequest(wallet.id, async () => {
     guard?.check();
@@ -475,10 +532,15 @@ async function callWalletWithRetry<T>(
     ) {
       throw err;
     }
-    const candidates = attempt.relays.filter(url => !attempt.rejected.has(url));
+    const candidates = attempt.relays.filter((url) => !attempt.rejected.has(url));
     if (attempt.relays.length && !candidates.length) throw err;
-    const earliest = candidates.length ? Math.min(...candidates.map(url => attempt.rateLimitedUntil.get(url) ?? 0)) : 0;
-    const deadline = Math.max(earliest, Date.now() + (err.kind === 'rate_limited' ? RATE_LIMIT_BACKOFF_MS : 0));
+    const earliest = candidates.length
+      ? Math.min(...candidates.map((url) => attempt.rateLimitedUntil.get(url) ?? 0))
+      : 0;
+    const deadline = Math.max(
+      earliest,
+      Date.now() + (err.kind === 'rate_limited' ? RATE_LIMIT_BACKOFF_MS : 0),
+    );
     const remaining = deadline - Date.now();
     // Keep this interactive request bounded. A later request can try again.
     if (remaining > REQUEST_TIMEOUT_MS) throw err;
@@ -505,13 +567,28 @@ async function requestNwc<T>(
   guard?.check();
   let prepared: { event: Event; peer: string; relays: string[] };
   try {
-    prepared = await vaultAccess.execute({ method: 'walletRequest', account: wallet.accountPubkey, walletId: wallet.id,
-      operation: method, params, confirmation }) as typeof prepared;
-  } catch { throw new WalletError(method === 'pay_invoice' ? 'authentication_failed' : 'missing_secret'); }
+    prepared = (await vaultAccess.execute({
+      method: 'walletRequest',
+      account: wallet.accountPubkey,
+      walletId: wallet.id,
+      operation: method,
+      params,
+      confirmation,
+    })) as typeof prepared;
+  } catch {
+    throw new WalletError(method === 'pay_invoice' ? 'authentication_failed' : 'missing_secret');
+  }
   guard?.check();
   await guard?.beforeSend?.();
   guard?.check();
-  const response = await waitForNwcResponse<T>(wallet, method, prepared.peer, prepared.relays, prepared.event, attempt);
+  const response = await waitForNwcResponse<T>(
+    wallet,
+    method,
+    prepared.peer,
+    prepared.relays,
+    prepared.event,
+    attempt,
+  );
   if (response.error) throw mapNwcError(response.error);
   if (!response.result) return {} as T;
   return response.result;
@@ -527,8 +604,9 @@ function waitForNwcResponse<T>(
 ): Promise<NwcResponse<T>> {
   attempt.relays = normalizeRelayUrls(relays);
   const now = Date.now();
-  const targets = attempt.relays.filter(url => !attempt.rejected.has(url) &&
-    (attempt.rateLimitedUntil.get(url) ?? 0) <= now);
+  const targets = attempt.relays.filter(
+    (url) => !attempt.rejected.has(url) && (attempt.rateLimitedUntil.get(url) ?? 0) <= now,
+  );
   if (!targets.length && attempt.relays.length) return Promise.reject(new WalletError('unknown'));
   return new Promise((resolve, reject) => {
     let done = false;
@@ -551,10 +629,15 @@ function waitForNwcResponse<T>(
       signAuth: (authEvt) => signWalletRelayAuth(wallet, authEvt),
       onEvent: async (event) => {
         try {
-          const response = await vaultAccess.execute({ method: 'walletReceive', account: wallet.accountPubkey, walletId: wallet.id, requestId: request.id, event }) as NwcResponse<T> | null;
+          const response = (await vaultAccess.execute({
+            method: 'walletReceive',
+            account: wallet.accountPubkey,
+            walletId: wallet.id,
+            requestId: request.id,
+            event,
+          })) as NwcResponse<T> | null;
           if (response) finish(() => resolve(response));
-        } catch {
-        }
+        } catch {}
       },
     });
 
@@ -582,14 +665,22 @@ function waitForNwcResponse<T>(
       .then(
         (results) => {
           for (const { url, outcome } of results) observe(url, outcome);
-          if (results.length > 0 && results.every(({ outcome }) => !outcome.ok && outcome.failure === 'rejected')) {
+          if (
+            results.length > 0 &&
+            results.every(({ outcome }) => !outcome.ok && outcome.failure === 'rejected')
+          ) {
             finish(() => reject(new WalletError('unknown')));
             return;
           }
           allPublishFailed = results.every(({ outcome }) => !outcome.ok);
-          rateLimited = allPublishFailed && results.some(({ outcome }) =>
-            !outcome.ok && (outcome.failure === 'rate-limited' || (!outcome.failure && isRelayRateLimit(outcome.reason))));
-
+          rateLimited =
+            allPublishFailed &&
+            results.some(
+              ({ outcome }) =>
+                !outcome.ok &&
+                (outcome.failure === 'rate-limited' ||
+                  (!outcome.failure && isRelayRateLimit(outcome.reason))),
+            );
         },
         () => {
           allPublishFailed = true;
@@ -599,23 +690,41 @@ function waitForNwcResponse<T>(
     const timer = setTimeout(() => {
       finish(() =>
         reject(
-          new WalletError(rateLimited ? 'rate_limited' : allPublishFailed ? 'wallet_offline' : 'timeout'),
+          new WalletError(
+            rateLimited ? 'rate_limited' : allPublishFailed ? 'wallet_offline' : 'timeout',
+          ),
         ),
       );
     }, REQUEST_TIMEOUT_MS);
   });
 }
 
-async function signWalletRelayAuth(wallet: Pick<WalletRow, 'id' | 'accountPubkey'>, template: EventTemplate): Promise<Event> {
-  return await vaultAccess.execute({ method: 'walletRelayAuth', account: wallet.accountPubkey, walletId: wallet.id, template }) as Event;
+async function signWalletRelayAuth(
+  wallet: Pick<WalletRow, 'id' | 'accountPubkey'>,
+  template: EventTemplate,
+): Promise<Event> {
+  return (await vaultAccess.execute({
+    method: 'walletRelayAuth',
+    account: wallet.accountPubkey,
+    walletId: wallet.id,
+    template,
+  })) as Event;
 }
 
 /** Validate the user-supplied text without decoding its private key into business memory. */
 export function validateWalletConnectionString(connectionString: string): void {
   try {
     const uri = new URL(connectionString.trim());
-    if (uri.protocol !== 'nostr+walletconnect:' || !/^[0-9a-f]{64}$/i.test(uri.hostname) || !uri.searchParams.has('secret') || !uri.searchParams.getAll('relay').length) throw new Error('invalid');
-  } catch { throw new WalletError('invalid_connection'); }
+    if (
+      uri.protocol !== 'nostr+walletconnect:' ||
+      !/^[0-9a-f]{64}$/i.test(uri.hostname) ||
+      !uri.searchParams.has('secret') ||
+      !uri.searchParams.getAll('relay').length
+    )
+      throw new Error('invalid');
+  } catch {
+    throw new WalletError('invalid_connection');
+  }
 }
 
 async function cacheTransactions(wallet: WalletRow, txs: NwcTransaction[]): Promise<void> {
@@ -654,7 +763,11 @@ async function cacheTransactions(wallet: WalletRow, txs: NwcTransaction[]): Prom
 }
 
 function transactionDescription(tx: NwcTransaction): string | null {
-  return walletDescriptionText(tx.description) ?? walletDescriptionText(tx.metadata) ?? invoiceDescription(tx.invoice);
+  return (
+    walletDescriptionText(tx.description) ??
+    walletDescriptionText(tx.metadata) ??
+    invoiceDescription(tx.invoice)
+  );
 }
 
 function invoiceDescription(invoice: string | undefined): string | null {
@@ -707,9 +820,11 @@ function enqueueWalletRequest<T>(walletId: string, task: () => Promise<T>): Prom
       return task();
     });
   requestQueues.set(walletId, next);
-  next.finally(() => {
-    if (requestQueues.get(walletId) === next) requestQueues.delete(walletId);
-  }).catch(() => {});
+  next
+    .finally(() => {
+      if (requestQueues.get(walletId) === next) requestQueues.delete(walletId);
+    })
+    .catch(() => {});
   return next;
 }
 

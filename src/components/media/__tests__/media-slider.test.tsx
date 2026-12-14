@@ -6,7 +6,9 @@ import { MediaSlider as IOSMediaSlider } from '../MediaSlider.ios';
 import { MediaSlider as AndroidMediaSlider } from '../MediaSlider.android';
 
 jest.mock('@expo/ui/swift-ui', () => ({ Slider: () => null }));
-jest.mock('@expo/ui/swift-ui/modifiers', () => ({ disabled: (value: boolean) => ({ disabled: value }) }));
+jest.mock('@expo/ui/swift-ui/modifiers', () => ({
+  disabled: (value: boolean) => ({ disabled: value }),
+}));
 jest.mock('@expo/ui/jetpack-compose', () => ({ Slider: () => null }));
 jest.mock('../MediaSliderHost', () => ({
   MediaSliderHost: ({ children }: { children: React.ReactNode }) => children,
@@ -21,8 +23,18 @@ beforeEach(() => jest.clearAllMocks());
 afterEach(() => act(() => renderer?.unmount()));
 
 it('commits the last iOS slider value only when editing ends', () => {
-  act(() => { renderer = create(<IOSMediaSlider value={20} max={100} accessibilityLabel="Seek"
-    onSlidingStart={start} onValueChange={change} onSlidingComplete={commit} />); });
+  act(() => {
+    renderer = create(
+      <IOSMediaSlider
+        value={20}
+        max={100}
+        accessibilityLabel="Seek"
+        onSlidingStart={start}
+        onValueChange={change}
+        onSlidingComplete={commit}
+      />,
+    );
+  });
   const slider = renderer.root.findByType(IOSSlider);
   act(() => {
     slider.props.onEditingChanged(true);
@@ -32,14 +44,26 @@ it('commits the last iOS slider value only when editing ends', () => {
   expect(change.mock.calls).toEqual([[60], [70]]);
   expect(start).toHaveBeenCalledTimes(1);
   expect(commit).not.toHaveBeenCalled();
-  act(() => { slider.props.onEditingChanged(false); });
+  act(() => {
+    slider.props.onEditingChanged(false);
+  });
   expect(commit).toHaveBeenCalledWith(70);
   expect(commit).toHaveBeenCalledTimes(1);
 });
 
 it('commits the last Android slider value only when the gesture finishes', () => {
-  act(() => { renderer = create(<AndroidMediaSlider value={20} max={100} accessibilityLabel="Seek"
-    onSlidingStart={start} onValueChange={change} onSlidingComplete={commit} />); });
+  act(() => {
+    renderer = create(
+      <AndroidMediaSlider
+        value={20}
+        max={100}
+        accessibilityLabel="Seek"
+        onSlidingStart={start}
+        onValueChange={change}
+        onSlidingComplete={commit}
+      />,
+    );
+  });
   const slider = renderer.root.findByType(AndroidSlider);
   act(() => {
     slider.props.onValueChange(60);
@@ -47,7 +71,9 @@ it('commits the last Android slider value only when the gesture finishes', () =>
   });
   expect(commit).not.toHaveBeenCalled();
   expect(start).toHaveBeenCalledTimes(1);
-  act(() => { slider.props.onValueChangeFinished(); });
+  act(() => {
+    slider.props.onValueChangeFinished();
+  });
   expect(commit).toHaveBeenCalledWith(70);
   expect(commit).toHaveBeenCalledTimes(1);
 });

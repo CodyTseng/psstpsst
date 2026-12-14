@@ -17,13 +17,17 @@ jest.mock('@/db/client', () => ({
   },
 }));
 jest.mock('../../relay/relay-router', () => ({
-  resolvePeerOutbox: jest.fn(async () => { throw new Error('network unavailable'); }),
+  resolvePeerOutbox: jest.fn(async () => {
+    throw new Error('network unavailable');
+  }),
   pickPeerRelays: (relays: string[]) => relays,
   capDeliveryRelays: (relays: string[]) => relays,
   uniq: (relays: string[]) => [...new Set(relays)],
 }));
 jest.mock('../../relay/relay-list.service', () => ({
-  fetchDmRelays: jest.fn(async () => { throw new Error('network unavailable'); }),
+  fetchDmRelays: jest.fn(async () => {
+    throw new Error('network unavailable');
+  }),
 }));
 jest.mock('../../relay/relay-pool', () => ({
   relayPool: { subscribe: jest.fn(() => jest.fn()), query: jest.fn(async () => []) },

@@ -3,8 +3,10 @@ import type { Rumor } from '@/db/schema/types';
 
 import { takeNotificationEvents, type NotificationKind } from './notification-events.service';
 
-export type NotificationConversation = Pick<typeof conversations.$inferSelect,
-  'conversationKey' | 'deliveryKind' | 'groupId'>;
+export type NotificationConversation = Pick<
+  typeof conversations.$inferSelect,
+  'conversationKey' | 'deliveryKind' | 'groupId'
+>;
 export type NotificationCandidate = {
   rumor: Rumor;
   kind: Exclude<NotificationKind, 'reaction'>;
@@ -23,11 +25,18 @@ export async function filterNotifiableMessages(
   while (true) {
     const batch = await takeNotificationEvents(accountPubkey, 'system', throughId, deliveryKind);
     for (const row of batch.events) {
-      const kind = row.event.kind === 'reaction'
-        ? (row.conversation.hasReplied ? 'message' : 'request')
-        : row.event.kind;
+      const kind =
+        row.event.kind === 'reaction'
+          ? row.conversation.hasReplied
+            ? 'message'
+            : 'request'
+          : row.event.kind;
       const { conversationKey, deliveryKind, groupId } = row.conversation;
-      candidates.push({ rumor: row.message.rumor, kind, conversation: { conversationKey, deliveryKind, groupId } });
+      candidates.push({
+        rumor: row.message.rumor,
+        kind,
+        conversation: { conversationKey, deliveryKind, groupId },
+      });
     }
     if (!batch.more) return candidates;
     throughId = batch.throughId;

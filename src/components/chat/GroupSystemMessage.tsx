@@ -13,10 +13,7 @@ import { parseGroupAction } from '@/lib/nostr/group-messaging';
 import type { MessageDelivery } from '@/stores/delivery-status.store';
 import { spacing, useThemeColors } from '@/theme';
 
-import {
-  MESSAGE_DELIVERY_ICON_SIZE,
-  MessageDeliveryStatus,
-} from './MessageDeliveryStatus';
+import { MESSAGE_DELIVERY_ICON_SIZE, MessageDeliveryStatus } from './MessageDeliveryStatus';
 
 type Props = {
   accountPubkey: string;
@@ -65,15 +62,16 @@ export function GroupSystemMessage({
         name: targetProfile?.name,
       })
     : '';
-  const label = parsed.action.type === 'invite'
-    ? t('group.invited', { actor, member })
-    : parsed.action.type === 'remove'
-      ? parsed.action.memberPubkey === senderPubkey
-        ? t('group.left', { actor })
-        : t('group.removed', { actor, member })
-      : parsed.action.name
-        ? t('group.renamed', { actor, name: parsed.action.name })
-        : t('group.cleared_name', { actor });
+  const label =
+    parsed.action.type === 'invite'
+      ? t('group.invited', { actor, member })
+      : parsed.action.type === 'remove'
+        ? parsed.action.memberPubkey === senderPubkey
+          ? t('group.left', { actor })
+          : t('group.removed', { actor, member })
+        : parsed.action.name
+          ? t('group.renamed', { actor, name: parsed.action.name })
+          : t('group.cleared_name', { actor });
   const own = senderPubkey === accountPubkey;
   return (
     <View

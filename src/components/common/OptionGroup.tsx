@@ -23,11 +23,17 @@ type Props<T extends string> = {
 };
 
 /** Persistent single-choice rows with a stable trailing indicator. */
-export function OptionGroup<T extends string>({ label, value, options, onChange, children }: Props<T>) {
+export function OptionGroup<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  children,
+}: Props<T>) {
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label}>
       <ListGroup separatorInset={uiDensity.listRowHorizontalPadding}>
-        {options.map(option => (
+        {options.map((option) => (
           <ListRow
             key={option.value}
             title={option.label}

@@ -29,20 +29,26 @@ export function acquireAccountSigner(account: string, create: () => Promise<Sign
     current();
     return result;
   };
-  const crypto = (method: 'nip04Encrypt' | 'nip04Decrypt' | 'nip44Encrypt' | 'nip44Decrypt', peer: string, text: string) =>
-    call(signer => {
+  const crypto = (
+    method: 'nip04Encrypt' | 'nip04Decrypt' | 'nip44Encrypt' | 'nip44Decrypt',
+    peer: string,
+    text: string,
+  ) =>
+    call((signer) => {
       const run = signer[method];
       if (!run) throw new Error('Unsupported encryption operation');
       return run.call(signer, peer, text);
     });
   return Object.freeze({
-    getPublicKey: () => call(signer => signer.getPublicKey()),
-    signEvent: template => call(signer => signer.signEvent(template)),
+    getPublicKey: () => call((signer) => signer.getPublicKey()),
+    signEvent: (template) => call((signer) => signer.signEvent(template)),
     nip04Encrypt: (peer, text) => crypto('nip04Encrypt', peer, text),
     nip04Decrypt: (peer, text) => crypto('nip04Decrypt', peer, text),
     nip44Encrypt: (peer, text) => crypto('nip44Encrypt', peer, text),
     nip44Decrypt: (peer, text) => crypto('nip44Decrypt', peer, text),
-    destroy: () => { closed = true; },
+    destroy: () => {
+      closed = true;
+    },
   } satisfies Signer);
 }
 
@@ -55,6 +61,9 @@ export async function endAccountSignerSession(account: string): Promise<void> {
   }
   session.active = false;
   sessions.delete(account);
-  await session.signer.then(signer => signer.destroy?.(), () => {});
+  await session.signer.then(
+    (signer) => signer.destroy?.(),
+    () => {},
+  );
   await vaultAccess.execute({ method: 'endSession', account });
 }

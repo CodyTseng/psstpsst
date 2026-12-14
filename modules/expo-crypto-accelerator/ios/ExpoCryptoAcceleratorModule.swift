@@ -10,32 +10,52 @@ public class ExpoCryptoAcceleratorModule: Module {
 
   private lazy var consentCatalog: [String: [String: Any]] = {
     guard let url = Bundle.main.url(forResource: "VaultConsent", withExtension: "json"),
-      let data = try? Data(contentsOf: url), let catalog = try? JSONSerialization.jsonObject(with: data) as? [String: [String: Any]] else { return [:] }
+      let data = try? Data(contentsOf: url),
+      let catalog = try? JSONSerialization.jsonObject(with: data) as? [String: [String: Any]]
+    else { return [:] }
     return catalog
   }()
   private func consent(_ selection: [String: String], _ operation: String) -> [String: String]? {
     let language = selection["language"] ?? Locale.preferredLanguages.first ?? "en"
-    guard let locale = consentCatalog[language] ?? consentCatalog[String(language.split(separator: "-").first ?? "en")] ?? consentCatalog["en"],
-      let fields = locale[operation] as? [String: String], let cancel = locale["cancel"] as? String else { return nil }
-    return ["title": fields["title"] ?? "", "message": fields["message"] ?? "", "confirmLabel": fields["confirm"] ?? "", "cancelLabel": cancel]
+    guard
+      let locale = consentCatalog[language] ?? consentCatalog[
+        String(language.split(separator: "-").first ?? "en")] ?? consentCatalog["en"],
+      let fields = locale[operation] as? [String: String], let cancel = locale["cancel"] as? String
+    else { return nil }
+    return [
+      "title": fields["title"] ?? "", "message": fields["message"] ?? "",
+      "confirmLabel": fields["confirm"] ?? "", "cancelLabel": cancel,
+    ]
   }
 
   private var walletInputBusy = false
   private func walletCopy(_ selection: [String: String]) -> ([String: String], String)? {
     let language = selection["language"] ?? Locale.preferredLanguages.first ?? "en"
-    guard let locale = consentCatalog[language] ?? consentCatalog[String(language.split(separator: "-").first ?? "en")] ?? consentCatalog["en"],
-      let fields = locale["wallet"] as? [String: String], let cancel = locale["cancel"] as? String else { return nil }
+    guard
+      let locale = consentCatalog[language] ?? consentCatalog[
+        String(language.split(separator: "-").first ?? "en")] ?? consentCatalog["en"],
+      let fields = locale["wallet"] as? [String: String], let cancel = locale["cancel"] as? String
+    else { return nil }
     return (fields, cancel)
   }
   /** PIN fields live only in UIKit; the host never receives their contents or a reusable approval token. */
-  private func walletAuthenticate(_ account: String, selection: [String: String], details: [String: String]? = nil, completion: @escaping (Bool) -> Void) {
+  private func walletAuthenticate(
+    _ account: String, selection: [String: String], details: [String: String]? = nil,
+    completion: @escaping (Bool) -> Void
+  ) {
     DispatchQueue.main.async {
-      guard !self.walletInputBusy, let (copy, cancel) = self.walletCopy(selection), let presenter = self.appContext?.utilities?.currentViewController() else { completion(false); return }
+      guard !self.walletInputBusy, let (copy, cancel) = self.walletCopy(selection),
+        let presenter = self.appContext?.utilities?.currentViewController()
+      else { completion(false); return }
       let context = LAContext(); var error: NSError?
       let system = context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error)
       if system && details == nil { completion(true); return }
       self.walletInputBusy = true
-      let finish: (Bool) -> Void = { result in DispatchQueue.main.async { self.walletInputBusy = false; completion(result) } }
+      let finish: (Bool) -> Void = { result in
+        DispatchQueue.main.async {
+          self.walletInputBusy = false; completion(result)
+        }
+      }
       self.vaultQueue.async {
         do {
           let hasPin = try self.vault.walletHasPin(account)
@@ -43,51 +63,79 @@ public class ExpoCryptoAcceleratorModule: Module {
           if !setup && details == nil { finish(true); return }
           DispatchQueue.main.async {
             let payment = details != nil
-            let description = details.map { ($0["amountSats"] ?? "") + " " + (copy["sats_unit"] ?? "") + "\n\n" + ($0["peer"] ?? "") + "\n\n" + ($0["invoice"] ?? "") } ?? ""
-            let alert = UIAlertController(title: copy[payment ? "confirm_payment" : "save_pin"],
-              message: (copy[system ? "auth_prompt" : setup ? "pin_setup_hint" : "pin_prompt"] ?? "") + "\n\n" + description, preferredStyle: .alert)
+            let description =
+              details.map {
+                ($0["amountSats"] ?? "") + " " + (copy["sats_unit"] ?? "") + "\n\n"
+                  + ($0["peer"] ?? "") + "\n\n" + ($0["invoice"] ?? "")
+              } ?? ""
+            let alert = UIAlertController(
+              title: copy[payment ? "confirm_payment" : "save_pin"],
+              message: (copy[system ? "auth_prompt" : setup ? "pin_setup_hint" : "pin_prompt"] ?? "")
+                + "\n\n" + description, preferredStyle: .alert)
             if !system {
-              alert.addTextField { field in field.isSecureTextEntry = true; field.keyboardType = .numberPad; field.placeholder = copy["pin"]; field.textContentType = .password }
-              if setup { alert.addTextField { field in field.isSecureTextEntry = true; field.keyboardType = .numberPad; field.placeholder = copy["confirm_pin"]; field.textContentType = .newPassword } }
-            }
-            alert.addAction(UIAlertAction(title: cancel, style: .cancel) { _ in finish(false) })
-            alert.addAction(UIAlertAction(title: copy[payment ? "pay" : "save_pin"], style: .default) { _ in
-              if system {
-                context.localizedCancelTitle = cancel
-                context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: copy["auth_prompt"] ?? "") { approved, _ in finish(approved) }
-              } else {
-                let pin = alert.textFields?.first?.text ?? ""
-                let repeated = setup ? alert.textFields?.last?.text ?? "" : pin
-                alert.textFields?.forEach { $0.text = "" }
-                guard pin == repeated else { finish(false); return }
-                self.vaultQueue.async {
-                  do {
-                    if setup { try self.vault.walletSetPin(account, pin); finish(true) }
-                    else { finish(try self.vault.walletVerifyPin(account, pin)) }
-                  } catch { finish(false) }
+              alert.addTextField { field in
+                field.isSecureTextEntry = true; field.keyboardType = .numberPad;
+                field.placeholder = copy["pin"]; field.textContentType = .password
+              }
+              if setup {
+                alert.addTextField { field in
+                  field.isSecureTextEntry = true; field.keyboardType = .numberPad;
+                  field.placeholder = copy["confirm_pin"]; field.textContentType = .newPassword
                 }
               }
-            })
+            }
+            alert.addAction(UIAlertAction(title: cancel, style: .cancel) { _ in finish(false) })
+            alert.addAction(
+              UIAlertAction(title: copy[payment ? "pay" : "save_pin"], style: .default) { _ in
+                if system {
+                  context.localizedCancelTitle = cancel
+                  context.evaluatePolicy(
+                    .deviceOwnerAuthentication, localizedReason: copy["auth_prompt"] ?? ""
+                  ) { approved, _ in finish(approved) }
+                } else {
+                  let pin = alert.textFields?.first?.text ?? ""
+                  let repeated = setup ? alert.textFields?.last?.text ?? "" : pin
+                  alert.textFields?.forEach { $0.text = "" }
+                  guard pin == repeated else { finish(false); return }
+                  self.vaultQueue.async {
+                    do {
+                      if setup {
+                        try self.vault.walletSetPin(account, pin); finish(true)
+                      } else {
+                        finish(try self.vault.walletVerifyPin(account, pin))
+                      }
+                    } catch { finish(false) }
+                  }
+                }
+              })
             presenter.present(alert, animated: true)
           }
         } catch { finish(false) }
       }
     }
   }
-  private func walletTrustedCommand(_ request: [String: Any], serialized: String, promise: Promise) throws {
+  private func walletTrustedCommand(_ request: [String: Any], serialized: String, promise: Promise)
+    throws
+  {
     let account = request["account"] as? String ?? ""
     let selection = request["confirmation"] as? [String: String] ?? [:]
     let revision = vault.revision
     let execute: (Bool) -> Void = { approved in
-      guard approved else { promise.reject("ERR_KEY_VAULT", "Wallet authentication failed"); return }
+      guard approved else {
+        promise.reject("ERR_KEY_VAULT", "Wallet authentication failed"); return
+      }
       self.vaultQueue.async {
         do {
-          guard self.vault.revision == revision else { throw NSError(domain: "PsstWallet", code: 1) }
+          guard self.vault.revision == revision else {
+            throw NSError(domain: "PsstWallet", code: 1)
+          }
           promise.resolve(try self.vault.executeTrustedWallet(serialized))
         } catch { promise.reject("ERR_KEY_VAULT", "Wallet operation cancelled") }
       }
     }
-    walletAuthenticate(account, selection: selection, details: try vault.walletPaymentDetails(request), completion: execute)
+    walletAuthenticate(
+      account, selection: selection, details: try vault.walletPaymentDetails(request),
+      completion: execute)
   }
 
   public func definition() -> ModuleDefinition {
@@ -95,22 +143,27 @@ public class ExpoCryptoAcceleratorModule: Module {
 
     AsyncFunction("importIdentity") { (nsec: String, promise: Promise) in
       self.vaultQueue.async {
-        do { promise.resolve(try self.vault.importIdentity(nsec)) }
-        catch { promise.reject("ERR_KEY_VAULT", "Identity import failed") }
+        do { promise.resolve(try self.vault.importIdentity(nsec)) } catch {
+          promise.reject("ERR_KEY_VAULT", "Identity import failed")
+        }
       }
     }
 
     AsyncFunction("securityStatus") { (promise: Promise) in
       self.vaultQueue.async {
-        do { try self.vault.initializeStorage(); promise.resolve("available") }
-        catch { promise.reject("ERR_KEY_VAULT", "Credential storage unavailable") }
+        do { try self.vault.initializeStorage(); promise.resolve("available") } catch {
+          promise.reject("ERR_KEY_VAULT", "Credential storage unavailable")
+        }
       }
     }
 
-    AsyncFunction("ensureWalletProtection") { (account: String, serialized: String, promise: Promise) in
+    AsyncFunction("ensureWalletProtection") {
+      (account: String, serialized: String, promise: Promise) in
       self.vaultQueue.async {
         do {
-          let selection = try JSONSerialization.jsonObject(with: Data(serialized.utf8)) as? [String: String] ?? [:]
+          let selection =
+            try JSONSerialization.jsonObject(with: Data(serialized.utf8)) as? [String: String]
+            ?? [:]
           _ = try self.vault.walletHasPin(account)
           self.walletAuthenticate(account, selection: selection) { promise.resolve($0) }
         } catch { promise.reject("ERR_KEY_VAULT", "Wallet authentication unavailable") }
@@ -120,20 +173,34 @@ public class ExpoCryptoAcceleratorModule: Module {
     AsyncFunction("vaultExecute") { (command: String, promise: Promise) in
       self.vaultQueue.async {
         do {
-          guard let request = try JSONSerialization.jsonObject(with: Data(command.utf8)) as? [String: Any] else { throw NSError(domain: "PsstPsstKeyVault", code: 1) }
-          if request["method"] as? String == "walletRequest" && request["operation"] as? String == "pay_invoice" {
+          guard
+            let request = try JSONSerialization.jsonObject(with: Data(command.utf8))
+              as? [String: Any]
+          else { throw NSError(domain: "PsstPsstKeyVault", code: 1) }
+          if request["method"] as? String == "walletRequest"
+            && request["operation"] as? String == "pay_invoice"
+          {
             try self.walletTrustedCommand(request, serialized: command, promise: promise); return
           }
           let bindingNeeded: Bool
           if request["method"] as? String == "bunkerRequest" {
-            bindingNeeded = !(try self.vault.isBunkerBound(request["account"] as? String ?? "", request["peer"] as? String ?? ""))
-          } else { bindingNeeded = false }
+            bindingNeeded =
+              !(try self.vault.isBunkerBound(
+                request["account"] as? String ?? "", request["peer"] as? String ?? ""))
+          } else {
+            bindingNeeded = false
+          }
           let revision = self.vault.revision
           let execute = {
             self.vaultQueue.async {
               do {
-                guard self.vault.revision == revision else { throw NSError(domain: "PsstPsstKeyVault", code: 1) }
-                if bindingNeeded { try self.vault.bindBunker(request["account"] as! String, request["peer"] as! String) }
+                guard self.vault.revision == revision else {
+                  throw NSError(domain: "PsstPsstKeyVault", code: 1)
+                }
+                if bindingNeeded {
+                  try self.vault.bindBunker(
+                    request["account"] as! String, request["peer"] as! String)
+                }
                 promise.resolve(try self.vault.execute(command))
               } catch { promise.reject("ERR_KEY_VAULT", "Key vault operation failed") }
             }
@@ -142,17 +209,30 @@ public class ExpoCryptoAcceleratorModule: Module {
             DispatchQueue.main.async {
               guard let presenter = self.appContext?.utilities?.currentViewController(),
                 let selection = request["confirmation"] as? [String: String],
-                let options = self.consent(selection, bindingNeeded ? "bunker" : "transfer"), let account = request["account"] as? String,
-                let recipient = request[bindingNeeded ? "peer" : "recipient"] as? String, recipient.count == 64
+                let options = self.consent(selection, bindingNeeded ? "bunker" : "transfer"),
+                let account = request["account"] as? String,
+                let recipient = request[bindingNeeded ? "peer" : "recipient"] as? String,
+                recipient.count == 64
               else { promise.reject("ERR_KEY_VAULT", "Vault confirmation unavailable"); return }
-              let code = String(recipient.prefix(4)).uppercased() + " " + String(recipient.dropFirst(4).prefix(4)).uppercased()
+              let code =
+                String(recipient.prefix(4)).uppercased() + " "
+                + String(recipient.dropFirst(4).prefix(4)).uppercased()
               let detail = bindingNeeded ? "\(account)\n\n\(code)\n\(recipient)" : code
-              let alert = UIAlertController(title: options["title"], message: (options["message"] ?? "") + "\n\n" + detail, preferredStyle: .alert)
-              alert.addAction(UIAlertAction(title: options["cancelLabel"], style: .cancel) { _ in promise.reject("ERR_KEY_VAULT", "Vault operation cancelled") })
-              alert.addAction(UIAlertAction(title: options["confirmLabel"], style: .destructive) { _ in execute() })
+              let alert = UIAlertController(
+                title: options["title"], message: (options["message"] ?? "") + "\n\n" + detail,
+                preferredStyle: .alert)
+              alert.addAction(
+                UIAlertAction(title: options["cancelLabel"], style: .cancel) { _ in
+                  promise.reject("ERR_KEY_VAULT", "Vault operation cancelled")
+                })
+              alert.addAction(
+                UIAlertAction(title: options["confirmLabel"], style: .destructive) { _ in execute()
+                })
               presenter.present(alert, animated: true)
             }
-          } else { promise.resolve(try self.vault.execute(command)) }
+          } else {
+            promise.resolve(try self.vault.execute(command))
+          }
         } catch { promise.reject("ERR_KEY_VAULT", "Key vault operation failed") }
       }
     }
@@ -161,20 +241,28 @@ public class ExpoCryptoAcceleratorModule: Module {
       let revision = self.vault.revision
       DispatchQueue.main.async {
         guard let presenter = self.appContext?.utilities?.currentViewController(),
-          let selection = try? JSONSerialization.jsonObject(with: Data(serialized.utf8)) as? [String: String],
+          let selection = try? JSONSerialization.jsonObject(with: Data(serialized.utf8))
+            as? [String: String],
           let options = self.consent(selection, "backup")
         else { promise.resolve(false); return }
-        let alert = UIAlertController(title: options["title"], message: options["message"], preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: options["cancelLabel"], style: .cancel) { _ in promise.resolve(false) })
+        let alert = UIAlertController(
+          title: options["title"], message: options["message"], preferredStyle: .alert)
+        alert.addAction(
+          UIAlertAction(title: options["cancelLabel"], style: .cancel) { _ in promise.resolve(false)
+          })
         let copyAction = UIAlertAction(title: options["confirmLabel"], style: .default) { _ in
           self.vaultQueue.async {
             do {
               guard self.vault.revision == revision else { promise.resolve(false); return }
-              guard let nsec = try self.vault.backup(account) else { promise.reject("ERR_NO_LOCAL_KEY", "No local identity key is available for backup"); return }
+              guard let nsec = try self.vault.backup(account) else {
+                promise.reject("ERR_NO_LOCAL_KEY", "No local identity key is available for backup");
+                return
+              }
               DispatchQueue.main.async {
                 guard presenter.viewIfLoaded?.window != nil else { promise.resolve(false); return }
                 let copied = self.vault.withRevision(revision) {
-                  UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: nsec]], options: [.localOnly: true])
+                  UIPasteboard.general.setItems(
+                    [[UTType.utf8PlainText.identifier: nsec]], options: [.localOnly: true])
                 }
                 promise.resolve(copied)
               }

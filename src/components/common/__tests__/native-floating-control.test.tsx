@@ -22,8 +22,10 @@ jest.mock('expo-modules-core', () => {
   const nativeMenuModule = { supportsGlassTrigger: true, supportsGlassGroup: true };
   return {
     ...actual,
-    requireOptionalNativeModule: (name: string) => name === 'ExpoHeaderMenu' ? nativeMenuModule : actual.requireOptionalNativeModule(name),
-    requireNativeViewManager: (name: string) => name === 'ExpoHeaderMenu' ? 'NativeHeaderMenu' : actual.requireNativeViewManager(name),
+    requireOptionalNativeModule: (name: string) =>
+      name === 'ExpoHeaderMenu' ? nativeMenuModule : actual.requireOptionalNativeModule(name),
+    requireNativeViewManager: (name: string) =>
+      name === 'ExpoHeaderMenu' ? 'NativeHeaderMenu' : actual.requireNativeViewManager(name),
   };
 });
 jest.mock('@/stores/theme.store', () => ({
@@ -31,46 +33,86 @@ jest.mock('@/stores/theme.store', () => ({
     select({ accent: 'blue', preference: 'dark' }),
 }));
 
-it.each(['plus', 'ellipsis'] as const)('uses the guarded native menu for the %s trigger', symbol => {
-  const open = jest.fn();
-  const unavailable = jest.fn();
-  let renderer!: ReactTestRenderer;
-  act(() => {
-    renderer = create(<HeaderActionMenuButton label="Actions" symbol={symbol} variant="plain" items={[
-      { key: 'open', title: 'Open', icon: null, systemImage: 'square.and.pencil', onPress: open },
-      { key: 'delete', title: 'Delete', icon: null, tone: 'danger', disabled: true, separatorBefore: true, onPress: unavailable },
-    ]} />);
-  });
-  const menu = renderer.root.findByType('NativeHeaderMenu' as never);
-  expect(menu.props.items).toEqual([
-    expect.objectContaining({ key: 'open', title: 'Open', systemImage: 'square.and.pencil', destructive: false }),
-    expect.objectContaining({ key: 'delete', disabled: true, destructive: true, separatorBefore: true }),
-  ]);
-  act(() => {
-    menu.props.onSelect({ nativeEvent: { key: 'open' } });
-    menu.props.onSelect({ nativeEvent: { key: 'delete' } });
-  });
-  expect(open).toHaveBeenCalledTimes(1);
-  expect(unavailable).not.toHaveBeenCalled();
-  expect(renderer.root.findByType(HeaderMenuGlyph).props.symbol).toBe(symbol);
-  expect(renderer.root.findAllByType(FloatingMaterial)).toHaveLength(0);
-  act(() => renderer.unmount());
-});
+it.each(['plus', 'ellipsis'] as const)(
+  'uses the guarded native menu for the %s trigger',
+  (symbol) => {
+    const open = jest.fn();
+    const unavailable = jest.fn();
+    let renderer!: ReactTestRenderer;
+    act(() => {
+      renderer = create(
+        <HeaderActionMenuButton
+          label="Actions"
+          symbol={symbol}
+          variant="plain"
+          items={[
+            {
+              key: 'open',
+              title: 'Open',
+              icon: null,
+              systemImage: 'square.and.pencil',
+              onPress: open,
+            },
+            {
+              key: 'delete',
+              title: 'Delete',
+              icon: null,
+              tone: 'danger',
+              disabled: true,
+              separatorBefore: true,
+              onPress: unavailable,
+            },
+          ]}
+        />,
+      );
+    });
+    const menu = renderer.root.findByType('NativeHeaderMenu' as never);
+    expect(menu.props.items).toEqual([
+      expect.objectContaining({
+        key: 'open',
+        title: 'Open',
+        systemImage: 'square.and.pencil',
+        destructive: false,
+      }),
+      expect.objectContaining({
+        key: 'delete',
+        disabled: true,
+        destructive: true,
+        separatorBefore: true,
+      }),
+    ]);
+    act(() => {
+      menu.props.onSelect({ nativeEvent: { key: 'open' } });
+      menu.props.onSelect({ nativeEvent: { key: 'delete' } });
+    });
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(unavailable).not.toHaveBeenCalled();
+    expect(renderer.root.findByType(HeaderMenuGlyph).props.symbol).toBe(symbol);
+    expect(renderer.root.findAllByType(FloatingMaterial)).toHaveLength(0);
+    act(() => renderer.unmount());
+  },
+);
 
 it('lets UIKit draw the standalone glass trigger and preserves the old binary fallback', () => {
   let renderer!: ReactTestRenderer;
   const button = <HeaderActionMenuButton label="Actions" items={[]} />;
-  act(() => { renderer = create(button); });
+  act(() => {
+    renderer = create(button);
+  });
   const nativeButton = () => renderer.root.findByType('NativeHeaderMenu' as never);
   expect(nativeButton().props.glassSymbol).toBe('plus');
   expect(renderer.root.findAllByType(HeaderMenuGlyph)).toHaveLength(0);
   expect(renderer.root.findAllByType(FloatingMaterial)).toHaveLength(0);
   act(() => renderer.unmount());
 
-  const nativeModule = requireOptionalNativeModule<{ supportsGlassTrigger: boolean }>('ExpoHeaderMenu')!;
+  const nativeModule = requireOptionalNativeModule<{ supportsGlassTrigger: boolean }>(
+    'ExpoHeaderMenu',
+  )!;
   nativeModule.supportsGlassTrigger = false;
   try {
-    act(() => { renderer = create(button); });
+    act(() => {
+      renderer = create(button);
+    });
     expect(nativeButton().props.glassSymbol).toBeUndefined();
     expect(renderer.root.findAllByType(HeaderMenuGlyph)).toHaveLength(1);
     expect(renderer.root.findAllByType(FloatingMaterial)).toHaveLength(1);
@@ -83,10 +125,17 @@ it('lets UIKit draw the standalone glass trigger and preserves the old binary fa
 it('uses the full native glass capsule as the source with a separate leading action', () => {
   const onNearby = jest.fn();
   const onNew = jest.fn();
-  const button = <HeaderActionMenuButton label="Add" leadingAction={{ label: 'Nearby', icon: <View testID="radar" />, onPress: onNearby }}
-    items={[{key:'new', title:'New', icon:null, onPress:onNew}]} />;
+  const button = (
+    <HeaderActionMenuButton
+      label="Add"
+      leadingAction={{ label: 'Nearby', icon: <View testID="radar" />, onPress: onNearby }}
+      items={[{ key: 'new', title: 'New', icon: null, onPress: onNew }]}
+    />
+  );
   let renderer!: ReactTestRenderer;
-  act(() => { renderer = create(button); });
+  act(() => {
+    renderer = create(button);
+  });
   const menu = () => renderer.root.findByType('NativeHeaderMenu' as never);
   expect(menu().parent?.props.style).toMatchObject({ width: uiDensity.headerActionSize * 2 });
   expect(menu().props).toMatchObject({
@@ -97,28 +146,41 @@ it('uses the full native glass capsule as the source with a separate leading act
   expect(renderer.root.findAllByType(HeaderActionGroup)).toHaveLength(0);
   const radar = renderer.root.findByType(FloatingIconButton);
   expect(radar.props).toMatchObject({ accessibilityLabel: 'Nearby', icon: null });
-  act(() => { radar.props.onPress(); });
+  act(() => {
+    radar.props.onPress();
+  });
   expect(onNearby).toHaveBeenCalledTimes(1);
   expect(onNew).not.toHaveBeenCalled();
-  act(() => { menu().props.onSelect({ nativeEvent: { key: 'new' } }); });
+  act(() => {
+    menu().props.onSelect({ nativeEvent: { key: 'new' } });
+  });
   expect(onNew).toHaveBeenCalledTimes(1);
   act(() => renderer.unmount());
 
-  const nativeModule = requireOptionalNativeModule<{ supportsGlassGroup: boolean }>('ExpoHeaderMenu')!;
+  const nativeModule = requireOptionalNativeModule<{ supportsGlassGroup: boolean }>(
+    'ExpoHeaderMenu',
+  )!;
   nativeModule.supportsGlassGroup = false;
   try {
-    act(() => { renderer = create(button); });
+    act(() => {
+      renderer = create(button);
+    });
     expect(renderer.root.findAllByType(HeaderActionGroup)).toHaveLength(1);
     expect(menu().props.glassGroup).toBeUndefined();
     expect(menu().props.glassSymbol).toBeNull();
-    expect(renderer.root.findByType(FloatingIconButton).findByProps({ testID: 'radar' })).toBeDefined();
+    expect(
+      renderer.root.findByType(FloatingIconButton).findByProps({ testID: 'radar' }),
+    ).toBeDefined();
     act(() => renderer.unmount());
   } finally {
     nativeModule.supportsGlassGroup = true;
   }
 });
 
-it.each([['plus', Plus, 20], ['ellipsis', Ellipsis, 22]] as const)(
+it.each([
+  ['plus', Plus, 20],
+  ['ellipsis', Ellipsis, 22],
+] as const)(
   'keeps the shared %s artwork at the header icon size and color',
   (symbol, Icon, drawingSize) => {
     let renderer!: ReactTestRenderer;
@@ -129,10 +191,12 @@ it.each([['plus', Plus, 20], ['ellipsis', Ellipsis, 22]] as const)(
     expect(renderer.root.findByType(Icon).props).toMatchObject({
       color: darkPalette.text,
       size: uiDensity.headerActionIconSize,
-      strokeWidth: iconStrokeWidth.default * drawingSize / iconSize.standard,
+      strokeWidth: (iconStrokeWidth.default * drawingSize) / iconSize.standard,
     });
     if (symbol === 'ellipsis') {
-      expect(renderer.root.findAllByType(Circle).map(dot => dot.props.fill)).toEqual(Array(3).fill(darkPalette.text));
+      expect(renderer.root.findAllByType(Circle).map((dot) => dot.props.fill)).toEqual(
+        Array(3).fill(darkPalette.text),
+      );
     }
     act(() => renderer.unmount());
   },
@@ -150,10 +214,14 @@ it('applies the common Lucide weight to narrow imports and preserves explicit ov
   });
   const icons = renderer.root.findAllByType(Svg);
   expect(icons[0].props).toMatchObject({
-    width: iconSize.standard, height: iconSize.standard, strokeWidth: iconStrokeWidth.default,
+    width: iconSize.standard,
+    height: iconSize.standard,
+    strokeWidth: iconStrokeWidth.default,
   });
   expect(icons[1].props).toMatchObject({
-    width: iconSize.compact, height: iconSize.compact, strokeWidth: iconStrokeWidth.compact,
+    width: iconSize.compact,
+    height: iconSize.compact,
+    strokeWidth: iconStrokeWidth.compact,
   });
   act(() => renderer.unmount());
 });

@@ -54,9 +54,8 @@ jest.mock('@/stores/toast.store', () => ({
 jest.mock('@/theme', () => ({ spacing: { lg: 16 } }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
-const { ReportUserSheet } = jest.requireActual<typeof import('../report-user-sheet')>(
-  '../report-user-sheet',
-);
+const { ReportUserSheet } =
+  jest.requireActual<typeof import('../report-user-sheet')>('../report-user-sheet');
 
 describe('ReportUserSheet', () => {
   let renderer: ReactTestRenderer | undefined;

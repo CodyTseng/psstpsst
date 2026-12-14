@@ -1,6 +1,11 @@
 import { create } from 'zustand';
 
-export type ExploreSearchHandoff = { id: number; account: string; value: string; action?: { name: string; auxiliary: boolean } };
+export type ExploreSearchHandoff = {
+  id: number;
+  account: string;
+  value: string;
+  action?: { name: string; auxiliary: boolean };
+};
 type State = {
   pending: ExploreSearchHandoff | null;
   start(input: Omit<ExploreSearchHandoff, 'id'>): number;

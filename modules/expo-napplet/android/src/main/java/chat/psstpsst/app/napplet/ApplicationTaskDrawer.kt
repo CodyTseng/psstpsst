@@ -18,11 +18,17 @@ import kotlin.math.abs
 @OptimizedRecord
 class ApplicationTaskDrawerOptions : Record {
   @Field var viewTag: Int = 0
+
   @Field var handleTag: Int = 0
+
   @Field var travel: Double = 0.0
+
   @Field var margin: Double = 0.0
+
   @Field var feedbackColor: Int = 0
+
   @Field var active: Boolean = false
+
   @Field var expanded: Boolean = false
 }
 
@@ -63,7 +69,9 @@ internal class ApplicationTaskDrawer(
       if (scroller.computeScrollOffset()) {
         view.translationX = scroller.currX.toFloat()
         if (scroller.isFinished) publish() else view.postOnAnimation(this)
-      } else publish()
+      } else {
+        publish()
+      }
     }
   }
 
@@ -91,17 +99,23 @@ internal class ApplicationTaskDrawer(
     feedback.color = if (active && (captured || hovered)) color else Color.TRANSPARENT
     handle.invalidate()
   }
-  private fun stop() { view.removeCallbacks(tick); scroller.abortAnimation() }
+  private fun stop() {
+    view.removeCallbacks(tick)
+    scroller.abortAnimation()
+  }
   private fun settle(quick: Boolean = false) {
     stop()
     val target = if (expanded) 0 else travel.toInt()
-    if (Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled()) view.translationX = target.toFloat()
-    else if (quick && view.translationX.toInt() != target) {
+    if (Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled()) {
+      view.translationX = target.toFloat()
+    } else if (quick && view.translationX.toInt() != target) {
       scroller.startScroll(view.translationX.toInt(), 0, target - view.translationX.toInt(), 0, TAP_SETTLE_DURATION_MS)
       view.postOnAnimation(tick)
+    } else if (scroller.springBack(view.translationX.toInt(), 0, target, target, 0, 0)) {
+      view.postOnAnimation(tick)
+    } else {
+      view.translationX = target.toFloat()
     }
-    else if (scroller.springBack(view.translationX.toInt(), 0, target, target, 0, 0)) view.postOnAnimation(tick)
-    else view.translationX = target.toFloat()
     publish()
   }
   private fun open(next: Boolean, quick: Boolean = false) {
@@ -115,12 +129,21 @@ internal class ApplicationTaskDrawer(
     margin = options.margin.toFloat() * density
     color = options.feedbackColor
     active = options.active
-    if (!active) { captured = false; hovered = false; releaseTracker() }
+    if (!active) {
+      captured = false
+      hovered = false
+      releaseTracker()
+    }
     expanded = active && options.expanded
-    if (first || !active) { stop(); view.translationX = if (expanded) 0f else travel }
-    else if (reposition && !captured) settle(quick = true)
+    if (first || !active) {
+      stop()
+      view.translationX = if (expanded) 0f else travel
+    } else if (reposition && !captured) {
+      settle(quick = true)
+    }
     view.alpha = if (active) 1f else 0f
-    place(); paint()
+    place()
+    paint()
   }
   private fun hit(event: MotionEvent, padded: Boolean = false): Boolean {
     if (!active || !handle.isShown || !handle.getGlobalVisibleRect(bounds)) return false
@@ -131,21 +154,30 @@ internal class ApplicationTaskDrawer(
     hovered = event.actionMasked != MotionEvent.ACTION_HOVER_EXIT && hit(event)
     paint()
   }
-  private fun releaseTracker() { tracker?.recycle(); tracker = null }
+  private fun releaseTracker() {
+    tracker?.recycle()
+    tracker = null
+  }
   fun touch(event: MotionEvent): Boolean {
     if (event.actionMasked == MotionEvent.ACTION_DOWN) {
       if (!hit(event, padded = true)) return false
-      stop(); captured = true; axis = 0
-      downX = event.rawX; downY = event.rawY
-      startX = view.translationX; startY = view.translationY
-      releaseTracker(); tracker = VelocityTracker.obtain()
+      stop()
+      captured = true
+      axis = 0
+      downX = event.rawX
+      downY = event.rawY
+      startX = view.translationX
+      startY = view.translationY
+      releaseTracker()
+      tracker = VelocityTracker.obtain()
       paint()
     }
     if (!captured) return false
     tracker?.addMovement(event)
     when (event.actionMasked) {
       MotionEvent.ACTION_MOVE -> {
-        val dx = event.rawX - downX; val dy = event.rawY - downY
+        val dx = event.rawX - downX
+        val dy = event.rawY - downY
         if (axis == 0 && maxOf(abs(dx), abs(dy)) > slop) axis = if (abs(dx) > abs(dy)) 1 else 2
         if (axis == 1) view.translationX = (startX + dx).coerceIn(0f, travel)
         if (axis == 2) view.translationY = (startY + dy).coerceIn(0f, range())
@@ -155,20 +187,32 @@ internal class ApplicationTaskDrawer(
         val velocity = tracker?.xVelocity ?: 0f
         captured = false
         if (axis == 2) fraction = if (range() > 0f) view.translationY / range() else 0.5f
-        if (axis == 0) open(!expanded, quick = true)
-        else if (axis == 1) open(if (abs(velocity) > 500 * density) velocity < 0 else view.translationX < travel / 2)
-        else settle()
-        releaseTracker(); paint()
+        if (axis == 0) {
+          open(!expanded, quick = true)
+        } else if (axis == 1) {
+          open(if (abs(velocity) > 500 * density) velocity < 0 else view.translationX < travel / 2)
+        } else {
+          settle()
+        }
+        releaseTracker()
+        paint()
       }
       MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> {
-        captured = false; releaseTracker(); place(); settle(); paint()
+        captured = false
+        releaseTracker()
+        place()
+        settle()
+        paint()
       }
     }
     return true
   }
   fun dispose() {
-    active = false; captured = false
-    stop(); releaseTracker(); exclusion.dispose()
+    active = false
+    captured = false
+    stop()
+    releaseTracker()
+    exclusion.dispose()
     parent.removeOnLayoutChangeListener(layout)
     view.removeOnLayoutChangeListener(layout)
     handle.removeOnLayoutChangeListener(layout)

@@ -4,10 +4,7 @@ import { View } from 'react-native';
 
 import { IconButton } from '@/components/common/IconButton';
 import { ExclamationIcon } from '@/components/common/ExclamationIcon';
-import {
-  attachmentFailureCopy,
-  showAttachmentIntegrityFailure,
-} from '@/lib/attachments/failure';
+import { attachmentFailureCopy, showAttachmentIntegrityFailure } from '@/lib/attachments/failure';
 import { platform } from '@/platform';
 import type { AttachmentErrorKind } from '@/services/files/file-attachment.service';
 import { spacing, useThemeColors } from '@/theme';

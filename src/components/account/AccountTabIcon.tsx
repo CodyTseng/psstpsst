@@ -9,5 +9,7 @@ export function AccountTabIcon({ size }: { size: number }) {
   const profile = useProfile(activePubkey);
   const previewAvatar = useScreenshotPreviewAvatar();
 
-  return <Avatar pubkey={activePubkey ?? ''} picture={previewAvatar ?? profile?.picture} size={size} />;
+  return (
+    <Avatar pubkey={activePubkey ?? ''} picture={previewAvatar ?? profile?.picture} size={size} />
+  );
 }

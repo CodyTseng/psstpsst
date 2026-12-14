@@ -41,7 +41,13 @@ export const NpubShareCard = forwardRef<View, Props>(function NpubShareCard(
           alignItems: 'center',
         }}
       >
-        <View style={{ backgroundColor: c.accentForeground, borderRadius: radius.xl, padding: spacing.lg }}>
+        <View
+          style={{
+            backgroundColor: c.accentForeground,
+            borderRadius: radius.xl,
+            padding: spacing.lg,
+          }}
+        >
           <NpubQrCode npub={npub} size={QR_SIZE} color={c.accent} />
         </View>
 

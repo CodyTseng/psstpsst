@@ -1,7 +1,6 @@
 import { useStore } from 'zustand';
 
-import { syncPhaseOf, syncStatusStore } from '@/services/dm/sync-status';
-import type { SyncPhase } from '@/services/dm/sync-status';
+import { syncPhaseOf, syncStatusStore, type SyncPhase } from '@/services/dm/sync-status';
 
 /**
  * React binding over the service-owned sync state

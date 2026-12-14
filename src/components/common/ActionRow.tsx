@@ -83,13 +83,28 @@ export function ActionRow({
   );
 
   return (
-    <View style={{ flexDirection: stacked ? 'column' : 'row', gap: compact ? spacing.sm : spacing.md,
-      ...(compact ? { alignItems: 'center', justifyContent: 'flex-end' } : {}) }}>
-      {auxiliary ? <View style={compact && !stacked ? { marginEnd: 'auto' } : undefined}>
-        <AppButton label={auxiliary.label} variant="floating" size={size} corner={corner}
-          fullWidth={!compact} fillHeight={fillHeight}
-          loading={auxiliary.loading} disabled={auxiliary.disabled} onPress={auxiliary.onPress} />
-      </View> : null}
+    <View
+      style={{
+        flexDirection: stacked ? 'column' : 'row',
+        gap: compact ? spacing.sm : spacing.md,
+        ...(compact ? { alignItems: 'center', justifyContent: 'flex-end' } : {}),
+      }}
+    >
+      {auxiliary ? (
+        <View style={compact && !stacked ? { marginEnd: 'auto' } : undefined}>
+          <AppButton
+            label={auxiliary.label}
+            variant="floating"
+            size={size}
+            corner={corner}
+            fullWidth={!compact}
+            fillHeight={fillHeight}
+            loading={auxiliary.loading}
+            disabled={auxiliary.disabled}
+            onPress={auxiliary.onPress}
+          />
+        </View>
+      ) : null}
       {stacked ? (
         <>
           {confirmButton}

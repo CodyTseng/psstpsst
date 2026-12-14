@@ -2,49 +2,89 @@ import { finalizeEvent, generateSecretKey, type Event, type Filter } from 'nostr
 import { applicationTestDatabase } from '@/services/explore/testing/database';
 import { DISCOVERY_RELAYS } from '@/lib/nostr/relay-url';
 import { availableCommands, COMMAND_KIND } from '@/lib/nostr/commands';
-import { getReplaceableEvent, invalidateReplaceableEvents, storeReplaceableEvent } from '@/services/relay/replaceable-events.service';
+import {
+  getReplaceableEvent,
+  invalidateReplaceableEvents,
+  storeReplaceableEvent,
+} from '@/services/relay/replaceable-events.service';
 import { fetchReplaceable } from '@/services/relay/relay-router';
 import { fetchCommandDeclarations, COMMAND_TTL_SECONDS } from '../command-discovery.service';
 
 let mockFixture: ReturnType<typeof applicationTestDatabase>;
 const mockQuery = jest.fn<Promise<Event[]>, [{ relays: string[]; filters?: Filter[] }]>();
 const mockOutbox = jest.fn(async () => ({ write: ['wss://relay.example/'] }));
-jest.mock('@/db/client', () => ({ get db() { return mockFixture.db; } }));
+jest.mock('@/db/client', () => ({
+  get db() {
+    return mockFixture.db;
+  },
+}));
 jest.mock('@/services/relay/relay-router', () => ({
   resolvePeerOutbox: (...args: []) => mockOutbox(...args),
   pickPeerRelays: jest.requireActual('@/services/relay/relay-router').pickPeerRelays,
   fetchReplaceable: jest.requireActual('@/services/relay/relay-router').fetchReplaceable,
 }));
-jest.mock('@/services/relay/relay-pool', () => ({ relayPool: { query: (...args: Parameters<typeof mockQuery>) => mockQuery(...args) } }));
+jest.mock('@/services/relay/relay-pool', () => ({
+  relayPool: { query: (...args: Parameters<typeof mockQuery>) => mockQuery(...args) },
+}));
 let key = generateSecretKey();
 let author: string;
 let now: number;
 function definition(time = 1, dTag = 'help', signingKey = key): Event {
-  return finalizeEvent({ kind: COMMAND_KIND, content: '', created_at: time,
-    tags: [['d', dTag], ['command', dTag || 'empty'], ['title', 'Help'], ['description', 'Show help'], ['s', 'kind:14']] }, signingKey);
+  return finalizeEvent(
+    {
+      kind: COMMAND_KIND,
+      content: '',
+      created_at: time,
+      tags: [
+        ['d', dTag],
+        ['command', dTag || 'empty'],
+        ['title', 'Help'],
+        ['description', 'Show help'],
+        ['s', 'kind:14'],
+      ],
+    },
+    signingKey,
+  );
 }
 function row(dTag = 'help', pubkey = author, kind = COMMAND_KIND) {
-  const row = mockFixture.sqlite.prepare('SELECT event FROM replaceable_events WHERE pubkey=? AND kind=? AND d_tag=?')
+  const row = mockFixture.sqlite
+    .prepare('SELECT event FROM replaceable_events WHERE pubkey=? AND kind=? AND d_tag=?')
     .get(pubkey, kind, dTag) as { event: string | null } | undefined;
-  return row?.event ? JSON.parse(row.event) as Event : null;
+  return row?.event ? (JSON.parse(row.event) as Event) : null;
 }
-function expire() { now += (COMMAND_TTL_SECONDS + 1) * 1000; }
+function expire() {
+  now += (COMMAND_TTL_SECONDS + 1) * 1000;
+}
 beforeEach(() => {
-  key = generateSecretKey(); author = definition().pubkey;
+  key = generateSecretKey();
+  author = definition().pubkey;
   now = 1_800_000_000_000;
   jest.spyOn(Date, 'now').mockImplementation(() => now);
   mockFixture = applicationTestDatabase();
   invalidateReplaceableEvents();
-  mockQuery.mockReset(); mockQuery.mockResolvedValue([]);
-  mockOutbox.mockReset(); mockOutbox.mockResolvedValue({ write: ['wss://relay.example/'] });
+  mockQuery.mockReset();
+  mockQuery.mockResolvedValue([]);
+  mockOutbox.mockReset();
+  mockOutbox.mockResolvedValue({ write: ['wss://relay.example/'] });
 });
-afterEach(() => { invalidateReplaceableEvents(); mockFixture.sqlite.close(); jest.restoreAllMocks(); });
+afterEach(() => {
+  invalidateReplaceableEvents();
+  mockFixture.sqlite.close();
+  jest.restoreAllMocks();
+});
 
 test('queries kind-14 peer declarations from write, discovery and extra relays', async () => {
   mockOutbox.mockResolvedValue({ write: ['wss://write.example/', DISCOVERY_RELAYS[0]] });
   await fetchCommandDeclarations([author], ['wss://profile-hint.example/']);
   expect(mockQuery.mock.calls.map(([request]) => request.relays)).toEqual(
-    [...new Set(['wss://write.example/', DISCOVERY_RELAYS[0], 'wss://profile-hint.example/', ...DISCOVERY_RELAYS])].map(relay => [relay]),
+    [
+      ...new Set([
+        'wss://write.example/',
+        DISCOVERY_RELAYS[0],
+        'wss://profile-hint.example/',
+        ...DISCOVERY_RELAYS,
+      ]),
+    ].map((relay) => [relay]),
   );
   for (const [request] of mockQuery.mock.calls) {
     expect(request.filters).toEqual([{ kinds: [31992], authors: [author], '#s': ['kind:14'] }]);
@@ -52,9 +92,21 @@ test('queries kind-14 peer declarations from write, discovery and extra relays',
 });
 
 test('stores matching signed definitions by coordinate and deduplicates concurrent discovery', async () => {
-  const good = definition(), second = definition(1, 'ping'), other = definition(1, 'help', generateSecretKey());
-  const outsideScope = finalizeEvent({ kind: COMMAND_KIND, content: '', created_at: 1,
-    tags: [['d', 'outside-scope'], ['s', 'kind:1']] }, key);
+  const good = definition(),
+    second = definition(1, 'ping'),
+    other = definition(1, 'help', generateSecretKey());
+  const outsideScope = finalizeEvent(
+    {
+      kind: COMMAND_KIND,
+      content: '',
+      created_at: 1,
+      tags: [
+        ['d', 'outside-scope'],
+        ['s', 'kind:1'],
+      ],
+    },
+    key,
+  );
   const forged = { ...JSON.parse(JSON.stringify(good)), content: 'forged' };
   mockQuery.mockResolvedValue([good, second, other, outsideScope, forged]);
   await Promise.all([fetchCommandDeclarations([author]), fetchCommandDeclarations([author])]);
@@ -71,22 +123,27 @@ test('profile and declaration requests share one subscription per relay', async 
   const profile = finalizeEvent({ kind: 0, content: '{}', created_at: 1, tags: [] }, key);
   mockQuery.mockResolvedValue([profile, definition()]);
   const [, resolved] = await Promise.all([
-    fetchCommandDeclarations([author]), fetchReplaceable(['wss://relay.example/'], 0, author),
+    fetchCommandDeclarations([author]),
+    fetchReplaceable(['wss://relay.example/'], 0, author),
   ]);
   expect(resolved?.id).toBe(profile.id);
-  const shared = mockQuery.mock.calls.map(([request]) => request).find(request =>
-    request.filters?.some(filter => filter.kinds?.includes(0)),
+  const shared = mockQuery.mock.calls
+    .map(([request]) => request)
+    .find((request) => request.filters?.some((filter) => filter.kinds?.includes(0)));
+  expect(shared?.filters).toEqual(
+    expect.arrayContaining([
+      { kinds: [0], authors: [author] },
+      { kinds: [31992], authors: [author], '#s': ['kind:14'] },
+    ]),
   );
-  expect(shared?.filters).toEqual(expect.arrayContaining([
-    { kinds: [0], authors: [author] }, { kinds: [31992], authors: [author], '#s': ['kind:14'] },
-  ]));
 });
 
 test('refreshing an author discovers new d values without an advertisement list', async () => {
   mockQuery.mockResolvedValue([definition()]);
   await fetchCommandDeclarations([author]);
   expire();
-  const added = definition(2, 'bot:echo'), empty = definition(2, '');
+  const added = definition(2, 'bot:echo'),
+    empty = definition(2, '');
   mockQuery.mockResolvedValue([definition(), added, empty]);
   await fetchCommandDeclarations([author]);
   expect(row('bot:echo')?.id).toBe(added.id);
@@ -103,7 +160,7 @@ test('10992 and 10993 events do not control discovery or get modified', async ()
 });
 
 test('completed empty discovery is session-cached while failed outbox lookups remain retryable', async () => {
-  mockQuery.mockImplementation(async request => {
+  mockQuery.mockImplementation(async (request) => {
     if (request.relays.includes('wss://relay.example/')) throw new Error('outbox offline');
     return [];
   });
@@ -121,14 +178,31 @@ test('completed empty discovery is session-cached while failed outbox lookups re
 test('present coordinates stay newest-wins, complete empty results clear them, and invalid replacements retire commands', async () => {
   mockQuery.mockResolvedValue([definition(3)]);
   await fetchCommandDeclarations([author]);
-  expire(); mockQuery.mockResolvedValue([definition()]);
-  await fetchCommandDeclarations([author]); expect(row()?.created_at).toBe(3);
-  expire(); mockQuery.mockResolvedValue([]);
-  await fetchCommandDeclarations([author]); expect(row()).toBeNull();
-  const invalid = finalizeEvent({ kind: COMMAND_KIND, content: '', created_at: 4,
-    tags: [['d', 'help'], ['command', 'help'], ['s', 'kind:14']] }, key);
-  expire(); mockQuery.mockResolvedValue([invalid]);
-  await fetchCommandDeclarations([author]); expect(row()?.id).toBe(invalid.id);
+  expire();
+  mockQuery.mockResolvedValue([definition()]);
+  await fetchCommandDeclarations([author]);
+  expect(row()?.created_at).toBe(3);
+  expire();
+  mockQuery.mockResolvedValue([]);
+  await fetchCommandDeclarations([author]);
+  expect(row()).toBeNull();
+  const invalid = finalizeEvent(
+    {
+      kind: COMMAND_KIND,
+      content: '',
+      created_at: 4,
+      tags: [
+        ['d', 'help'],
+        ['command', 'help'],
+        ['s', 'kind:14'],
+      ],
+    },
+    key,
+  );
+  expire();
+  mockQuery.mockResolvedValue([invalid]);
+  await fetchCommandDeclarations([author]);
+  expect(row()?.id).toBe(invalid.id);
   expect(availableCommands([row()!], { kind: 14, pubkey: author, tags: [] })).toEqual([]);
 });
 
@@ -142,7 +216,8 @@ test('reconciles additions, updates and removals, invalidates mirrors and leaves
   const goneKey = { pubkey: author, kind: COMMAND_KIND, dTag: 'gone' };
   expect(await getReplaceableEvent(goneKey)).not.toBeNull();
   expire();
-  const updated = definition(2), added = definition(2, 'ping');
+  const updated = definition(2),
+    added = definition(2, 'ping');
   mockQuery.mockResolvedValue([updated, added]);
   await fetchCommandDeclarations([author]);
   expect(row()?.id).toBe(updated.id);
@@ -159,7 +234,7 @@ test('partial write-relay failure preserves old commands and permits an immediat
   expire();
   mockOutbox.mockResolvedValue({ write: ['wss://relay.example/', 'wss://second.example/'] });
   const added = definition(2, 'ping');
-  mockQuery.mockImplementation(async request => {
+  mockQuery.mockImplementation(async (request) => {
     if (request.relays.includes('wss://second.example/')) throw new Error('offline');
     return [added];
   });
@@ -176,7 +251,7 @@ test('an unavailable auxiliary index does not veto a complete write-relay snapsh
   mockQuery.mockResolvedValue([definition()]);
   await fetchCommandDeclarations([author]);
   expire();
-  mockQuery.mockImplementation(async request => {
+  mockQuery.mockImplementation(async (request) => {
     if (request.relays.includes(DISCOVERY_RELAYS[0])) throw new Error('index offline');
     return [];
   });
@@ -189,7 +264,7 @@ test('without known write relays, an incomplete fallback query cannot remove com
   await fetchCommandDeclarations([author]);
   expire();
   mockOutbox.mockResolvedValue({ write: [] });
-  mockQuery.mockImplementation(async request => {
+  mockQuery.mockImplementation(async (request) => {
     if (request.relays.includes(DISCOVERY_RELAYS[0])) throw new Error('offline');
     return [];
   });

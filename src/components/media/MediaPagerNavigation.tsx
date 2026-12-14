@@ -27,10 +27,22 @@ export function MediaPagerNavigation({ hasPrevious, hasNext, disabled, onPage }:
   useEffect(() => {
     if (!IS_ELECTRON || typeof document === 'undefined') return;
     function onKeyDown(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
-        (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
+      if (
+        event.defaultPrevented ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')
+      )
+        return;
       const target = event.target as HTMLElement | null;
-      if (target?.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="dialog"], [role="menu"]')) return;
+      if (
+        target?.closest?.(
+          'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="dialog"], [role="menu"]',
+        )
+      )
+        return;
       // Keep arrow keys from scrolling the underlying chat, including at an end.
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -47,36 +59,55 @@ export function MediaPagerNavigation({ hasPrevious, hasNext, disabled, onPage }:
 
   return (
     <View
-      style={[mediaChromePointerStyles.passthrough, {
-        position: 'absolute',
-        top: '50%',
-        start: spacing.lg,
-        end: spacing.lg,
-        marginTop: -uiDensity.headerActionSize / 2,
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-      }]}
+      style={[
+        mediaChromePointerStyles.passthrough,
+        {
+          position: 'absolute',
+          top: '50%',
+          start: spacing.lg,
+          end: spacing.lg,
+          marginTop: -uiDensity.headerActionSize / 2,
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+        },
+      ]}
     >
-      <View>{hasPrevious ? (
-        <IconButton
-          variant="overlay"
-          size={uiDensity.headerActionSize}
-          disabled={disabled}
-          onPress={() => onPage(-1)}
-          accessibilityLabel={t('media.previous')}
-          icon={<Previous size={uiDensity.headerActionIconSize} strokeWidth={iconStrokeWidth.default} color={c.onOverlay} />}
-        />
-      ) : null}</View>
-      <View>{hasNext ? (
-        <IconButton
-          variant="overlay"
-          size={uiDensity.headerActionSize}
-          disabled={disabled}
-          onPress={() => onPage(1)}
-          accessibilityLabel={t('media.next')}
-          icon={<Next size={uiDensity.headerActionIconSize} strokeWidth={iconStrokeWidth.default} color={c.onOverlay} />}
-        />
-      ) : null}</View>
+      <View>
+        {hasPrevious ? (
+          <IconButton
+            variant="overlay"
+            size={uiDensity.headerActionSize}
+            disabled={disabled}
+            onPress={() => onPage(-1)}
+            accessibilityLabel={t('media.previous')}
+            icon={
+              <Previous
+                size={uiDensity.headerActionIconSize}
+                strokeWidth={iconStrokeWidth.default}
+                color={c.onOverlay}
+              />
+            }
+          />
+        ) : null}
+      </View>
+      <View>
+        {hasNext ? (
+          <IconButton
+            variant="overlay"
+            size={uiDensity.headerActionSize}
+            disabled={disabled}
+            onPress={() => onPage(1)}
+            accessibilityLabel={t('media.next')}
+            icon={
+              <Next
+                size={uiDensity.headerActionIconSize}
+                strokeWidth={iconStrokeWidth.default}
+                color={c.onOverlay}
+              />
+            }
+          />
+        ) : null}
+      </View>
     </View>
   );
 }

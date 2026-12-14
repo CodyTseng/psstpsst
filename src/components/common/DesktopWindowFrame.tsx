@@ -18,17 +18,42 @@ import { DESKTOP_OS, IS_ELECTRON } from '@/lib/platform';
 import { platform } from '@/platform';
 import { useThemeStore } from '@/stores/theme.store';
 import { serializeAccent } from '@/theme/accents';
-import { desktopChrome, spacing, useThemeColors, ThemeColorsContext, type ThemeColors } from '@/theme';
+import {
+  desktopChrome,
+  spacing,
+  useThemeColors,
+  ThemeColorsContext,
+  type ThemeColors,
+} from '@/theme';
 
-type WindowTitlebar = { title?: string; actions?: ReactNode; navigation?: ReactNode; navigationWidth?: number; colors?: ThemeColors };
+type WindowTitlebar = {
+  title?: string;
+  actions?: ReactNode;
+  navigation?: ReactNode;
+  navigationWidth?: number;
+  colors?: ThemeColors;
+};
 const WindowTitlebarContext = createContext<(value: WindowTitlebar | null) => void>(() => {});
 
 /** Application hosts place their existing actions in the window's single title bar. */
 export function useDesktopWindowTitlebar(value: WindowTitlebar | null) {
   const setTitlebar = useContext(WindowTitlebarContext);
-  const title = value?.title, actions = value?.actions, navigation = value?.navigation, navigationWidth = value?.navigationWidth, colors = value?.colors, enabled = value !== null;
-  useLayoutEffect(() => { if (IS_ELECTRON && enabled) setTitlebar({ title, actions, navigation, navigationWidth, colors }); }, [setTitlebar, title, actions, navigation, navigationWidth, colors, enabled]);
-  useLayoutEffect(() => () => { if (IS_ELECTRON && enabled) setTitlebar(null); }, [setTitlebar, enabled]);
+  const title = value?.title,
+    actions = value?.actions,
+    navigation = value?.navigation,
+    navigationWidth = value?.navigationWidth,
+    colors = value?.colors,
+    enabled = value !== null;
+  useLayoutEffect(() => {
+    if (IS_ELECTRON && enabled)
+      setTitlebar({ title, actions, navigation, navigationWidth, colors });
+  }, [setTitlebar, title, actions, navigation, navigationWidth, colors, enabled]);
+  useLayoutEffect(
+    () => () => {
+      if (IS_ELECTRON && enabled) setTitlebar(null);
+    },
+    [setTitlebar, enabled],
+  );
 }
 
 const ImmersiveTitlebarContext = createContext<Dispatch<SetStateAction<number>>>(() => {});
@@ -39,8 +64,10 @@ export function useVisibleDesktopTitlebarWhileMounted() {
   const setRequests = useContext(VisibleTitlebarContext);
   useLayoutEffect(() => {
     if (!IS_ELECTRON) return;
-    setRequests(count => count + 1);
-    return () => { setRequests(count => count - 1); };
+    setRequests((count) => count + 1);
+    return () => {
+      setRequests((count) => count - 1);
+    };
   }, [setRequests]);
 }
 
@@ -78,8 +105,10 @@ export function useImmersiveDesktopTitlebarWhileMounted(enabled: boolean) {
   const setRequests = useContext(ImmersiveTitlebarContext);
   useLayoutEffect(() => {
     if (!IS_ELECTRON || !enabled) return;
-    setRequests(count => count + 1);
-    return () => { setRequests(count => count - 1); };
+    setRequests((count) => count + 1);
+    return () => {
+      setRequests((count) => count - 1);
+    };
   }, [enabled, setRequests]);
 }
 
@@ -88,19 +117,34 @@ export function useImmersiveDesktopTitlebarWhileMounted(enabled: boolean) {
  * the centred product name. An immersive route turns it into a transparent
  * overlay so artwork continues beneath the OS caption buttons.
  */
-function DesktopTitlebar({ immersive, keepVisible, application, defaultTitle = 'PsstPsst' }: { immersive: boolean; keepVisible: boolean; application: WindowTitlebar | null; defaultTitle?: string }) {
+function DesktopTitlebar({
+  immersive,
+  keepVisible,
+  application,
+  defaultTitle = 'PsstPsst',
+}: {
+  immersive: boolean;
+  keepVisible: boolean;
+  application: WindowTitlebar | null;
+  defaultTitle?: string;
+}) {
   const hostColors = useThemeColors();
   const c = application?.colors ?? hostColors;
-  const preference = useThemeStore(state => state.preference);
-  const accent = useThemeStore(state => serializeAccent(state.accent));
-  const appearanceLoaded = useThemeStore(state => state.loaded);
+  const preference = useThemeStore((state) => state.preference);
+  const accent = useThemeStore((state) => serializeAccent(state.accent));
+  const appearanceLoaded = useThemeStore((state) => state.loaded);
   const dragRef = useDesktopWindowDragRegion();
   const actionRef = useDesktopWindowDragRegion(false);
   const navigationRef = useDesktopWindowDragRegion(false);
   const navigationWidth = application?.navigationWidth ?? 0;
   const titleSideInset = application
-    ? Math.max((DESKTOP_OS === 'darwin' ? desktopChrome.nativeControlsWidth : 0) + navigationWidth,
-      (DESKTOP_OS === 'darwin' ? 0 : desktopChrome.nativeControlsWidth) + (application.actions ? desktopChrome.titlebarButtonSize : 0)) + spacing.sm + spacing.lg
+    ? Math.max(
+        (DESKTOP_OS === 'darwin' ? desktopChrome.nativeControlsWidth : 0) + navigationWidth,
+        (DESKTOP_OS === 'darwin' ? 0 : desktopChrome.nativeControlsWidth) +
+          (application.actions ? desktopChrome.titlebarButtonSize : 0),
+      ) +
+      spacing.sm +
+      spacing.lg
     : desktopChrome.nativeControlsWidth;
   const height = desktopChrome.titlebarHeight;
   const title = application?.title ?? defaultTitle;
@@ -109,9 +153,14 @@ function DesktopTitlebar({ immersive, keepVisible, application, defaultTitle = '
     if (DESKTOP_OS === 'darwin') return;
     const node = actionRef.current as unknown as HTMLElement | null;
     // Electron exposes the usable title-bar rectangle in CSS pixels, including zoom.
-    node?.style.setProperty('right', `calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - ${desktopChrome.nativeControlsWidth}px)) + ${spacing.sm}px)`);
+    node?.style.setProperty(
+      'right',
+      `calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - ${desktopChrome.nativeControlsWidth}px)) + ${spacing.sm}px)`,
+    );
   }, [actionRef]);
-  useEffect(() => { void platform.windowChrome.setTitle(title).catch(() => {}); }, [title]);
+  useEffect(() => {
+    void platform.windowChrome.setTitle(title).catch(() => {});
+  }, [title]);
 
   // Match the OS-painted frame parts to the active title-bar palette without
   // changing the host's persisted appearance preference.
@@ -124,46 +173,81 @@ function DesktopTitlebar({ immersive, keepVisible, application, defaultTitle = '
       transparentTitlebar: transparent,
       titlebarHeight: height,
     });
-  }, [c.background, c.surfaceMuted, c.text, transparent, height, appearanceLoaded, preference, accent]);
+  }, [
+    c.background,
+    c.surfaceMuted,
+    c.text,
+    transparent,
+    height,
+    appearanceLoaded,
+    preference,
+    accent,
+  ]);
 
   return (
-    <ThemeColorsContext.Provider value={c}><View
-      ref={dragRef}
-      testID="desktop-window-titlebar"
-      style={{
-        height,
-        backgroundColor: transparent ? undefined : c.surfaceMuted,
-        alignItems: 'center',
-        justifyContent: 'center',
-        ...(immersive
-          ? {
-              position: 'absolute',
-              top: 0,
-              start: 0,
-              end: 0,
-              zIndex: 2,
-            }
-          : undefined),
-      }}
-    >
-      {transparent ? null : (
-        <CenteredHeaderTitle sideInset={titleSideInset}>
-          <AppText variant="caption" numberOfLines={1} ellipsizeMode="tail" align="center" style={{ userSelect: 'none', maxWidth: '100%' }}>
-            {title}
-          </AppText>
-        </CenteredHeaderTitle>
-      )}
-      <View ref={navigationRef} testID="desktop-window-navigation" style={{ position: 'absolute', top: 0, bottom: 0,
-        // Navigation follows the physical system caption controls on macOS.
-        left: DESKTOP_OS === 'darwin' ? desktopChrome.nativeControlsWidth + spacing.sm : spacing.sm,
-        justifyContent: 'center' }}>{application?.navigation}</View>
-      <View ref={actionRef} style={{ position: 'absolute', top: 0, bottom: 0,
-        // Native caption controls retain their physical OS position in RTL layouts.
-        right: DESKTOP_OS === 'darwin' ? spacing.sm : desktopChrome.nativeControlsWidth,
-        justifyContent: 'center' }}>
-        {application?.actions}
+    <ThemeColorsContext.Provider value={c}>
+      <View
+        ref={dragRef}
+        testID="desktop-window-titlebar"
+        style={{
+          height,
+          backgroundColor: transparent ? undefined : c.surfaceMuted,
+          alignItems: 'center',
+          justifyContent: 'center',
+          ...(immersive
+            ? {
+                position: 'absolute',
+                top: 0,
+                start: 0,
+                end: 0,
+                zIndex: 2,
+              }
+            : undefined),
+        }}
+      >
+        {transparent ? null : (
+          <CenteredHeaderTitle sideInset={titleSideInset}>
+            <AppText
+              variant="caption"
+              numberOfLines={1}
+              ellipsizeMode="tail"
+              align="center"
+              style={{ userSelect: 'none', maxWidth: '100%' }}
+            >
+              {title}
+            </AppText>
+          </CenteredHeaderTitle>
+        )}
+        <View
+          ref={navigationRef}
+          testID="desktop-window-navigation"
+          style={{
+            position: 'absolute',
+            top: 0,
+            bottom: 0,
+            // Navigation follows the physical system caption controls on macOS.
+            left:
+              DESKTOP_OS === 'darwin' ? desktopChrome.nativeControlsWidth + spacing.sm : spacing.sm,
+            justifyContent: 'center',
+          }}
+        >
+          {application?.navigation}
+        </View>
+        <View
+          ref={actionRef}
+          style={{
+            position: 'absolute',
+            top: 0,
+            bottom: 0,
+            // Native caption controls retain their physical OS position in RTL layouts.
+            right: DESKTOP_OS === 'darwin' ? spacing.sm : desktopChrome.nativeControlsWidth,
+            justifyContent: 'center',
+          }}
+        >
+          {application?.actions}
+        </View>
       </View>
-    </View></ThemeColorsContext.Provider>
+    </ThemeColorsContext.Provider>
   );
 }
 
@@ -180,14 +264,19 @@ export function DesktopWindowFrame({ children, title }: { children: ReactNode; t
   if (!IS_ELECTRON) return <>{children}</>;
   return (
     <ImmersiveTitlebarContext.Provider value={setImmersiveTitlebarRequests}>
-    <VisibleTitlebarContext.Provider value={setVisibleTitlebarRequests}>
-    <WindowTitlebarContext.Provider value={setTitlebar}>
-      <View style={{ flex: 1, backgroundColor: c.background }}>
-        <DesktopTitlebar immersive={immersiveTitlebarRequests > 0} keepVisible={visibleTitlebarRequests > 0} application={titlebar} defaultTitle={title} />
-        <View style={{ flex: 1 }}>{children}</View>
-      </View>
-    </WindowTitlebarContext.Provider>
-    </VisibleTitlebarContext.Provider>
+      <VisibleTitlebarContext.Provider value={setVisibleTitlebarRequests}>
+        <WindowTitlebarContext.Provider value={setTitlebar}>
+          <View style={{ flex: 1, backgroundColor: c.background }}>
+            <DesktopTitlebar
+              immersive={immersiveTitlebarRequests > 0}
+              keepVisible={visibleTitlebarRequests > 0}
+              application={titlebar}
+              defaultTitle={title}
+            />
+            <View style={{ flex: 1 }}>{children}</View>
+          </View>
+        </WindowTitlebarContext.Provider>
+      </VisibleTitlebarContext.Provider>
     </ImmersiveTitlebarContext.Provider>
   );
 }

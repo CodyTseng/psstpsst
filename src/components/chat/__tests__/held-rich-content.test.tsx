@@ -19,9 +19,13 @@ jest.mock('@/services/emoji/custom-emoji.service', () => ({ getEmojiPack: jest.f
 jest.mock('@/components/common/DirectionalChevron', () => ({ DirectionalChevron: () => null }));
 jest.mock('@/i18n/direction', () => ({ useLanguageDirection: () => 'ltr' }));
 jest.mock('@/hooks/use-cached-images', () => ({
-  useCachedImages: (urls: string[], allowed: boolean) => urls.map((url) => ({
-    url, uri: allowed ? `file:///cached/${url}` : null, checked: true, failed: false,
-  })),
+  useCachedImages: (urls: string[], allowed: boolean) =>
+    urls.map((url) => ({
+      url,
+      uri: allowed ? `file:///cached/${url}` : null,
+      checked: true,
+      failed: false,
+    })),
 }));
 jest.mock('@/platform', () => ({ platform: {} }));
 jest.mock('@/stores/theme.store', () => ({
@@ -44,72 +48,96 @@ jest.mock('@/theme', () => ({
 const { useThemeColors } = jest.requireMock('@/theme');
 const emoji = { shortcode: 'wave', url: 'https://example.com/wave.png' };
 
-it.each([lightPalette, darkPalette])('keeps emoji and identity geometry while remote work is held', (palette) => {
-  useThemeColors.mockReturnValue(palette);
-  jest.mocked(useDisplayName).mockReturnValue({
-    name: 'Alice',
-    profile: { picture: 'https://example.com/avatar.png' } as never,
-  });
-  const render = (mode: 'hold' | 'auto') => (
-    <>
-      <DeferredRemoteContent mode={mode} url={emoji.url}>
-        {(uri) => <CustomEmojiImage emoji={emoji} size={96} clickable={false} sourceUri={uri} />}
-      </DeferredRemoteContent>
-      <MentionCard pubkey={'a'.repeat(64)} interactive={false} loadRemote={mode !== 'hold'} />
-    </>
-  );
-  let renderer!: ReactTestRenderer;
-  act(() => { renderer = create(render('hold')); });
-  const image = renderer.root.findByType(Image);
-  const avatar = renderer.root.findByType(Avatar);
-  const cardFrame = renderer.root.findAllByType(View).find(
-    (node) => StyleSheet.flatten(node.props.style)?.width === contentWidth.messageCard,
-  )!;
-  expect(cardFrame).toBeDefined();
-  const frameStyle = cardFrame.props.style;
-  expect(image.props.source).toBeUndefined();
-  expect(image.props.style).toEqual({ width: 96, height: 96 });
-  expect(avatar.props.picture).toBeUndefined();
-  expect(useDisplayName).toHaveBeenLastCalledWith('a'.repeat(64), false);
-  act(() => { renderer.update(render('auto')); });
-  expect(renderer.root.findByType(Image)).toBe(image);
-  expect(image.props.source).toEqual({ uri: `file:///cached/${emoji.url}` });
-  expect(image.props.style).toEqual({ width: 96, height: 96 });
-  expect(renderer.root.findAllByType(View)).toContain(cardFrame);
-  expect(cardFrame.props.style).toEqual(frameStyle);
-  expect(avatar.props.picture).toBe('https://example.com/avatar.png');
-  expect(useDisplayName).toHaveBeenLastCalledWith('a'.repeat(64), true);
-  act(() => renderer.unmount());
-});
+it.each([lightPalette, darkPalette])(
+  'keeps emoji and identity geometry while remote work is held',
+  (palette) => {
+    useThemeColors.mockReturnValue(palette);
+    jest.mocked(useDisplayName).mockReturnValue({
+      name: 'Alice',
+      profile: { picture: 'https://example.com/avatar.png' } as never,
+    });
+    const render = (mode: 'hold' | 'auto') => (
+      <>
+        <DeferredRemoteContent mode={mode} url={emoji.url}>
+          {(uri) => <CustomEmojiImage emoji={emoji} size={96} clickable={false} sourceUri={uri} />}
+        </DeferredRemoteContent>
+        <MentionCard pubkey={'a'.repeat(64)} interactive={false} loadRemote={mode !== 'hold'} />
+      </>
+    );
+    let renderer!: ReactTestRenderer;
+    act(() => {
+      renderer = create(render('hold'));
+    });
+    const image = renderer.root.findByType(Image);
+    const avatar = renderer.root.findByType(Avatar);
+    const cardFrame = renderer.root
+      .findAllByType(View)
+      .find((node) => StyleSheet.flatten(node.props.style)?.width === contentWidth.messageCard)!;
+    expect(cardFrame).toBeDefined();
+    const frameStyle = cardFrame.props.style;
+    expect(image.props.source).toBeUndefined();
+    expect(image.props.style).toEqual({ width: 96, height: 96 });
+    expect(avatar.props.picture).toBeUndefined();
+    expect(useDisplayName).toHaveBeenLastCalledWith('a'.repeat(64), false);
+    act(() => {
+      renderer.update(render('auto'));
+    });
+    expect(renderer.root.findByType(Image)).toBe(image);
+    expect(image.props.source).toEqual({ uri: `file:///cached/${emoji.url}` });
+    expect(image.props.style).toEqual({ width: 96, height: 96 });
+    expect(renderer.root.findAllByType(View)).toContain(cardFrame);
+    expect(cardFrame.props.style).toEqual(frameStyle);
+    expect(avatar.props.picture).toBe('https://example.com/avatar.png');
+    expect(useDisplayName).toHaveBeenLastCalledWith('a'.repeat(64), true);
+    act(() => renderer.unmount());
+  },
+);
 
-
-it.each([0, 1, 5, 6, 10, 12, null])('reserves two pack rows and its heading before loading %s stickers', async (count) => {
-  useThemeColors.mockReturnValue(lightPalette);
-  jest.mocked(useDisplayName).mockReturnValue({ name: 'Alice', profile: null });
-  jest.mocked(getEmojiPack).mockResolvedValue(count === null ? null : {
-    authorPubkey: 'a'.repeat(64),
-    title: 'Pack title',
-    emojis: Array.from({ length: count }, (_, index) => ({ ...emoji, shortcode: `emoji${index}` })),
-  } as never);
-  const render = (loadRemote: boolean) => (
-    <EmojiPackReferenceCard authorPubkey={'a'.repeat(64)} identifier="pack" loadRemote={loadRemote} />
-  );
-  let renderer!: ReactTestRenderer;
-  act(() => { renderer = create(render(false)); });
-  const cells = () => renderer.root.findAllByType(View).filter(
-    (node) => StyleSheet.flatten(node.props.style)?.aspectRatio === 1,
-  );
-  const initialCells = cells();
-  expect(initialCells).toHaveLength(10);
-  expect(renderer.root.findAllByType(Avatar)).toHaveLength(1);
-  expect(renderer.root.findAllByType(Image)).toHaveLength(0);
-  await act(async () => { renderer.update(render(true)); });
-  expect(cells()).toEqual(initialCells);
-  expect(renderer.root.findAllByType(Avatar)).toHaveLength(1);
-  expect(renderer.root.findAllByType(Image)).toHaveLength(Math.min(count ?? 0, 10));
-  act(() => renderer.unmount());
-});
-
+it.each([0, 1, 5, 6, 10, 12, null])(
+  'reserves two pack rows and its heading before loading %s stickers',
+  async (count) => {
+    useThemeColors.mockReturnValue(lightPalette);
+    jest.mocked(useDisplayName).mockReturnValue({ name: 'Alice', profile: null });
+    jest.mocked(getEmojiPack).mockResolvedValue(
+      count === null
+        ? null
+        : ({
+            authorPubkey: 'a'.repeat(64),
+            title: 'Pack title',
+            emojis: Array.from({ length: count }, (_, index) => ({
+              ...emoji,
+              shortcode: `emoji${index}`,
+            })),
+          } as never),
+    );
+    const render = (loadRemote: boolean) => (
+      <EmojiPackReferenceCard
+        authorPubkey={'a'.repeat(64)}
+        identifier="pack"
+        loadRemote={loadRemote}
+      />
+    );
+    let renderer!: ReactTestRenderer;
+    act(() => {
+      renderer = create(render(false));
+    });
+    const cells = () =>
+      renderer.root
+        .findAllByType(View)
+        .filter((node) => StyleSheet.flatten(node.props.style)?.aspectRatio === 1);
+    const initialCells = cells();
+    expect(initialCells).toHaveLength(10);
+    expect(renderer.root.findAllByType(Avatar)).toHaveLength(1);
+    expect(renderer.root.findAllByType(Image)).toHaveLength(0);
+    await act(async () => {
+      renderer.update(render(true));
+    });
+    expect(cells()).toEqual(initialCells);
+    expect(renderer.root.findAllByType(Avatar)).toHaveLength(1);
+    expect(renderer.root.findAllByType(Image)).toHaveLength(Math.min(count ?? 0, 10));
+    act(() => renderer.unmount());
+  },
+);
 
 it.each([1, 1.5, 2])('keeps a non-collapsing title line at font scale %s', (fontScale) => {
   const originalWindow = Dimensions.get('window');
@@ -128,16 +156,22 @@ it.each([1, 1.5, 2])('keeps a non-collapsing title line at font scale %s', (font
   );
   let renderer!: ReactTestRenderer;
   try {
-    act(() => { renderer = create(render()); });
+    act(() => {
+      renderer = create(render());
+    });
     const heading = renderer.root.findAllByType(View)[0];
     const initialHeight = StyleSheet.flatten(heading.props.style).height;
     expect(typeof initialHeight).toBe('number');
     expect(initialHeight).toBeGreaterThan(0);
     for (const title of ['Sticker pack', '猫咪表情包', '🐱🐶', '']) {
-      act(() => { renderer.update(render(title)); });
+      act(() => {
+        renderer.update(render(title));
+      });
       expect(StyleSheet.flatten(heading.props.style).height).toBe(initialHeight);
     }
-    act(() => { Dimensions.set({ window: { ...originalWindow, fontScale: fontScale + 1 } }); });
+    act(() => {
+      Dimensions.set({ window: { ...originalWindow, fontScale: fontScale + 1 } });
+    });
     expect(StyleSheet.flatten(heading.props.style).height).toBeGreaterThan(initialHeight);
   } finally {
     act(() => renderer?.unmount());
@@ -145,27 +179,39 @@ it.each([1, 1.5, 2])('keeps a non-collapsing title line at font scale %s', (font
   }
 });
 
-
 it('loads stranger pack metadata while holding artwork until a tap', async () => {
   useThemeColors.mockReturnValue(lightPalette);
   jest.mocked(useDisplayName).mockReturnValue({ name: 'Alice', profile: null });
-  jest.mocked(getEmojiPack).mockClear().mockResolvedValue({
-    authorPubkey: 'a'.repeat(64), title: 'Sticker pack', emojis: [emoji],
-  } as never);
+  jest
+    .mocked(getEmojiPack)
+    .mockClear()
+    .mockResolvedValue({
+      authorPubkey: 'a'.repeat(64),
+      title: 'Sticker pack',
+      emojis: [emoji],
+    } as never);
   let renderer!: ReactTestRenderer;
   await act(async () => {
-    renderer = create(<EmojiPackReferenceCard authorPubkey={'a'.repeat(64)} identifier="stranger-pack" downloadMode="request" />);
+    renderer = create(
+      <EmojiPackReferenceCard
+        authorPubkey={'a'.repeat(64)}
+        identifier="stranger-pack"
+        downloadMode="request"
+      />,
+    );
   });
   expect(getEmojiPack).toHaveBeenCalledTimes(1);
   expect(renderer.root.findByType(MessageCardHeader).props.title).toBe('Sticker pack');
-  const cells = renderer.root.findAllByType(View).filter(
-    (node) => StyleSheet.flatten(node.props.style)?.aspectRatio === 1,
-  );
+  const cells = renderer.root
+    .findAllByType(View)
+    .filter((node) => StyleSheet.flatten(node.props.style)?.aspectRatio === 1);
   expect(cells).toHaveLength(10);
   const image = renderer.root.findByType(Image);
   expect(image.props.source).toBeUndefined();
   const stopPropagation = jest.fn();
-  act(() => { renderer.root.findByType(AppButton).props.onPress({ stopPropagation }); });
+  act(() => {
+    renderer.root.findByType(AppButton).props.onPress({ stopPropagation });
+  });
   expect(stopPropagation).toHaveBeenCalledTimes(1);
   expect(image.props.source).toEqual({ uri: `file:///cached/${emoji.url}` });
   expect(renderer.root.findAllByType(AppButton)).toHaveLength(0);

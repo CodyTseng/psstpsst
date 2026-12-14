@@ -12,7 +12,11 @@ export async function removeAccountWalletSecrets(accountPubkey: string): Promise
     .from(wallets)
     .where(eq(wallets.accountPubkey, accountPubkey));
   for (const wallet of rows) {
-    await vaultAccess.execute({ method: 'walletRemove', account: accountPubkey, walletId: wallet.id });
+    await vaultAccess.execute({
+      method: 'walletRemove',
+      account: accountPubkey,
+      walletId: wallet.id,
+    });
   }
   await vaultAccess.execute({ method: 'walletRemovePin', account: accountPubkey });
 }

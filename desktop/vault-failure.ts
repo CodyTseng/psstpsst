@@ -25,8 +25,9 @@ export type VaultReply = { ok: true; value: unknown } | { ok: false; error: stri
 
 /** Handled vault failures must reach callers without Electron logging a rejected IPC invocation. */
 export async function vaultReply(run: () => Promise<unknown>): Promise<VaultReply> {
-  try { return { ok: true, value: await run() }; }
-  catch (error) {
+  try {
+    return { ok: true, value: await run() };
+  } catch (error) {
     if (!(error instanceof VaultOperationError)) throw error;
     return { ok: false, error: error.message };
   }
@@ -38,12 +39,20 @@ export function unwrapVaultReply(reply: VaultReply): unknown {
 }
 
 /** Only fixed labels may leave the worker; exception text and command values can contain secrets. */
-export function vaultFailure(error: unknown, method: unknown, crypto?: { algorithm?: unknown; operation?: unknown; key?: { role?: unknown } }): string {
+export function vaultFailure(
+  error: unknown,
+  method: unknown,
+  crypto?: { algorithm?: unknown; operation?: unknown; key?: { role?: unknown } },
+): string {
   let operation: string = isVaultMethod(method) ? method : 'internal';
   const role = crypto?.key?.role;
-  if (method === 'crypto' && (crypto?.algorithm === 'nip04' || crypto?.algorithm === 'nip44') &&
+  if (
+    method === 'crypto' &&
+    (crypto?.algorithm === 'nip04' || crypto?.algorithm === 'nip44') &&
     (crypto.operation === 'encrypt' || crypto.operation === 'decrypt') &&
-    typeof role === 'string' && ['identity', 'messaging', 'nip46-client', 'ephemeral', 'proximity'].includes(role)) {
+    typeof role === 'string' &&
+    ['identity', 'messaging', 'nip46-client', 'ephemeral', 'proximity'].includes(role)
+  ) {
     operation += `.${crypto.algorithm}.${crypto.operation}.${role}`;
   }
   const reason = error instanceof Error ? reasons.get(error.message) : undefined;

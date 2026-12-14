@@ -7,15 +7,15 @@ const FILE_TAGS = [
 ];
 
 describe('file tags', () => {
-  it.each([
-    'video/mp4',
-    'video/webm',
-  ])('preserves an immutable event tagged as %s', (taggedMime) => {
-    const tags = [...FILE_TAGS, ['file-type', taggedMime], ['duration', '4']];
+  it.each(['video/mp4', 'video/webm'])(
+    'preserves an immutable event tagged as %s',
+    (taggedMime) => {
+      const tags = [...FILE_TAGS, ['file-type', taggedMime], ['duration', '4']];
 
-    expect(fileMime(tags)).toBe(taggedMime);
-    expect(findFileMeta('https://example.com/voice', tags)?.mime).toBe(taggedMime);
-  });
+      expect(fileMime(tags)).toBe(taggedMime);
+      expect(findFileMeta('https://example.com/voice', tags)?.mime).toBe(taggedMime);
+    },
+  );
 
   it('keeps ordinary video attachments as video', () => {
     const tags = [...FILE_TAGS, ['file-type', 'video/mp4']];
@@ -44,8 +44,10 @@ describe('file tags', () => {
   });
 
   it('prefers an explicit ciphertext hash over the URL filename', () => {
-    expect(findFileMeta(`https://cdn.example/${token}.bin`, [...FILE_TAGS, ['x', hash]])
-      ?.cipherSha256Hex).toBe(hash);
+    expect(
+      findFileMeta(`https://cdn.example/${token}.bin`, [...FILE_TAGS, ['x', hash]])
+        ?.cipherSha256Hex,
+    ).toBe(hash);
   });
 
   it('round-trips the distinct ciphertext and plaintext sizes', () => {

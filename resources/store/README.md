@@ -1,14 +1,14 @@
 # Store artwork
 
-| Asset | Count | Dimensions |
-| --- | ---: | --- |
-| [iPhone large-display screenshots](ios/iphone-69/) | 6 | 1320 × 2868 |
-| [iPad landscape screenshots](ios/ipad-13/) | 6 | 2752 × 2064 |
-| [App Store product page header](ios/creative-assets/01-product-page-header.png) | 1 | 3840 × 1646 |
-| [App Store search results image](ios/creative-assets/02-search-results.png) | 1 | 3840 × 2560 |
-| [Android screenshots](../../fastlane/metadata/android/en-US/images/phoneScreenshots/) | 6 | 1080 × 1920 |
-| [Google Play app icon](android/google-play/app-icon.png) | 1 | 512 × 512 |
-| [Google Play feature graphic](android/google-play/feature-graphic.png) | 1 | 1024 × 500 |
+| Asset                                                                                 | Count | Dimensions  |
+| ------------------------------------------------------------------------------------- | ----: | ----------- |
+| [iPhone large-display screenshots](ios/iphone-69/)                                    |     6 | 1320 × 2868 |
+| [iPad landscape screenshots](ios/ipad-13/)                                            |     6 | 2752 × 2064 |
+| [App Store product page header](ios/creative-assets/01-product-page-header.png)       |     1 | 3840 × 1646 |
+| [App Store search results image](ios/creative-assets/02-search-results.png)           |     1 | 3840 × 2560 |
+| [Android screenshots](../../fastlane/metadata/android/en-US/images/phoneScreenshots/) |     6 | 1080 × 1920 |
+| [Google Play app icon](android/google-play/app-icon.png)                              |     1 | 512 × 512   |
+| [Google Play feature graphic](android/google-play/feature-graphic.png)                |     1 | 1024 × 500  |
 
 The numbered screenshots are in listing order. Upload the iPhone set to the
 large Dynamic Island display slot. App Store Connect scales it for smaller

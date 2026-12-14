@@ -7,8 +7,9 @@ export const screenOrientationAdapter: ScreenOrientationPort = {
   setVideoActive(active) {
     const next = pending.then(async () => {
       // Native capabilities load only when this port is used.
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const orientation = require('expo-screen-orientation') as typeof import('expo-screen-orientation');
+      const orientation =
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        require('expo-screen-orientation') as typeof import('expo-screen-orientation');
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const device = require('expo-device') as typeof import('expo-device');
       const type = await device.getDeviceTypeAsync();

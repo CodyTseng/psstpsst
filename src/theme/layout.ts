@@ -60,7 +60,11 @@ export const desktopChrome = desktopChromeForPlatform(DESKTOP_OS);
 const mobileControlHeight = 44;
 const desktopControlHeight = 36;
 
-function controlSizes(controlHeight: number, composerPaddingTop: number, composerPaddingBottom = composerPaddingTop) {
+function controlSizes(
+  controlHeight: number,
+  composerPaddingTop: number,
+  composerPaddingBottom = composerPaddingTop,
+) {
   return {
     bottomBarHeight: controlHeight + composerPaddingTop + composerPaddingBottom,
     composerPaddingTop,
@@ -131,7 +135,8 @@ export const density = {
     ...controlSizes(
       desktopControlHeight,
       spacing.md / 2,
-      floatingTabBar.desktopBottomGap + (floatingTabBar.desktopSurfaceHeight - desktopControlHeight) / 2,
+      floatingTabBar.desktopBottomGap +
+        (floatingTabBar.desktopSurfaceHeight - desktopControlHeight) / 2,
     ),
     headerHeight: 48,
     conversationRowHeight: 56,

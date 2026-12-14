@@ -12,7 +12,10 @@ type ProfileRow = typeof profiles.$inferSelect;
  * place for "who is this pubkey", so every caller (inline mention, name card)
  * resolves identically off the same warm caches.
  */
-export function useDisplayName(pubkey: string, liveDataEnabled = true): { name: string; profile: ProfileRow | null } {
+export function useDisplayName(
+  pubkey: string,
+  liveDataEnabled = true,
+): { name: string; profile: ProfileRow | null } {
   const accountPubkey = useActiveAccount((s) => s.activePubkey);
   const profile = useProfile(pubkey, liveDataEnabled);
   const contact = useContact(accountPubkey ?? '', pubkey, liveDataEnabled);

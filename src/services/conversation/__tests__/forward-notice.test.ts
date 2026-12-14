@@ -8,7 +8,10 @@ beforeEach(() => forwardNoticeStore.setState({ notice: null }));
 it('retains only navigation metadata and ignores a stale dismissal', () => {
   showForwardNotice(1, 'account', 'source', [target]);
   expect(forwardNoticeStore.getState().notice).toEqual({
-    id: 1, accountPubkey: 'account', sourceConversationKey: 'source', targets: [target],
+    id: 1,
+    accountPubkey: 'account',
+    sourceConversationKey: 'source',
+    targets: [target],
   });
   showForwardNotice(2, 'account', 'source', [target]);
   dismissForwardNotice(1);
@@ -19,8 +22,10 @@ it('retains only navigation metadata and ignores a stale dismissal', () => {
 
 it('builds relay, group, and Nearby routes with encoded identifiers and names', () => {
   expect(shareTargetHref(target)).toBe('/chat/peer');
-  expect(shareTargetHref({ ...target, conversationKey: 'group:abc', group: true }))
-    .toBe('/chat/group%3Aabc');
-  expect(shareTargetHref({ ...target, deliveryKind: 'proximity', name: 'A & B' }))
-    .toBe('/chat/peer?transport=proximity&name=A%20%26%20B');
+  expect(shareTargetHref({ ...target, conversationKey: 'group:abc', group: true })).toBe(
+    '/chat/group%3Aabc',
+  );
+  expect(shareTargetHref({ ...target, deliveryKind: 'proximity', name: 'A & B' })).toBe(
+    '/chat/peer?transport=proximity&name=A%20%26%20B',
+  );
 });

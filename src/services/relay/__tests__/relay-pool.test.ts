@@ -1,4 +1,10 @@
-import { finalizeEvent, generateSecretKey, verifiedSymbol, verifyEvent, type Event } from 'nostr-tools';
+import {
+  finalizeEvent,
+  generateSecretKey,
+  verifiedSymbol,
+  verifyEvent,
+  type Event,
+} from 'nostr-tools';
 import { AbstractRelay } from 'nostr-tools/abstract-relay';
 
 import { verifyAcceleratedSchnorr } from '@/services/crypto/crypto-accelerator';
@@ -33,9 +39,8 @@ afterEach(() => jest.useRealTimers());
 it.each(['content', 'signature'] as const)(
   'rejects a gift wrap with forged %s before cross-relay deduplication',
   async (forgery) => {
-    const { ManagedRelayPool: RealManagedRelayPool } = jest.requireActual<typeof import('../managed-relay-pool')>(
-      '../managed-relay-pool',
-    );
+    const { ManagedRelayPool: RealManagedRelayPool } =
+      jest.requireActual<typeof import('../managed-relay-pool')>('../managed-relay-pool');
     const { verifyEvent: verifyRelayEvent } = jest.mocked(ManagedRelayPool).mock.calls[0][0];
     const relays: AbstractRelay[] = [];
     const pool = new RealManagedRelayPool({
@@ -52,10 +57,14 @@ it.each(['content', 'signature'] as const)(
     });
     const onEvent = jest.fn();
     const onInvalidEvent = jest.fn();
-    const valid = finalizeEvent({ kind: 1059, created_at: 100, tags: [], content: 'ciphertext' }, generateSecretKey());
-    const forged = forgery === 'content'
-      ? { ...valid, content: 'tampered ciphertext' }
-      : { ...valid, sig: '0'.repeat(128) };
+    const valid = finalizeEvent(
+      { kind: 1059, created_at: 100, tags: [], content: 'ciphertext' },
+      generateSecretKey(),
+    );
+    const forged =
+      forgery === 'content'
+        ? { ...valid, content: 'tampered ciphertext' }
+        : { ...valid, sig: '0'.repeat(128) };
     // Wire serialization strips the sender's local verification cache.
     const deliver = (relay: AbstractRelay, event: Event) => {
       const subscription = Array.from(relay.openSubs.values())[0];
@@ -92,9 +101,14 @@ it.each(['content', 'signature'] as const)(
 
 it('caches accelerated gift wrap verification for downstream consumers', () => {
   const { verifyEvent: verifyRelayEvent } = jest.mocked(ManagedRelayPool).mock.calls[0][0];
-  const event: Event = JSON.parse(JSON.stringify(finalizeEvent(
-    { kind: 1059, created_at: 100, tags: [], content: 'ciphertext' }, generateSecretKey(),
-  )));
+  const event: Event = JSON.parse(
+    JSON.stringify(
+      finalizeEvent(
+        { kind: 1059, created_at: 100, tags: [], content: 'ciphertext' },
+        generateSecretKey(),
+      ),
+    ),
+  );
   jest.mocked(verifyAcceleratedSchnorr).mockReturnValue(true);
 
   expect(verifyRelayEvent(event, 'wss://a.example')).toBe(true);
@@ -108,7 +122,9 @@ it('caches accelerated gift wrap verification for downstream consumers', () => {
 it('reports an empty successful lookup through completion', async () => {
   mockQuery.mockResolvedValue({ events: [], status: 'complete', relays: [] });
   const onComplete = jest.fn();
-  await expect(relayPool.query({ relays: ['wss://a.example'], filter: {}, onComplete })).resolves.toEqual([]);
+  await expect(
+    relayPool.query({ relays: ['wss://a.example'], filter: {}, onComplete }),
+  ).resolves.toEqual([]);
   expect(mockQuery.mock.calls[0][0].timeoutMs).toBe(25_000);
   expect(onComplete).toHaveBeenCalledWith({ eosed: true, status: 'complete', relays: [] });
 });
@@ -117,8 +133,9 @@ it('throws a network error instead of returning an empty result when all relays 
   const relays = [{ url: 'wss://a.example', status: 'connection-failed', received: 0 }];
   mockQuery.mockResolvedValue({ events: [], status: 'failed', relays });
   const onComplete = jest.fn();
-  await expect(relayPool.query({ relays: ['wss://a.example'], filter: {}, onComplete }))
-    .rejects.toBeInstanceOf(RelayQueryError);
+  await expect(
+    relayPool.query({ relays: ['wss://a.example'], filter: {}, onComplete }),
+  ).rejects.toBeInstanceOf(RelayQueryError);
   expect(onComplete).toHaveBeenCalledWith({ eosed: false, status: 'failed', relays });
 });
 
@@ -126,8 +143,9 @@ it('distinguishes caller cancellation from network failure', async () => {
   const controller = new AbortController();
   controller.abort();
   mockQuery.mockResolvedValue({ events: [], status: 'failed', relays: [] });
-  await expect(relayPool.query({ relays: ['wss://a.example'], filter: {}, abort: controller.signal }))
-    .rejects.toMatchObject({ name: 'AbortError' });
+  await expect(
+    relayPool.query({ relays: ['wss://a.example'], filter: {}, abort: controller.signal }),
+  ).rejects.toMatchObject({ name: 'AbortError' });
 });
 
 it('does not report successful completion when a remaining relay is cancelled', async () => {
@@ -136,16 +154,22 @@ it('does not report successful completion when a remaining relay is cancelled', 
   mockQuery.mockImplementation(async () => {
     controller.abort();
     return {
-      events: [], status: 'complete',
+      events: [],
+      status: 'complete',
       relays: [
         { url: 'wss://a.example', status: 'eose', received: 0 },
         { url: 'wss://b.example', status: 'closed', reason: 'query aborted', received: 0 },
       ],
     };
   });
-  await expect(relayPool.query({
-    relays: ['wss://a.example', 'wss://b.example'], filter: {}, abort: controller.signal, onComplete,
-  })).rejects.toMatchObject({ name: 'AbortError' });
+  await expect(
+    relayPool.query({
+      relays: ['wss://a.example', 'wss://b.example'],
+      filter: {},
+      abort: controller.signal,
+      onComplete,
+    }),
+  ).rejects.toMatchObject({ name: 'AbortError' });
   expect(onComplete).not.toHaveBeenCalled();
 });
 
@@ -155,7 +179,10 @@ it('forwards optional lifecycle callbacks to the shared query implementation', a
   const oneosed = jest.fn();
   mockQuery.mockResolvedValue({ events: [], status: 'complete', relays: [] });
   await relayPool.query({ relays: ['wss://a.example'], filter: {}, onclose, onerror, oneosed });
-  expect(mockQuery).toHaveBeenCalledWith(expect.objectContaining({ onclose, onerror, oneosed }), expect.any(Function));
+  expect(mockQuery).toHaveBeenCalledWith(
+    expect.objectContaining({ onclose, onerror, oneosed }),
+    expect.any(Function),
+  );
 });
 
 it('uses the public subscribe method to create the query subscription', async () => {
@@ -163,7 +190,11 @@ it('uses the public subscribe method to create the query subscription', async ()
   const subscribe = jest.spyOn(relayPool, 'subscribe').mockReturnValue(close);
   try {
     mockQuery.mockImplementation(async (_options, startSubscription) => {
-      const stop = startSubscription({ relays: ['wss://a.example'], filter: {}, onEvent: () => {} });
+      const stop = startSubscription({
+        relays: ['wss://a.example'],
+        filter: {},
+        onEvent: () => {},
+      });
       stop();
       return { events: [], status: 'complete', relays: [] };
     });

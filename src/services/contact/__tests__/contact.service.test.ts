@@ -12,16 +12,23 @@ const mockSigner = {
   nip44Encrypt: jest.fn(async (_pubkey: string, plaintext: string) => plaintext),
   nip44Decrypt: jest.fn(async (_pubkey: string, content: string) => content),
   signEvent: jest.fn(async (template: EventTemplate): Promise<Event> => ({
-    ...template, pubkey: SELF, id: `event-${++serial}`, sig: 'sig',
+    ...template,
+    pubkey: SELF,
+    id: `event-${++serial}`,
+    sig: 'sig',
   })),
 };
 const mockPublish = jest.fn(async () => [{ url: 'wss://relay.example', outcome: { ok: true } }]);
 
-jest.mock('@/platform', () => ({ platform: {
-  appState: { currentState: () => 'active', addChangeListener: () => () => {} },
-  networkState: { addStateListener: () => {} },
-} }));
-jest.mock('../../relay/relay-router', () => ({ configurationPublishRelays: async () => ['wss://relay.example'] }));
+jest.mock('@/platform', () => ({
+  platform: {
+    appState: { currentState: () => 'active', addChangeListener: () => () => {} },
+    networkState: { addStateListener: () => {} },
+  },
+}));
+jest.mock('../../relay/relay-router', () => ({
+  configurationPublishRelays: async () => ['wss://relay.example'],
+}));
 
 jest.mock('../../account/account.service', () => ({ buildSigner: async () => mockSigner }));
 jest.mock('../../relay/relay-list.service', () => ({
@@ -61,11 +68,21 @@ jest.mock('@/db/client', () => {
       PRIMARY KEY (pubkey, kind, d_tag)
     );
   `);
-  sqlite.exec(readFileSync(`${process.cwd()}/src/db/migrations/0044_contact-sync-state.sql`, 'utf8'));
-  sqlite.exec(readFileSync(`${process.cwd()}/src/db/migrations/0045_configuration-outbox.sql`, 'utf8'));
-  sqlite.exec(readFileSync(`${process.cwd()}/src/db/migrations/0086_routing-settings-edits.sql`, 'utf8'));
-  sqlite.exec(readFileSync(`${process.cwd()}/src/db/migrations/0087_relay-publish-retries.sql`, 'utf8'));
-  sqlite.exec(readFileSync(`${process.cwd()}/src/db/migrations/0089_routing-settings-edit-time.sql`, 'utf8'));
+  sqlite.exec(
+    readFileSync(`${process.cwd()}/src/db/migrations/0044_contact-sync-state.sql`, 'utf8'),
+  );
+  sqlite.exec(
+    readFileSync(`${process.cwd()}/src/db/migrations/0045_configuration-outbox.sql`, 'utf8'),
+  );
+  sqlite.exec(
+    readFileSync(`${process.cwd()}/src/db/migrations/0086_routing-settings-edits.sql`, 'utf8'),
+  );
+  sqlite.exec(
+    readFileSync(`${process.cwd()}/src/db/migrations/0087_relay-publish-retries.sql`, 'utf8'),
+  );
+  sqlite.exec(
+    readFileSync(`${process.cwd()}/src/db/migrations/0089_routing-settings-edit-time.sql`, 'utf8'),
+  );
   const execute = async (query: string, params: unknown[], method: string) => {
     const statement = sqlite.prepare(query);
     statement.setReturnArrays(true);
@@ -78,23 +95,27 @@ jest.mock('@/db/client', () => {
   let tail = Promise.resolve();
   function serialized<T>(task: () => Promise<T>): Promise<T> {
     const result = tail.then(task);
-    tail = result.then(() => {}, () => {});
+    tail = result.then(
+      () => {},
+      () => {},
+    );
     return result;
   }
   const executor = {
     execute: (query: string, params: unknown[], method: string) =>
       serialized(() => execute(query, params, method)),
-    transaction: (task: (tx: unknown) => Promise<unknown>) => serialized(async () => {
-      sqlite.exec('BEGIN');
-      try {
-        const result = await task({ execute });
-        sqlite.exec('COMMIT');
-        return result;
-      } catch (error) {
-        sqlite.exec('ROLLBACK');
-        throw error;
-      }
-    }),
+    transaction: (task: (tx: unknown) => Promise<unknown>) =>
+      serialized(async () => {
+        sqlite.exec('BEGIN');
+        try {
+          const result = await task({ execute });
+          sqlite.exec('COMMIT');
+          return result;
+        } catch (error) {
+          sqlite.exec('ROLLBACK');
+          throw error;
+        }
+      }),
   };
   mockDatabase = { sqlite, db: createAsyncDatabase(executor, schema) };
   return mockDatabase;
@@ -105,26 +126,35 @@ type Cache = typeof import('../../relay/replaceable-events.service');
 let service: Service;
 let cache: Cache;
 let sqlite: DatabaseSync;
-let publisher: typeof import('../../relay/configuration-publish.service')['configurationPublisher'];
+let publisher: (typeof import('../../relay/configuration-publish.service'))['configurationPublisher'];
 
 function remote(pubkeys: string[], createdAt = NOW - 60): Event {
   return {
-    pubkey: SELF, kind: 30000, tags: [['d', 'psstpsst-contacts']],
+    pubkey: SELF,
+    kind: 30000,
+    tags: [['d', 'psstpsst-contacts']],
     content: JSON.stringify(pubkeys.map((pubkey) => ['p', pubkey])),
-    created_at: createdAt, id: `remote-${++serial}`, sig: 'sig',
+    created_at: createdAt,
+    id: `remote-${++serial}`,
+    sig: 'sig',
   };
 }
 function saved(): { pubkey: string; petname: string | null }[] {
-  return sqlite.prepare('SELECT pubkey, petname FROM contacts WHERE account_pubkey = ? ORDER BY pubkey')
+  return sqlite
+    .prepare('SELECT pubkey, petname FROM contacts WHERE account_pubkey = ? ORDER BY pubkey')
     .all(SELF) as { pubkey: string; petname: string | null }[];
 }
 function dirty(): boolean {
-  return !!(sqlite.prepare('SELECT dirty FROM contact_sync_state WHERE account_pubkey = ?')
-    .get(SELF) as { dirty: number } | undefined)?.dirty;
+  return !!(
+    sqlite.prepare('SELECT dirty FROM contact_sync_state WHERE account_pubkey = ?').get(SELF) as
+      { dirty: number } | undefined
+  )?.dirty;
 }
 function deferred<T>() {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => { resolve = done; });
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
   return { promise, resolve };
 }
 async function flushMicrotasks() {
@@ -143,13 +173,17 @@ beforeEach(() => {
   mockSigner.nip44Encrypt.mockReset().mockImplementation(async (_pubkey, text) => text);
   mockSigner.nip44Decrypt.mockReset().mockImplementation(async (_pubkey, text) => text);
   mockSigner.signEvent.mockClear();
-  mockPublish.mockReset().mockResolvedValue([{ url: 'wss://relay.example', outcome: { ok: true } }]);
+  mockPublish
+    .mockReset()
+    .mockResolvedValue([{ url: 'wss://relay.example', outcome: { ok: true } }]);
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   service = require('../contact.service');
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   cache = require('../../relay/replaceable-events.service');
   sqlite = (jest.requireMock('@/db/client') as { sqlite: DatabaseSync }).sqlite;
-  publisher = jest.requireActual('../../relay/configuration-publish.service').configurationPublisher;
+  publisher = jest.requireActual(
+    '../../relay/configuration-publish.service',
+  ).configurationPublisher;
   publisher.start(SELF);
 });
 afterEach(async () => {
@@ -199,7 +233,9 @@ it('preserves pending imports after signer failure until the next local edit', a
   service = require('../contact.service');
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   cache = require('../../relay/replaceable-events.service');
-  publisher = jest.requireActual('../../relay/configuration-publish.service').configurationPublisher;
+  publisher = jest.requireActual(
+    '../../relay/configuration-publish.service',
+  ).configurationPublisher;
   publisher.start(SELF);
   await service.applyContactsEvent(SELF, remote([]), mockSigner);
   expect(saved()).toHaveLength(1);
@@ -237,8 +273,15 @@ it('publishes strictly newer snapshots for consecutive edits within one second',
   await flushPublish();
   const templates = mockSigner.signEvent.mock.calls.map(([template]) => template);
   expect(templates[1].created_at).toBe(templates[0].created_at + 1);
-  const latest = await cache.getReplaceableEvent({ pubkey: SELF, kind: 30000, dTag: service.CONTACTS_D });
-  expect(JSON.parse(latest!.content)).toEqual([['p', ALICE], ['p', BOB]]);
+  const latest = await cache.getReplaceableEvent({
+    pubkey: SELF,
+    kind: 30000,
+    dTag: service.CONTACTS_D,
+  });
+  expect(JSON.parse(latest!.content)).toEqual([
+    ['p', ALICE],
+    ['p', BOB],
+  ]);
 });
 
 it('replaces a snapshot superseded while encryption is pending', async () => {
@@ -252,8 +295,10 @@ it('replaces a snapshot superseded while encryption is pending', async () => {
   encrypt.resolve(JSON.stringify([['p', ALICE]]));
   await flushPublish();
   expect(mockPublish).toHaveBeenCalledTimes(1);
-  expect(JSON.parse(mockSigner.signEvent.mock.calls.at(-1)![0].content))
-    .toEqual([['p', ALICE], ['p', BOB]]);
+  expect(JSON.parse(mockSigner.signEvent.mock.calls.at(-1)![0].content)).toEqual([
+    ['p', ALICE],
+    ['p', BOB],
+  ]);
   expect(dirty()).toBe(false);
 });
 
@@ -294,10 +339,12 @@ it('isolates account state and removes sync metadata when the account is deleted
   await service.addContact(SELF, ALICE);
   const otherEvent = { ...remote([BOB]), pubkey: 'other' };
   await service.applyContactsEvent('other', otherEvent, mockSigner);
-  expect(sqlite.prepare('SELECT count(*) AS count FROM contacts WHERE account_pubkey = ?')
-    .get('other')).toEqual({ count: 1 });
+  expect(
+    sqlite.prepare('SELECT count(*) AS count FROM contacts WHERE account_pubkey = ?').get('other'),
+  ).toEqual({ count: 1 });
   await flushPublish();
   sqlite.prepare('DELETE FROM accounts WHERE pubkey = ?').run(SELF);
-  expect(sqlite.prepare('SELECT * FROM contact_sync_state WHERE account_pubkey = ?').get(SELF))
-    .toBeUndefined();
+  expect(
+    sqlite.prepare('SELECT * FROM contact_sync_state WHERE account_pubkey = ?').get(SELF),
+  ).toBeUndefined();
 });

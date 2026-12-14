@@ -87,9 +87,7 @@ export function MessagePreviewText({
         for (const part of splitCustomEmojiText(segment.value, customEmojiMap)) {
           if (part.type === 'emoji') foundEmoji = true;
           parts.push(
-            part.type === 'emoji'
-              ? { type: 'sticker', shortcode: part.emoji.shortcode }
-              : part,
+            part.type === 'emoji' ? { type: 'sticker', shortcode: part.emoji.shortcode } : part,
           );
         }
       }
@@ -155,7 +153,9 @@ export function MessagePreviewText({
           </AppText>
           {preview}
         </>
-      ) : preview}
+      ) : (
+        preview
+      )}
     </AppText>
   );
 }

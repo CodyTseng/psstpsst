@@ -22,7 +22,10 @@ export async function installations(
         recent ? isNotNull(nappletInstallations.lastUsedAt) : undefined,
       ),
     )
-    .orderBy(recent ? desc(nappletInstallations.lastUsedAt) : asc(nappletInstallations.desktopPosition), asc(nappletInstallations.appKey))
+    .orderBy(
+      recent ? desc(nappletInstallations.lastUsedAt) : asc(nappletInstallations.desktopPosition),
+      asc(nappletInstallations.appKey),
+    )
     .limit(recent ? 24 : 512);
   const result: NappletInstallation[] = [];
   let verified = 0;
@@ -99,7 +102,11 @@ export async function saveInstallation(
       });
   });
 }
-export async function markRecent(accountPubkey: string, appKey: string, release?: NappletRelease): Promise<void> {
+export async function markRecent(
+  accountPubkey: string,
+  appKey: string,
+  release?: NappletRelease,
+): Promise<void> {
   await db
     .update(nappletInstallations)
     .set({ lastUsedAt: Date.now() })
@@ -116,24 +123,45 @@ export async function markRecent(accountPubkey: string, appKey: string, release?
 }
 /** Forget recent usage without changing desktop membership or application state. */
 export async function clearRecent(accountPubkey: string, appKey: string): Promise<void> {
-  await db.update(nappletInstallations).set({ lastUsedAt: null })
-    .where(and(eq(nappletInstallations.accountPubkey, accountPubkey), eq(nappletInstallations.appKey, appKey)));
+  await db
+    .update(nappletInstallations)
+    .set({ lastUsedAt: null })
+    .where(
+      and(
+        eq(nappletInstallations.accountPubkey, accountPubkey),
+        eq(nappletInstallations.appKey, appKey),
+      ),
+    );
 }
 /** Persist only changed slots; desktop membership never changes usage or app data. */
-export async function saveDesktopOrder(accountPubkey: string, keys: readonly string[]): Promise<void> {
-  if (keys.length > 512 || new Set(keys).size !== keys.length) throw new Error('invalid-desktop-order');
+export async function saveDesktopOrder(
+  accountPubkey: string,
+  keys: readonly string[],
+): Promise<void> {
+  if (keys.length > 512 || new Set(keys).size !== keys.length)
+    throw new Error('invalid-desktop-order');
   await db.transaction(async (tx) => {
     if (!(await canReceiveForAccount(accountPubkey, tx))) throw new Error('account-unavailable');
-    const rows = await tx.select({ key: nappletInstallations.appKey, position: nappletInstallations.desktopPosition })
-      .from(nappletInstallations).where(eq(nappletInstallations.accountPubkey, accountPubkey)).limit(512);
+    const rows = await tx
+      .select({ key: nappletInstallations.appKey, position: nappletInstallations.desktopPosition })
+      .from(nappletInstallations)
+      .where(eq(nappletInstallations.accountPubkey, accountPubkey))
+      .limit(512);
     const positions = new Map(keys.map((key, index) => [key, index]));
     const known = new Set(rows.map((row) => row.key));
     if (keys.some((key) => !known.has(key))) throw new Error('app-not-installed');
     for (const row of rows) {
       const position = positions.get(row.key) ?? null;
       if (position === row.position) continue;
-      await tx.update(nappletInstallations).set({ desktopPosition: position })
-        .where(and(eq(nappletInstallations.accountPubkey, accountPubkey), eq(nappletInstallations.appKey, row.key)));
+      await tx
+        .update(nappletInstallations)
+        .set({ desktopPosition: position })
+        .where(
+          and(
+            eq(nappletInstallations.accountPubkey, accountPubkey),
+            eq(nappletInstallations.appKey, row.key),
+          ),
+        );
     }
   });
 }

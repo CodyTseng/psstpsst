@@ -47,12 +47,8 @@ function parseQuickReaction(value: unknown): QuickReaction | null {
 }
 
 /** Accepts the legacy string array and the current mixed string/object format. */
-export function normalizeStoredQuickReactions(
-  value: unknown,
-): QuickReaction[] | null {
+export function normalizeStoredQuickReactions(value: unknown): QuickReaction[] | null {
   if (!Array.isArray(value) || value.length === 0) return null;
   const parsed = value.map(parseQuickReaction);
-  return parsed.every((reaction): reaction is QuickReaction => reaction !== null)
-    ? parsed
-    : null;
+  return parsed.every((reaction): reaction is QuickReaction => reaction !== null) ? parsed : null;
 }

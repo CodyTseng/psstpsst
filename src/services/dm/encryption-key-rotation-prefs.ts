@@ -30,9 +30,7 @@ export function isValidKeyRotationIntervalDays(value: number): boolean {
 
 /** Per-account, device-local cadence. The disabled storage form keeps the last
  * selected number (`off:30`) so enabling it again restores the user's choice. */
-export async function getKeyRotationSettings(
-  accountPubkey: string,
-): Promise<KeyRotationSettings> {
+export async function getKeyRotationSettings(accountPubkey: string): Promise<KeyRotationSettings> {
   const raw = await getDevicePreference(preferenceKey(accountPubkey));
   if (raw == null) {
     return { enabled: false, intervalDays: DEFAULT_KEY_ROTATION_INTERVAL_DAYS };

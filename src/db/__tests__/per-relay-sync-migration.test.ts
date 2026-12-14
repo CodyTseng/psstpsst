@@ -20,7 +20,10 @@ it('discards unproven global coverage and isolates relay frontiers without losin
     insert.run('b', 'wss://one.example', 10, 5);
     expect(() => insert.run('a', 'wss://one.example', 200, 0)).toThrow();
     sqlite.prepare('DELETE FROM sync_cursors WHERE account_pubkey = ?').run('a');
-    expect(sqlite.prepare('SELECT account_pubkey, relay_url FROM sync_cursors').all())
-      .toEqual([{ account_pubkey: 'b', relay_url: 'wss://one.example' }]);
-  } finally { sqlite.close(); }
+    expect(sqlite.prepare('SELECT account_pubkey, relay_url FROM sync_cursors').all()).toEqual([
+      { account_pubkey: 'b', relay_url: 'wss://one.example' },
+    ]);
+  } finally {
+    sqlite.close();
+  }
 });

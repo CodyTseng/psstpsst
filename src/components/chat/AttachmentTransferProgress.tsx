@@ -53,17 +53,9 @@ export function AttachmentTransferProgress({
   const circleRadius = (diameter - strokeWidth * 2) / 2;
   const circumference = 2 * Math.PI * circleRadius;
   const progressColor =
-    tone === 'media'
-      ? c.onOverlay
-      : tone === 'onAccent'
-        ? c.accentForeground
-        : c.accent;
+    tone === 'media' ? c.onOverlay : tone === 'onAccent' ? c.accentForeground : c.accent;
   const trackColor =
-    tone === 'media'
-      ? c.textMuted
-      : tone === 'onAccent'
-        ? c.accentForegroundSoft
-        : c.border;
+    tone === 'media' ? c.textMuted : tone === 'onAccent' ? c.accentForegroundSoft : c.border;
   const backgroundColor = tone === 'media' ? c.overlay : undefined;
   const sourceLabel = transfer
     ? transfer.source === 'bluetooth'
@@ -85,7 +77,9 @@ export function AttachmentTransferProgress({
         borderRadius: diameter / 2,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor, pointerEvents: 'none' }}
+        backgroundColor,
+        pointerEvents: 'none',
+      }}
     >
       <Svg
         width={diameter}
@@ -114,7 +108,9 @@ export function AttachmentTransferProgress({
           transform={`rotate(-90 ${diameter / 2} ${diameter / 2})`}
         />
       </Svg>
-      {showPause ? <Pause strokeWidth={iconStrokeWidth.default} size={iconSize} color={progressColor} /> : null}
+      {showPause ? (
+        <Pause strokeWidth={iconStrokeWidth.default} size={iconSize} color={progressColor} />
+      ) : null}
     </View>
   );
 }

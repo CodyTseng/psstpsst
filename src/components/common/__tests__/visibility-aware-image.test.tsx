@@ -1,6 +1,10 @@
 import { Image, type ImageLoadEventData } from 'expo-image';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { ImageVisibilityContext, ImageVisibilityStore, VisibilityAwareImage } from '../VisibilityAwareImage';
+import {
+  ImageVisibilityContext,
+  ImageVisibilityStore,
+  VisibilityAwareImage,
+} from '../VisibilityAwareImage';
 
 const mockStartAnimating = jest.fn(async () => {});
 const mockStopAnimating = jest.fn(async () => {});
@@ -72,11 +76,17 @@ describe('visibility-aware image playback', () => {
       );
     });
     const image = renderer.root.findByType(Image);
-    act(() => { image.props.onDisplay(); });
-    act(() => { image.props.onLoadStart(); });
+    act(() => {
+      image.props.onDisplay();
+    });
+    act(() => {
+      image.props.onLoadStart();
+    });
     expect(onLoadStart).toHaveBeenCalledTimes(1);
     expect(mockStartAnimating).not.toHaveBeenCalled();
-    act(() => { image.props.onLoad(loaded(true)); });
+    act(() => {
+      image.props.onLoad(loaded(true));
+    });
     expect(mockStartAnimating).toHaveBeenCalledTimes(1);
     act(() => store.setActive(false));
     act(() => store.setActive(true));
@@ -100,7 +110,9 @@ describe('visibility-aware image playback', () => {
   });
 
   it('preserves autoplay outside the managed timeline', () => {
-    act(() => { renderer = create(<VisibilityAwareImage source="file:///image.gif" autoplay />); });
+    act(() => {
+      renderer = create(<VisibilityAwareImage source="file:///image.gif" autoplay />);
+    });
     expect(renderer.root.findByType(Image).props.autoplay).toBe(true);
   });
 });

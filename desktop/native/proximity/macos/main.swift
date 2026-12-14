@@ -120,13 +120,15 @@ private final class MacOSProximityTransport: NSObject, CBCentralManagerDelegate,
   private var lastBluetoothState: String?
 
   private func discoverPeerServices(_ peripheral: CBPeripheral) {
-    guard serviceDiscoveryEndpoints.insert(peripheral.identifier.uuidString).inserted else { return }
+    guard serviceDiscoveryEndpoints.insert(peripheral.identifier.uuidString).inserted else {
+      return
+    }
     peripheral.discoverServices([serviceUUID])
   }
 
   private func trace(_ message: @autoclosure () -> String) {
     #if DEBUG
-    print("[nearby-native] \(message())")
+      print("[nearby-native] \(message())")
     #endif
   }
 
@@ -312,7 +314,9 @@ private final class MacOSProximityTransport: NSObject, CBCentralManagerDelegate,
     }
   }
 
-  func send(endpointId: String, payload: String, completion: @escaping (Result<Void, Error>) -> Void) {
+  func send(
+    endpointId: String, payload: String, completion: @escaping (Result<Void, Error>) -> Void
+  ) {
     guard writeCompletions[endpointId] == nil else {
       completion(.failure(ProximityError.busy))
       return
@@ -347,7 +351,10 @@ private final class MacOSProximityTransport: NSObject, CBCentralManagerDelegate,
       return
     }
     nextPacketIds[endpointId] = packetId + 1
-    guard let frames = frames(payload: payloadBytes, packetId: packetId, maximumFrameSize: maximumFrameSize) else {
+    guard
+      let frames = frames(
+        payload: payloadBytes, packetId: packetId, maximumFrameSize: maximumFrameSize)
+    else {
       completion(.failure(ProximityError.tooLarge))
       return
     }
@@ -360,7 +367,9 @@ private final class MacOSProximityTransport: NSObject, CBCentralManagerDelegate,
       guard let self, self.writeGenerations[endpointId] == writeGeneration,
         self.writeCompletions[endpointId] != nil
       else { return }
-      self.trace("write timeout endpoint=\(endpointId) generation=\(self.connectionGenerations[endpointId] ?? 0)")
+      self.trace(
+        "write timeout endpoint=\(endpointId) generation=\(self.connectionGenerations[endpointId] ?? 0)"
+      )
       self.failWrite(endpointId: endpointId, error: ProximityError.offline)
       self.disconnect(endpointId: endpointId)
       self.emitter.event(
@@ -382,7 +391,9 @@ private final class MacOSProximityTransport: NSObject, CBCentralManagerDelegate,
 
   private func ensureManagers() {
     if central == nil { central = CBCentralManager(delegate: self, queue: .main) }
-    if peripheralManager == nil { peripheralManager = CBPeripheralManager(delegate: self, queue: .main) }
+    if peripheralManager == nil {
+      peripheralManager = CBPeripheralManager(delegate: self, queue: .main)
+    }
   }
 
   private func resolvePermissionReplies() {
@@ -457,7 +468,9 @@ private final class MacOSProximityTransport: NSObject, CBCentralManagerDelegate,
     if advertisingRequested { configurePeripheralIfReady() }
   }
 
-  func peripheralManager(_ peripheral: CBPeripheralManager, didAdd service: CBService, error: Error?) {
+  func peripheralManager(
+    _ peripheral: CBPeripheralManager, didAdd service: CBService, error: Error?
+  ) {
     guard advertisingRequested else { return }
     if let error {
       emitter.log("Unable to add GATT service: \(error.localizedDescription)")
@@ -662,7 +675,9 @@ private final class MacOSProximityTransport: NSObject, CBCentralManagerDelegate,
     peripheral.respond(to: request, withResult: .success)
   }
 
-  func peripheralManager(_ peripheral: CBPeripheralManager, didReceiveWrite requests: [CBATTRequest]) {
+  func peripheralManager(
+    _ peripheral: CBPeripheralManager, didReceiveWrite requests: [CBATTRequest]
+  ) {
     for request in requests {
       guard request.characteristic.uuid == mailboxUUID else {
         peripheral.respond(to: request, withResult: .requestNotSupported)
@@ -978,7 +993,8 @@ private final class RPCHost {
           ]
         )
       case "requestPermissions":
-        transport.requestPermissions { [emitter] granted in emitter.response(id: id, value: granted) }
+        transport.requestPermissions { [emitter] granted in emitter.response(id: id, value: granted)
+        }
       case "startAdvertising":
         let profile = try string(args, "profile", maximumBytes: 16 * 1024)
         transport.startAdvertising(profile: profile)

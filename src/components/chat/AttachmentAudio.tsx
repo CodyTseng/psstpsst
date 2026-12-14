@@ -191,7 +191,9 @@ export function AttachmentAudio({
           setCacheChecked(true);
         }
       })
-      .catch(() => { if (!cancelled) setCacheChecked(true); });
+      .catch(() => {
+        if (!cancelled) setCacheChecked(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -295,7 +297,11 @@ export function AttachmentAudio({
               fallback={<ActivityIndicator color={palette.icon} />}
             />
           ) : isPaused || waitingForExplicitLoad ? (
-            <Download strokeWidth={iconStrokeWidth.default} size={ATTACHMENT_VOICE_ICON_SIZE} color={palette.icon} />
+            <Download
+              strokeWidth={iconStrokeWidth.default}
+              size={ATTACHMENT_VOICE_ICON_SIZE}
+              color={palette.icon}
+            />
           ) : playing ? (
             <Pause size={ATTACHMENT_VOICE_ICON_SIZE} color={palette.icon} fill={palette.icon} />
           ) : (
@@ -317,11 +323,7 @@ export function AttachmentAudio({
           </View>
           <MessageCardFooter
             leading={
-              <AudioClock
-                seconds={displayedTime}
-                totalSeconds={duration}
-                color={palette.time}
-              />
+              <AudioClock seconds={displayedTime} totalSeconds={duration} color={palette.time} />
             }
             metaSlot={metaSlot}
           />

@@ -37,7 +37,11 @@ export async function computeThumbhash(
     });
     if (!out.base64) return undefined;
 
-    const { width: w, height: h, data } = decodeJpeg(base64.decode(out.base64), {
+    const {
+      width: w,
+      height: h,
+      data,
+    } = decodeJpeg(base64.decode(out.base64), {
       useTArray: true,
     });
     return base64.encode(rgbaToThumbHash(w, h, data));

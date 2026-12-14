@@ -21,7 +21,10 @@ export function useOtherConversationUnreadCount(
     // Until the new aggregate arrives, subtract the cached row only if it
     // contributed to the inbox total. A cold route has no known deduction.
     if (!conversationSnapshot) return 0;
-    const contributed = conversationSnapshot.hasReplied && !conversationSnapshot.deleted && !conversationSnapshot.muted;
+    const contributed =
+      conversationSnapshot.hasReplied &&
+      !conversationSnapshot.deleted &&
+      !conversationSnapshot.muted;
     return Math.max(0, state.fullCount - (contributed ? conversationSnapshot.unreadCount : 0));
   });
 }
@@ -30,7 +33,9 @@ function canShowUnreadCount(
   state: ReturnType<typeof unreadCountStore.getState>,
   accountPubkey: string,
 ): boolean {
-  return state.indicatorsResolved && state.indicatorsEnabled && state.accountPubkey === accountPubkey;
+  return (
+    state.indicatorsResolved && state.indicatorsEnabled && state.accountPubkey === accountPubkey
+  );
 }
 
 export function useUnreadIndicatorPreference() {
@@ -40,8 +45,5 @@ export function useUnreadIndicatorPreference() {
 }
 
 export function useUnreadIndicatorsEnabled(): boolean {
-  return useStore(
-    unreadCountStore,
-    (state) => state.indicatorsResolved && state.indicatorsEnabled,
-  );
+  return useStore(unreadCountStore, (state) => state.indicatorsResolved && state.indicatorsEnabled);
 }

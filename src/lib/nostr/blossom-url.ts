@@ -6,8 +6,11 @@ export function normalizeBlossomUrl(url: string): string {
   url = url.trim();
   if (!url) throw new Error('A media server URL is required.');
   if (!url.includes('://')) {
-    const local = url.startsWith('localhost:') || url.startsWith('localhost/') ||
-      url.startsWith('127.') || url.startsWith('192.168.');
+    const local =
+      url.startsWith('localhost:') ||
+      url.startsWith('localhost/') ||
+      url.startsWith('127.') ||
+      url.startsWith('192.168.');
     url = `${local ? 'http' : 'https'}://${url}`;
   }
   const u = new URL(url);
@@ -18,8 +21,8 @@ export function normalizeBlossomUrl(url: string): string {
   u.host = u.host.toLowerCase();
   u.pathname = u.pathname.replace(/\/+/g, '/');
   if (u.pathname.endsWith('/')) u.pathname = u.pathname.slice(0, -1);
-  if ((u.port === '80' && u.protocol === 'http:') ||
-    (u.port === '443' && u.protocol === 'https:')) u.port = '';
+  if ((u.port === '80' && u.protocol === 'http:') || (u.port === '443' && u.protocol === 'https:'))
+    u.port = '';
   u.searchParams.sort();
   u.hash = '';
   return u.toString();
@@ -29,7 +32,11 @@ export function normalizeBlossomUrl(url: string): string {
 export function normalizeBlossomUrls(urls: readonly string[]): string[] {
   const normalized = new Set<string>();
   for (const url of urls) {
-    try { normalized.add(normalizeBlossomUrl(url)); } catch { /* Ignore malformed server URLs. */ }
+    try {
+      normalized.add(normalizeBlossomUrl(url));
+    } catch {
+      /* Ignore malformed server URLs. */
+    }
   }
   return [...normalized];
 }
@@ -97,8 +104,10 @@ export const DEFAULT_BLOSSOM_SERVERS = [BLOSSOM_UPLOAD_FALLBACK_SERVER];
 /** BUD-03 download bases may be local, but cannot carry URL credentials or suffixes. */
 export function normalizeAdvertisedBlossomUrl(value: string): string {
   if (
-    typeof value !== 'string' || value.length > 2048 ||
-    !/^https?:\/\/[^/]/i.test(value) || /[\s\x00-\x1f\x7f?#\\]/.test(value)
+    typeof value !== 'string' ||
+    value.length > 2048 ||
+    !/^https?:\/\/[^/]/i.test(value) ||
+    /[\s\x00-\x1f\x7f?#\\]/.test(value)
   ) {
     throw new Error('Invalid advertised media server URL');
   }

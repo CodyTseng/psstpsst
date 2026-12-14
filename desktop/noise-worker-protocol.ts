@@ -1,4 +1,9 @@
-import type { NoiseKeyPair, NoiseOpenResult, NoiseRole, NoiseSession } from '../src/platform/ports/noise';
+import type {
+  NoiseKeyPair,
+  NoiseOpenResult,
+  NoiseRole,
+  NoiseSession,
+} from '../src/platform/ports/noise';
 
 export type NoiseWorkerMethod =
   | 'generateKeyPair'

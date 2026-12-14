@@ -120,11 +120,13 @@ export const electronFileSystemAdapter: FileSystemPort = {
     }
     remoteRequestSequence += 1;
     const operationId = `renderer-remote-${Date.now()}-${remoteRequestSequence}`;
-    const removeProgress = getElectronBridge().fileSystem.addRemoteProgressListener?.((progress) => {
-      if (progress.operationId === operationId) {
-        options.onProgress?.(progress.receivedBytes, progress.totalBytes);
-      }
-    });
+    const removeProgress = getElectronBridge().fileSystem.addRemoteProgressListener?.(
+      (progress) => {
+        if (progress.operationId === operationId) {
+          options.onProgress?.(progress.receivedBytes, progress.totalBytes);
+        }
+      },
+    );
     const cancel = () => {
       void getElectronBridge().fileSystem.cancelRemoteFileRequest(operationId);
     };

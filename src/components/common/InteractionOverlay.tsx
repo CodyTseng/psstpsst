@@ -24,12 +24,15 @@ export function InteractionOverlay({
     <>
       {restingColor !== undefined ? (
         <View
-          style={[StyleSheet.absoluteFill, {
-            borderWidth: inset,
-            borderRadius,
-            borderColor: restingColor,
-            pointerEvents: 'none',
-          }]}
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              borderWidth: inset,
+              borderRadius,
+              borderColor: restingColor,
+              pointerEvents: 'none',
+            },
+          ]}
         />
       ) : null}
       <View

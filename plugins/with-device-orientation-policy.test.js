@@ -35,12 +35,15 @@ describe('with-device-orientation-policy', () => {
   });
 
   it('updates a previously generated policy that relocked on every rotation', () => {
-    const legacy = MAIN_ACTIVITY.replace('class MainActivity : ReactActivity() {', `class MainActivity : ReactActivity() {
+    const legacy = MAIN_ACTIVITY.replace(
+      'class MainActivity : ReactActivity() {',
+      `class MainActivity : ReactActivity() {
   // @generated begin with-device-orientation-policy
   private fun applyDisplayOrientationPolicy() {
     requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
   }
-  // @generated end with-device-orientation-policy`);
+  // @generated end with-device-orientation-policy`,
+    );
     const updated = applyAndroidOrientationPolicy(legacy);
     expect(updated).toContain('if (lastLargeDisplay == largeDisplay) return');
     expect(updated.match(/private fun applyDisplayOrientationPolicy/g)).toHaveLength(1);

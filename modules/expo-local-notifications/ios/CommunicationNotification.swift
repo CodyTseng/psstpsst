@@ -6,21 +6,28 @@ import UserNotifications
 
 /** Shared presentation for APNs and local delivery. Never receives identity when previews are off. */
 enum CommunicationNotification {
-  static func update(_ content: UNNotificationContent, identity: [String: Any], imageData: Data?) async -> UNNotificationContent {
+  static func update(_ content: UNNotificationContent, identity: [String: Any], imageData: Data?)
+    async -> UNNotificationContent
+  {
     guard let senderId = identity["senderId"] as? String,
       let senderName = identity["senderName"] as? String,
       let recipientId = identity["recipientId"] as? String,
-      let conversationId = identity["conversationId"] as? String else { return content }
+      let conversationId = identity["conversationId"] as? String
+    else { return content }
     let image = imageData.flatMap(thumbnail).map { INImage(imageData: $0) }
-    let sender = INPerson(personHandle: INPersonHandle(value: senderId, type: .unknown),
+    let sender = INPerson(
+      personHandle: INPersonHandle(value: senderId, type: .unknown),
       nameComponents: nil, displayName: senderName, image: image,
       contactIdentifier: nil, customIdentifier: senderId, isMe: false)
-    let recipient = INPerson(personHandle: INPersonHandle(value: recipientId, type: .unknown),
+    let recipient = INPerson(
+      personHandle: INPersonHandle(value: recipientId, type: .unknown),
       nameComponents: nil, displayName: nil, image: nil,
       contactIdentifier: nil, customIdentifier: recipientId, isMe: true)
     let groupName = identity["groupName"] as? String
-    let intent = INSendMessageIntent(recipients: [recipient], outgoingMessageType: .outgoingMessageText,
-      content: content.body, speakableGroupName: groupName.map { INSpeakableString(spokenPhrase: $0) },
+    let intent = INSendMessageIntent(
+      recipients: [recipient], outgoingMessageType: .outgoingMessageText,
+      content: content.body,
+      speakableGroupName: groupName.map { INSpeakableString(spokenPhrase: $0) },
       conversationIdentifier: conversationId, serviceName: nil, sender: sender, attachments: nil)
     if let image { intent.setImage(image, forParameterNamed: \INSendMessageIntent.sender) }
     let interaction = INInteraction(intent: intent, response: nil)
@@ -39,21 +46,29 @@ enum CommunicationNotification {
     let url = path.hasPrefix("file://") ? URL(string: path) : URL(fileURLWithPath: path)
     guard let url, url.isFileURL,
       let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
-      size <= 1_048_576 else { return nil }
+      size <= 1_048_576
+    else { return nil }
     return try? Data(contentsOf: url, options: .mappedIfSafe)
   }
 
   private static func thumbnail(_ data: Data) -> Data? {
     guard data.count <= 1_048_576,
-      let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
-      let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
-        kCGImageSourceCreateThumbnailFromImageAlways: true,
-        kCGImageSourceCreateThumbnailWithTransform: true,
-        kCGImageSourceThumbnailMaxPixelSize: 256,
-        kCGImageSourceShouldCacheImmediately: true,
-      ] as CFDictionary) else { return nil }
+      let source = CGImageSourceCreateWithData(
+        data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
+      let image = CGImageSourceCreateThumbnailAtIndex(
+        source, 0,
+        [
+          kCGImageSourceCreateThumbnailFromImageAlways: true,
+          kCGImageSourceCreateThumbnailWithTransform: true,
+          kCGImageSourceThumbnailMaxPixelSize: 256,
+          kCGImageSourceShouldCacheImmediately: true,
+        ] as CFDictionary)
+    else { return nil }
     let output = NSMutableData()
-    guard let destination = CGImageDestinationCreateWithData(output, UTType.png.identifier as CFString, 1, nil) else { return nil }
+    guard
+      let destination = CGImageDestinationCreateWithData(
+        output, UTType.png.identifier as CFString, 1, nil)
+    else { return nil }
     CGImageDestinationAddImage(destination, image, nil)
     return CGImageDestinationFinalize(destination) ? output as Data : nil
   }
@@ -81,7 +96,9 @@ final class NotificationAvatarRequest: NSObject, URLSessionDataDelegate {
   private let limit = 1_048_576
 
   func start(_ address: String, completion: @escaping (Data?) -> Void) {
-    guard let url = URL(string: address), url.scheme == "https", url.user == nil, url.password == nil else {
+    guard let url = URL(string: address), url.scheme == "https", url.user == nil,
+      url.password == nil
+    else {
       completion(nil); return
     }
     lock.lock()
@@ -129,14 +146,20 @@ final class NotificationAvatarRequest: NSObject, URLSessionDataDelegate {
     callback?(image)
   }
 
-  func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
-    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) { completionHandler(nil) }
+  func urlSession(
+    _ session: URLSession, task: URLSessionTask,
+    willPerformHTTPRedirection response: HTTPURLResponse,
+    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void
+  ) { completionHandler(nil) }
 
-  func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
-    completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
+  func urlSession(
+    _ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
+    completionHandler: @escaping (URLSession.ResponseDisposition) -> Void
+  ) {
     guard let response = response as? HTTPURLResponse, response.statusCode == 200,
       response.expectedContentLength <= limit,
-      response.mimeType?.hasPrefix("image/") == true else { completionHandler(.cancel); return }
+      response.mimeType?.hasPrefix("image/") == true
+    else { completionHandler(.cancel); return }
     completionHandler(.allow)
   }
 

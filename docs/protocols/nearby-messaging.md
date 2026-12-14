@@ -35,10 +35,10 @@ later compare the Noise-authenticated static key with the signed public key.
 
 ## BLE bearer
 
-| Item | UUID | Operations |
-| --- | --- | --- |
-| Service | `45D8B02F-6D80-4FC6-914E-B85FCD0440D3` | Advertise |
-| Profile | `55980CEE-27E5-48A9-BF1C-AB5DA34B4402` | Read, notify |
+| Item    | UUID                                   | Operations                    |
+| ------- | -------------------------------------- | ----------------------------- |
+| Service | `45D8B02F-6D80-4FC6-914E-B85FCD0440D3` | Advertise                     |
+| Profile | `55980CEE-27E5-48A9-BF1C-AB5DA34B4402` | Read, notify                  |
 | Control | `86A4C105-9A0E-4144-BCA1-40E7C78A1D93` | Write with response, indicate |
 
 The scanner is the Central and Noise Initiator. The advertiser is the
@@ -69,11 +69,11 @@ with the complete updated Profile value.
 
 Capability bits are:
 
-| Bit | Name | Meaning |
-| --- | --- | --- |
-| `0` | `MESSAGE` | Exchange Nostr rumors; required |
-| `1` | `PROFILE_UPDATE` | Receive encrypted name updates |
-| `2` | `FILE_TRANSFER` | Use the direct-file extension |
+| Bit | Name             | Meaning                         |
+| --- | ---------------- | ------------------------------- |
+| `0` | `MESSAGE`        | Exchange Nostr rumors; required |
+| `1` | `PROFILE_UPDATE` | Receive encrypted name updates  |
+| `2` | `FILE_TRANSFER`  | Use the direct-file extension   |
 
 Unknown bits MUST be ignored and MUST NOT be selected.
 
@@ -160,21 +160,21 @@ explicit sequence begins at zero in each direction and MUST equal the next
 expected value. A wrong session ID, sequence, or authentication tag invalidates
 the record.
 
-| Type | Name | Direction | Payload |
-| --- | --- | --- | --- |
-| `0x01` | `CLIENT_HELLO` | Initiator → Responder | Noise message A |
-| `0x02` | `SERVER_HELLO` | Responder → Initiator | handshake ID, Noise message B |
-| `0x03` | `CLIENT_AUTH` | Initiator → Responder | handshake ID, Noise message C |
-| `0x10` | `ACCESS_REQUEST` | Initiator → Responder | empty |
-| `0x11` | `ACCESS_RESULT` | Responder → Initiator | decision `u8` |
-| `0x12` | `PING` | Either | empty |
-| `0x13` | `PONG` | Either | empty |
-| `0x14` | `PROFILE_UPDATE` | Either | name length `u8`, UTF-8 name |
-| `0x20` | `MESSAGE` | Either | canonical UTF-8 rumor JSON |
-| `0x21` | `MESSAGE_ACK` | Receiver → sender | rumor ID, status, error code |
-| `0x30`–`0x36` | file records | See file protocol | See [Nearby File Transfer](./nearby-file-transfer.md) |
-| `0x7e` | `ERROR` | Either | error code, retry flag, context |
-| `0x7f` | `CLOSE` | Either | error code `u16` |
+| Type          | Name             | Direction             | Payload                                               |
+| ------------- | ---------------- | --------------------- | ----------------------------------------------------- |
+| `0x01`        | `CLIENT_HELLO`   | Initiator → Responder | Noise message A                                       |
+| `0x02`        | `SERVER_HELLO`   | Responder → Initiator | handshake ID, Noise message B                         |
+| `0x03`        | `CLIENT_AUTH`    | Initiator → Responder | handshake ID, Noise message C                         |
+| `0x10`        | `ACCESS_REQUEST` | Initiator → Responder | empty                                                 |
+| `0x11`        | `ACCESS_RESULT`  | Responder → Initiator | decision `u8`                                         |
+| `0x12`        | `PING`           | Either                | empty                                                 |
+| `0x13`        | `PONG`           | Either                | empty                                                 |
+| `0x14`        | `PROFILE_UPDATE` | Either                | name length `u8`, UTF-8 name                          |
+| `0x20`        | `MESSAGE`        | Either                | canonical UTF-8 rumor JSON                            |
+| `0x21`        | `MESSAGE_ACK`    | Receiver → sender     | rumor ID, status, error code                          |
+| `0x30`–`0x36` | file records     | See file protocol     | See [Nearby File Transfer](./nearby-file-transfer.md) |
+| `0x7e`        | `ERROR`          | Either                | error code, retry flag, context                       |
+| `0x7f`        | `CLOSE`          | Either                | error code `u16`                                      |
 
 `ACCESS_RESULT` decisions are `0` accepted, `1` declined, `2` blocked, and `3`
 expired. Only accepted sessions exchange messages.

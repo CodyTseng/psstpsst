@@ -14,7 +14,12 @@ export function ChatWallpaperRow({ conversationKey }: { conversationKey?: string
       icon={<ImageIcon size={22} color={c.text} />}
       title={t('wallpaper.title')}
       trailing={<DirectionalChevron size={18} color={c.textMuted} />}
-      onPress={() => router.push({ pathname: '/chat-wallpaper', params: conversationKey ? { key: conversationKey } : {} })}
+      onPress={() =>
+        router.push({
+          pathname: '/chat-wallpaper',
+          params: conversationKey ? { key: conversationKey } : {},
+        })
+      }
     />
   );
 }

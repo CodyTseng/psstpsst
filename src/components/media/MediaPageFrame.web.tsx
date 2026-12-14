@@ -6,9 +6,19 @@ import type { MediaPageFrameProps } from './MediaPageFrame';
  * at the next page. Absolute positioning (keyboard, resize, prepend) still
  * reaches its requested page; no wheel-event lock can swallow a later swipe. */
 export function MediaPageFrame({ width, height, children, onReady }: MediaPageFrameProps) {
-  useLayoutEffect(() => { onReady?.(); }, [onReady, width, height]);
+  useLayoutEffect(() => {
+    onReady?.();
+  }, [onReady, width, height]);
   return (
-    <div style={{ position: 'relative', width, height, scrollSnapAlign: 'start', scrollSnapStop: 'always' }}>
+    <div
+      style={{
+        position: 'relative',
+        width,
+        height,
+        scrollSnapAlign: 'start',
+        scrollSnapStop: 'always',
+      }}
+    >
       {children}
     </div>
   );

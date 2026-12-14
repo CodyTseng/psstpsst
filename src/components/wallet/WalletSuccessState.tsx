@@ -1,11 +1,7 @@
 import CircleCheck from 'lucide-react-native/icons/circle-check';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
-import Animated, {
-  Easing,
-  FadeIn,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, withTiming } from 'react-native-reanimated';
 
 import { AppButton } from '@/components/common/AppButton';
 import { AppText } from '@/components/common/AppText';
@@ -103,7 +99,11 @@ export function WalletSuccessState({
             }}
           >
             <Animated.View entering={checkEntering}>
-              <CircleCheck strokeWidth={iconStrokeWidth.default} size={CHECK_SIZE} color={c.success} />
+              <CircleCheck
+                strokeWidth={iconStrokeWidth.default}
+                size={CHECK_SIZE}
+                color={c.success}
+              />
             </Animated.View>
           </View>
 
@@ -138,9 +138,7 @@ export function WalletSuccessState({
       </View>
 
       <Animated.View
-        entering={FadeIn.delay(ACTION_DELAY_MS)
-          .duration(ACTION_ENTER_MS)
-          .easing(FADE_EASE_OUT)}
+        entering={FadeIn.delay(ACTION_DELAY_MS).duration(ACTION_ENTER_MS).easing(FADE_EASE_OUT)}
       >
         <AppButton label={actionLabel} variant="primary" onPress={onAction} />
       </Animated.View>

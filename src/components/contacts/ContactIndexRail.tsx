@@ -116,12 +116,22 @@ export function ContactIndexRail({ titles, onJump, topInset }: Props) {
   // Bubble vertical center tracks the active letter within the centered pill.
   const slot = pill.height > 0 ? (pill.height - RAIL_PADDING_Y * 2) / titles.length : 0;
   const bubbleTop =
-    (wrapperHeight - pill.height) / 2 + RAIL_PADDING_Y + ((active ?? 0) + 0.5) * slot - BUBBLE_SIZE / 2;
+    (wrapperHeight - pill.height) / 2 +
+    RAIL_PADDING_Y +
+    ((active ?? 0) + 0.5) * slot -
+    BUBBLE_SIZE / 2;
 
   return (
     <View
       onLayout={(e: LayoutChangeEvent) => setWrapperHeight(e.nativeEvent.layout.height)}
-      style={{ position: 'absolute', end: 4, top: topInset, bottom: 0, justifyContent: 'center', pointerEvents: 'box-none' }}
+      style={{
+        position: 'absolute',
+        end: 4,
+        top: topInset,
+        bottom: 0,
+        justifyContent: 'center',
+        pointerEvents: 'box-none',
+      }}
     >
       {active != null ? (
         <View

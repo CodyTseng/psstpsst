@@ -1,11 +1,6 @@
 import { is, sql } from 'drizzle-orm';
 import { SQL } from 'drizzle-orm/sql';
-import {
-  getTableConfig,
-  getViewConfig,
-  SQLiteTable,
-  SQLiteView,
-} from 'drizzle-orm/sqlite-core';
+import { getTableConfig, getViewConfig, SQLiteTable, SQLiteView } from 'drizzle-orm/sqlite-core';
 import { SQLiteRelationalQuery } from 'drizzle-orm/sqlite-core/query-builders/query';
 import { Subquery } from 'drizzle-orm/subquery';
 import { useEffect, useMemo, useState } from 'react';
@@ -14,7 +9,10 @@ import { migrateApplicationFavorites } from './data-migrations/application-favor
 import { migrateExplore } from './data-migrations/explore';
 import { migrateSigningSources } from './data-migrations/signing-sources';
 import { migrateEventKeys } from './data-migrations/event-keys';
-import { ensureRoutingSettingsEditsTable, repairRelaySettings } from './data-migrations/repair-relay-settings';
+import {
+  ensureRoutingSettingsEditsTable,
+  repairRelaySettings,
+} from './data-migrations/repair-relay-settings';
 import { platform } from '@/platform';
 
 import type { Database } from './client';
@@ -44,13 +42,15 @@ export async function migrateDatabase(db: Database, bundle: MigrationBundle): Pr
   });
 
   await db.transaction(async (tx) => {
-    await tx.run(sql.raw(`
+    await tx.run(
+      sql.raw(`
       CREATE TABLE IF NOT EXISTS __drizzle_migrations (
         id SERIAL PRIMARY KEY,
         hash text NOT NULL,
         created_at numeric
       )
-    `));
+    `),
+    );
     const rows = (await tx.values(
       sql.raw(
         'SELECT id, hash, created_at FROM __drizzle_migrations ORDER BY created_at DESC LIMIT 1',
@@ -97,8 +97,8 @@ export function useLiveQuery<T>(
   // effect below.
   // eslint-disable-next-line react-hooks/use-memo, react-hooks/exhaustive-deps
   const dependencyToken = useMemo(() => Symbol('live-query'), deps);
-  const [data, setData] = useState<T>(() =>
-    (relationalQuery?.mode === 'first' ? undefined : []) as T,
+  const [data, setData] = useState<T>(
+    () => (relationalQuery?.mode === 'first' ? undefined : []) as T,
   );
   const [error, setError] = useState<Error>();
   const [updatedAt, setUpdatedAt] = useState<Date>();
@@ -136,23 +136,25 @@ export function useLiveQuery<T>(
         return;
       }
       inFlight = true;
-      Promise.resolve(query).then(
-        (next) => {
-          if (!active) return;
-          setData(next);
-          setError(undefined);
-          setUpdatedAt(new Date());
-          setResolvedDependencyToken(dependencyToken);
-        },
-        (reason: unknown) => {
-          if (active) setError(reason instanceof Error ? reason : new Error(String(reason)));
-        },
-      ).finally(() => {
-        inFlight = false;
-        if (!active || !dirty) return;
-        dirty = false;
-        schedule();
-      });
+      Promise.resolve(query)
+        .then(
+          (next) => {
+            if (!active) return;
+            setData(next);
+            setError(undefined);
+            setUpdatedAt(new Date());
+            setResolvedDependencyToken(dependencyToken);
+          },
+          (reason: unknown) => {
+            if (active) setError(reason instanceof Error ? reason : new Error(String(reason)));
+          },
+        )
+        .finally(() => {
+          inFlight = false;
+          if (!active || !dirty) return;
+          dirty = false;
+          schedule();
+        });
     };
 
     run();

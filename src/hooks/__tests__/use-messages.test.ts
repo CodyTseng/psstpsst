@@ -1,8 +1,6 @@
 import type { messages } from '@/db/schema';
 
-import {
-  mergeNewestFirstRows,
-} from '@/lib/message-window';
+import { mergeNewestFirstRows } from '@/lib/message-window';
 
 type MessageRow = typeof messages.$inferSelect;
 

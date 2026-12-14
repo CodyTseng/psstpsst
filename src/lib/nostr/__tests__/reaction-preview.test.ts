@@ -11,7 +11,9 @@ it.each([
 });
 
 it('uses generic copy for a tagged custom emoji and rejects untagged or arbitrary text', () => {
-  expect(parseReactionPreview(':wave:', [['emoji', 'wave', 'https://images.example/wave.png']])).toEqual({ emoji: null });
+  expect(
+    parseReactionPreview(':wave:', [['emoji', 'wave', 'https://images.example/wave.png']]),
+  ).toEqual({ emoji: null });
   expect(parseReactionPreview(':wave:', [])).toBeNull();
   expect(parseReactionPreview('text 👍', [])).toBeNull();
   expect(parseReactionPreview('👍👍', [])).toBeNull();

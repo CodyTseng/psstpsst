@@ -15,18 +15,35 @@ function run(command, args) {
 if (process.platform === 'darwin') {
   mkdirSync(output, { recursive: true });
   run('xcrun', [
-    'clang', '-fobjc-arc', '-O2', '-arch', 'arm64', '-arch', 'x86_64',
-    '-mmacosx-version-min=12.0', '-framework', 'Foundation',
+    'clang',
+    '-fobjc-arc',
+    '-O2',
+    '-arch',
+    'arm64',
+    '-arch',
+    'x86_64',
+    '-mmacosx-version-min=12.0',
+    '-framework',
+    'Foundation',
     path.join(root, 'desktop/native/localization/clock.m'),
-    '-o', path.join(output, 'system-localization'),
+    '-o',
+    path.join(output, 'system-localization'),
   ]);
 } else if (process.platform === 'win32') {
   mkdirSync(output, { recursive: true });
   const target = path.join(root, 'desktop/.native-build/localization');
   run('cargo', [
-    'build', '--release', '--locked', '--offline', '--manifest-path',
+    'build',
+    '--release',
+    '--locked',
+    '--offline',
+    '--manifest-path',
     path.join(root, 'desktop/native/localization/windows/Cargo.toml'),
-    '--target-dir', target,
+    '--target-dir',
+    target,
   ]);
-  copyFileSync(path.join(target, 'release/psstpsst-system-localization.exe'), path.join(output, 'system-localization.exe'));
+  copyFileSync(
+    path.join(target, 'release/psstpsst-system-localization.exe'),
+    path.join(output, 'system-localization.exe'),
+  );
 }

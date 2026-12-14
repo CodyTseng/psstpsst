@@ -21,16 +21,34 @@ test('reads the signed Type Zoo legacy manifest without rewriting its event or l
 });
 
 test('rejects a signed legacy aggregate mismatch and unsupported multi-file packages', () => {
-  expect(() => parseManifest(legacy(typeZoo.tags.map((tag) => tag[0] === 'x' ? ['x', 'a'.repeat(64), 'aggregate'] : tag)))).toThrow();
-  expect(() => parseManifest(legacy([...typeZoo.tags, ['path', '/other.js', 'a'.repeat(64)]]))).toThrow();
+  expect(() =>
+    parseManifest(
+      legacy(
+        typeZoo.tags.map((tag) => (tag[0] === 'x' ? ['x', 'a'.repeat(64), 'aggregate'] : tag)),
+      ),
+    ),
+  ).toThrow();
+  expect(() =>
+    parseManifest(legacy([...typeZoo.tags, ['path', '/other.js', 'a'.repeat(64)]])),
+  ).toThrow();
   expect(() => parseManifest({ ...typeZoo, content: 'tampered' })).toThrow();
 });
 
 test('does not reinterpret malformed standalone manifests as legacy or mix capability declarations', () => {
-  expect(() => parseManifest(legacy(typeZoo.tags.map((tag) => tag[0] === 'x' ? ['x', typeZoo.tags.find((tag) => tag[0] === 'path')![2]] : tag)))).toThrow();
+  expect(() =>
+    parseManifest(
+      legacy(
+        typeZoo.tags.map((tag) =>
+          tag[0] === 'x' ? ['x', typeZoo.tags.find((tag) => tag[0] === 'path')![2]] : tag,
+        ),
+      ),
+    ),
+  ).toThrow();
   expect(() => parseManifest(legacy([...typeZoo.tags, ['R', 'storage']]))).toThrow();
   expect(() => parseManifest(legacy([...typeZoo.tags, ['O', 'storage']]))).toThrow();
-  expect(() => parseManifest(legacy([...typeZoo.tags, ['requires', 'outbox', 'upload']]))).toThrow();
+  expect(() =>
+    parseManifest(legacy([...typeZoo.tags, ['requires', 'outbox', 'upload']])),
+  ).toThrow();
 });
 
 test('requires aggregate binding for legacy snapshots and accepts signed path binding for roots', () => {
@@ -94,7 +112,14 @@ test.each([
   'https://[::1]/',
 ])('rejects unsafe resource URL %s', (url) => expect(() => publicUrl(url)).toThrow());
 test('remote filters preserve relay extensions and leave limits and strings to the relay', () => {
-  const filter = { kinds: [1], ids: Array(101).fill('a'), '#d': ['x'.repeat(5000)], search: 'x'.repeat(5000), limit: 100000, extension: true };
+  const filter = {
+    kinds: [1],
+    ids: Array(101).fill('a'),
+    '#d': ['x'.repeat(5000)],
+    search: 'x'.repeat(5000),
+    limit: 100000,
+    extension: true,
+  };
   expect(relayFilters(filter)).toEqual([filter]);
   expect(relayFilters(Array.from({ length: 9 }, () => filter))).toHaveLength(9);
   expect(relayFilters({ authors: [] })).toEqual([{ authors: [] }]);
@@ -122,7 +147,15 @@ test.each([5129, 15129, 35129])('shared app kind %s round-trips to its install a
   const release = parseManifest(manifest(kind, kind === 35129 ? [['d', 'shared-app']] : []));
   const address = appShareAddress(release);
   expect(parseAppAddress(address).relays).toEqual([]);
-  expect(parseAppAddress(address).filters).toEqual(kind === 5129 ? [{ ids: [release.event.id] }] : [{
-    kinds: [kind], authors: [release.event.pubkey], ...(kind === 35129 ? { '#d': ['shared-app'] } : {}),
-  }]);
+  expect(parseAppAddress(address).filters).toEqual(
+    kind === 5129
+      ? [{ ids: [release.event.id] }]
+      : [
+          {
+            kinds: [kind],
+            authors: [release.event.pubkey],
+            ...(kind === 35129 ? { '#d': ['shared-app'] } : {}),
+          },
+        ],
+  );
 });

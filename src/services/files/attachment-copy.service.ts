@@ -9,12 +9,15 @@ export async function copyAttachment(
   options?: AttachmentDownloadSource,
 ): Promise<void> {
   if (!platform.clipboard.canCopyAttachment(meta.mime)) throw new Error('Clipboard unavailable');
-  const uri = (await getCachedAttachmentUri(meta)) ?? (await fetchAndDecryptAttachment(meta, options));
+  const uri =
+    (await getCachedAttachmentUri(meta)) ?? (await fetchAndDecryptAttachment(meta, options));
   await copyLocalAttachment({ uri, mime: meta.mime, name: meta.name });
 }
 
 export async function copyLocalAttachment(input: {
-  uri: string; mime?: string; name?: string;
+  uri: string;
+  mime?: string;
+  name?: string;
 }): Promise<void> {
   await platform.clipboard.copyAttachment(input.uri, { mimeType: input.mime, name: input.name });
 }
@@ -23,12 +26,16 @@ export async function copyLocalAttachment(input: {
 export async function copyImageUri(uri: string): Promise<void> {
   let localUri = uri;
   if (/^https?:\/\//i.test(uri)) {
-    localUri = (await platform.imageCache.getCachedUri(uri)) ?? (await platform.imageCache.download(uri));
+    localUri =
+      (await platform.imageCache.getCachedUri(uri)) ?? (await platform.imageCache.download(uri));
   }
   // Single-image viewers can also contain renderer-owned bundled assets or
   // data/blob URLs. Native rendering stages these as a managed PNG on desktop.
   if (!localUri.startsWith('psstpsst-file://') && !localUri.startsWith('file://')) {
-    const image = await platform.imageManipulator.renderAndSave(localUri, { format: 'png', quality: 1 });
+    const image = await platform.imageManipulator.renderAndSave(localUri, {
+      format: 'png',
+      quality: 1,
+    });
     try {
       await copyLocalAttachment({ uri: image.uri, mime: 'image/png' });
     } finally {

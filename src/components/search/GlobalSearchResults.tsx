@@ -18,8 +18,7 @@ import { spacing, useThemeColors } from '@/theme';
 type ConvRow = { kind: 'conv'; item: ConversationWithLast };
 type MsgRow = { kind: 'msg'; item: MessageSearchHit };
 type Section =
-  | { title: string; kind: 'conv'; data: ConvRow[] }
-  | { title: string; kind: 'msg'; data: MsgRow[] };
+  { title: string; kind: 'conv'; data: ConvRow[] } | { title: string; kind: 'msg'; data: MsgRow[] };
 
 /**
  * The Chats-tab search results: two sections — name-matched **conversations**
@@ -123,9 +122,7 @@ export function GlobalSearchResults({
               groupMemberPubkeys={conv.groupId ? conv.memberPubkeys : undefined}
               subtitle={preview}
               timestamp={conv.lastMessageAt}
-              onPress={() =>
-                openInDetailPane(`/chat/${encodeURIComponent(conv.conversationKey)}`)
-              }
+              onPress={() => openInDetailPane(`/chat/${encodeURIComponent(conv.conversationKey)}`)}
             />
           );
         }

@@ -30,10 +30,7 @@ import {
   type PreparedBubbleRenderItem,
   type PreparedMessageTail,
 } from '@/services/conversation/message-tail-cache';
-import {
-  aggregateReactionsByTarget,
-  type ReactionAggregate,
-} from '@/lib/nostr/reactions';
+import { aggregateReactionsByTarget, type ReactionAggregate } from '@/lib/nostr/reactions';
 import type { PreparedMessagePresentation } from '@/lib/chat/message-presentation';
 import { platform } from '@/platform';
 import { isMessageOrderNewer } from '@/lib/nostr/message-order';
@@ -172,10 +169,7 @@ export type PaginatedMessages = {
 /** `useLiveQuery` keeps both `data` and `updatedAt` from the previous dependency
  * set until the replacement query resolves. Track the key captured by each
  * resolution so stale rows are never treated as belonging to a new window. */
-function useLiveQueryReadyForKey(
-  updatedAt: Date | undefined,
-  queryKey: string,
-): boolean {
+function useLiveQueryReadyForKey(updatedAt: Date | undefined, queryKey: string): boolean {
   const [resolvedKey, setResolvedKey] = useState<string | null>(null);
   useEffect(() => {
     // This mirrors the asynchronous query result into render state.
@@ -218,15 +212,13 @@ export function useMessages(
   const [tailOlderPrefetch, setTailOlderPrefetch] = useState<MessageRow[]>([]);
   const [tailHasMore, setTailHasMore] = useState(true);
   const [tailLoadingOlder, setTailLoadingOlder] = useState(false);
-  const [tailOlderBoundary, setTailOlderBoundary] = useState<
-    MessageBoundary | null | undefined
-  >(undefined);
+  const [tailOlderBoundary, setTailOlderBoundary] = useState<MessageBoundary | null | undefined>(
+    undefined,
+  );
   const [anchorOlderBoundary, setAnchorOlderBoundary] = useState<
     MessageBoundary | null | undefined
   >(undefined);
-  const [anchorWindows, setAnchorWindows] = useState<Map<string, AnchorWindow>>(
-    () => new Map(),
-  );
+  const [anchorWindows, setAnchorWindows] = useState<Map<string, AnchorWindow>>(() => new Map());
   const anchorWindowsRef = useRef(anchorWindows);
   const [tailEpoch, setTailEpoch] = useState(0);
   const tailLiveEnabled = tailDataEnabled && anchor === null;
@@ -235,39 +227,59 @@ export function useMessages(
     cutoff: number;
     futureIds: ReadonlySet<string>;
   } | null>(null);
-  const isHistoryDeleted = useCallback((row: MessageRow) => historyDeletion !== null &&
-    (row.orderAt <= historyDeletion.cutoff || historyDeletion.futureIds.has(row.id)), [historyDeletion]);
+  const isHistoryDeleted = useCallback(
+    (row: MessageRow) =>
+      historyDeletion !== null &&
+      (row.orderAt <= historyDeletion.cutoff || historyDeletion.futureIds.has(row.id)),
+    [historyDeletion],
+  );
   const replyTargetCache = useMemo(
-    () => new ReplyTargetPageCache(sessionKey, row => row.conversationKey === conversationKey && isHistoryDeleted(row)),
+    () =>
+      new ReplyTargetPageCache(
+        sessionKey,
+        (row) => row.conversationKey === conversationKey && isHistoryDeleted(row),
+      ),
     [sessionKey, conversationKey, isHistoryDeleted],
   );
   const [, bumpReplyTargetVersion] = useState(0);
   const [seenDeadlines, setSeenDeadlines] = useState<ReadonlyMap<string, number>>(() => new Map());
   const [expiryNow, setExpiryNow] = useState(Date.now);
-  useLayoutEffect(() => subscribeToMessageDeadlines((account, conversation, updated) => {
-    if (account !== accountPubkey || conversation !== conversationKey) return;
-    setSeenDeadlines(current => {
-      const next = new Map(current);
-      for (const { id, expiresAt } of updated) if (expiresAt !== null) next.set(id, expiresAt);
-      return next;
-    });
-    setExpiryNow(Date.now());
-  }), [accountPubkey, conversationKey]);
+  useLayoutEffect(
+    () =>
+      subscribeToMessageDeadlines((account, conversation, updated) => {
+        if (account !== accountPubkey || conversation !== conversationKey) return;
+        setSeenDeadlines((current) => {
+          const next = new Map(current);
+          for (const { id, expiresAt } of updated) if (expiresAt !== null) next.set(id, expiresAt);
+          return next;
+        });
+        setExpiryNow(Date.now());
+      }),
+    [accountPubkey, conversationKey],
+  );
 
   const [observedDeletions, setObservedDeletions] = useState(EMPTY_DELETED_IDS);
-  useLayoutEffect(() => subscribeToConversationHistoryDeletions((account, conversation, cutoff, futureIds) => {
-    if (account === accountPubkey && conversation === conversationKey) {
-      setHistoryDeletion(current => ({
-        cutoff: Math.max(current?.cutoff ?? 0, cutoff),
-        futureIds: new Set([...(current?.futureIds ?? []), ...futureIds]),
-      }));
-    }
-  }), [accountPubkey, conversationKey]);
-  useEffect(() => subscribeToMessageDeletions((account, conversation, id) => {
-    if (account === accountPubkey && conversation === conversationKey) {
-      setObservedDeletions((ids) => ids.has(id) ? ids : new Set([...ids, id]));
-    }
-  }), [accountPubkey, conversationKey]);
+  useLayoutEffect(
+    () =>
+      subscribeToConversationHistoryDeletions((account, conversation, cutoff, futureIds) => {
+        if (account === accountPubkey && conversation === conversationKey) {
+          setHistoryDeletion((current) => ({
+            cutoff: Math.max(current?.cutoff ?? 0, cutoff),
+            futureIds: new Set([...(current?.futureIds ?? []), ...futureIds]),
+          }));
+        }
+      }),
+    [accountPubkey, conversationKey],
+  );
+  useEffect(
+    () =>
+      subscribeToMessageDeletions((account, conversation, id) => {
+        if (account === accountPubkey && conversation === conversationKey) {
+          setObservedDeletions((ids) => (ids.has(id) ? ids : new Set([...ids, id])));
+        }
+      }),
+    [accountPubkey, conversationKey],
+  );
 
   // A new conversation resets to the first tail page. Done during render (the
   // React-recommended "adjust state when a prop changes" pattern) rather than in
@@ -366,7 +378,7 @@ export function useMessages(
   }>(() => {
     if (anchor) return { rows: tail.data ?? [], prepared: null };
     if (tailReady) {
-      const rows = historyDeletion ? tail.data.filter(row => !isHistoryDeleted(row)) : tail.data;
+      const rows = historyDeletion ? tail.data.filter((row) => !isHistoryDeleted(row)) : tail.data;
       replaceWarmedMessageTail(accountPubkey, conversationKey, rows);
       const prepared = getWarmedMessageTailPresentation(
         accountPubkey,
@@ -406,9 +418,7 @@ export function useMessages(
     proximity,
   ]);
   const tailRows = tailWindow.rows;
-  const anchorKey = anchor
-    ? `${sessionKey}\u0000${anchor.orderAt}\u0000${anchor.id}`
-    : null;
+  const anchorKey = anchor ? `${sessionKey}\u0000${anchor.orderAt}\u0000${anchor.id}` : null;
   const activeAnchorWindow = anchorKey ? anchorWindows.get(anchorKey) : undefined;
   const olderRows = activeAnchorWindow?.olderRows ?? EMPTY_MESSAGE_ROWS;
   const newerRows = activeAnchorWindow?.newerRows ?? EMPTY_MESSAGE_ROWS;
@@ -421,31 +431,47 @@ export function useMessages(
   // A burst of reactions can crowd all visible bubbles out of the bounded
   // tail. Show the latest actual message without advancing the paging cursor.
   const tailHasBubble = tailNewestFirst.some((row) => row.kind !== 7);
-  const tailPreviewBubble = tailReady && !anchor && !tailHasBubble
-    ? tail.data.find((row) => row.kind !== 7)
-    : undefined;
-  const needsTailPreview = tailLiveEnabled && tailReady && !tailHasBubble &&
-    !tailPreviewBubble && tail.data.length > MESSAGE_HISTORY_FETCH_SIZE;
+  const tailPreviewBubble =
+    tailReady && !anchor && !tailHasBubble ? tail.data.find((row) => row.kind !== 7) : undefined;
+  const needsTailPreview =
+    tailLiveEnabled &&
+    tailReady &&
+    !tailHasBubble &&
+    !tailPreviewBubble &&
+    tail.data.length > MESSAGE_HISTORY_FETCH_SIZE;
   const preview = useLiveQuery(
-    db.select().from(messages).where(messageBase).orderBy(desc(messages.orderAt), asc(messages.id)).limit(1),
+    db
+      .select()
+      .from(messages)
+      .where(messageBase)
+      .orderBy(desc(messages.orderAt), asc(messages.id))
+      .limit(1),
     [sessionKey, needsTailPreview],
     { enabled: needsTailPreview },
   );
   const previewReady = preview.isResolved;
   // Keep surfaced bubbles through both live arrivals and a late backfill
   // outside the normal tail, without moving its paging cursor.
-  const latestPreview = tailPreviewBubble ?? (needsTailPreview && previewReady ? preview.data[0] : undefined);
-  const previewRows = latestPreview && !retainedTailPreviews.some((row) => row.id === latestPreview.id)
-    ? mergeNewestFirstRows(retainedTailPreviews, [latestPreview])
-    : retainedTailPreviews;
+  const latestPreview =
+    tailPreviewBubble ?? (needsTailPreview && previewReady ? preview.data[0] : undefined);
+  const previewRows =
+    latestPreview && !retainedTailPreviews.some((row) => row.id === latestPreview.id)
+      ? mergeNewestFirstRows(retainedTailPreviews, [latestPreview])
+      : retainedTailPreviews;
   const remainingTailPreviews = previewRows.filter((row) => {
-    if (row.accountPubkey !== accountPubkey || row.conversationKey !== conversationKey ||
-      observedDeletions.has(row.id) || isHistoryDeleted(row)) return false;
+    if (
+      row.accountPubkey !== accountPubkey ||
+      row.conversationKey !== conversationKey ||
+      observedDeletions.has(row.id) ||
+      isHistoryDeleted(row)
+    )
+      return false;
     const deadline = seenDeadlines.get(row.id) ?? row.expiresAt;
     if (deadline != null && deadline <= expiryNow) return false;
     return anchor || !tailNewestFirst.some((tailRow) => tailRow.id === row.id);
   });
-  const previewsChanged = remainingTailPreviews.length !== retainedTailPreviews.length ||
+  const previewsChanged =
+    remainingTailPreviews.length !== retainedTailPreviews.length ||
     remainingTailPreviews.some((row, index) => row !== retainedTailPreviews[index]);
   const visibleTailPreviews = previewsChanged ? remainingTailPreviews : retainedTailPreviews;
   if (previewsChanged) setRetainedTailPreviews(remainingTailPreviews);
@@ -495,60 +521,65 @@ export function useMessages(
     previousTailRowsRef.current = tailRows;
   }, [sessionKey, tailRows]);
 
-  const hydrateReplyTargets = useCallback(async (pageRows: readonly MessageRow[]) => {
-    if (!accountPubkey || pageRows.length === 0) return;
-    const pageById = new Map(pageRows.map((row) => [row.id, row]));
-    const resolvedTargets: MessageRow[] = [];
-    const targetIds: string[] = [];
-    for (const row of pageRows) {
-      const targetId = row.replyToId;
-      if (row.kind === 7 || !targetId || replyTargetCache.get(targetId)) continue;
-      const pageTarget = pageById.get(targetId);
-      if (pageTarget) {
-        resolvedTargets.push(pageTarget);
-        continue;
+  const hydrateReplyTargets = useCallback(
+    async (pageRows: readonly MessageRow[]) => {
+      if (!accountPubkey || pageRows.length === 0) return;
+      const pageById = new Map(pageRows.map((row) => [row.id, row]));
+      const resolvedTargets: MessageRow[] = [];
+      const targetIds: string[] = [];
+      for (const row of pageRows) {
+        const targetId = row.replyToId;
+        if (row.kind === 7 || !targetId || replyTargetCache.get(targetId)) continue;
+        const pageTarget = pageById.get(targetId);
+        if (pageTarget) {
+          resolvedTargets.push(pageTarget);
+          continue;
+        }
+        if (!replyTargetCache.request(targetId)) continue;
+        targetIds.push(targetId);
       }
-      if (!replyTargetCache.request(targetId)) continue;
-      targetIds.push(targetId);
-    }
-    if (targetIds.length === 0 && resolvedTargets.length === 0) return;
+      if (targetIds.length === 0 && resolvedTargets.length === 0) return;
 
-    if (targetIds.length > 0) {
-      try {
-        const targets = await db
-          .select()
-          .from(messages)
-          .where(
-            and(
-              eq(messages.accountPubkey, accountPubkey),
-              inArray(messages.id, targetIds),
-              unexpired,
-            ),
-          );
-        resolvedTargets.push(...targets);
-      } catch {
-        replyTargetCache.allowRetry(targetIds);
+      if (targetIds.length > 0) {
+        try {
+          const targets = await db
+            .select()
+            .from(messages)
+            .where(
+              and(
+                eq(messages.accountPubkey, accountPubkey),
+                inArray(messages.id, targetIds),
+                unexpired,
+              ),
+            );
+          resolvedTargets.push(...targets);
+        } catch {
+          replyTargetCache.allowRetry(targetIds);
+        }
       }
-    }
-    if (
-      !mountedRef.current ||
-      activeSessionRef.current !== replyTargetCache.sessionKey ||
-      resolvedTargets.length === 0
-    ) {
-      return;
-    }
-    if (!replyTargetCache.add(resolvedTargets)) return;
-    startTransition(() => {
-      bumpReplyTargetVersion((version) => version + 1);
-    });
-  }, [accountPubkey, replyTargetCache]);
+      if (
+        !mountedRef.current ||
+        activeSessionRef.current !== replyTargetCache.sessionKey ||
+        resolvedTargets.length === 0
+      ) {
+        return;
+      }
+      if (!replyTargetCache.add(resolvedTargets)) return;
+      startTransition(() => {
+        bumpReplyTargetVersion((version) => version + 1);
+      });
+    },
+    [accountPubkey, replyTargetCache],
+  );
 
   // A warmed tail can paint before the live query resolves. Hydrate its bounded
   // page independently; the requested-ID set deduplicates the later live page.
   useEffect(() => {
     if (!liveDataEnabled) return;
     const visibleRows = tailReady ? tail.data.slice(0, MESSAGE_HISTORY_FETCH_SIZE) : tailRows;
-    void hydrateReplyTargets(visibleTailPreviews.length ? [...visibleRows, ...visibleTailPreviews] : visibleRows);
+    void hydrateReplyTargets(
+      visibleTailPreviews.length ? [...visibleRows, ...visibleTailPreviews] : visibleRows,
+    );
   }, [hydrateReplyTargets, liveDataEnabled, tail.data, tailReady, tailRows, visibleTailPreviews]);
 
   const updateAnchorWindow = useCallback(
@@ -604,48 +635,50 @@ export function useMessages(
         .where(and(base, newerCondition))
         .orderBy(asc(messages.orderAt), desc(messages.id))
         .limit(MESSAGE_HISTORY_FETCH_SIZE + 1),
-    ]).then(async ([olderResult, newerResult]) => {
-      if (!active) return;
-      await hydrateReplyTargets([
-        ...olderResult.slice(0, MESSAGE_HISTORY_FETCH_SIZE),
-        ...newerResult.slice(0, MESSAGE_HISTORY_FETCH_SIZE),
-      ]);
-      if (!active) return;
-      updateAnchorWindow(anchorKey, () => ({
-        olderRows: olderResult.slice(0, ANCHOR_PAGE_SIZE),
-        newerRows: newerResult.slice(0, ANCHOR_PAGE_SIZE),
-        olderPrefetch: olderResult.slice(ANCHOR_PAGE_SIZE, MESSAGE_HISTORY_FETCH_SIZE),
-        newerPrefetch: newerResult.slice(ANCHOR_PAGE_SIZE, MESSAGE_HISTORY_FETCH_SIZE),
-        olderHasMore: olderResult.length > MESSAGE_HISTORY_FETCH_SIZE,
-        newerHasMore: newerResult.length > MESSAGE_HISTORY_FETCH_SIZE,
-        olderRequestInFlight: false,
-        newerRequestInFlight: false,
-        revealOlderOnArrival: false,
-        revealNewerOnArrival: false,
-        olderPrefetchFailed: false,
-        newerPrefetchFailed: false,
-        loaded: true,
-      }));
-    }).catch(() => {
-      if (!active) return;
-      updateAnchorWindow(anchorKey, (current) => ({
-        ...(current ?? {
-          olderRows: [],
-          newerRows: [],
-          olderPrefetch: [],
-          newerPrefetch: [],
-          olderHasMore: false,
-          newerHasMore: false,
+    ])
+      .then(async ([olderResult, newerResult]) => {
+        if (!active) return;
+        await hydrateReplyTargets([
+          ...olderResult.slice(0, MESSAGE_HISTORY_FETCH_SIZE),
+          ...newerResult.slice(0, MESSAGE_HISTORY_FETCH_SIZE),
+        ]);
+        if (!active) return;
+        updateAnchorWindow(anchorKey, () => ({
+          olderRows: olderResult.slice(0, ANCHOR_PAGE_SIZE),
+          newerRows: newerResult.slice(0, ANCHOR_PAGE_SIZE),
+          olderPrefetch: olderResult.slice(ANCHOR_PAGE_SIZE, MESSAGE_HISTORY_FETCH_SIZE),
+          newerPrefetch: newerResult.slice(ANCHOR_PAGE_SIZE, MESSAGE_HISTORY_FETCH_SIZE),
+          olderHasMore: olderResult.length > MESSAGE_HISTORY_FETCH_SIZE,
+          newerHasMore: newerResult.length > MESSAGE_HISTORY_FETCH_SIZE,
+          olderRequestInFlight: false,
+          newerRequestInFlight: false,
           revealOlderOnArrival: false,
           revealNewerOnArrival: false,
           olderPrefetchFailed: false,
           newerPrefetchFailed: false,
-        }),
-        olderRequestInFlight: false,
-        newerRequestInFlight: false,
-        loaded: true,
-      }));
-    });
+          loaded: true,
+        }));
+      })
+      .catch(() => {
+        if (!active) return;
+        updateAnchorWindow(anchorKey, (current) => ({
+          ...(current ?? {
+            olderRows: [],
+            newerRows: [],
+            olderPrefetch: [],
+            newerPrefetch: [],
+            olderHasMore: false,
+            newerHasMore: false,
+            revealOlderOnArrival: false,
+            revealNewerOnArrival: false,
+            olderPrefetchFailed: false,
+            newerPrefetchFailed: false,
+          }),
+          olderRequestInFlight: false,
+          newerRequestInFlight: false,
+          loaded: true,
+        }));
+      });
     return () => {
       active = false;
       const current = anchorWindowsRef.current.get(anchorKey);
@@ -657,14 +690,7 @@ export function useMessages(
         }));
       }
     };
-  }, [
-    anchor,
-    anchorKey,
-    base,
-    hydrateReplyTargets,
-    liveDataEnabled,
-    updateAnchorWindow,
-  ]);
+  }, [anchor, anchorKey, base, hydrateReplyTargets, liveDataEnabled, updateAnchorWindow]);
 
   useEffect(() => {
     if (!tailReady || anchor) return;
@@ -675,7 +701,9 @@ export function useMessages(
     const exposedIds = new Set(tailLoadedNewestFirst.map((row) => row.id));
     const rowsToExpose: MessageRow[] = [];
     if (previous.length > 0) {
-      const shiftedOut = previous.filter((row) => !currentTailIds.has(row.id) && !observedDeletions.has(row.id));
+      const shiftedOut = previous.filter(
+        (row) => !currentTailIds.has(row.id) && !observedDeletions.has(row.id),
+      );
       if (shiftedOut.length > 0) {
         rowsToExpose.push(...shiftedOut);
         for (const row of shiftedOut) exposedIds.add(row.id);
@@ -700,20 +728,22 @@ export function useMessages(
             const pageResult = await db
               .select()
               .from(messages)
-              .where(and(
-                base,
-                or(
-                  lt(messages.orderAt, cursor.orderAt),
-                  and(eq(messages.orderAt, cursor.orderAt), gt(messages.id, cursor.id)),
-                ),
-                or(
-                  gt(messages.orderAt, previousNewest.orderAt),
-                  and(
-                    eq(messages.orderAt, previousNewest.orderAt),
-                    lt(messages.id, previousNewest.id),
+              .where(
+                and(
+                  base,
+                  or(
+                    lt(messages.orderAt, cursor.orderAt),
+                    and(eq(messages.orderAt, cursor.orderAt), gt(messages.id, cursor.id)),
+                  ),
+                  or(
+                    gt(messages.orderAt, previousNewest.orderAt),
+                    and(
+                      eq(messages.orderAt, previousNewest.orderAt),
+                      lt(messages.id, previousNewest.id),
+                    ),
                   ),
                 ),
-              ))
+              )
               .orderBy(desc(messages.orderAt), asc(messages.id))
               .limit(MESSAGE_HISTORY_FETCH_SIZE + 1);
             if (tailGapGenerationRef.current !== generation) return;
@@ -775,11 +805,20 @@ export function useMessages(
       );
       return;
     }
-    void readOlderMessageBoundary(oldestMessage).then((createdAt) => {
-      if (boundaryLoadGenerationRef.current !== generation) return;
-      startTransition(() => setTailOlderBoundary(createdAt));
-    }).catch(() => {});
-  }, [anchor, liveDataEnabled, readOlderMessageBoundary, tailNewestFirst, tailOlderPrefetch, tailReady]);
+    void readOlderMessageBoundary(oldestMessage)
+      .then((createdAt) => {
+        if (boundaryLoadGenerationRef.current !== generation) return;
+        startTransition(() => setTailOlderBoundary(createdAt));
+      })
+      .catch(() => {});
+  }, [
+    anchor,
+    liveDataEnabled,
+    readOlderMessageBoundary,
+    tailNewestFirst,
+    tailOlderPrefetch,
+    tailReady,
+  ]);
 
   useEffect(() => {
     if (!anchor || !activeAnchorWindow?.loaded) return;
@@ -789,20 +828,22 @@ export function useMessages(
       startTransition(() => setAnchorOlderBoundary(null));
       return;
     }
-    const cachedBoundary = activeAnchorWindow.olderPrefetch.find(
-      (row) => row.kind !== 7,
-    );
+    const cachedBoundary = activeAnchorWindow.olderPrefetch.find((row) => row.kind !== 7);
     if (cachedBoundary) {
-      startTransition(() => setAnchorOlderBoundary({
-        createdAt: cachedBoundary.createdAt,
-        senderPubkey: cachedBoundary.senderPubkey,
-      }));
+      startTransition(() =>
+        setAnchorOlderBoundary({
+          createdAt: cachedBoundary.createdAt,
+          senderPubkey: cachedBoundary.senderPubkey,
+        }),
+      );
       return;
     }
-    void readOlderMessageBoundary(oldestMessage).then((createdAt) => {
-      if (boundaryLoadGenerationRef.current !== generation) return;
-      startTransition(() => setAnchorOlderBoundary(createdAt));
-    }).catch(() => {});
+    void readOlderMessageBoundary(oldestMessage)
+      .then((createdAt) => {
+        if (boundaryLoadGenerationRef.current !== generation) return;
+        startTransition(() => setAnchorOlderBoundary(createdAt));
+      })
+      .catch(() => {});
   }, [
     activeAnchorWindow?.loaded,
     activeAnchorWindow?.olderPrefetch,
@@ -838,22 +879,43 @@ export function useMessages(
 
   const retainedAscending = useMemo(() => {
     if (anchor) return [...olderRows].reverse().concat(newerRows);
-    if (visibleTailPreviews.length) return mergeNewestFirstRows(tailNewestFirst, visibleTailPreviews).reverse();
+    if (visibleTailPreviews.length)
+      return mergeNewestFirstRows(tailNewestFirst, visibleTailPreviews).reverse();
     if (tailWindow.prepared?.rowsNewestFirst === tailRows && tailHistory.length === 0) {
       return tailWindow.prepared.rowsAscending;
     }
     return [...tailNewestFirst].reverse();
-  }, [anchor, newerRows, olderRows, tailHistory.length, tailNewestFirst, tailRows, tailWindow.prepared, visibleTailPreviews]);
+  }, [
+    anchor,
+    newerRows,
+    olderRows,
+    tailHistory.length,
+    tailNewestFirst,
+    tailRows,
+    tailWindow.prepared,
+    visibleTailPreviews,
+  ]);
   const retainedForDeletionCheck = useRef({
-    tailRows, tailHistory, tailOlderPrefetch, anchorWindows, visibleTailPreviews,
+    tailRows,
+    tailHistory,
+    tailOlderPrefetch,
+    anchorWindows,
+    visibleTailPreviews,
   });
   useLayoutEffect(() => {
-    retainedForDeletionCheck.current = { tailRows, tailHistory, tailOlderPrefetch, anchorWindows, visibleTailPreviews };
+    retainedForDeletionCheck.current = {
+      tailRows,
+      tailHistory,
+      tailOlderPrefetch,
+      anchorWindows,
+      visibleTailPreviews,
+    };
   }, [tailRows, tailHistory, tailOlderPrefetch, anchorWindows, visibleTailPreviews]);
   useEffect(() => {
     let active = true;
     const unsubscribe = platform.database.addChangeListener(({ external, tableName }) => {
-      if (!external || (tableName && tableName !== 'message_deletions' && tableName !== 'messages')) return;
+      if (!external || (tableName && tableName !== 'message_deletions' && tableName !== 'messages'))
+        return;
       // The notification extension runs in a different JS runtime, so it can
       // only signal a database change. Check retained IDs, not the full thread.
       const retained = retainedForDeletionCheck.current;
@@ -868,17 +930,24 @@ export function useMessages(
       void (async () => {
         const deletedIds: string[] = [];
         for (let offset = 0; offset < ids.length && active; offset += 250) {
-          const rows = await db.select({ id: messages.id }).from(messages).where(and(
-            eq(messages.accountPubkey, accountPubkey),
-            eq(messages.deleted, true),
-            inArray(messages.id, ids.slice(offset, offset + 250)),
-          ));
+          const rows = await db
+            .select({ id: messages.id })
+            .from(messages)
+            .where(
+              and(
+                eq(messages.accountPubkey, accountPubkey),
+                eq(messages.deleted, true),
+                inArray(messages.id, ids.slice(offset, offset + 250)),
+              ),
+            );
           deletedIds.push(...rows.map((row) => row.id));
         }
         if (active && deletedIds.length) {
-          setObservedDeletions((previous) => deletedIds.every((id) => previous.has(id))
-            ? previous
-            : new Set([...previous, ...deletedIds]));
+          setObservedDeletions((previous) =>
+            deletedIds.every((id) => previous.has(id))
+              ? previous
+              : new Set([...previous, ...deletedIds]),
+          );
         }
       })().catch(() => {});
     });
@@ -917,11 +986,14 @@ export function useMessages(
   useLayoutEffect(() => {
     if (!hasRunningDeadline) return;
     const refresh = () => setExpiryNow(Date.now());
-    const offAppState = platform.appState.addChangeListener(state => {
+    const offAppState = platform.appState.addChangeListener((state) => {
       if (state === 'active') refresh();
     });
     const offReturn = platform.notifications.addUserReturnedListener(refresh);
-    return () => { offAppState(); offReturn(); };
+    return () => {
+      offAppState();
+      offReturn();
+    };
   }, [hasRunningDeadline]);
   useLayoutEffect(() => {
     if (!Number.isFinite(nextDeadline)) return;
@@ -935,21 +1007,24 @@ export function useMessages(
     return () => clearTimeout(timer);
   }, [expiryNow, nextDeadline]);
   const ascending = useMemo(
-    () => deletedMessageIds.size
-      ? retainedAscending.filter((row) => !deletedMessageIds.has(row.id))
-      : retainedAscending,
+    () =>
+      deletedMessageIds.size
+        ? retainedAscending.filter((row) => !deletedMessageIds.has(row.id))
+        : retainedAscending,
     [deletedMessageIds, retainedAscending],
   );
   const bubbleMessages = useMemo(
-    () => !anchor && tailWindow.prepared?.rowsAscending === ascending
-      ? tailWindow.prepared.messagesAscending
-      : ascending.filter((row) => row.kind !== 7),
+    () =>
+      !anchor && tailWindow.prepared?.rowsAscending === ascending
+        ? tailWindow.prepared.messagesAscending
+        : ascending.filter((row) => row.kind !== 7),
     [anchor, ascending, tailWindow.prepared],
   );
   const reactionsByMessageId = useMemo(
-    () => !anchor && tailWindow.prepared?.rowsAscending === ascending
-      ? tailWindow.prepared.reactionsByMessageId
-      : aggregateReactionsByTarget(ascending, selfPubkey, proximity),
+    () =>
+      !anchor && tailWindow.prepared?.rowsAscending === ascending
+        ? tailWindow.prepared.reactionsByMessageId
+        : aggregateReactionsByTarget(ascending, selfPubkey, proximity),
     [anchor, ascending, proximity, selfPubkey, tailWindow.prepared],
   );
   // Only the navigation-warmed tail is prepared eagerly. Historical batches
@@ -958,145 +1033,126 @@ export function useMessages(
   // parsing all 60 newly inserted messages in the insertion commit.
   const presentationsByMessageId =
     tailWindow.prepared?.presentationsByMessageId ?? EMPTY_PRESENTATIONS;
-  const bubbleRenderItemsById =
-    tailWindow.prepared?.bubbleRenderItemsById ?? EMPTY_RENDER_ITEMS;
+  const bubbleRenderItemsById = tailWindow.prepared?.bubbleRenderItemsById ?? EMPTY_RENDER_ITEMS;
 
   const hasMore = anchor
-    ? (activeAnchorWindow?.olderPrefetch.length ?? 0) > 0 ||
-      !!activeAnchorWindow?.olderHasMore
+    ? (activeAnchorWindow?.olderPrefetch.length ?? 0) > 0 || !!activeAnchorWindow?.olderHasMore
     : tailOlderPrefetch.length > 0 || tailHasMore;
   const hasMoreNewer = anchor
-    ? (activeAnchorWindow?.newerPrefetch.length ?? 0) > 0 ||
-      !!activeAnchorWindow?.newerHasMore
+    ? (activeAnchorWindow?.newerPrefetch.length ?? 0) > 0 || !!activeAnchorWindow?.newerHasMore
     : false;
   const tailCachedBoundary = useMemo((): MessageBoundary | undefined => {
     const cached = tailOlderPrefetch.find((row) => row.kind !== 7);
-    return cached
-      ? { createdAt: cached.createdAt, senderPubkey: cached.senderPubkey }
-      : undefined;
+    return cached ? { createdAt: cached.createdAt, senderPubkey: cached.senderPubkey } : undefined;
   }, [tailOlderPrefetch]);
   const anchorCachedBoundary = useMemo((): MessageBoundary | undefined => {
     const cached = activeAnchorWindow?.olderPrefetch.find((row) => row.kind !== 7);
-    return cached
-      ? { createdAt: cached.createdAt, senderPubkey: cached.senderPubkey }
-      : undefined;
+    return cached ? { createdAt: cached.createdAt, senderPubkey: cached.senderPubkey } : undefined;
   }, [activeAnchorWindow?.olderPrefetch]);
   const oldestBoundary = anchor
-    ? anchorCachedBoundary ?? anchorOlderBoundary
-    : tailCachedBoundary ?? tailOlderBoundary;
+    ? (anchorCachedBoundary ?? anchorOlderBoundary)
+    : (tailCachedBoundary ?? tailOlderBoundary);
   // Anchored mode needs both sides in before a jump positions, so the target's
   // index is final. Readiness is keyed because live-query state survives deps.
-  const windowLoaded = anchor ? !!activeAnchorWindow?.loaded : tailReady && (!needsTailPreview || previewReady);
+  const windowLoaded = anchor
+    ? !!activeAnchorWindow?.loaded
+    : tailReady && (!needsTailPreview || previewReady);
 
-  const requestAnchorHistory = useCallback((
-    side: 'older' | 'newer',
-    revealOnArrival: boolean,
-  ) => {
-    if (!anchorKey || !liveDataEnabled) return;
-    const current = anchorWindowsRef.current.get(anchorKey);
-    if (!current?.loaded) return;
-    const requestKey = side === 'older'
-      ? 'olderRequestInFlight'
-      : 'newerRequestInFlight';
-    const revealKey = side === 'older'
-      ? 'revealOlderOnArrival'
-      : 'revealNewerOnArrival';
-    const hasMoreKey = side === 'older' ? 'olderHasMore' : 'newerHasMore';
-    const failedKey = side === 'older' ? 'olderPrefetchFailed' : 'newerPrefetchFailed';
-    const rowsKey = side === 'older' ? 'olderRows' : 'newerRows';
-    const prefetchKey = side === 'older' ? 'olderPrefetch' : 'newerPrefetch';
+  const requestAnchorHistory = useCallback(
+    (side: 'older' | 'newer', revealOnArrival: boolean) => {
+      if (!anchorKey || !liveDataEnabled) return;
+      const current = anchorWindowsRef.current.get(anchorKey);
+      if (!current?.loaded) return;
+      const requestKey = side === 'older' ? 'olderRequestInFlight' : 'newerRequestInFlight';
+      const revealKey = side === 'older' ? 'revealOlderOnArrival' : 'revealNewerOnArrival';
+      const hasMoreKey = side === 'older' ? 'olderHasMore' : 'newerHasMore';
+      const failedKey = side === 'older' ? 'olderPrefetchFailed' : 'newerPrefetchFailed';
+      const rowsKey = side === 'older' ? 'olderRows' : 'newerRows';
+      const prefetchKey = side === 'older' ? 'olderPrefetch' : 'newerPrefetch';
 
-    if (current[requestKey]) {
-      if (revealOnArrival && !current[revealKey]) {
-        updateAnchorWindow(anchorKey, (window) => ({
-          ...window!,
-          [revealKey]: true,
-        }));
+      if (current[requestKey]) {
+        if (revealOnArrival && !current[revealKey]) {
+          updateAnchorWindow(anchorKey, (window) => ({
+            ...window!,
+            [revealKey]: true,
+          }));
+        }
+        return;
       }
-      return;
-    }
-    if (!current[hasMoreKey]) return;
-    const cursorRows = current[prefetchKey];
-    const visibleRows = current[rowsKey];
-    const cursor = cursorRows[cursorRows.length - 1] ?? visibleRows[visibleRows.length - 1];
-    if (!cursor) return;
+      if (!current[hasMoreKey]) return;
+      const cursorRows = current[prefetchKey];
+      const visibleRows = current[rowsKey];
+      const cursor = cursorRows[cursorRows.length - 1] ?? visibleRows[visibleRows.length - 1];
+      if (!cursor) return;
 
-    updateAnchorWindow(anchorKey, (window) => ({
-      ...window!,
-      [requestKey]: true,
-      [revealKey]: revealOnArrival,
-      [failedKey]: false,
-    }));
-    const cursorCondition = side === 'older'
-      ? or(
-          lt(messages.orderAt, cursor.orderAt),
-          and(eq(messages.orderAt, cursor.orderAt), gt(messages.id, cursor.id)),
+      updateAnchorWindow(anchorKey, (window) => ({
+        ...window!,
+        [requestKey]: true,
+        [revealKey]: revealOnArrival,
+        [failedKey]: false,
+      }));
+      const cursorCondition =
+        side === 'older'
+          ? or(
+              lt(messages.orderAt, cursor.orderAt),
+              and(eq(messages.orderAt, cursor.orderAt), gt(messages.id, cursor.id)),
+            )
+          : or(
+              gt(messages.orderAt, cursor.orderAt),
+              and(eq(messages.orderAt, cursor.orderAt), lt(messages.id, cursor.id)),
+            );
+      void db
+        .select()
+        .from(messages)
+        .where(and(base, cursorCondition))
+        .orderBy(
+          side === 'older' ? desc(messages.orderAt) : asc(messages.orderAt),
+          side === 'older' ? asc(messages.id) : desc(messages.id),
         )
-      : or(
-          gt(messages.orderAt, cursor.orderAt),
-          and(eq(messages.orderAt, cursor.orderAt), lt(messages.id, cursor.id)),
-        );
-    void db
-      .select()
-      .from(messages)
-      .where(and(base, cursorCondition))
-      .orderBy(
-        side === 'older' ? desc(messages.orderAt) : asc(messages.orderAt),
-        side === 'older' ? asc(messages.id) : desc(messages.id),
-      )
-      .limit(MESSAGE_HISTORY_FETCH_SIZE + 1)
-      .then((result) => {
-        const page = result.slice(0, MESSAGE_HISTORY_FETCH_SIZE);
-        // Reply previews may hydrate independently. Holding the history page
-        // behind this second SQLite read can exhaust the prefetched row buffer
-        // during a fast fling even though the page itself is already available.
-        void hydrateReplyTargets(page);
-        const latest = anchorWindowsRef.current.get(anchorKey);
-        if (!latest) return;
-        const currentPrefetch = latest[prefetchKey];
-        const expanded = side === 'older'
-          ? mergeNewestFirstRows(currentPrefetch, page)
-          : mergeNewestFirstRows(
-              [...currentPrefetch].reverse(),
-              [...page].reverse(),
-            ).reverse();
-        const shouldReveal = latest[revealKey];
-        const revealed = shouldReveal
-          ? expanded.slice(0, MESSAGES_PAGE_SIZE)
-          : [];
-        const prefetched = shouldReveal
-          ? expanded.slice(revealed.length)
-          : expanded;
-        updateAnchorWindow(anchorKey, (window) => ({
-          ...window!,
-          [rowsKey]: side === 'older'
-            ? mergeNewestFirstRows(window![rowsKey], revealed)
-            : mergeNewestFirstRows(
-                [...window![rowsKey]].reverse(),
-                [...revealed].reverse(),
-              ).reverse(),
-          [prefetchKey]: prefetched,
-          [hasMoreKey]: result.length > MESSAGE_HISTORY_FETCH_SIZE,
-          [requestKey]: false,
-          [revealKey]: false,
-          [failedKey]: false,
-        }));
-      })
-      .catch(() => {
-        updateAnchorWindow(anchorKey, (window) => ({
-          ...window!,
-          [requestKey]: false,
-          [revealKey]: false,
-          [failedKey]: true,
-        }));
-      });
-  }, [
-    anchorKey,
-    base,
-    hydrateReplyTargets,
-    liveDataEnabled,
-    updateAnchorWindow,
-  ]);
+        .limit(MESSAGE_HISTORY_FETCH_SIZE + 1)
+        .then((result) => {
+          const page = result.slice(0, MESSAGE_HISTORY_FETCH_SIZE);
+          // Reply previews may hydrate independently. Holding the history page
+          // behind this second SQLite read can exhaust the prefetched row buffer
+          // during a fast fling even though the page itself is already available.
+          void hydrateReplyTargets(page);
+          const latest = anchorWindowsRef.current.get(anchorKey);
+          if (!latest) return;
+          const currentPrefetch = latest[prefetchKey];
+          const expanded =
+            side === 'older'
+              ? mergeNewestFirstRows(currentPrefetch, page)
+              : mergeNewestFirstRows([...currentPrefetch].reverse(), [...page].reverse()).reverse();
+          const shouldReveal = latest[revealKey];
+          const revealed = shouldReveal ? expanded.slice(0, MESSAGES_PAGE_SIZE) : [];
+          const prefetched = shouldReveal ? expanded.slice(revealed.length) : expanded;
+          updateAnchorWindow(anchorKey, (window) => ({
+            ...window!,
+            [rowsKey]:
+              side === 'older'
+                ? mergeNewestFirstRows(window![rowsKey], revealed)
+                : mergeNewestFirstRows(
+                    [...window![rowsKey]].reverse(),
+                    [...revealed].reverse(),
+                  ).reverse(),
+            [prefetchKey]: prefetched,
+            [hasMoreKey]: result.length > MESSAGE_HISTORY_FETCH_SIZE,
+            [requestKey]: false,
+            [revealKey]: false,
+            [failedKey]: false,
+          }));
+        })
+        .catch(() => {
+          updateAnchorWindow(anchorKey, (window) => ({
+            ...window!,
+            [requestKey]: false,
+            [revealKey]: false,
+            [failedKey]: true,
+          }));
+        });
+    },
+    [anchorKey, base, hydrateReplyTargets, liveDataEnabled, updateAnchorWindow],
+  );
 
   useEffect(() => {
     if (!anchorKey || !activeAnchorWindow?.loaded) return;
@@ -1116,71 +1172,72 @@ export function useMessages(
     }
   }, [activeAnchorWindow, anchorKey, requestAnchorHistory]);
 
-  const prefetchTailHistory = useCallback((revealOnArrival: boolean) => {
-    if (anchor || !liveDataEnabled) return;
-    if (revealOnArrival) {
-      tailRevealAfterPrefetchRef.current = true;
-      tailLoadingRef.current = true;
-      setTailLoadingOlder(true);
-    }
-    if (tailPrefetchingRef.current || !tailHasMore) return;
+  const prefetchTailHistory = useCallback(
+    (revealOnArrival: boolean) => {
+      if (anchor || !liveDataEnabled) return;
+      if (revealOnArrival) {
+        tailRevealAfterPrefetchRef.current = true;
+        tailLoadingRef.current = true;
+        setTailLoadingOlder(true);
+      }
+      if (tailPrefetchingRef.current || !tailHasMore) return;
 
-    const cachedRows = tailOlderPrefetchRef.current;
-    const loadedRows = tailLoadedNewestFirstRef.current;
-    const cursor = cachedRows[cachedRows.length - 1] ?? loadedRows[loadedRows.length - 1];
-    if (!cursor) {
-      tailRevealAfterPrefetchRef.current = false;
-      tailLoadingRef.current = false;
-      setTailLoadingOlder(false);
-      return;
-    }
-
-    tailPrefetchingRef.current = true;
-    boundaryLoadGenerationRef.current += 1;
-    const generation = ++tailLoadGenerationRef.current;
-    const cursorCondition = or(
-      lt(messages.orderAt, cursor.orderAt),
-      and(eq(messages.orderAt, cursor.orderAt), gt(messages.id, cursor.id)),
-    );
-    void db
-      .select()
-      .from(messages)
-      .where(and(base, cursorCondition))
-      .orderBy(desc(messages.orderAt), asc(messages.id))
-      .limit(MESSAGE_HISTORY_FETCH_SIZE + 1)
-      .then((rows) => {
-        if (tailLoadGenerationRef.current !== generation) return;
-        const page = rows.slice(0, MESSAGE_HISTORY_FETCH_SIZE);
-        // Keep the cursor page available independently from reply-preview
-        // hydration. The 30-row prefetch threshold normally gives the latter
-        // ample time to finish before those bubbles become visible.
-        void hydrateReplyTargets(page);
-        if (tailLoadGenerationRef.current !== generation) return;
-        const expanded = mergeNewestFirstRows(tailOlderPrefetchRef.current, page);
-        const shouldReveal = tailRevealAfterPrefetchRef.current;
-        const revealed = shouldReveal
-          ? expanded.slice(0, MESSAGE_HISTORY_APPEND_SIZE)
-          : [];
-        const prefetched = shouldReveal ? expanded.slice(revealed.length) : expanded;
-        tailPageCommitPendingRef.current = true;
-        tailOlderPrefetchRef.current = prefetched;
-        startTransition(() => {
-          if (revealed.length > 0) {
-            setTailHistory((current) => mergeNewestFirstRows(current, revealed));
-          }
-          setTailOlderPrefetch(prefetched);
-          setTailHasMore(rows.length > MESSAGE_HISTORY_FETCH_SIZE);
-        });
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (tailLoadGenerationRef.current !== generation) return;
-        tailPrefetchingRef.current = false;
+      const cachedRows = tailOlderPrefetchRef.current;
+      const loadedRows = tailLoadedNewestFirstRef.current;
+      const cursor = cachedRows[cachedRows.length - 1] ?? loadedRows[loadedRows.length - 1];
+      if (!cursor) {
         tailRevealAfterPrefetchRef.current = false;
         tailLoadingRef.current = false;
-        startTransition(() => setTailLoadingOlder(false));
-      });
-  }, [anchor, base, hydrateReplyTargets, liveDataEnabled, tailHasMore]);
+        setTailLoadingOlder(false);
+        return;
+      }
+
+      tailPrefetchingRef.current = true;
+      boundaryLoadGenerationRef.current += 1;
+      const generation = ++tailLoadGenerationRef.current;
+      const cursorCondition = or(
+        lt(messages.orderAt, cursor.orderAt),
+        and(eq(messages.orderAt, cursor.orderAt), gt(messages.id, cursor.id)),
+      );
+      void db
+        .select()
+        .from(messages)
+        .where(and(base, cursorCondition))
+        .orderBy(desc(messages.orderAt), asc(messages.id))
+        .limit(MESSAGE_HISTORY_FETCH_SIZE + 1)
+        .then((rows) => {
+          if (tailLoadGenerationRef.current !== generation) return;
+          const page = rows.slice(0, MESSAGE_HISTORY_FETCH_SIZE);
+          // Keep the cursor page available independently from reply-preview
+          // hydration. The 30-row prefetch threshold normally gives the latter
+          // ample time to finish before those bubbles become visible.
+          void hydrateReplyTargets(page);
+          if (tailLoadGenerationRef.current !== generation) return;
+          const expanded = mergeNewestFirstRows(tailOlderPrefetchRef.current, page);
+          const shouldReveal = tailRevealAfterPrefetchRef.current;
+          const revealed = shouldReveal ? expanded.slice(0, MESSAGE_HISTORY_APPEND_SIZE) : [];
+          const prefetched = shouldReveal ? expanded.slice(revealed.length) : expanded;
+          tailPageCommitPendingRef.current = true;
+          tailOlderPrefetchRef.current = prefetched;
+          startTransition(() => {
+            if (revealed.length > 0) {
+              setTailHistory((current) => mergeNewestFirstRows(current, revealed));
+            }
+            setTailOlderPrefetch(prefetched);
+            setTailHasMore(rows.length > MESSAGE_HISTORY_FETCH_SIZE);
+          });
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (tailLoadGenerationRef.current !== generation) return;
+          tailPrefetchingRef.current = false;
+          tailRevealAfterPrefetchRef.current = false;
+          tailLoadingRef.current = false;
+          startTransition(() => setTailLoadingOlder(false));
+        });
+    },
+    [anchor, base, hydrateReplyTargets, liveDataEnabled, tailHasMore],
+  );
 
   useEffect(() => {
     if (
@@ -1301,12 +1358,10 @@ export function useMessages(
     loadNewer,
     hasMore,
     loadingOlder: anchor
-      ? !!activeAnchorWindow?.olderRequestInFlight &&
-        activeAnchorWindow.revealOlderOnArrival
+      ? !!activeAnchorWindow?.olderRequestInFlight && activeAnchorWindow.revealOlderOnArrival
       : tailLoadingOlder,
     loadingNewer: anchor
-      ? !!activeAnchorWindow?.newerRequestInFlight &&
-        activeAnchorWindow.revealNewerOnArrival
+      ? !!activeAnchorWindow?.newerRequestInFlight && activeAnchorWindow.revealNewerOnArrival
       : false,
     hasMoreNewer,
     oldestBoundary,

@@ -1,7 +1,10 @@
 import { platform } from '@/platform';
 import type { PushDevice } from '@/platform/ports/push-notifications';
 import { buildSigner, listAccounts } from '@/services/account/account-access';
-import { getDevicePreference, setDevicePreference } from '@/services/preferences/device-preferences.service';
+import {
+  getDevicePreference,
+  setDevicePreference,
+} from '@/services/preferences/device-preferences.service';
 import { loadAccountDmRelays } from '@/services/relay/local-relay-settings';
 
 import { mutatePushDevice, PushApiError, supportsPush } from './push-api';
@@ -20,10 +23,19 @@ type Registration = PushDevice & {
 function pushOrigin(relay: string): string | null {
   try {
     const url = new URL(relay);
-    if (url.protocol !== 'wss:' || url.username || url.password ||
-      url.pathname !== '/' || url.search || url.hash) return null;
+    if (
+      url.protocol !== 'wss:' ||
+      url.username ||
+      url.password ||
+      url.pathname !== '/' ||
+      url.search ||
+      url.hash
+    )
+      return null;
     return `https://${url.host}`;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 export class PushRegistrationService {
@@ -87,12 +99,15 @@ export class PushRegistrationService {
     if (!this.loading) {
       this.loading = (async () => {
         const [stored, installationId] = await Promise.all([
-          getDevicePreference(STATE_KEY), getDevicePreference(INSTALLATION_KEY),
+          getDevicePreference(STATE_KEY),
+          getDevicePreference(INSTALLATION_KEY),
         ]);
         // Corruption must not silently discard a pending revocation.
-        this.registrations = stored ? JSON.parse(stored) as Registration[] : [];
+        this.registrations = stored ? (JSON.parse(stored) as Registration[]) : [];
         this.installationId = installationId;
-      })().finally(() => { this.loading = null; });
+      })().finally(() => {
+        this.loading = null;
+      });
     }
     await this.loading;
   }
@@ -116,7 +131,9 @@ export class PushRegistrationService {
       await mutatePushDevice(signer, registration.origin, this.installationId, null);
       this.registrations = this.registrations!.filter((entry) => entry !== registration);
       await this.save();
-    } finally { await signer.destroy?.(); }
+    } finally {
+      await signer.destroy?.();
+    }
   }
 
   private async sync(): Promise<void> {
@@ -126,23 +143,34 @@ export class PushRegistrationService {
       // An explicit toggle during the storage read has precedence.
       if (this.enabled === null) this.enabled = enabled;
     }
-    const granted = this.enabled && await platform.notifications.hasPermission();
+    const granted = this.enabled && (await platform.notifications.hasPermission());
     const desired = new Map<string, Set<string>>();
     if (granted) {
       for (const account of await listAccounts()) {
         if (this.removingAccounts.has(account.pubkey)) continue;
-        desired.set(account.pubkey, new Set((await loadAccountDmRelays(account.pubkey))
-          .map(pushOrigin).filter((origin): origin is string => origin !== null)));
+        desired.set(
+          account.pubkey,
+          new Set(
+            (await loadAccountDmRelays(account.pubkey))
+              .map(pushOrigin)
+              .filter((origin): origin is string => origin !== null),
+          ),
+        );
       }
     }
     for (const entry of this.registrations!) {
-      if (!this.enabled || !desired.get(entry.accountPubkey)?.has(entry.origin)) entry.revoke = true;
+      if (!this.enabled || !desired.get(entry.accountPubkey)?.has(entry.origin))
+        entry.revoke = true;
     }
     await this.save();
     let failure: unknown;
     for (const entry of [...this.registrations!]) {
       if (!entry.revoke) continue;
-      try { await this.revoke(entry); } catch (error) { failure = error; }
+      try {
+        await this.revoke(entry);
+      } catch (error) {
+        failure = error;
+      }
     }
     if (!this.enabled || !granted) {
       await platform.pushNotifications.unregister();
@@ -160,11 +188,18 @@ export class PushRegistrationService {
       for (const origin of origins) {
         if (!this.enabled) return;
         if (this.removingAccounts.has(accountPubkey)) break;
-        let entry = this.registrations!.find((row) => row.accountPubkey === accountPubkey && row.origin === origin);
+        let entry = this.registrations!.find(
+          (row) => row.accountPubkey === accountPubkey && row.origin === origin,
+        );
         if (entry?.revoke) continue;
-        if (entry?.confirmed && entry.token === device.token && entry.environment === device.environment) continue;
+        if (
+          entry?.confirmed &&
+          entry.token === device.token &&
+          entry.environment === device.environment
+        )
+          continue;
         try {
-          if (!await this.supported(origin) || !this.enabled) continue;
+          if (!(await this.supported(origin)) || !this.enabled) continue;
           const signer = await buildSigner(accountPubkey);
           try {
             if (!this.enabled || this.removingAccounts.has(accountPubkey)) break;
@@ -175,12 +210,21 @@ export class PushRegistrationService {
             // Write ahead: a lost PUT response still requires DELETE on opt-out.
             await this.save();
             if (!this.enabled || this.removingAccounts.has(accountPubkey)) break;
-            await mutatePushDevice(signer, origin, this.installationId, device,
-              () => this.enabled === true && !this.removingAccounts.has(accountPubkey));
+            await mutatePushDevice(
+              signer,
+              origin,
+              this.installationId,
+              device,
+              () => this.enabled === true && !this.removingAccounts.has(accountPubkey),
+            );
             entry.confirmed = true;
             await this.save();
-          } finally { await signer.destroy?.(); }
-        } catch (error) { failure = error; }
+          } finally {
+            await signer.destroy?.();
+          }
+        } catch (error) {
+          failure = error;
+        }
       }
     }
     if (failure) throw failure;
@@ -198,7 +242,9 @@ export class PushRegistrationService {
     return this.enqueue(async () => {
       await this.load();
       const entries = this.registrations!.filter((entry) => entry.accountPubkey === accountPubkey);
-      entries.forEach((entry) => { entry.revoke = true; });
+      entries.forEach((entry) => {
+        entry.revoke = true;
+      });
       await this.save();
       for (const entry of entries) await this.revoke(entry);
     });

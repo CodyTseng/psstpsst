@@ -36,7 +36,9 @@ export function FileDropZone({ children, enabled, onDropFiles, title, hint, icon
               alignItems: 'center',
               justifyContent: 'center',
               paddingHorizontal: spacing.xl,
-            }, { pointerEvents: 'none' }]}
+            },
+            { pointerEvents: 'none' },
+          ]}
         >
           <AppCard
             style={{

@@ -9,15 +9,30 @@ import { MediaViewerTopBar } from '../MediaViewerTopBar';
 jest.mock('@/components/common/ZoomableImage', () => ({ IMAGE_MAX_SCALE: 4 }));
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
-  default: { View: jest.requireActual('react-native').View, createAnimatedComponent: (component: unknown) => component },
+  default: {
+    View: jest.requireActual('react-native').View,
+    createAnimatedComponent: (component: unknown) => component,
+  },
   Easing: { bezier: () => (value: number) => value, out: () => (value: number) => value },
   ReduceMotion: { System: 'system' },
   LinearTransition: {
-    duration() { return this; }, easing() { return this; }, reduceMotion() { return this; },
+    duration() {
+      return this;
+    },
+    easing() {
+      return this;
+    },
+    reduceMotion() {
+      return this;
+    },
   },
 }));
-jest.mock('lucide-react-native/icons/minus', () => ({ __esModule: true, default: () => null }), { virtual: true });
-jest.mock('lucide-react-native/icons/plus', () => ({ __esModule: true, default: () => null }), { virtual: true });
+jest.mock('lucide-react-native/icons/minus', () => ({ __esModule: true, default: () => null }), {
+  virtual: true,
+});
+jest.mock('lucide-react-native/icons/plus', () => ({ __esModule: true, default: () => null }), {
+  virtual: true,
+});
 
 jest.mock(
   '@solar-icons/react-native/category/arrows-action/Linear/DownloadMinimalistic',
@@ -25,11 +40,9 @@ jest.mock(
   { virtual: true },
 );
 
-jest.mock(
-  'lucide-react-native/icons/x',
-  () => ({ __esModule: true, default: () => null }),
-  { virtual: true },
-);
+jest.mock('lucide-react-native/icons/x', () => ({ __esModule: true, default: () => null }), {
+  virtual: true,
+});
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -38,8 +51,7 @@ jest.mock('react-i18next', () => ({
 }));
 
 jest.mock('@/stores/theme.store', () => ({
-  useThemeStore: (selector: (state: { accent: 'blue' }) => unknown) =>
-    selector({ accent: 'blue' }),
+  useThemeStore: (selector: (state: { accent: 'blue' }) => unknown) => selector({ accent: 'blue' }),
 }));
 
 jest.mock('react-native-safe-area-context', () => ({
@@ -50,7 +62,9 @@ let mockInsets = { top: 12, right: 0, bottom: 0, left: 0 };
 describe('MediaViewerTopBar', () => {
   let renderer: ReactTestRenderer | undefined;
 
-  beforeEach(() => { mockInsets = { top: 12, right: 0, bottom: 0, left: 0 }; });
+  beforeEach(() => {
+    mockInsets = { top: 12, right: 0, bottom: 0, left: 0 };
+  });
 
   afterEach(() => {
     act(() => renderer?.unmount());
@@ -59,9 +73,7 @@ describe('MediaViewerTopBar', () => {
 
   it('uses the title-bar rail and places close before save', () => {
     act(() => {
-      renderer = create(
-        <MediaViewerTopBar onClose={jest.fn()} onSave={jest.fn()} />,
-      );
+      renderer = create(<MediaViewerTopBar onClose={jest.fn()} onSave={jest.fn()} />);
     });
 
     const bar = renderer!.root.findAllByType(View)[0];
@@ -86,7 +98,9 @@ describe('MediaViewerTopBar', () => {
     act(() => {
       renderer = create(<MediaViewerTopBar onClose={jest.fn()} onSave={jest.fn()} />);
     });
-    expect(StyleSheet.flatten(renderer!.root.findAllByType(View)[0].props.style).paddingHorizontal).toBe(44 + spacing.lg);
+    expect(
+      StyleSheet.flatten(renderer!.root.findAllByType(View)[0].props.style).paddingHorizontal,
+    ).toBe(44 + spacing.lg);
   });
 
   it('adds one context action between close and save', () => {

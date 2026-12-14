@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, type StyleProp, View, type ViewStyle } from 'react-native';
 
-import { InteractivePressable as Pressable, isInteractiveHovered } from '@/components/common/InteractivePressable';
+import {
+  InteractivePressable as Pressable,
+  isInteractiveHovered,
+} from '@/components/common/InteractivePressable';
 import Animated, {
   runOnJS,
   useAnimatedStyle,
@@ -103,13 +106,9 @@ export function SegmentedControl<T extends string>({
       // Position and width live in one vector so they share one animation clock
       // and cannot drift a frame apart.
       indicatorGeometry.set(
-        withTiming<[number, number]>(
-          [layout.x, layout.width],
-          tabSelectionTiming,
-          (finished) => {
-            if (finished && commit) runOnJS(commitSelection)(nextValue);
-          },
-        ),
+        withTiming<[number, number]>([layout.x, layout.width], tabSelectionTiming, (finished) => {
+          if (finished && commit) runOnJS(commitSelection)(nextValue);
+        }),
       );
     },
     [commitSelection, indicatorGeometry],
@@ -161,16 +160,14 @@ export function SegmentedControl<T extends string>({
           flexDirection: 'row',
           gap: spacing.xs,
           alignSelf: compact ? 'center' : undefined,
-          maxWidth: compact ? availableWidth ?? '100%' : undefined,
+          maxWidth: compact ? (availableWidth ?? '100%') : undefined,
           borderRadius: radius.full,
           backgroundColor: usesFloatingTrack ? undefined : colors.track,
         },
         style,
       ]}
     >
-      {usesFloatingTrack ? (
-        <FloatingMaterial cornerRadius={radius.full} />
-      ) : null}
+      {usesFloatingTrack ? <FloatingMaterial cornerRadius={radius.full} /> : null}
       <Animated.View
         style={[
           {
@@ -207,10 +204,7 @@ export function SegmentedControl<T extends string>({
             onLayout={({ nativeEvent: { layout } }) => {
               const nextLayout = { x: layout.x, width: layout.width };
               const previousLayout = tabLayoutsRef.current[option.value];
-              if (
-                previousLayout?.x === nextLayout.x &&
-                previousLayout.width === nextLayout.width
-              ) {
+              if (previousLayout?.x === nextLayout.x && previousLayout.width === nextLayout.width) {
                 return;
               }
               tabLayoutsRef.current[option.value] = nextLayout;
@@ -253,7 +247,10 @@ export function SegmentedControl<T extends string>({
                   weight="medium"
                   align="center"
                   numberOfLines={compact ? 1 : undefined}
-                  style={[{ color: selected ? c.text : inactiveLabel }, compact && styles.compactLabel]}
+                  style={[
+                    { color: selected ? c.text : inactiveLabel },
+                    compact && styles.compactLabel,
+                  ]}
                 >
                   {option.label}
                 </AppText>

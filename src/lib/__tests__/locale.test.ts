@@ -1,10 +1,14 @@
 import { formattingLocale, localeRegion, withLocaleRegion } from '../locale';
 
 it.each([
-  ['zh', 'en-US', 'zh-US'], ['zh-Hant', 'en-GB', 'zh-Hant-GB'],
-  ['en', 'en-GB', 'en-GB'], ['en', 'zh-CN', 'en-CN'],
-  ['pt-BR', 'ja-JP', 'pt-BR'], ['pt-PT', 'pt-BR', 'pt-PT'],
-  ['en', 'en', 'en'], ['zh-Hant', 'en-US-u-ca-gregory', 'zh-Hant-US'],
+  ['zh', 'en-US', 'zh-US'],
+  ['zh-Hant', 'en-GB', 'zh-Hant-GB'],
+  ['en', 'en-GB', 'en-GB'],
+  ['en', 'zh-CN', 'en-CN'],
+  ['pt-BR', 'ja-JP', 'pt-BR'],
+  ['pt-PT', 'pt-BR', 'pt-PT'],
+  ['en', 'en', 'en'],
+  ['zh-Hant', 'en-US-u-ca-gregory', 'zh-Hant-US'],
 ])('combines UI %s and system %s as %s without Intl.Locale', (language, systemLocale, expected) => {
   expect(formattingLocale(language, systemLocale)).toBe(expected);
 });

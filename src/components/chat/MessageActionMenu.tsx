@@ -3,14 +3,7 @@ import { BlurView } from 'expo-blur';
 import Ellipsis from 'lucide-react-native/icons/ellipsis';
 import { type ReactNode, useContext, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Animated,
-  Easing,
-  Platform,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useKeyboardState } from 'react-native-keyboard-controller';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
@@ -19,7 +12,11 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { AppText } from '@/components/common/AppText';
 import { FloatingMaterial } from '@/components/common/FloatingMaterial';
-import { ButtonGroupFeedbackContext, groupedButtonFeedbackInset, InteractionOverlay } from '@/components/common/InteractionOverlay';
+import {
+  ButtonGroupFeedbackContext,
+  groupedButtonFeedbackInset,
+  InteractionOverlay,
+} from '@/components/common/InteractionOverlay';
 import { useFocusedOverlayDismiss } from '@/components/common/use-focused-overlay-dismiss';
 import { useOverlayPresentation } from '@/hooks/use-overlay-presentation';
 import {
@@ -190,7 +187,9 @@ function ReactionPillButton({
         justifyContent: 'center',
         backgroundColor: active
           ? c.accentSoft
-          : pressed && !buttonFeedbackInset ? c.interactionOverlay : 'transparent',
+          : pressed && !buttonFeedbackInset
+            ? c.interactionOverlay
+            : 'transparent',
       })}
     >
       {({ pressed }) => (
@@ -235,7 +234,9 @@ export function MessageActionMenu({
   const isRTL = useIsRTL();
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
-  const keyboardHeight = useKeyboardState(({ isVisible, height }) => IS_ANDROID && isVisible ? height : 0);
+  const keyboardHeight = useKeyboardState(({ isVisible, height }) =>
+    IS_ANDROID && isVisible ? height : 0,
+  );
   useFocusedOverlayDismiss(visible, onClose);
 
   // Retain the last valid render data so the *exit* animation can keep painting
@@ -298,7 +299,7 @@ export function MessageActionMenu({
     return () => window.removeEventListener('pointermove', handlePointerMove, true);
   }, [visible]);
 
-  const getCloseDuration = useEffectEvent(() => IS_ELECTRON || skipCloseAnimation ? 0 : 160);
+  const getCloseDuration = useEffectEvent(() => (IS_ELECTRON || skipCloseAnimation ? 0 : 160));
   useEffect(() => {
     if (!visible) hoverGroupRef.current?.reset();
     if (visible) {
@@ -323,10 +324,7 @@ export function MessageActionMenu({
       });
     }
   }, [visible, progress]);
-  useEffect(
-    () => () => hoverGroupRef.current?.reset(),
-    [],
-  );
+  useEffect(() => () => hoverGroupRef.current?.reset(), []);
 
   if (!mounted || !dataRef.current) return null;
 
@@ -371,15 +369,20 @@ export function MessageActionMenu({
   const pillPadding = ACTION_MENU_PADDING - pillFeedbackInset;
   const pillHeight = PILL_BUTTON_SIZE + pillPadding * 2;
   const pillSpacing = pillPadding * (pillChildCount + 1); // Outer insets and gaps between buttons.
-  const pillButtonWidth = Math.min(PILL_BUTTON_SIZE, (safeRight - safeLeft - pillSpacing) / pillChildCount);
+  const pillButtonWidth = Math.min(
+    PILL_BUTTON_SIZE,
+    (safeRight - safeLeft - pillSpacing) / pillChildCount,
+  );
   const pillW = pillSpacing + pillChildCount * pillButtonWidth;
   const safeHeight = Math.max(0, safeBottom - safeTop);
   const menuChromeHeight = actionMenuChromeHeight();
   const bubbleTop = vRect.y;
   const bubbleBottom = vRect.y + vRect.height;
   const menuMinimumHeight = menuMetrics.rowHeight + menuChromeHeight;
-  const showReactionPill = wantsReactionPill && pillButtonWidth >= PILL_MORE_ICON_SIZE && (IS_ELECTRON ||
-    safeHeight >= pillHeight + GAP + menuMinimumHeight);
+  const showReactionPill =
+    wantsReactionPill &&
+    pillButtonWidth >= PILL_MORE_ICON_SIZE &&
+    (IS_ELECTRON || safeHeight >= pillHeight + GAP + menuMinimumHeight);
   const touchMenuHeight = Math.min(menuH, safeHeight - (showReactionPill ? pillHeight + GAP : 0));
   const copyStart = isRTL ? W - vRect.x - vRect.width : vRect.x;
   const bodyStart = isRTL
@@ -555,7 +558,14 @@ export function MessageActionMenu({
       {/* Foreground cluster. pointerEvents box-none lets backdrop taps through
           everywhere except the pill/menu. */}
       <View
-        style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, pointerEvents: 'box-none' }}
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          pointerEvents: 'box-none',
+        }}
       >
         {/* The transparent Modal sits above the source message. Mirror its exact
             measured rect so a click on the source message dismisses the menu —
@@ -592,9 +602,7 @@ export function MessageActionMenu({
               // UIKit samples the backdrop while the pill scales at full opacity.
               opacity: IS_ELECTRON || IS_IOS ? 1 : popOpacity,
               pointerEvents: visible ? 'auto' : 'none',
-              transform: IS_ELECTRON
-                ? undefined
-                : [{ scale: popScale }],
+              transform: IS_ELECTRON ? undefined : [{ scale: popScale }],
               ...surfaceShadow,
             }}
           >
@@ -667,20 +675,12 @@ export function MessageActionMenu({
                         <Stop offset="1" stopColor="#fff" stopOpacity={fadeBottom ? 0 : 1} />
                       </LinearGradient>
                     </Defs>
-                    <Rect
-                      x="0"
-                      y="0"
-                      width={vRect.width}
-                      height={copyH}
-                      fill="url(#liftFade)"
-                    />
+                    <Rect x="0" y="0" width={vRect.width} height={copyH} fill="url(#liftFade)" />
                   </Svg>
                 }
               >
                 {/* Keep the full copy aligned with the visible slice. */}
-                <View style={{ marginTop: copyOffset }}>
-                  {renderLiftedMessage()}
-                </View>
+                <View style={{ marginTop: copyOffset }}>{renderLiftedMessage()}</View>
               </MaskedView>
             </View>
           ) : (
@@ -705,15 +705,15 @@ export function MessageActionMenu({
             top: menuTop,
             ...menuSide,
             opacity: IS_ELECTRON ? 1 : popOpacity,
-            transform: IS_ELECTRON
-              ? undefined
-              : [{ scale: popScale }],
+            transform: IS_ELECTRON ? undefined : [{ scale: popScale }],
           }}
         >
           <ActionMenuPanel
             density={MENU_DENSITY}
             items={menuItems}
-            scrollableHeight={menuHeight < menuH ? Math.max(0, menuHeight - menuChromeHeight) : undefined}
+            scrollableHeight={
+              menuHeight < menuH ? Math.max(0, menuHeight - menuChromeHeight) : undefined
+            }
           />
         </Animated.View>
       </View>

@@ -1,7 +1,4 @@
-import {
-  normalizeStoredQuickReactions,
-  quickReactionKey,
-} from '../quick-reaction';
+import { normalizeStoredQuickReactions, quickReactionKey } from '../quick-reaction';
 
 describe('quick reactions', () => {
   test('loads the legacy Unicode-only preference format', () => {
@@ -9,13 +6,10 @@ describe('quick reactions', () => {
   });
 
   test('loads and identifies custom emoji by shortcode and URL', () => {
-    const stored = [
-      '👍',
-      { shortcode: 'party', url: 'https://cdn.example/party.png' },
-    ];
+    const stored = ['👍', { shortcode: 'party', url: 'https://cdn.example/party.png' }];
 
     expect(normalizeStoredQuickReactions(stored)).toEqual(stored);
-    expect(quickReactionKey(stored[1] as typeof stored[1])).toBe(
+    expect(quickReactionKey(stored[1] as (typeof stored)[1])).toBe(
       quickReactionKey({
         shortcode: 'PARTY',
         url: 'https://cdn.example/party.png',
@@ -26,9 +20,7 @@ describe('quick reactions', () => {
 
   test('rejects malformed persisted custom emoji', () => {
     expect(
-      normalizeStoredQuickReactions([
-        { shortcode: 'bad shortcode', url: 'javascript:alert(1)' },
-      ]),
+      normalizeStoredQuickReactions([{ shortcode: 'bad shortcode', url: 'javascript:alert(1)' }]),
     ).toBeNull();
   });
 });

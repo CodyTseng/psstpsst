@@ -35,7 +35,12 @@ it('reports the current OS grant rather than the supported capability', async ()
 it('coalesces concurrent permission requests and returns the actual decision', async () => {
   const { permissions, native } = setup();
   let complete!: (granted: boolean) => void;
-  native.requestPermission.mockImplementation(() => new Promise(resolve => { complete = resolve; }));
+  native.requestPermission.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        complete = resolve;
+      }),
+  );
   const first = permissions.ensurePermission();
   const second = permissions.ensurePermission();
   expect(first).toBe(second);
@@ -48,7 +53,9 @@ it('coalesces concurrent permission requests and returns the actual decision', a
 
 it('does not turn a broken native bridge into a granted permission', async () => {
   const { permissions, options } = setup();
-  options.loadMacPermissions.mockImplementation(() => { throw new Error('Missing native bridge'); });
+  options.loadMacPermissions.mockImplementation(() => {
+    throw new Error('Missing native bridge');
+  });
   await expect(permissions.hasPermission()).rejects.toThrow('Missing native bridge');
   await expect(permissions.ensurePermission()).rejects.toThrow('Missing native bridge');
 });
@@ -61,12 +68,15 @@ it('opens only the fixed macOS notification settings page', async () => {
   );
 });
 
-it.each(['win32', 'linux'] as const)('preserves %s capability behavior without loading macOS code', async platform => {
-  const { permissions, options } = setup(platform);
-  await expect(permissions.hasPermission()).resolves.toBe(true);
-  await expect(permissions.ensurePermission()).resolves.toBe(true);
-  await expect(permissions.openSettings()).resolves.toBe(false);
-  expect(options.loadMacPermissions).not.toHaveBeenCalled();
-  options.isSupported.mockReturnValue(false);
-  await expect(permissions.hasPermission()).resolves.toBe(false);
-});
+it.each(['win32', 'linux'] as const)(
+  'preserves %s capability behavior without loading macOS code',
+  async (platform) => {
+    const { permissions, options } = setup(platform);
+    await expect(permissions.hasPermission()).resolves.toBe(true);
+    await expect(permissions.ensurePermission()).resolves.toBe(true);
+    await expect(permissions.openSettings()).resolves.toBe(false);
+    expect(options.loadMacPermissions).not.toHaveBeenCalled();
+    options.isSupported.mockReturnValue(false);
+    await expect(permissions.hasPermission()).resolves.toBe(false);
+  },
+);

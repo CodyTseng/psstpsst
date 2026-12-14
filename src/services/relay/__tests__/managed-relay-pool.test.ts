@@ -25,7 +25,10 @@ jest.mock('@/platform', () => ({
     },
     backgroundMessaging: {
       isAvailable: () => true,
-      addPulseListener: (listener: () => void) => { mockPulse = listener; return () => {}; },
+      addPulseListener: (listener: () => void) => {
+        mockPulse = listener;
+        return () => {};
+      },
       schedulePulse: jest.fn(async () => {}),
     },
   },
@@ -60,7 +63,11 @@ describe('ManagedRelayPool', () => {
   test('idle cleanup preserves another session on the same connection', async () => {
     const { pool, relays } = createHarness();
     const onEvent = jest.fn();
-    const stopPairing = pool.subscribe({ relays: [RELAY_A], filter: { kinds: [24133] }, onEvent: () => {} });
+    const stopPairing = pool.subscribe({
+      relays: [RELAY_A],
+      filter: { kinds: [24133] },
+      onEvent: () => {},
+    });
     const stopSigner = pool.subscribe({ relays: [RELAY_A], filter: { kinds: [24133] }, onEvent });
     try {
       await flushPromises();
@@ -76,12 +83,20 @@ describe('ManagedRelayPool', () => {
       pool.forgetIdleRelays([RELAY_A]);
       expect(relays[0].connected).toBe(false);
       expect(pool.listConnectionStatus().size).toBe(0);
-    } finally { pool.destroy(); }
+    } finally {
+      pool.destroy();
+    }
   });
 
   test('reports the delivering relay without treating empty queried relays as event sources', async () => {
-    const harness = createHarness(), onEventSource = jest.fn();
-    const pending = harness.pool.query({ relays: [RELAY_A, RELAY_B], filter: { kinds: [1] }, timeoutMs: 1_000, onEventSource });
+    const harness = createHarness(),
+      onEventSource = jest.fn();
+    const pending = harness.pool.query({
+      relays: [RELAY_A, RELAY_B],
+      filter: { kinds: [1] },
+      timeoutMs: 1_000,
+      onEventSource,
+    });
     await flushPromises();
     const event = eventAt('source', 100);
     harness.relays[0].emitEvent(event);
@@ -100,8 +115,9 @@ describe('ManagedRelayPool', () => {
     try {
       await pool.ensureRelay(RELAY_A);
       jest.spyOn(relays[0], 'publish').mockRejectedValue(new RelayPublishRejection(reason));
-      await expect(pool.publishToRelay({ url: RELAY_A, event: eventAt('publish', 100) }))
-        .resolves.toEqual({ ok: false, reason, failure });
+      await expect(
+        pool.publishToRelay({ url: RELAY_A, event: eventAt('publish', 100) }),
+      ).resolves.toEqual({ ok: false, reason, failure });
     } finally {
       pool.destroy();
     }
@@ -111,9 +127,17 @@ describe('ManagedRelayPool', () => {
     const { pool, relays } = createHarness();
     try {
       await pool.ensureRelay(RELAY_A);
-      jest.spyOn(relays[0], 'publish').mockRejectedValue(new RelayPublishRejection('rate-limited: slow down', 120_000));
-      await expect(pool.publishToRelay({ url: RELAY_A, event: eventAt('publish', 100) }))
-        .resolves.toEqual({ ok: false, reason: 'rate-limited: slow down', failure: 'rate-limited', retryAfterMs: 120_000 });
+      jest
+        .spyOn(relays[0], 'publish')
+        .mockRejectedValue(new RelayPublishRejection('rate-limited: slow down', 120_000));
+      await expect(
+        pool.publishToRelay({ url: RELAY_A, event: eventAt('publish', 100) }),
+      ).resolves.toEqual({
+        ok: false,
+        reason: 'rate-limited: slow down',
+        failure: 'rate-limited',
+        retryAfterMs: 120_000,
+      });
     } finally {
       pool.destroy();
     }
@@ -123,12 +147,17 @@ describe('ManagedRelayPool', () => {
     const { pool, relays } = createHarness();
     const relay = await pool.ensureRelay(RELAY_A);
     const publish = jest.spyOn(relays[0], 'publish');
-    jest.spyOn(pool, 'ensureRelay').mockImplementation(() => new Promise(resolve => {
-      setTimeout(() => resolve(relay), 1000);
-    }));
+    jest.spyOn(pool, 'ensureRelay').mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(() => resolve(relay), 1000);
+        }),
+    );
     try {
       const result = pool.publishToRelay({
-        url: RELAY_A, event: eventAt('expiring', 100), expiresAt: Date.now() + 500,
+        url: RELAY_A,
+        event: eventAt('expiring', 100),
+        expiresAt: Date.now() + 500,
       });
       await jest.advanceTimersByTimeAsync(1000);
       await expect(result).resolves.toEqual({ ok: false, reason: 'message expired' });
@@ -141,14 +170,21 @@ describe('ManagedRelayPool', () => {
   test('never retries an expired message after relay authentication', async () => {
     const { pool, relays } = createHarness();
     await pool.ensureRelay(RELAY_A);
-    const publish = jest.spyOn(relays[0], 'publish')
+    const publish = jest
+      .spyOn(relays[0], 'publish')
       .mockRejectedValueOnce(new RelayPublishRejection('auth-required: authenticate to publish'));
-    jest.spyOn(relays[0], 'auth').mockImplementation(() => new Promise(resolve => {
-      setTimeout(() => resolve('signed in'), 1000);
-    }));
+    jest.spyOn(relays[0], 'auth').mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(() => resolve('signed in'), 1000);
+        }),
+    );
     try {
       const result = pool.publishToRelay({
-        url: RELAY_A, event: eventAt('expiring', 100), expiresAt: Date.now() + 500, signAuth: jest.fn(),
+        url: RELAY_A,
+        event: eventAt('expiring', 100),
+        expiresAt: Date.now() + 500,
+        signAuth: jest.fn(),
       });
       await jest.advanceTimersByTimeAsync(1000);
       await expect(result).resolves.toEqual({ ok: false, reason: 'message expired' });
@@ -215,7 +251,12 @@ describe('ManagedRelayPool', () => {
 
   test('requires fresh wire traffic and actual EOSE on every relay before skipping a poll', async () => {
     const { pool, relays } = createHarness();
-    pool.subscribe({ label: 'dm.live', relays: [RELAY_A, RELAY_B], filter: { kinds: [1059] }, onEvent: () => {} });
+    pool.subscribe({
+      label: 'dm.live',
+      relays: [RELAY_A, RELAY_B],
+      filter: { kinds: [1059] },
+      onEvent: () => {},
+    });
     await flushPromises();
     expect(relays[0].pingFrequency).toBe(60_000);
     expect(pool.hasHealthySubscription('dm.live')).toBe(false);
@@ -236,7 +277,13 @@ describe('ManagedRelayPool', () => {
   test('uses a 25-second fallback EOSE without closing a live subscription', async () => {
     const { pool, relays } = createHarness();
     const onRelayEose = jest.fn();
-    pool.subscribe({ label: 'dm.live', relays: [RELAY_A], filter: { kinds: [1059] }, onEvent: () => {}, onRelayEose });
+    pool.subscribe({
+      label: 'dm.live',
+      relays: [RELAY_A],
+      filter: { kinds: [1059] },
+      onEvent: () => {},
+      onRelayEose,
+    });
     await flushPromises();
     expect(relays[0].subscriptions[0].params.eoseTimeout).toBe(25_000);
     await jest.advanceTimersByTimeAsync(24_999);
@@ -253,7 +300,13 @@ describe('ManagedRelayPool', () => {
   test('does not report a late wire EOSE again after timeout completion', async () => {
     const { pool, relays } = createHarness();
     const onRelayEose = jest.fn();
-    pool.subscribe({ label: 'self.keys', relays: [RELAY_A], filter: { kinds: [10044] }, onEvent: () => {}, onRelayEose });
+    pool.subscribe({
+      label: 'self.keys',
+      relays: [RELAY_A],
+      filter: { kinds: [10044] },
+      onEvent: () => {},
+      onRelayEose,
+    });
     await flushPromises();
     await jest.advanceTimersByTimeAsync(25_000);
     expect(onRelayEose).toHaveBeenCalledTimes(1);
@@ -264,7 +317,9 @@ describe('ManagedRelayPool', () => {
     expect(pool.hasHealthySubscription('self.keys', Date.now(), true)).toBe(true);
     pool.recoverConnections();
     await flushPromises();
-    relays[0]._onmessage({ data: JSON.stringify(['EOSE', relays[0].subscriptions[0].subscription.id]) } as MessageEvent);
+    relays[0]._onmessage({
+      data: JSON.stringify(['EOSE', relays[0].subscriptions[0].subscription.id]),
+    } as MessageEvent);
     expect(pool.hasHealthySubscription('self.keys', Date.now(), true)).toBe(false);
     relays[1].emitEose();
     expect(pool.hasHealthySubscription('self.keys', Date.now(), true)).toBe(true);
@@ -272,10 +327,12 @@ describe('ManagedRelayPool', () => {
   });
 
   test('starts EOSE waiting after connection setup and does not reset it for events', async () => {
-    const connect = jest.spyOn(FakeRelay.prototype, 'connect').mockImplementationOnce(async function (this: FakeRelay) {
-      await new Promise<void>(resolve => setTimeout(resolve, 4_000));
-      this.connected = true;
-    });
+    const connect = jest
+      .spyOn(FakeRelay.prototype, 'connect')
+      .mockImplementationOnce(async function (this: FakeRelay) {
+        await new Promise<void>((resolve) => setTimeout(resolve, 4_000));
+        this.connected = true;
+      });
     const { pool, relays } = createHarness();
     const onRelayEose = jest.fn();
     try {
@@ -287,17 +344,28 @@ describe('ManagedRelayPool', () => {
       expect(onRelayEose).not.toHaveBeenCalled();
       await jest.advanceTimersByTimeAsync(1);
       expect(onRelayEose).toHaveBeenCalledTimes(1);
-    } finally { pool.destroy(); connect.mockRestore(); }
+    } finally {
+      pool.destroy();
+      connect.mockRestore();
+    }
   });
 
   test('provides timeout EOSE for reconnected subscriptions whose initial read already ended', async () => {
     const { pool, relays } = createHarness();
     const onRelayEose = jest.fn();
     const onEnd = jest.fn();
-    pool.subscribe({ relays: [RELAY_A], filter: { limit: 0 }, onEvent: () => {}, onRelayEose, onEnd });
+    pool.subscribe({
+      relays: [RELAY_A],
+      filter: { limit: 0 },
+      onEvent: () => {},
+      onRelayEose,
+      onEnd,
+    });
     await flushPromises();
     await jest.advanceTimersByTimeAsync(25_000);
-    expect(onEnd.mock.calls[0][0]).toEqual([{ url: RELAY_A, status: 'eose', received: 0, reason: 'query timed out' }]);
+    expect(onEnd.mock.calls[0][0]).toEqual([
+      { url: RELAY_A, status: 'eose', received: 0, reason: 'query timed out' },
+    ]);
     relays[0].hardClose();
     await jest.advanceTimersByTimeAsync(1_000);
     await jest.advanceTimersByTimeAsync(25_000);
@@ -310,7 +378,12 @@ describe('ManagedRelayPool', () => {
   test('reports wire EOSE once per physical subscription and again after reconnecting', async () => {
     const { pool, relays } = createHarness();
     const onRelayEose = jest.fn();
-    pool.subscribe({ relays: [RELAY_A], filter: { kinds: [1059], limit: 0 }, onEvent: () => {}, onRelayEose });
+    pool.subscribe({
+      relays: [RELAY_A],
+      filter: { kinds: [1059], limit: 0 },
+      onEvent: () => {},
+      onRelayEose,
+    });
     await flushPromises();
     relays[0].emitEose();
     relays[0].emitEose();
@@ -440,9 +513,7 @@ describe('ManagedRelayPool', () => {
     mockPulse!();
 
     expect(harness.relays).toHaveLength(1);
-    expect(harness.relays[0].subscriptions[1].filters).toEqual([
-      { kinds: [1059], since: 100 },
-    ]);
+    expect(harness.relays[0].subscriptions[1].filters).toEqual([{ kinds: [1059], since: 100 }]);
     harness.pool.destroy();
   });
 
@@ -598,7 +669,11 @@ describe('ManagedRelayPool', () => {
     const onEose = jest.fn();
     const onEvent = jest.fn();
     const close = harness.pool.subscribe({
-      relays: [RELAY_A, RELAY_B], filter: {}, timeoutMs: 1_000, onEose, onEvent,
+      relays: [RELAY_A, RELAY_B],
+      filter: {},
+      timeoutMs: 1_000,
+      onEose,
+      onEvent,
     });
     await flushPromises();
     harness.relays[0].emitEose();
@@ -630,7 +705,11 @@ describe('ManagedRelayPool', () => {
   test('queries use subscribe and remove their reconnect demand when the read ends', async () => {
     const harness = createHarness();
     const subscribe = jest.spyOn(harness.pool, 'subscribe');
-    const pending = harness.pool.query({ relays: [RELAY_A, RELAY_B], filter: {}, timeoutMs: 1_000 });
+    const pending = harness.pool.query({
+      relays: [RELAY_A, RELAY_B],
+      filter: {},
+      timeoutMs: 1_000,
+    });
     await flushPromises();
     expect(subscribe).toHaveBeenCalledTimes(2);
     harness.relays[0].emitEose();
@@ -647,7 +726,9 @@ describe('ManagedRelayPool', () => {
   test('waits for every relay and includes events arriving after the first EOSE', async () => {
     const harness = createHarness();
     const query = harness.pool.query({
-      relays: [RELAY_A, RELAY_B], filter: { kinds: [1] }, timeoutMs: 1_000,
+      relays: [RELAY_A, RELAY_B],
+      filter: { kinds: [1] },
+      timeoutMs: 1_000,
     });
     const completed = jest.fn();
     void query.then(completed);
@@ -660,7 +741,8 @@ describe('ManagedRelayPool', () => {
     harness.relays[1].emitEvent(eventAt('late', 200));
     harness.relays[1].emitEose();
     await expect(query).resolves.toMatchObject({
-      status: 'complete', events: [eventAt('early', 100), eventAt('late', 200)],
+      status: 'complete',
+      events: [eventAt('early', 100), eventAt('late', 200)],
       relays: [{ status: 'eose' }, { status: 'eose' }],
     });
     harness.pool.destroy();
@@ -668,7 +750,11 @@ describe('ManagedRelayPool', () => {
 
   test('waits for a silent relay deadline after another sends empty EOSE', async () => {
     const harness = createHarness();
-    const pending = harness.pool.query({ relays: [RELAY_A, RELAY_B], filter: {}, timeoutMs: 1_000 });
+    const pending = harness.pool.query({
+      relays: [RELAY_A, RELAY_B],
+      filter: {},
+      timeoutMs: 1_000,
+    });
     const completed = jest.fn();
     void pending.then(completed);
     await flushPromises();
@@ -687,7 +773,8 @@ describe('ManagedRelayPool', () => {
     harness.relays[0].emitEvent(eventAt('received', 100));
     await jest.advanceTimersByTimeAsync(1_000);
     await expect(pending).resolves.toMatchObject({
-      status: 'complete', relays: [{ status: 'eose', received: 1 }],
+      status: 'complete',
+      relays: [{ status: 'eose', received: 1 }],
     });
     harness.pool.destroy();
   });
@@ -712,7 +799,10 @@ describe('ManagedRelayPool', () => {
     await flushPromises();
     const controller = new AbortController();
     const pending = harness.pool.query({
-      relays: [RELAY_A, RELAY_B], filter: {}, timeoutMs: 1_000, abort: controller.signal,
+      relays: [RELAY_A, RELAY_B],
+      filter: {},
+      timeoutMs: 1_000,
+      abort: controller.signal,
     });
     await flushPromises();
     const relayA = harness.relays.find((relay) => relay.url === RELAY_A)!;
@@ -758,7 +848,11 @@ describe('ManagedRelayPool', () => {
 
   test('waits for all ordinary relay CLOSED responses before completing', async () => {
     const harness = createHarness();
-    const pending = harness.pool.query({ relays: [RELAY_A, RELAY_B], filter: {}, timeoutMs: 1_000 });
+    const pending = harness.pool.query({
+      relays: [RELAY_A, RELAY_B],
+      filter: {},
+      timeoutMs: 1_000,
+    });
     const completed = jest.fn();
     void pending.then(completed);
     await flushPromises();
@@ -767,16 +861,23 @@ describe('ManagedRelayPool', () => {
     expect(completed).not.toHaveBeenCalled();
     harness.relays[1].serverClose('rate-limited: slow down');
     await expect(pending).resolves.toMatchObject({
-      status: 'complete', events: [], relays: [{ status: 'eose' }, { status: 'eose' }],
+      status: 'complete',
+      events: [],
+      relays: [{ status: 'eose' }, { status: 'eose' }],
     });
     harness.pool.destroy();
   });
 
   test('fails when every relay cannot connect', async () => {
     const harness = createHarness([new Error('offline'), new Error('offline')]);
-    const pending = harness.pool.query({ relays: [RELAY_A, RELAY_B], filter: {}, timeoutMs: 1_000 });
+    const pending = harness.pool.query({
+      relays: [RELAY_A, RELAY_B],
+      filter: {},
+      timeoutMs: 1_000,
+    });
     await expect(pending).resolves.toMatchObject({
-      status: 'failed', relays: [{ status: 'connection-failed' }, { status: 'connection-failed' }],
+      status: 'failed',
+      relays: [{ status: 'connection-failed' }, { status: 'connection-failed' }],
     });
     harness.pool.destroy();
   });
@@ -787,7 +888,8 @@ describe('ManagedRelayPool', () => {
     const pending = harness.pool.query({ relays: [RELAY_A], filter: {}, timeoutMs: 1_000 });
     await jest.advanceTimersByTimeAsync(1_000);
     await expect(pending).resolves.toMatchObject({
-      status: 'failed', relays: [{ status: 'connection-failed', reason: 'connection timed out' }],
+      status: 'failed',
+      relays: [{ status: 'connection-failed', reason: 'connection timed out' }],
     });
     harness.pool.destroy();
   });
@@ -795,7 +897,9 @@ describe('ManagedRelayPool', () => {
   test('pauses the query deadline during AUTH and gives the new REQ a fresh deadline', async () => {
     const harness = createHarness();
     const pending = harness.pool.query({
-      relays: [RELAY_A], filter: { kinds: [10044] }, timeoutMs: 1_000,
+      relays: [RELAY_A],
+      filter: { kinds: [10044] },
+      timeoutMs: 1_000,
       signAuth: async () => eventAt('auth', 100),
     });
     const completed = jest.fn();
@@ -803,7 +907,11 @@ describe('ManagedRelayPool', () => {
     await flushPromises();
     const relay = harness.relays[0];
     let authenticate!: (value: string) => void;
-    jest.spyOn(relay, 'auth').mockReturnValue(new Promise((resolve) => { authenticate = resolve; }));
+    jest.spyOn(relay, 'auth').mockReturnValue(
+      new Promise((resolve) => {
+        authenticate = resolve;
+      }),
+    );
     await jest.advanceTimersByTimeAsync(900);
     relay.serverClose('auth-required: authenticate to read');
     await jest.advanceTimersByTimeAsync(2_000);
@@ -827,13 +935,20 @@ describe('ManagedRelayPool', () => {
     const harness = createHarness();
     const controller = new AbortController();
     const pending = harness.pool.query({
-      relays: [RELAY_A], filter: {}, timeoutMs: 1_000, abort: controller.signal,
+      relays: [RELAY_A],
+      filter: {},
+      timeoutMs: 1_000,
+      abort: controller.signal,
       signAuth: async () => eventAt('auth', 100),
     });
     await flushPromises();
     const relay = harness.relays[0];
     let authenticate!: (value: string) => void;
-    jest.spyOn(relay, 'auth').mockReturnValue(new Promise((resolve) => { authenticate = resolve; }));
+    jest.spyOn(relay, 'auth').mockReturnValue(
+      new Promise((resolve) => {
+        authenticate = resolve;
+      }),
+    );
     relay.serverClose('auth-required: authenticate to read');
     controller.abort();
     authenticate('authenticated');
@@ -845,7 +960,9 @@ describe('ManagedRelayPool', () => {
   test('counts failed AUTH as EOSE', async () => {
     const harness = createHarness();
     const pending = harness.pool.query({
-      relays: [RELAY_A], filter: {}, timeoutMs: 1_000,
+      relays: [RELAY_A],
+      filter: {},
+      timeoutMs: 1_000,
       signAuth: async () => eventAt('auth', 100),
     });
     await flushPromises();
@@ -853,7 +970,8 @@ describe('ManagedRelayPool', () => {
     jest.spyOn(relay, 'auth').mockRejectedValue(new Error('rejected'));
     relay.serverClose('auth-required: authenticate to read');
     await expect(pending).resolves.toMatchObject({
-      status: 'complete', relays: [{ status: 'eose', reason: 'auth failed: rejected' }],
+      status: 'complete',
+      relays: [{ status: 'eose', reason: 'auth failed: rejected' }],
     });
     expect(relay.subscriptions).toHaveLength(1);
     harness.pool.destroy();
@@ -861,7 +979,11 @@ describe('ManagedRelayPool', () => {
 
   test('counts unavailable AUTH as EOSE and still waits for the other relay', async () => {
     const harness = createHarness();
-    const pending = harness.pool.query({ relays: [RELAY_A, RELAY_B], filter: {}, timeoutMs: 1_000 });
+    const pending = harness.pool.query({
+      relays: [RELAY_A, RELAY_B],
+      filter: {},
+      timeoutMs: 1_000,
+    });
     const completed = jest.fn();
     void pending.then(completed);
     await flushPromises();
@@ -871,7 +993,8 @@ describe('ManagedRelayPool', () => {
     harness.relays[1].emitEvent(eventAt('late', 100));
     harness.relays[1].emitEose();
     await expect(pending).resolves.toMatchObject({
-      status: 'complete', events: [eventAt('late', 100)],
+      status: 'complete',
+      events: [eventAt('late', 100)],
       relays: [{ status: 'eose' }, { status: 'eose' }],
     });
     harness.pool.destroy();
@@ -880,17 +1003,24 @@ describe('ManagedRelayPool', () => {
   test('counts unfinished AUTH as EOSE at its deadline and ignores late success', async () => {
     const harness = createHarness();
     const pending = harness.pool.query({
-      relays: [RELAY_A], filter: {}, timeoutMs: 1_000,
+      relays: [RELAY_A],
+      filter: {},
+      timeoutMs: 1_000,
       signAuth: async () => eventAt('auth', 100),
     });
     await flushPromises();
     const relay = harness.relays[0];
     let authenticate!: (value: string) => void;
-    jest.spyOn(relay, 'auth').mockReturnValue(new Promise((resolve) => { authenticate = resolve; }));
+    jest.spyOn(relay, 'auth').mockReturnValue(
+      new Promise((resolve) => {
+        authenticate = resolve;
+      }),
+    );
     relay.serverClose('auth-required: authenticate to read');
     await jest.advanceTimersByTimeAsync(8_000);
     await expect(pending).resolves.toMatchObject({
-      status: 'complete', relays: [{ status: 'eose', reason: 'auth failed: auth timed out' }],
+      status: 'complete',
+      relays: [{ status: 'eose', reason: 'auth failed: auth timed out' }],
     });
     authenticate('authenticated');
     await flushPromises();
@@ -901,7 +1031,9 @@ describe('ManagedRelayPool', () => {
   test('ends the query if the relay still requires AUTH after one successful authentication', async () => {
     const harness = createHarness();
     const pending = harness.pool.query({
-      relays: [RELAY_A], filter: {}, timeoutMs: 1_000,
+      relays: [RELAY_A],
+      filter: {},
+      timeoutMs: 1_000,
       signAuth: async () => eventAt('auth', 100),
     });
     await flushPromises();
@@ -922,7 +1054,9 @@ describe('ManagedRelayPool', () => {
     harness.relays[0].emitEvent(eventAt('before-close', 100));
     harness.relays[0].hardClose();
     await expect(pending).resolves.toMatchObject({
-      status: 'complete', events: [eventAt('before-close', 100)], relays: [{ status: 'eose' }],
+      status: 'complete',
+      events: [eventAt('before-close', 100)],
+      relays: [{ status: 'eose' }],
     });
     harness.pool.destroy();
   });
@@ -932,7 +1066,11 @@ describe('ManagedRelayPool', () => {
     const oneosed = jest.fn();
     const onclose = jest.fn();
     const pending = harness.pool.query({
-      relays: [RELAY_A, RELAY_B], filter: {}, timeoutMs: 1_000, oneosed, onclose,
+      relays: [RELAY_A, RELAY_B],
+      filter: {},
+      timeoutMs: 1_000,
+      oneosed,
+      onclose,
     });
     await flushPromises();
     harness.relays[0].emitEose();
@@ -941,7 +1079,8 @@ describe('ManagedRelayPool', () => {
     await jest.advanceTimersByTimeAsync(500);
     await pending;
     expect(oneosed.mock.calls).toEqual([
-      [RELAY_A, false], [RELAY_B, true],
+      [RELAY_A, false],
+      [RELAY_B, true],
     ]);
     harness.relays[0].subscriptions[0].params.oneose?.();
     expect(oneosed).toHaveBeenCalledTimes(2);
@@ -953,7 +1092,9 @@ describe('ManagedRelayPool', () => {
     const harness = createHarness();
     const notifications: string[] = [];
     const pending = harness.pool.query({
-      relays: [RELAY_A], filter: {}, timeoutMs: 1_000,
+      relays: [RELAY_A],
+      filter: {},
+      timeoutMs: 1_000,
       onclose: (_url, reason) => notifications.push(reason),
       oneosed: (_url, allEnded) => notifications.push(`ended:${allEnded}`),
     });
@@ -968,9 +1109,15 @@ describe('ManagedRelayPool', () => {
     const harness = createHarness([new Error('offline')]);
     const onerror = jest.fn();
     const oneosed = jest.fn();
-    await expect(harness.pool.query({
-      relays: [RELAY_A], filter: {}, timeoutMs: 1_000, onerror, oneosed,
-    })).resolves.toMatchObject({ status: 'failed' });
+    await expect(
+      harness.pool.query({
+        relays: [RELAY_A],
+        filter: {},
+        timeoutMs: 1_000,
+        onerror,
+        oneosed,
+      }),
+    ).resolves.toMatchObject({ status: 'failed' });
     expect(onerror).toHaveBeenCalledWith(RELAY_A, expect.objectContaining({ message: 'offline' }));
     expect(onerror).toHaveBeenCalledTimes(1);
     expect(oneosed).toHaveBeenCalledWith(RELAY_A, true);
@@ -981,7 +1128,9 @@ describe('ManagedRelayPool', () => {
     const harness = createHarness();
     const notifications: string[] = [];
     const pending = harness.pool.query({
-      relays: [RELAY_A], filter: {}, timeoutMs: 1_000,
+      relays: [RELAY_A],
+      filter: {},
+      timeoutMs: 1_000,
       signAuth: async () => eventAt('auth', 100),
       onclose: (_url, reason) => notifications.push(reason),
       onerror: (_url, error) => notifications.push(error.message),
@@ -991,7 +1140,11 @@ describe('ManagedRelayPool', () => {
     jest.spyOn(harness.relays[0], 'auth').mockRejectedValue(new Error('rejected'));
     harness.relays[0].serverClose('auth-required: sign in');
     await expect(pending).resolves.toMatchObject({ status: 'complete' });
-    expect(notifications).toEqual(['auth-required: sign in', 'auth failed: rejected', 'ended:true']);
+    expect(notifications).toEqual([
+      'auth-required: sign in',
+      'auth failed: rejected',
+      'ended:true',
+    ]);
     harness.pool.destroy();
   });
 
@@ -1001,9 +1154,14 @@ describe('ManagedRelayPool', () => {
     const oneosed = jest.fn();
     const onerror = jest.fn();
     const pending = harness.pool.query({
-      relays: [RELAY_A], filter: {}, timeoutMs: 1_000, abort: controller.signal,
+      relays: [RELAY_A],
+      filter: {},
+      timeoutMs: 1_000,
+      abort: controller.signal,
       signAuth: async () => eventAt('auth', 100),
-      onclose: () => controller.abort(), oneosed, onerror,
+      onclose: () => controller.abort(),
+      oneosed,
+      onerror,
     });
     await flushPromises();
     harness.relays[0].serverClose('auth-required: sign in');
@@ -1019,10 +1177,16 @@ describe('ManagedRelayPool', () => {
     const log = jest.spyOn(console, 'error').mockImplementation(() => {});
     try {
       const pending = harness.pool.query({
-        relays: [RELAY_A], filter: {}, timeoutMs: 1_000,
+        relays: [RELAY_A],
+        filter: {},
+        timeoutMs: 1_000,
         signAuth: async () => eventAt('auth', 100),
-        onclose: () => { throw new Error('observer failed'); },
-        oneosed: () => { throw new Error('observer failed'); },
+        onclose: () => {
+          throw new Error('observer failed');
+        },
+        oneosed: () => {
+          throw new Error('observer failed');
+        },
       });
       await flushPromises();
       harness.relays[0].serverClose('auth-required: sign in');
@@ -1403,5 +1567,5 @@ function eventAt(id: string, createdAt: number): Event {
 
 async function flushPromises(): Promise<void> {
   // Drain the full AUTH promise chain without advancing query or retry deadlines.
-  await new Promise<void>(resolve => nextTurn(resolve));
+  await new Promise<void>((resolve) => nextTurn(resolve));
 }

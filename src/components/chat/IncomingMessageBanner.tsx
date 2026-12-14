@@ -2,8 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
-  cancelAnimation, Easing, FadeIn, FadeInUp, ReduceMotion,
-  useAnimatedStyle, useReducedMotion, useSharedValue, withSpring,
+  cancelAnimation,
+  Easing,
+  FadeIn,
+  FadeInUp,
+  ReduceMotion,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,25 +30,16 @@ import { attachmentLabel } from '@/lib/nostr/attachment-label';
 import { messageArrivalFeedback } from '@/lib/haptics';
 import { platform } from '@/platform';
 import { noticeDismissal, noticeTiming } from '@/theme/motion';
-import {
-  contentWidth,
-  headerHeight,
-  radius,
-  spacing,
-  uiDensity,
-  useSurfaceShadow,
-} from '@/theme';
+import { contentWidth, headerHeight, radius, spacing, uiDensity, useSurfaceShadow } from '@/theme';
 import { useTranslation } from 'react-i18next';
 
 const VISIBLE_MS = 4000;
 const NOTICE_EASE_OUT = Easing.bezier(...noticeTiming.bezier);
-const NOTICE_ENTER = FadeInUp
-  .duration(noticeTiming.duration)
+const NOTICE_ENTER = FadeInUp.duration(noticeTiming.duration)
   .easing(NOTICE_EASE_OUT)
   .withInitialValues({ opacity: 0, transform: [{ translateY: -spacing.sm }] })
   .reduceMotion(noticeTiming.reduceMotion);
-const NOTICE_FADE = FadeIn
-  .duration(noticeTiming.duration)
+const NOTICE_FADE = FadeIn.duration(noticeTiming.duration)
   .easing(NOTICE_EASE_OUT)
   .reduceMotion(ReduceMotion.Never);
 
@@ -56,10 +54,21 @@ type Props = {
 };
 
 export function IncomingMessageBanner({
-  accountPubkey, activeConversationKey, enabled, onOpen,
-  quietRequests = false, chatsVisible = false, ready = true,
+  accountPubkey,
+  activeConversationKey,
+  enabled,
+  onOpen,
+  quietRequests = false,
+  chatsVisible = false,
+  ready = true,
 }: Props) {
-  const incoming = useIncomingMessageArrival(accountPubkey, { ready, enabled, quietRequests, chatsVisible, activeConversationKey });
+  const incoming = useIncomingMessageArrival(accountPubkey, {
+    ready,
+    enabled,
+    quietRequests,
+    chatsVisible,
+    activeConversationKey,
+  });
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const [visibleItem, setVisibleItem] = useState<ConversationWithLast | null>(null);
@@ -80,10 +89,16 @@ export function IncomingMessageBanner({
   useEffect(() => {
     // Visibility changes can dismiss a notice, but never replay a claimed event.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setVisibleItem(current => {
-      if (!current || !ready || !enabled || current.conversation.accountPubkey !== accountPubkey ||
+    setVisibleItem((current) => {
+      if (
+        !current ||
+        !ready ||
+        !enabled ||
+        current.conversation.accountPubkey !== accountPubkey ||
         current.conversation.conversationKey === activeConversationKey ||
-        (current.conversation.hasReplied ? chatsVisible : quietRequests)) return null;
+        (current.conversation.hasReplied ? chatsVisible : quietRequests)
+      )
+        return null;
       return current;
     });
   }, [accountPubkey, ready, enabled, activeConversationKey, chatsVisible, quietRequests]);
@@ -99,9 +114,15 @@ export function IncomingMessageBanner({
     return () => clearTimeout(timer);
   }, [visibleMessageId, interacting]);
 
-  if (!visibleItem || !ready || !enabled || visibleItem.conversation.accountPubkey !== accountPubkey ||
+  if (
+    !visibleItem ||
+    !ready ||
+    !enabled ||
+    visibleItem.conversation.accountPubkey !== accountPubkey ||
     visibleItem.conversation.conversationKey === activeConversationKey ||
-    (visibleItem.conversation.hasReplied ? chatsVisible : quietRequests)) return null;
+    (visibleItem.conversation.hasReplied ? chatsVisible : quietRequests)
+  )
+    return null;
 
   const conversation = visibleItem.conversation;
   return (
@@ -172,55 +193,89 @@ function IncomingMessageBannerContent({
     }
   }, [conversation.lastMessageId, dismissing, messageId, onInteractionChange, translateY]);
 
-  useEffect(() => () => { onInteractionChange(false); }, [onInteractionChange]);
+  useEffect(
+    () => () => {
+      onInteractionChange(false);
+    },
+    [onInteractionChange],
+  );
 
-  const pan = useMemo(() => Gesture.Pan()
-    .activeOffsetY([-noticeDismissal.activationDistance, noticeDismissal.activationDistance])
-    .failOffsetX([-noticeDismissal.horizontalTolerance, noticeDismissal.horizontalTolerance])
-    .onBegin(() => {
-      if (dismissing.get()) return;
-      cancelAnimation(translateY);
-      startY.set(translateY.get());
-      dragged.set(false);
-      scheduleOnRN(onInteractionChange, true);
-    })
-    .onStart(() => { dragged.set(true); })
-    .onUpdate((event) => {
-      if (!dismissing.get()) translateY.set(Math.min(0, startY.get() + event.translationY));
-    })
-    .onFinalize((event, success) => {
-      if (dismissing.get()) return;
-      if (success && translateY.get() <= -noticeDismissal.threshold) {
-        dismissing.set(true);
-        const dismissedId = messageId.get();
-        const targetY = Math.min(translateY.get(), -(top + bannerHeight.get() + spacing.lg));
-        translateY.set(withSpring(targetY, {
-          ...noticeDismissal.exit,
-          velocity: Math.min(0, event.velocityY),
-        }, (finished) => {
-          if (finished) {
-            scheduleOnRN(onDismiss, dismissedId);
-            scheduleOnRN(onInteractionChange, false);
+  const pan = useMemo(
+    () =>
+      Gesture.Pan()
+        .activeOffsetY([-noticeDismissal.activationDistance, noticeDismissal.activationDistance])
+        .failOffsetX([-noticeDismissal.horizontalTolerance, noticeDismissal.horizontalTolerance])
+        .onBegin(() => {
+          if (dismissing.get()) return;
+          cancelAnimation(translateY);
+          startY.set(translateY.get());
+          dragged.set(false);
+          scheduleOnRN(onInteractionChange, true);
+        })
+        .onStart(() => {
+          dragged.set(true);
+        })
+        .onUpdate((event) => {
+          if (!dismissing.get()) translateY.set(Math.min(0, startY.get() + event.translationY));
+        })
+        .onFinalize((event, success) => {
+          if (dismissing.get()) return;
+          if (success && translateY.get() <= -noticeDismissal.threshold) {
+            dismissing.set(true);
+            const dismissedId = messageId.get();
+            const targetY = Math.min(translateY.get(), -(top + bannerHeight.get() + spacing.lg));
+            translateY.set(
+              withSpring(
+                targetY,
+                {
+                  ...noticeDismissal.exit,
+                  velocity: Math.min(0, event.velocityY),
+                },
+                (finished) => {
+                  if (finished) {
+                    scheduleOnRN(onDismiss, dismissedId);
+                    scheduleOnRN(onInteractionChange, false);
+                  }
+                },
+              ),
+            );
+          } else {
+            translateY.set(
+              withSpring(
+                0,
+                {
+                  ...noticeDismissal.settle,
+                  velocity: event.velocityY,
+                },
+                (finished) => {
+                  if (finished) scheduleOnRN(onInteractionChange, false);
+                },
+              ),
+            );
           }
-        }));
-      } else {
-        translateY.set(withSpring(0, {
-          ...noticeDismissal.settle,
-          velocity: event.velocityY,
-        }, (finished) => {
-          if (finished) scheduleOnRN(onInteractionChange, false);
-        }));
-      }
-    }), [bannerHeight, dismissing, dragged, messageId, onDismiss, onInteractionChange, startY, top, translateY]);
+        }),
+    [
+      bannerHeight,
+      dismissing,
+      dragged,
+      messageId,
+      onDismiss,
+      onInteractionChange,
+      startY,
+      top,
+      translateY,
+    ],
+  );
   const dragStyle = useAnimatedStyle(() => ({ transform: [{ translateY: translateY.get() }] }));
   const { name: resolvedName, profile } = useDisplayName(
     conversation.conversationKey,
     conversation.deliveryKind === 'relay',
   );
   const displayName = conversation.name || resolvedName;
-  const reaction = item.lastMessageKind === KIND_REACTION
-    ? parseReactionPreview(item.lastMessageContent ?? '', item.lastMessageTags ?? [])
-    : null;
+  const reaction =
+    item.lastMessageKind === KIND_REACTION
+      ? parseReactionPreview(item.lastMessageContent ?? '', item.lastMessageTags ?? [])
+      : null;
   const preview = reaction
     ? reactionPreviewText(t, reaction)
     : item.lastMessageKind === 15
@@ -237,11 +292,15 @@ function IncomingMessageBannerContent({
         end: 0,
         zIndex: 100,
         alignItems: 'center',
-        paddingHorizontal: spacing.lg, pointerEvents: 'box-none' }}
+        paddingHorizontal: spacing.lg,
+        pointerEvents: 'box-none',
+      }}
     >
       <GestureDetector gesture={pan} touchAction="none">
         <Animated.View
-          onLayout={(event) => { bannerHeight.set(event.nativeEvent.layout.height); }}
+          onLayout={(event) => {
+            bannerHeight.set(event.nativeEvent.layout.height);
+          }}
           style={[{ width: '100%', maxWidth: contentWidth.toast }, dragStyle]}
         >
           <InteractivePressable
@@ -251,7 +310,9 @@ function IncomingMessageBannerContent({
             onPress={() => {
               if (!dragged.get() && !dismissing.get()) onPress();
             }}
-            onAccessibilityEscape={() => { onDismiss(messageId.get()); }}
+            onAccessibilityEscape={() => {
+              onDismiss(messageId.get());
+            }}
             style={{
               width: '100%',
               maxWidth: contentWidth.toast,
@@ -277,7 +338,9 @@ function IncomingMessageBannerContent({
                   picture={conversation.deliveryKind === 'relay' ? profile?.picture : null}
                   size={uiDensity.inAppNotificationAvatarSize}
                 />
-                <View style={{ minWidth: 0, flex: 1, flexDirection: 'row', alignItems: 'baseline' }}>
+                <View
+                  style={{ minWidth: 0, flex: 1, flexDirection: 'row', alignItems: 'baseline' }}
+                >
                   <AppText
                     variant="body"
                     weight="semibold"

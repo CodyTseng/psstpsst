@@ -1,6 +1,17 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode, type Ref } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
-import { ImageVisibilityStoreContext, type ImageVisibilityStore } from '@/components/common/VisibilityAwareImage';
+import {
+  ImageVisibilityStoreContext,
+  type ImageVisibilityStore,
+} from '@/components/common/VisibilityAwareImage';
 
 import { ATTACHMENT_FAILURE_TARGET_SIZE } from './attachment-layout';
 import { BUBBLE_MAX_WIDTH } from './bubble-layout';
@@ -27,13 +38,22 @@ export function messageBodyLayout(
   quoteActionWidth = 0,
 ): MessageBodyLayout {
   return {
-    quoteMaxWidth: Math.max(0, Math.min(rowWidth * BUBBLE_WIDTH_FRACTION, rowWidth - quoteActionWidth)),
+    quoteMaxWidth: Math.max(
+      0,
+      Math.min(rowWidth * BUBBLE_WIDTH_FRACTION, rowWidth - quoteActionWidth),
+    ),
     attachmentMaxWidth: Math.max(0, rowWidth - attachmentActionWidth),
   };
 }
 
 /** Measure the conversation pane once, rather than measuring every virtualized row. */
-export function MessageLayoutViewport({ ref, children, imageVisibility = null, onCellFrame = null, timedCellFramesOnly = false }: {
+export function MessageLayoutViewport({
+  ref,
+  children,
+  imageVisibility = null,
+  onCellFrame = null,
+  timedCellFramesOnly = false,
+}: {
   ref?: Ref<View>;
   children: ReactNode;
   imageVisibility?: ImageVisibilityStore | null;
@@ -41,15 +61,28 @@ export function MessageLayoutViewport({ ref, children, imageVisibility = null, o
   timedCellFramesOnly?: boolean;
 }) {
   const [width, setWidth] = useState(0);
-  const frameReporter = useMemo(() => onCellFrame ? {
-    report: onCellFrame, timedOnly: timedCellFramesOnly,
-  } : null, [onCellFrame, timedCellFramesOnly]);
+  const frameReporter = useMemo(
+    () =>
+      onCellFrame
+        ? {
+            report: onCellFrame,
+            timedOnly: timedCellFramesOnly,
+          }
+        : null,
+    [onCellFrame, timedCellFramesOnly],
+  );
   return (
-    <View ref={ref} collapsable={ref ? false : undefined} style={{ flex: 1 }}
-      onLayout={event => setWidth(event.nativeEvent.layout.width)}>
+    <View
+      ref={ref}
+      collapsable={ref ? false : undefined}
+      style={{ flex: 1 }}
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+    >
       <MessageViewportWidth.Provider value={width}>
         <MessageCellFrameContext value={frameReporter}>
-          <ImageVisibilityStoreContext value={imageVisibility}>{children}</ImageVisibilityStoreContext>
+          <ImageVisibilityStoreContext value={imageVisibility}>
+            {children}
+          </ImageVisibilityStoreContext>
         </MessageCellFrameContext>
       </MessageViewportWidth.Provider>
     </View>

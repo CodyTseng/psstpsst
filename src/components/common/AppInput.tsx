@@ -89,30 +89,44 @@ export const AppInput = forwardRef<TextInput, Props>(function AppInput(
     >
       {segment ? null : <FloatingMaterial cornerRadius={fieldRadius} />}
       {!segment && hasError && showFocusOutline ? (
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, {
-          top: -2,
-          right: -2,
-          bottom: -2,
-          left: -2,
-          borderRadius: fieldRadius + 2,
-          borderWidth: contentInset,
-          borderColor: c.accent,
-        }]} />
+        <View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              top: -2,
+              right: -2,
+              bottom: -2,
+              left: -2,
+              borderRadius: fieldRadius + 2,
+              borderWidth: contentInset,
+              borderColor: c.accent,
+            },
+          ]}
+        />
       ) : null}
       {!segment && outlineColor != null ? (
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, {
-          borderRadius: fieldRadius,
-          borderWidth: contentInset,
-          borderColor: outlineColor,
-        }]} />
+        <View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              borderRadius: fieldRadius,
+              borderWidth: contentInset,
+              borderColor: outlineColor,
+            },
+          ]}
+        />
       ) : null}
-      <View style={{
-        flex: 1,
-        minWidth: 0,
-        flexDirection: 'row',
-        alignSelf: 'stretch',
-        alignItems: multiline ? 'stretch' : 'center',
-      }}>
+      <View
+        style={{
+          flex: 1,
+          minWidth: 0,
+          flexDirection: 'row',
+          alignSelf: 'stretch',
+          alignItems: multiline ? 'stretch' : 'center',
+        }}
+      >
         {showTruncatedPlaceholder ? (
           <View
             importantForAccessibility="no-hide-descendants"

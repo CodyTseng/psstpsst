@@ -48,11 +48,14 @@ export function useElectronHistoryPagination({
         if (frame !== null) return;
         frame = requestAnimationFrame(() => {
           frame = null;
-          if (isNearMessageHistoryEdge({
-            offsetY: node.scrollTop,
-            contentHeight: node.scrollHeight,
-            viewportHeight: node.clientHeight,
-          })) callbacksRef.current.onHistoryEdge();
+          if (
+            isNearMessageHistoryEdge({
+              offsetY: node.scrollTop,
+              contentHeight: node.scrollHeight,
+              viewportHeight: node.clientHeight,
+            })
+          )
+            callbacksRef.current.onHistoryEdge();
         });
       };
       const reportInput = () => {
@@ -64,14 +67,24 @@ export function useElectronHistoryPagination({
       };
       const keyDown = (event: KeyboardEvent) => {
         if (
-          event.defaultPrevented || event.isComposing ||
-          event.ctrlKey || event.metaKey || event.altKey ||
-          (event.shiftKey && event.key !== ' ') || !SCROLL_KEYS.has(event.key)
-        ) return;
+          event.defaultPrevented ||
+          event.isComposing ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.altKey ||
+          (event.shiftKey && event.key !== ' ') ||
+          !SCROLL_KEYS.has(event.key)
+        )
+          return;
         // Only keys bubbling from the list can scroll it. Editable and action
         // descendants own their keys; composer events never reach this node.
         const target = event.target as Element | null;
-        if (target?.closest('input, textarea, select, button, a[href], [role="button"], [role="textbox"], [contenteditable]:not([contenteditable="false"])')) return;
+        if (
+          target?.closest(
+            'input, textarea, select, button, a[href], [role="button"], [role="textbox"], [contenteditable]:not([contenteditable="false"])',
+          )
+        )
+          return;
         reportInput();
       };
       const pointerDown = (event: PointerEvent) => {

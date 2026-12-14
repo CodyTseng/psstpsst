@@ -17,11 +17,15 @@ let integrityNotice: Promise<void> | null = null;
 
 /** Explain the verification error without offering to open or fetch the file. */
 export function showAttachmentIntegrityFailure(t: TFunction): Promise<void> {
-  return (integrityNotice ??= platform.confirmationDialog.notify({
-    title: t('attach.verify_failed'),
-    message: t('attach.verify_failed_message'),
-    okLabel: t('common.close'),
-  }).finally(() => { integrityNotice = null; }));
+  return (integrityNotice ??= platform.confirmationDialog
+    .notify({
+      title: t('attach.verify_failed'),
+      message: t('attach.verify_failed_message'),
+      okLabel: t('common.close'),
+    })
+    .finally(() => {
+      integrityNotice = null;
+    }));
 }
 
 /** Only operational failures can be retried from the attachment control. */

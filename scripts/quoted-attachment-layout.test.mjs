@@ -61,56 +61,115 @@ const entry = `
   };
 `;
 
-test('quoted file recovery controls remain inside every ancestor and clickable on narrow group rows', { timeout: 60000 }, async () => {
-  const bundle = await build({
-    stdin: { contents: entry, resolveDir: root, loader: 'tsx' }, bundle: true, format: 'iife', write: false,
-    jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' },
-    plugins: [{ name: 'isolated-layout-services', setup(builder) {
-      builder.onResolve({ filter: /.*/ }, args => {
-        if (mocks[args.path]) return { path: args.path, namespace: 'fixture' };
-        if (args.path === 'react-native') return { path: path.join(root, 'node_modules/react-native-web/dist/index.js') };
-        if (/^(lucide-react-native|@solar-icons)/.test(args.path)) return { path: args.path, namespace: 'icon' };
-        if (args.path.startsWith('@/')) {
-          const resolved = ['.tsx', '.ts', '/index.ts'].map(ext => path.join(root, 'src', args.path.slice(2) + ext)).find(existsSync);
-          if (resolved) return { path: resolved };
+test(
+  'quoted file recovery controls remain inside every ancestor and clickable on narrow group rows',
+  { timeout: 60000 },
+  async () => {
+    const bundle = await build({
+      stdin: { contents: entry, resolveDir: root, loader: 'tsx' },
+      bundle: true,
+      format: 'iife',
+      write: false,
+      jsx: 'automatic',
+      define: { 'process.env.NODE_ENV': '"production"' },
+      plugins: [
+        {
+          name: 'isolated-layout-services',
+          setup(builder) {
+            builder.onResolve({ filter: /.*/ }, (args) => {
+              if (mocks[args.path]) return { path: args.path, namespace: 'fixture' };
+              if (args.path === 'react-native')
+                return { path: path.join(root, 'node_modules/react-native-web/dist/index.js') };
+              if (/^(lucide-react-native|@solar-icons)/.test(args.path))
+                return { path: args.path, namespace: 'icon' };
+              if (args.path.startsWith('@/')) {
+                const resolved = ['.tsx', '.ts', '/index.ts']
+                  .map((ext) => path.join(root, 'src', args.path.slice(2) + ext))
+                  .find(existsSync);
+                if (resolved) return { path: resolved };
+              }
+            });
+            builder.onLoad({ filter: /.*/, namespace: 'fixture' }, (args) => ({
+              contents: mocks[args.path],
+              loader: 'tsx',
+              resolveDir: root,
+            }));
+            builder.onLoad({ filter: /.*/, namespace: 'icon' }, (args) => ({
+              contents: `export default ()=>null;export const ${args.path.split('/').pop()}=()=>null;`,
+              loader: 'js',
+            }));
+          },
+        },
+      ],
+    });
+    const chrome =
+      process.env.NAPPLET_CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+    const browser = await chromium.launch({
+      headless: true,
+      ...(existsSync(chrome) ? { executablePath: chrome } : {}),
+    });
+    try {
+      const page = await browser.newPage();
+      await page.setContent(
+        '<style>body{margin:0}*{box-sizing:border-box}</style><div id="root"></div>',
+      );
+      await page.addScriptTag({ content: bundle.outputFiles[0].text });
+      for (const scheme of ['light', 'dark'])
+        for (const width of [320, 360, 375, 390, 393]) {
+          for (const group of [false, true])
+            for (const isSelf of [false, true]) {
+              await page.evaluate((args) => window.draw(...args), [width, group, isSelf, scheme]);
+              await page.getByText('layout-test.bin', { exact: true }).click();
+              const retry = page.getByRole('button', {
+                name: 'attach.download_failed',
+                exact: true,
+              });
+              await expect(retry).toBeVisible();
+              const rowWidth = width - 32 - (group && !isSelf ? 42 : 0);
+              const frameWidth = Math.min(240, rowWidth - 44) + 44;
+              await expect
+                .poll(async () => (await page.getByTestId('attachment').boundingBox()).width)
+                .toBeCloseTo(frameWidth, 1);
+              const quote = await page
+                .locator('[data-testid="stack"] > div:first-child')
+                .boundingBox();
+              assert.ok(
+                quote.width <= rowWidth * 0.85 + 1,
+                `quote exceeds text cap: ${width},${group},${isSelf}`,
+              );
+              const escaped = await retry.evaluate((button) => {
+                const target = button.parentElement.getBoundingClientRect();
+                if (Math.abs(target.width - 44) > 1 || Math.abs(target.height - 44) > 1)
+                  return ['action target lost its size'];
+                const outside = [];
+                for (
+                  let parent = button.parentElement.parentElement;
+                  parent;
+                  parent = parent.parentElement
+                ) {
+                  const rect = parent.getBoundingClientRect();
+                  if (
+                    target.left < rect.left - 1 ||
+                    target.right > rect.right + 1 ||
+                    target.top < rect.top - 1 ||
+                    target.bottom > rect.bottom + 1
+                  )
+                    outside.push(parent.tagName);
+                }
+                return outside;
+              });
+              assert.deepEqual(
+                escaped,
+                [],
+                `action escapes native hit-test bounds: ${width},${group},${isSelf},${scheme}`,
+              );
+              await retry.click();
+              await expect.poll(() => page.evaluate(() => window.requests)).toBe(2);
+              assert.equal(await page.evaluate(() => window.confirms), 1);
+            }
         }
-      });
-      builder.onLoad({ filter: /.*/, namespace: 'fixture' }, args => ({ contents: mocks[args.path], loader: 'tsx', resolveDir: root }));
-      builder.onLoad({ filter: /.*/, namespace: 'icon' }, args => ({ contents: `export default ()=>null;export const ${args.path.split('/').pop()}=()=>null;`, loader: 'js' }));
-    } }],
-  });
-  const chrome = process.env.NAPPLET_CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-  const browser = await chromium.launch({ headless: true, ...(existsSync(chrome) ? { executablePath: chrome } : {}) });
-  try {
-    const page = await browser.newPage();
-    await page.setContent('<style>body{margin:0}*{box-sizing:border-box}</style><div id="root"></div>');
-    await page.addScriptTag({ content: bundle.outputFiles[0].text });
-    for (const scheme of ['light', 'dark']) for (const width of [320, 360, 375, 390, 393]) {
-      for (const group of [false, true]) for (const isSelf of [false, true]) {
-        await page.evaluate(args => window.draw(...args), [width, group, isSelf, scheme]);
-        await page.getByText('layout-test.bin', { exact: true }).click();
-        const retry = page.getByRole('button', { name: 'attach.download_failed', exact: true });
-        await expect(retry).toBeVisible();
-        const rowWidth = width - 32 - (group && !isSelf ? 42 : 0);
-        const frameWidth = Math.min(240, rowWidth - 44) + 44;
-        await expect.poll(async () => (await page.getByTestId('attachment').boundingBox()).width).toBeCloseTo(frameWidth, 1);
-        const quote = await page.locator('[data-testid="stack"] > div:first-child').boundingBox();
-        assert.ok(quote.width <= rowWidth * 0.85 + 1, `quote exceeds text cap: ${width},${group},${isSelf}`);
-        const escaped = await retry.evaluate(button => {
-          const target = button.parentElement.getBoundingClientRect();
-          if (Math.abs(target.width - 44) > 1 || Math.abs(target.height - 44) > 1) return ['action target lost its size'];
-          const outside = [];
-          for (let parent = button.parentElement.parentElement; parent; parent = parent.parentElement) {
-            const rect = parent.getBoundingClientRect();
-            if (target.left < rect.left - 1 || target.right > rect.right + 1 || target.top < rect.top - 1 || target.bottom > rect.bottom + 1) outside.push(parent.tagName);
-          }
-          return outside;
-        });
-        assert.deepEqual(escaped, [], `action escapes native hit-test bounds: ${width},${group},${isSelf},${scheme}`);
-        await retry.click();
-        await expect.poll(() => page.evaluate(() => window.requests)).toBe(2);
-        assert.equal(await page.evaluate(() => window.confirms), 1);
-      }
+    } finally {
+      await browser.close();
     }
-  } finally { await browser.close(); }
-});
+  },
+);

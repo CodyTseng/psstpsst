@@ -9,7 +9,10 @@ class DiscoveryConnectionQueueTest {
   private val cancelled = mutableListOf<Runnable>()
   private val connected = mutableListOf<String>()
   private val queue = DiscoveryConnectionQueue(
-    schedule = { task, delay -> tasks.add(task); delays.add(delay) },
+    schedule = { task, delay ->
+      tasks.add(task)
+      delays.add(delay)
+    },
     cancel = { cancelled.add(it) },
     maximumPending = 2,
   ).also { it.startScan() }

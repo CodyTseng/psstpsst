@@ -91,12 +91,8 @@ export default function EmojiPacksScreen() {
       .filter((item) => item.accountPubkey === accountPubkey)
       .sort((left, right) => left.index - right.index);
     for (const item of positioned) {
-      const currentIndex = next.findIndex(
-        (pack) => pack.coordinate === item.pack.coordinate,
-      );
-      const pack = currentIndex >= 0
-        ? next.splice(currentIndex, 1)[0]
-        : item.pack;
+      const currentIndex = next.findIndex((pack) => pack.coordinate === item.pack.coordinate);
+      const pack = currentIndex >= 0 ? next.splice(currentIndex, 1)[0] : item.pack;
       next.splice(Math.min(item.index, next.length), 0, pack);
     }
     return next;
@@ -106,31 +102,28 @@ export default function EmojiPacksScreen() {
     [collection.packs],
   );
 
-  const updateEditing = useCallback((next: boolean) => {
-    if (next) {
-      const collectedPacks = minePacks.filter((pack) =>
-        collectedCoordinates.has(pack.coordinate),
-      );
-      setEditingPacks(collectedPacks);
-      packSlots.value = slotsFor(collectedPacks);
-    }
-    setEditing(next);
-  }, [collectedCoordinates, minePacks, packSlots]);
+  const updateEditing = useCallback(
+    (next: boolean) => {
+      if (next) {
+        const collectedPacks = minePacks.filter((pack) =>
+          collectedCoordinates.has(pack.coordinate),
+        );
+        setEditingPacks(collectedPacks);
+        packSlots.value = slotsFor(collectedPacks);
+      }
+      setEditing(next);
+    },
+    [collectedCoordinates, minePacks, packSlots],
+  );
 
   const commitPackOrder = useCallback(() => {
     if (!accountPubkey) return;
     const positions = packSlots.value;
     const coordinates = [...editingPacks]
-      .sort(
-        (left, right) =>
-          (positions[left.coordinate] ?? 0) -
-          (positions[right.coordinate] ?? 0),
-      )
+      .sort((left, right) => (positions[left.coordinate] ?? 0) - (positions[right.coordinate] ?? 0))
       .map((pack) => pack.coordinate);
     if (
-      coordinates.every(
-        (coordinate, index) => coordinate === collection.packs[index]?.coordinate,
-      )
+      coordinates.every((coordinate, index) => coordinate === collection.packs[index]?.coordinate)
     ) {
       return;
     }
@@ -142,59 +135,57 @@ export default function EmojiPacksScreen() {
       });
     });
   }, [accountPubkey, collection.packs, editingPacks, packSlots, t]);
-  const updatePackCollection = useCallback((
-    pack: EmojiPack,
-    collected: boolean,
-  ) => {
-    if (!accountPubkey) return;
-    setSessionPackPositions((current) => {
-      const withoutPack = current.filter(
-        (item) =>
-          item.accountPubkey !== accountPubkey ||
-          item.pack.coordinate !== pack.coordinate,
-      );
-      const index = minePacks.findIndex(
-        (item) => item.coordinate === pack.coordinate,
-      );
-      return [...withoutPack, { accountPubkey, pack, index: Math.max(index, 0) }];
-    });
-    const mutation = collected
-      ? removeEmojiPack(accountPubkey, pack.coordinate)
-      : addEmojiPack(accountPubkey, pack);
-    void mutation.catch(() =>
-      platform.confirmationDialog.notify({
-        title: t('emoji.save_failed'),
-        okLabel: t('common.ok'),
-      }),
-    );
-  }, [accountPubkey, minePacks, t]);
-
-  const togglePackCollection = useCallback((
-    pack: EmojiPack,
-    collected: boolean,
-  ) => {
-    if (!collected) {
-      void updatePackCollection(pack, false);
-      return;
-    }
-
-    void platform.confirmationDialog
-      .confirm({
-        title: t('emoji.remove_pack_title'),
-        message: t('emoji.remove_pack_message', {
-          name: pack.title || t('emoji.untitled_pack'),
-        }),
-        cancelLabel: t('common.cancel'),
-        confirmLabel: t('emoji.remove_pack_confirm'),
-        destructive: true,
-      })
-      .then((confirmed) => {
-        if (confirmed) void updatePackCollection(pack, true);
+  const updatePackCollection = useCallback(
+    (pack: EmojiPack, collected: boolean) => {
+      if (!accountPubkey) return;
+      setSessionPackPositions((current) => {
+        const withoutPack = current.filter(
+          (item) =>
+            item.accountPubkey !== accountPubkey || item.pack.coordinate !== pack.coordinate,
+        );
+        const index = minePacks.findIndex((item) => item.coordinate === pack.coordinate);
+        return [...withoutPack, { accountPubkey, pack, index: Math.max(index, 0) }];
       });
-  }, [t, updatePackCollection]);
+      const mutation = collected
+        ? removeEmojiPack(accountPubkey, pack.coordinate)
+        : addEmojiPack(accountPubkey, pack);
+      void mutation.catch(() =>
+        platform.confirmationDialog.notify({
+          title: t('emoji.save_failed'),
+          okLabel: t('common.ok'),
+        }),
+      );
+    },
+    [accountPubkey, minePacks, t],
+  );
+
+  const togglePackCollection = useCallback(
+    (pack: EmojiPack, collected: boolean) => {
+      if (!collected) {
+        void updatePackCollection(pack, false);
+        return;
+      }
+
+      void platform.confirmationDialog
+        .confirm({
+          title: t('emoji.remove_pack_title'),
+          message: t('emoji.remove_pack_message', {
+            name: pack.title || t('emoji.untitled_pack'),
+          }),
+          cancelLabel: t('common.cancel'),
+          confirmLabel: t('emoji.remove_pack_confirm'),
+          destructive: true,
+        })
+        .then((confirmed) => {
+          if (confirmed) void updatePackCollection(pack, true);
+        });
+    },
+    [t, updatePackCollection],
+  );
 
   return (
-    <AppScreen edges={[]}
+    <AppScreen
+      edges={[]}
       floatingHeader={
         <ScreenHeader
           title={t('emoji.packs_title')}
@@ -223,7 +214,13 @@ export default function EmojiPacksScreen() {
                 <IconButton
                   variant="floating"
                   size={uiDensity.headerActionSize}
-                  icon={<Plus strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={c.text} />}
+                  icon={
+                    <Plus
+                      strokeWidth={iconStrokeWidth.default}
+                      size={uiDensity.headerActionIconSize}
+                      color={c.text}
+                    />
+                  }
                   accessibilityLabel={t('emoji.create_pack')}
                   onPress={() => router.push('/emoji-pack-editor')}
                 />
@@ -278,9 +275,7 @@ export default function EmojiPacksScreen() {
             count={editing ? editingPacks.length : minePacks.length}
             slots={packSlots}
             editing={editing}
-            collected={
-              collection.loaded ? collectedCoordinates.has(item.coordinate) : null
-            }
+            collected={collection.loaded ? collectedCoordinates.has(item.coordinate) : null}
             onCommitOrder={commitPackOrder}
             onOpenPack={openPack}
             onToggleCollection={togglePackCollection}
@@ -349,14 +344,17 @@ function SortableEmojiPackRow({
     },
   );
 
-  const moveTo = useCallback((to: number) => {
-    const from = slots.value[pack.coordinate];
-    const bounded = Math.max(0, Math.min(count - 1, to));
-    if (from === bounded) return;
-    slots.value = movePackSlot(slots.value, from, bounded);
-    selectionTick();
-    onCommitOrder();
-  }, [count, onCommitOrder, pack.coordinate, slots]);
+  const moveTo = useCallback(
+    (to: number) => {
+      const from = slots.value[pack.coordinate];
+      const bounded = Math.max(0, Math.min(count - 1, to));
+      if (from === bounded) return;
+      slots.value = movePackSlot(slots.value, from, bounded);
+      selectionTick();
+      onCommitOrder();
+    },
+    [count, onCommitOrder, pack.coordinate, slots],
+  );
 
   const pan = Gesture.Pan()
     .enabled(editing && count > 1)
@@ -380,26 +378,24 @@ function SortableEmojiPackRow({
     .onFinalize(() => {
       if (!dragging.value) return;
       dragging.value = false;
-      y.value = withSpring(
-        ((slots.value[pack.coordinate] ?? index) - index) * PACK_ROW_STEP,
-      );
+      y.value = withSpring(((slots.value[pack.coordinate] ?? index) - index) * PACK_ROW_STEP);
       runOnJS(onCommitOrder)();
     });
 
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateY: y.value },
-      { scale: withSpring(dragging.value ? 1.02 : 1) },
-    ],
+    transform: [{ translateY: y.value }, { scale: withSpring(dragging.value ? 1.02 : 1) }],
     zIndex: dragging.value ? 10 : 0,
     backgroundColor: dragging.value ? c.surfaceMuted : c.background,
   }));
 
-  const handleAccessibilityAction = useCallback((event: AccessibilityActionEvent) => {
-    const current = slots.value[pack.coordinate] ?? index;
-    if (event.nativeEvent.actionName === 'increment') moveTo(current + 1);
-    if (event.nativeEvent.actionName === 'decrement') moveTo(current - 1);
-  }, [index, moveTo, pack.coordinate, slots]);
+  const handleAccessibilityAction = useCallback(
+    (event: AccessibilityActionEvent) => {
+      const current = slots.value[pack.coordinate] ?? index;
+      if (event.nativeEvent.actionName === 'increment') moveTo(current + 1);
+      if (event.nativeEvent.actionName === 'decrement') moveTo(current - 1);
+    },
+    [index, moveTo, pack.coordinate, slots],
+  );
 
   return (
     <GestureDetector gesture={pan}>
@@ -407,9 +403,7 @@ function SortableEmojiPackRow({
         accessible={editing}
         accessibilityRole={editing ? 'adjustable' : undefined}
         accessibilityLabel={pack.title}
-        accessibilityActions={
-          editing ? [{ name: 'increment' }, { name: 'decrement' }] : undefined
-        }
+        accessibilityActions={editing ? [{ name: 'increment' }, { name: 'decrement' }] : undefined}
         onAccessibilityAction={handleAccessibilityAction}
         style={animatedStyle}
       >

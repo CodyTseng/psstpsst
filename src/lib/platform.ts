@@ -7,13 +7,12 @@ export const IS_ELECTRON =
   Platform.OS === 'web' &&
   typeof window !== 'undefined' &&
   typeof window.psstpsstDesktop !== 'undefined';
-export const DESKTOP_OS = IS_ELECTRON
-  ? window.psstpsstDesktop?.system.platform
-  : undefined;
+export const DESKTOP_OS = IS_ELECTRON ? window.psstpsstDesktop?.system.platform : undefined;
 
 /** Shared pushed-screen keyboard avoidance policy. */
-export const KEYBOARD_AVOIDING_BEHAVIOR: KeyboardAvoidingViewProps['behavior'] | undefined =
-  IS_IOS ? 'padding' : undefined;
+export const KEYBOARD_AVOIDING_BEHAVIOR: KeyboardAvoidingViewProps['behavior'] | undefined = IS_IOS
+  ? 'padding'
+  : undefined;
 
 /** React Native Web forwards this browser event, but native RN does not expose
  * it in the shared View/Pressable prop types. */
@@ -38,14 +37,9 @@ export type DesktopPointerPoint = { x: number; y: number };
 export function desktopContextMenuPoint(
   event: DesktopContextMenuEvent,
 ): DesktopPointerPoint | undefined {
-  const x =
-    event.nativeEvent?.clientX ?? event.clientX ?? event.nativeEvent?.pageX ?? event.pageX;
-  const y =
-    event.nativeEvent?.clientY ?? event.clientY ?? event.nativeEvent?.pageY ?? event.pageY;
-  return typeof x === 'number' &&
-    Number.isFinite(x) &&
-    typeof y === 'number' &&
-    Number.isFinite(y)
+  const x = event.nativeEvent?.clientX ?? event.clientX ?? event.nativeEvent?.pageX ?? event.pageX;
+  const y = event.nativeEvent?.clientY ?? event.clientY ?? event.nativeEvent?.pageY ?? event.pageY;
+  return typeof x === 'number' && Number.isFinite(x) && typeof y === 'number' && Number.isFinite(y)
     ? { x, y }
     : undefined;
 }

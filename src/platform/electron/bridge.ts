@@ -5,10 +5,7 @@ import type { ApplicationNavigationState, NappletBounds } from '../ports/napplet
 import type { SqlBindValue, SqliteQueryMethod } from '../ports/database';
 import type { AppUpdateStatus } from '../ports/app-update';
 import type { LocalRelayEventsPort } from '../ports/local-relay-events';
-import type {
-  ConfirmationDialogOptions,
-  NoticeDialogOptions,
-} from '../ports/confirmation-dialog';
+import type { ConfirmationDialogOptions, NoticeDialogOptions } from '../ports/confirmation-dialog';
 import type { WindowAppearance, WindowChromeTheme } from '../ports/window-chrome';
 import type { NotificationPresentationContent } from '../ports/notifications';
 
@@ -39,12 +36,34 @@ export type ElectronBridge = {
     onNavigation(listener: (id: string, state: ApplicationNavigationState) => void): () => void;
     clearPageData(storageId: string): Promise<void>;
     openPage(page: ExplorePage): Promise<string>;
-    open(html: string): Promise<string>; close(id: string): Promise<void>;
+    open(html: string): Promise<string>;
+    close(id: string): Promise<void>;
     send(id: string, message: string): Promise<void>;
-    setBounds(id: string, bounds: NappletBounds, visible: boolean, interactive?: boolean): Promise<void>;
-    fetch(id: string, url: string, maxBytes: number, accept?: string): Promise<string | null | { error: string; code?: string }>;
-    onProgress?(listener: (id: string, progress: import('../ports/napplet').ResourceProgress) => void): () => void;
-    fetchResponse(id: string, url: string, maxBytes: number, validators?: import('../ports/napplet').ResourceValidators): Promise<null | { error: string; code?: string } | { status: 200 | 304; bytes: string; etag?: string; lastModified?: string }>;
+    setBounds(
+      id: string,
+      bounds: NappletBounds,
+      visible: boolean,
+      interactive?: boolean,
+    ): Promise<void>;
+    fetch(
+      id: string,
+      url: string,
+      maxBytes: number,
+      accept?: string,
+    ): Promise<string | null | { error: string; code?: string }>;
+    onProgress?(
+      listener: (id: string, progress: import('../ports/napplet').ResourceProgress) => void,
+    ): () => void;
+    fetchResponse(
+      id: string,
+      url: string,
+      maxBytes: number,
+      validators?: import('../ports/napplet').ResourceValidators,
+    ): Promise<
+      | null
+      | { error: string; code?: string }
+      | { status: 200 | 304; bytes: string; etag?: string; lastModified?: string }
+    >;
     cancel(id: string): Promise<void>;
     onMessage(listener: (id: string, message: string) => void): () => void;
   };
@@ -70,11 +89,7 @@ export type ElectronBridge = {
     commit(transactionId: string): Promise<void>;
     rollback(transactionId: string): Promise<void>;
     exec(sql: string, transactionId?: string): Promise<void>;
-    runBatch(
-      sql: string,
-      paramsBatch: SqlBindValue[][],
-      transactionId?: string,
-    ): Promise<void>;
+    runBatch(sql: string, paramsBatch: SqlBindValue[][], transactionId?: string): Promise<void>;
     streamOpen(sql: string, params: SqlBindValue[]): Promise<string>;
     streamNext<T>(streamId: string): Promise<{ rows: T[]; done: boolean }>;
     streamClose(streamId: string): Promise<void>;
@@ -131,7 +146,12 @@ export type ElectronBridge = {
       fileUri: string,
       options: { httpMethod: 'POST' | 'PUT' | 'PATCH'; headers?: Record<string, string> },
       operationId: string,
-    ): Promise<{ status: number; body: string; headers?: Record<string, string>; cancelled?: boolean }>;
+    ): Promise<{
+      status: number;
+      body: string;
+      headers?: Record<string, string>;
+      cancelled?: boolean;
+    }>;
     /** Optional so a hot-reloaded renderer can tolerate an older preload until restart. */
     addUploadProgressListener?(
       listener: (value: { operationId: string; sentBytes: number; totalBytes: number }) => void,

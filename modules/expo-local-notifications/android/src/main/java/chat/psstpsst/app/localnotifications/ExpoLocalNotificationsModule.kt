@@ -13,8 +13,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
 import androidx.core.graphics.drawable.IconCompat
-import com.facebook.react.common.LifecycleState
 import com.facebook.react.bridge.ReactContext
+import com.facebook.react.common.LifecycleState
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -53,8 +53,7 @@ class ExpoLocalNotificationsModule : Module() {
       }
     }
 
-    AsyncFunction("presentAsync") {
-      title: String, subtitle: String?, body: String?, avatarPath: String?, badgeCount: Int ->
+    AsyncFunction("presentAsync") { title: String, subtitle: String?, body: String?, avatarPath: String?, badgeCount: Int ->
       val context = appContext.reactContext ?: return@AsyncFunction false
       val epoch = synchronized(notificationLock) { generation }
       val appName = context.applicationInfo.loadLabel(context.packageManager).toString()
@@ -85,8 +84,10 @@ class ExpoLocalNotificationsModule : Module() {
         val sender = Person.Builder().setName(title)
           .setIcon(IconCompat.createWithAdaptiveBitmap(avatar)).build()
         val user = Person.Builder().setName(appName).build()
-        builder.setStyle(NotificationCompat.MessagingStyle(user).setGroupConversation(false)
-          .addMessage(body.orEmpty(), System.currentTimeMillis(), sender))
+        builder.setStyle(
+          NotificationCompat.MessagingStyle(user).setGroupConversation(false)
+            .addMessage(body.orEmpty(), System.currentTimeMillis(), sender),
+        )
       }
       synchronized(notificationLock) {
         // A return to the app or account cleanup must win over in-flight avatar decoding.
@@ -134,7 +135,10 @@ class ExpoLocalNotificationsModule : Module() {
       val existing = manager(context).getNotificationChannel(MESSAGE_CHANNEL_ID)
       // Re-creation only renames existing channels; Android preserves user preferences.
       val channel = existing ?: NotificationChannel(MESSAGE_CHANNEL_ID, name, NotificationManager.IMPORTANCE_HIGH)
-        .apply { enableVibration(true); setShowBadge(true) }
+        .apply {
+          enableVibration(true)
+          setShowBadge(true)
+        }
       // A background delivery must not overwrite the localized channel name.
       if (rename) channel.name = name
       if (existing == null || rename) manager(context).createNotificationChannel(channel)
@@ -145,7 +149,9 @@ class ExpoLocalNotificationsModule : Module() {
     val path = Uri.parse(uri).path ?: uri
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(path, bounds)
-    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) null else {
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+      null
+    } else {
       var sample = 1
       while (bounds.outWidth / sample > 512 || bounds.outHeight / sample > 512) sample *= 2
       BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })

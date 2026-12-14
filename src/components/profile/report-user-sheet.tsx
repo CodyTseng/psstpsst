@@ -23,12 +23,7 @@ type Props = {
 };
 
 /** Select and publish one public NIP-56 profile report. */
-export function ReportUserSheet({
-  visible,
-  accountPubkey,
-  reportedPubkey,
-  onClose,
-}: Props) {
+export function ReportUserSheet({ visible, accountPubkey, reportedPubkey, onClose }: Props) {
   const { t } = useTranslation();
   const [type, setType] = useState<ProfileReportType | null>(null);
   const [submitting, setSubmitting] = useState(false);

@@ -25,7 +25,13 @@ const mockListRow: jest.Mock<null, [MockListRowProps]> = jest.fn(
 let mockSaved = false;
 
 jest.mock('expo-router', () => ({
-  router: { canGoBack: jest.fn(() => true), back: jest.fn(), dismissAll: jest.fn(), push: jest.fn(), replace: jest.fn() },
+  router: {
+    canGoBack: jest.fn(() => true),
+    back: jest.fn(),
+    dismissAll: jest.fn(),
+    push: jest.fn(),
+    replace: jest.fn(),
+  },
   useLocalSearchParams: () => ({ key: 'group:key' }),
 }));
 jest.mock('react-i18next', () => ({
@@ -35,13 +41,25 @@ jest.mock('lucide-react-native/icons/log-out', () => () => null);
 jest.mock('lucide-react-native/icons/pencil', () => () => null);
 jest.mock('lucide-react-native/icons/user-plus', () => () => null);
 jest.mock('@/components/common/DirectionalChevron', () => ({ DirectionalChevron: () => null }));
-jest.mock('@solar-icons/react-native/category/video/Linear/Gallery', () => ({ Gallery: () => null }), { virtual: true });
-jest.mock('@solar-icons/react-native/category/notifications/Linear/Bell', () => ({
-  Bell: () => null,
-}), { virtual: true });
-jest.mock('@solar-icons/react-native/category/notifications/Linear/BellOff', () => ({
-  BellOff: () => null,
-}), { virtual: true });
+jest.mock(
+  '@solar-icons/react-native/category/video/Linear/Gallery',
+  () => ({ Gallery: () => null }),
+  { virtual: true },
+);
+jest.mock(
+  '@solar-icons/react-native/category/notifications/Linear/Bell',
+  () => ({
+    Bell: () => null,
+  }),
+  { virtual: true },
+);
+jest.mock(
+  '@solar-icons/react-native/category/notifications/Linear/BellOff',
+  () => ({
+    BellOff: () => null,
+  }),
+  { virtual: true },
+);
 jest.mock('@/components/common/AppScreen', () => ({
   AppScreen: ({ children }: { children: React.ReactNode }) => children,
 }));

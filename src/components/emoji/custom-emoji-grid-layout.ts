@@ -37,23 +37,13 @@ export function calculateCustomEmojiGridLayout({
     minimumColumns,
     Math.floor((availableWidth + preferredGap) / (maximumCellSize + preferredGap)),
   );
-  const availableCellSize = Math.floor(
-    (availableWidth - preferredGap * (columns - 1)) / columns,
-  );
+  const availableCellSize = Math.floor((availableWidth - preferredGap * (columns - 1)) / columns);
   const cellSize = Math.min(
     maximumCellSize,
-    Math.max(
-      Math.min(minimumCellSize, availableWidth / columns),
-      availableCellSize,
-    ),
+    Math.max(Math.min(minimumCellSize, availableWidth / columns), availableCellSize),
   );
-  const rowHeight =
-    cellSize +
-    imageLabelGap +
-    captionLineHeight +
-    verticalPadding * 2;
-  const columnStep =
-    columns > 1 ? Math.max(0, (availableWidth - cellSize) / (columns - 1)) : 0;
+  const rowHeight = cellSize + imageLabelGap + captionLineHeight + verticalPadding * 2;
+  const columnStep = columns > 1 ? Math.max(0, (availableWidth - cellSize) / (columns - 1)) : 0;
   const artworkSize = Math.max(0, cellSize - cellPadding * 2);
 
   return {

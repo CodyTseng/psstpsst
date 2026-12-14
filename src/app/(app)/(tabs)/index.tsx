@@ -302,7 +302,9 @@ function RealConversations() {
     closeSearch();
     if (result.kind === 'application') {
       if (!accountPubkey) return;
-      const handoff = useExploreSearchHandoffStore.getState().start({ account: accountPubkey, value: result.address });
+      const handoff = useExploreSearchHandoffStore
+        .getState()
+        .start({ account: accountPubkey, value: result.address });
       router.navigate({ pathname: '/explore', params: { searchHandoff: String(handoff) } });
       return;
     }
@@ -442,10 +444,7 @@ function RealConversations() {
                   style={{
                     height: Math.max(
                       0,
-                      listH -
-                        topClearance -
-                        bottomClearance -
-                        items.length * CONV_ROW_HEIGHT,
+                      listH - topClearance - bottomClearance - items.length * CONV_ROW_HEIGHT,
                     ),
                   }}
                 />

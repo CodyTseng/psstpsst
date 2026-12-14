@@ -17,7 +17,11 @@ beforeEach(() => {
 
 it('shows busy state before reading a drop and ignores concurrent imports', async () => {
   let finish!: (result: null) => void;
-  jest.mocked(importAccountArchive).mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+  jest.mocked(importAccountArchive).mockReturnValue(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
   const file = {} as Blob;
   const task = useBackupTaskStore.getState().startImport('alice', file);
   expect(useBackupTaskStore.getState().status).toBe('running');
@@ -26,7 +30,8 @@ it('shows busy state before reading a drop and ignores concurrent imports', asyn
   await new Promise((resolve) => setTimeout(resolve, 5));
   expect(importAccountArchive).toHaveBeenCalledTimes(1);
   expect(importAccountArchive).toHaveBeenCalledWith('alice', {
-    file, onProgress: expect.any(Function),
+    file,
+    onProgress: expect.any(Function),
   });
   finish(null);
   await task;
@@ -37,7 +42,8 @@ it('keeps the picker entry available without a dropped file', async () => {
   jest.mocked(importAccountArchive).mockResolvedValue(null);
   await useBackupTaskStore.getState().startImport('alice');
   expect(importAccountArchive).toHaveBeenCalledWith('alice', {
-    file: undefined, onProgress: expect.any(Function),
+    file: undefined,
+    onProgress: expect.any(Function),
   });
 });
 

@@ -1,13 +1,6 @@
 import { router } from 'expo-router';
-import {
-  memo,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { useTranslation } from "react-i18next";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   FlatList,
@@ -20,26 +13,26 @@ import {
   Text,
   useWindowDimensions,
   View,
-} from "react-native";
+} from 'react-native';
 
 import { useOverlayPresentation } from '@/hooks/use-overlay-presentation';
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
-import { GestureHandlerRootView } from "react-native-gesture-handler";
-import Animated, { FadeIn } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppText } from "@/components/common/AppText";
-import { BottomSheet } from "@/components/common/BottomSheet";
-import { ChromeBlurTarget } from "@/components/common/ChromeBlurTarget";
-import { FloatingMaterial } from "@/components/common/FloatingMaterial";
-import { useFloatingMaterialBackdropColor } from "@/components/common/FloatingMaterialFallback";
-import { SegmentedControl } from "@/components/common/SegmentedControl";
-import { useAddCustomEmoji } from "@/hooks/use-add-custom-emoji";
-import { useLanguageDirection } from "@/i18n/direction";
-import { isWideLayoutSize } from "@/lib/layout/wide-layout";
-import type { EmojiGroup, EmojiItem } from "@/lib/emoji/data";
-import type { CustomEmoji, EmojiPack } from "@/lib/nostr/custom-emoji";
-import { IS_ELECTRON } from "@/lib/platform";
+import { AppText } from '@/components/common/AppText';
+import { BottomSheet } from '@/components/common/BottomSheet';
+import { ChromeBlurTarget } from '@/components/common/ChromeBlurTarget';
+import { FloatingMaterial } from '@/components/common/FloatingMaterial';
+import { useFloatingMaterialBackdropColor } from '@/components/common/FloatingMaterialFallback';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { useAddCustomEmoji } from '@/hooks/use-add-custom-emoji';
+import { useLanguageDirection } from '@/i18n/direction';
+import { isWideLayoutSize } from '@/lib/layout/wide-layout';
+import type { EmojiGroup, EmojiItem } from '@/lib/emoji/data';
+import type { CustomEmoji, EmojiPack } from '@/lib/nostr/custom-emoji';
+import { IS_ELECTRON } from '@/lib/platform';
 import {
   contentWidth,
   emojiPickerLayout,
@@ -50,12 +43,12 @@ import {
   uiDensity,
   useSurfaceShadow,
   useThemeColors,
-} from "@/theme";
+} from '@/theme';
 
-import { scheduleComposerPanelWorkAfterPaint } from "./composer-panel-scheduling";
-import { EmojiPickerPanel } from "./EmojiPickerPanel";
-import { EmojiPickerSearchField } from "./emoji-picker-search-field";
-import { EmojiPickerTabs, UNICODE_EMOJI_CATEGORIES } from "./emoji-picker-tabs";
+import { scheduleComposerPanelWorkAfterPaint } from './composer-panel-scheduling';
+import { EmojiPickerPanel } from './EmojiPickerPanel';
+import { EmojiPickerSearchField } from './emoji-picker-search-field';
+import { EmojiPickerTabs, UNICODE_EMOJI_CATEGORIES } from './emoji-picker-tabs';
 
 export type EmojiPickerPopoverAnchor = {
   x: number;
@@ -85,9 +78,7 @@ type Props = {
 
 const H_PAD = emojiPickerLayout.horizontalGutter;
 const CELL = IS_ELECTRON ? 40 : 44;
-const GRID_EMOJI_STYLE = IS_ELECTRON
-  ? emojiSize.desktopGrid
-  : emojiSize.grid;
+const GRID_EMOJI_STYLE = IS_ELECTRON ? emojiSize.desktopGrid : emojiSize.grid;
 const HEADER_H = 32;
 const MODE_SWITCH_CONTENT_GAP = spacing.xl;
 const POPOVER_WIDTH = 400;
@@ -95,11 +86,9 @@ const POPOVER_HEIGHT = 400;
 const POPOVER_MIN_HEIGHT = 240;
 const viewabilityConfig = { itemVisiblePercentThreshold: 0 };
 
-type Row =
-  | { type: "header"; slug: string }
-  | { type: "row"; slug: string; emojis: EmojiItem[] };
+type Row = { type: 'header'; slug: string } | { type: 'row'; slug: string; emojis: EmojiItem[] };
 
-type PickerMode = "unicode" | "custom";
+type PickerMode = 'unicode' | 'custom';
 
 type PreparedEmojiRows = {
   items: Row[];
@@ -116,11 +105,11 @@ const EMPTY_PREPARED_EMOJI_ROWS: PreparedEmojiRows = {
 };
 const preparedEmojiRowsByColumns = new Map<number, PreparedEmojiRows>();
 
-function readEmojiData(): typeof import("@/lib/emoji/data") {
+function readEmojiData(): typeof import('@/lib/emoji/data') {
   // Read bundled data only after opening the shell. A static import would
   // initialize the Unicode catalog with the picker chrome.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  return require("@/lib/emoji/data");
+  return require('@/lib/emoji/data');
 }
 
 function prepareEmojiRows(columns: number, groups: EmojiGroup[]): PreparedEmojiRows {
@@ -136,11 +125,11 @@ function prepareEmojiRows(columns: number, groups: EmojiGroup[]): PreparedEmojiR
     headerIndexByGroup[group.slug] = items.length;
     stickyHeaderIndices.push(items.length);
     layout.push(offset);
-    items.push({ type: "header", slug: group.slug });
+    items.push({ type: 'header', slug: group.slug });
     offset += HEADER_H;
     for (const emojis of chunk(group.emojis, columns)) {
       layout.push(offset);
-      items.push({ type: "row", slug: group.slug, emojis });
+      items.push({ type: 'row', slug: group.slug, emojis });
       offset += CELL;
     }
   }
@@ -179,8 +168,8 @@ const EmojiRow = memo(function EmojiRow({
     <View
       style={{
         direction,
-        flexDirection: "row",
-        justifyContent: "space-between",
+        flexDirection: 'row',
+        justifyContent: 'space-between',
         height: CELL,
         paddingHorizontal: H_PAD,
       }}
@@ -195,10 +184,10 @@ const EmojiRow = memo(function EmojiRow({
             style={({ pressed }) => ({
               width: CELL,
               height: CELL,
-              alignItems: "center",
-              justifyContent: "center",
+              alignItems: 'center',
+              justifyContent: 'center',
               borderRadius: radius.md,
-              backgroundColor: pressed ? interactionOverlay : "transparent",
+              backgroundColor: pressed ? interactionOverlay : 'transparent',
             })}
           >
             {/* A grid can mount dozens of glyphs in one scroll frame. Plain Text
@@ -221,7 +210,7 @@ export function EmojiPickerSheet({
   customPacks = [],
   standaloneCustomEmojis = [],
   unicodeOnly = false,
-  initialMode = "unicode",
+  initialMode = 'unicode',
   allowStandaloneEditing = false,
   popoverAnchor,
 }: Props) {
@@ -241,23 +230,19 @@ export function EmojiPickerSheet({
       MODE_SWITCH_CONTENT_GAP +
       modeSwitchBottomGap;
   const [mode, setMode] = useState<PickerMode>(initialMode);
-  const pickerMode: PickerMode = unicodeOnly ? "unicode" : mode;
-  const [query, setQuery] = useState("");
-  const [filterQuery, setFilterQuery] = useState("");
+  const pickerMode: PickerMode = unicodeOnly ? 'unicode' : mode;
+  const [query, setQuery] = useState('');
+  const [filterQuery, setFilterQuery] = useState('');
   const [activeSlug, setActiveSlug] = useState(UNICODE_EMOJI_CATEGORIES[0].slug);
   const listRef = useRef<FlatList<Row>>(null);
   const pendingCategoryRef = useRef<string | null>(null);
 
-  const availableAbove = popoverAnchor
-    ? popoverAnchor.y - spacing.sm * 2
-    : 0;
+  const availableAbove = popoverAnchor ? popoverAnchor.y - spacing.sm * 2 : 0;
   const availableBelow = popoverAnchor
     ? H - (popoverAnchor.y + popoverAnchor.height) - spacing.sm * 2
     : 0;
   const placePopoverAbove = availableAbove >= availableBelow;
-  const popoverAvailableHeight = placePopoverAbove
-    ? availableAbove
-    : availableBelow;
+  const popoverAvailableHeight = placePopoverAbove ? availableAbove : availableBelow;
   const CARD_H = floating
     ? Math.min(
         POPOVER_HEIGHT,
@@ -267,23 +252,19 @@ export function EmojiPickerSheet({
     : Math.min(H * 0.52, 420);
   const cardWidth = floating
     ? Math.min(POPOVER_WIDTH, W - spacing.sm * 2)
-    : isWideLayoutSize(W, H) ? Math.min(W, contentWidth.sheet) : W;
+    : isWideLayoutSize(W, H)
+      ? Math.min(W, contentWidth.sheet)
+      : W;
   const popoverLeft = popoverAnchor
     ? Math.max(
         spacing.sm,
-        Math.min(
-          popoverAnchor.x + popoverAnchor.width - cardWidth,
-          W - spacing.sm - cardWidth,
-        ),
+        Math.min(popoverAnchor.x + popoverAnchor.width - cardWidth, W - spacing.sm - cardWidth),
       )
     : spacing.sm;
   const popoverTop = popoverAnchor
     ? placePopoverAbove
       ? Math.max(spacing.sm, popoverAnchor.y - spacing.sm - CARD_H)
-      : Math.min(
-          H - spacing.sm - CARD_H,
-          popoverAnchor.y + popoverAnchor.height + spacing.sm,
-        )
+      : Math.min(H - spacing.sm - CARD_H, popoverAnchor.y + popoverAnchor.height + spacing.sm)
     : spacing.sm;
   const columns = Math.max(6, Math.floor((cardWidth - H_PAD * 2) / CELL));
   const afterCloseRef = useRef<(() => void) | null>(null);
@@ -302,8 +283,8 @@ export function EmojiPickerSheet({
     pendingCategoryRef.current = null;
     setGridReady(false);
     setMode(initialMode);
-    setQuery("");
-    setFilterQuery("");
+    setQuery('');
+    setFilterQuery('');
     if (afterClose || onClosedRef.current) {
       // Wait for the Modal teardown to commit before navigating or opening
       // another native surface.
@@ -336,7 +317,7 @@ export function EmojiPickerSheet({
   // (for tab jumps) and the sticky-header indices. Gated on `gridReady` so the
   // ~1900-emoji build never runs on the first mount render or during the slide.
   // Prepared rows and offsets are retained by column count across picker opens.
-  const unicodeData = gridReady && pickerMode === "unicode" ? readEmojiData() : null;
+  const unicodeData = gridReady && pickerMode === 'unicode' ? readEmojiData() : null;
   const preparedRows = useMemo(() => {
     if (!unicodeData) return EMPTY_PREPARED_EMOJI_ROWS;
     return prepareEmojiRows(columns, unicodeData.EMOJI_GROUPS);
@@ -346,11 +327,9 @@ export function EmojiPickerSheet({
   const searchItems = useMemo<Row[] | null>(() => {
     const q = filterQuery.trim().toLowerCase();
     if (!q || !unicodeData) return null;
-    const matched = unicodeData.ALL_EMOJI.filter(
-      (e) => e.name.includes(q) || e.slug.includes(q),
-    );
+    const matched = unicodeData.ALL_EMOJI.filter((e) => e.name.includes(q) || e.slug.includes(q));
     return chunk(matched, columns).map(
-      (emojis) => ({ type: "row", slug: "search", emojis }) as Row,
+      (emojis) => ({ type: 'row', slug: 'search', emojis }) as Row,
     );
   }, [columns, filterQuery, unicodeData]);
 
@@ -363,18 +342,16 @@ export function EmojiPickerSheet({
     let off = 0;
     for (const it of data) {
       offsets.push(off);
-      off += it.type === "header" ? HEADER_H : CELL;
+      off += it.type === 'header' ? HEADER_H : CELL;
     }
     return offsets;
   }, [data, preparedRows.layout, searchItems]);
 
   // Keep the callback stable for the lifetime of the list.
-  const onViewable = useRef(
-    ({ viewableItems }: { viewableItems: { item: Row }[] }) => {
-      const top = viewableItems[0]?.item;
-      if (top && top.slug !== "search") setActiveSlug(top.slug);
-    },
-  ).current;
+  const onViewable = useRef(({ viewableItems }: { viewableItems: { item: Row }[] }) => {
+    const top = viewableItems[0]?.item;
+    if (top && top.slug !== 'search') setActiveSlug(top.slug);
+  }).current;
 
   useEffect(() => {
     const pending = pendingCategoryRef.current;
@@ -390,8 +367,8 @@ export function EmojiPickerSheet({
     const index = headerIndexByGroup[slug];
     if (query || filterQuery || index == null) {
       pendingCategoryRef.current = slug;
-      setQuery("");
-      setFilterQuery("");
+      setQuery('');
+      setFilterQuery('');
       return;
     }
     listRef.current?.scrollToIndex({ index, animated: false });
@@ -400,7 +377,7 @@ export function EmojiPickerSheet({
   const updateQuery = useCallback((value: string) => {
     if (value) pendingCategoryRef.current = null;
     setQuery(value);
-    if (!value) setFilterQuery("");
+    if (!value) setFilterQuery('');
   }, []);
 
   const selectMode = useCallback((nextMode: PickerMode) => {
@@ -408,10 +385,13 @@ export function EmojiPickerSheet({
     setMode(nextMode);
   }, []);
 
-  const closeThen = useCallback((afterClose: () => void) => {
-    afterCloseRef.current = afterClose;
-    onClose();
-  }, [onClose]);
+  const closeThen = useCallback(
+    (afterClose: () => void) => {
+      afterCloseRef.current = afterClose;
+      onClose();
+    },
+    [onClose],
+  );
 
   const addCustomEmoji = useCallback(() => {
     closeThen(() => {
@@ -425,47 +405,53 @@ export function EmojiPickerSheet({
     });
   }, [closeThen]);
 
-  const openEmojiAuthor = useCallback((authorPubkey: string) => {
-    closeThen(() => {
-      router.push({
-        pathname: '/emoji-author/[pubkey]',
-        params: { pubkey: authorPubkey },
+  const openEmojiAuthor = useCallback(
+    (authorPubkey: string) => {
+      closeThen(() => {
+        router.push({
+          pathname: '/emoji-author/[pubkey]',
+          params: { pubkey: authorPubkey },
+        });
       });
-    });
-  }, [closeThen]);
+    },
+    [closeThen],
+  );
 
   const materialColor = useFloatingMaterialBackdropColor();
   const surfaceColor = floating ? materialColor : c.sheetBackground;
-  const pickerHeader = pickerMode === "unicode" ? (
-    <View style={{ direction, paddingTop: floating ? spacing.sm : undefined }}>
-      <EmojiPickerSearchField value={query} onChangeText={updateQuery} />
-      <EmojiPickerTabs
-        activePack={null}
-        activeCategory={activeSlug}
-        customPacks={[]}
-        standaloneCustomEmojis={[]}
-        onSelectPack={ignorePackSelection}
-        onSelectCategory={jumpTo}
-        unicodeGroups={UNICODE_EMOJI_CATEGORIES}
-      />
-    </View>
-  ) : null;
+  const pickerHeader =
+    pickerMode === 'unicode' ? (
+      <View style={{ direction, paddingTop: floating ? spacing.sm : undefined }}>
+        <EmojiPickerSearchField value={query} onChangeText={updateQuery} />
+        <EmojiPickerTabs
+          activePack={null}
+          activeCategory={activeSlug}
+          customPacks={[]}
+          standaloneCustomEmojis={[]}
+          onSelectPack={ignorePackSelection}
+          onSelectCategory={jumpTo}
+          unicodeGroups={UNICODE_EMOJI_CATEGORIES}
+        />
+      </View>
+    ) : null;
 
   const listProps: FlatListProps<Row> = {
     data,
     extraData: direction,
     style: { flex: 1, direction },
     keyExtractor: (item, index) =>
-      item.type === "header" ? `h:${item.slug}` : `r:${item.slug}:${index}`,
+      item.type === 'header' ? `h:${item.slug}` : `r:${item.slug}:${index}`,
     renderItem: ({ item }: ListRenderItemInfo<Row>) =>
-      item.type === "header" ? (
-        <View style={{
-          height: HEADER_H,
-          justifyContent: "center",
-          paddingHorizontal: H_PAD,
-          paddingVertical: spacing.xs,
-          backgroundColor: surfaceColor,
-        }}>
+      item.type === 'header' ? (
+        <View
+          style={{
+            height: HEADER_H,
+            justifyContent: 'center',
+            paddingHorizontal: H_PAD,
+            paddingVertical: spacing.xs,
+            backgroundColor: surfaceColor,
+          }}
+        >
           <AppText variant="caption" weight="semibold" tone="muted">
             {t(`chat.emoji.categories.${item.slug}`)}
           </AppText>
@@ -481,7 +467,7 @@ export function EmojiPickerSheet({
         />
       ),
     getItemLayout: (_, index) => ({
-      length: data[index]?.type === "header" ? HEADER_H : CELL,
+      length: data[index]?.type === 'header' ? HEADER_H : CELL,
       offset: layout[index] ?? 0,
       index,
     }),
@@ -489,10 +475,10 @@ export function EmojiPickerSheet({
     onViewableItemsChanged: onViewable,
     viewabilityConfig,
     onScrollToIndexFailed: () => {},
-    keyboardShouldPersistTaps: "handled",
+    keyboardShouldPersistTaps: 'handled',
     contentContainerStyle: { paddingBottom: contentBottomInset },
     // Avoid detaching clipped native children while the Android sheet moves.
-    removeClippedSubviews: Platform.OS !== "android",
+    removeClippedSubviews: Platform.OS !== 'android',
     initialNumToRender: 6,
     maxToRenderPerBatch: 6,
     updateCellsBatchingPeriod: 40,
@@ -500,15 +486,15 @@ export function EmojiPickerSheet({
   };
   const statusStyle = {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingBottom: contentBottomInset,
   } as const;
   const fixedBody = !gridReady ? (
     <View style={statusStyle}>
       <ActivityIndicator color={c.textMuted} accessibilityState={{ busy: true }} />
     </View>
-  ) : pickerMode === "custom" ? (
+  ) : pickerMode === 'custom' ? (
     <Animated.View entering={FadeIn.duration(160)} style={{ flex: 1, direction }}>
       <EmojiPickerPanel
         active
@@ -526,7 +512,9 @@ export function EmojiPickerSheet({
     </Animated.View>
   ) : searchItems?.length === 0 ? (
     <View style={statusStyle}>
-      <AppText variant="body" tone="muted">{t("chat.emoji.none")}</AppText>
+      <AppText variant="body" tone="muted">
+        {t('chat.emoji.none')}
+      </AppText>
     </View>
   ) : undefined;
 
@@ -536,12 +524,12 @@ export function EmojiPickerSheet({
       overContent
       value={pickerMode}
       options={[
-        { value: "unicode", label: t("chat.emoji.unicode") },
-        { value: "custom", label: t("chat.emoji.custom") },
+        { value: 'unicode', label: t('chat.emoji.unicode') },
+        { value: 'custom', label: t('chat.emoji.custom') },
       ]}
       onChange={selectMode}
       style={{
-        position: "absolute",
+        position: 'absolute',
         bottom: floating ? modeSwitchBottomGap : insets.bottom,
         direction,
         ...surfaceShadow,
@@ -560,14 +548,14 @@ export function EmojiPickerSheet({
         fixedSubheader={pickerHeader}
         fixedSubheaderStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }}
         fixedBody={fixedBody}
-        fixedBodyDragToDismiss={gridReady && pickerMode === "unicode" && searchItems?.length === 0}
-        fixedBodyScrolls={gridReady && pickerMode === "custom"}
+        fixedBodyDragToDismiss={gridReady && pickerMode === 'unicode' && searchItems?.length === 0}
+        fixedBodyScrolls={gridReady && pickerMode === 'custom'}
         preserveAndroidListMomentum
         listProps={fixedBody ? undefined : listProps}
         listRef={listRef}
         // Use a fresh native list on Android when adding or removing sticky
         // headers while the keyboard changes the sheet's position.
-        scrollResetKey={Platform.OS === "android" && searchItems ? "unicode-search" : pickerMode}
+        scrollResetKey={Platform.OS === 'android' && searchItems ? 'unicode-search' : pickerMode}
         scrollStyle={{ flex: 1 }}
         scrollOverlay={modeSwitch}
       />
@@ -581,22 +569,29 @@ export function EmojiPickerSheet({
       <Modal visible transparent statusBarTranslucent animationType="none" onRequestClose={onClose}>
         <GestureHandlerRootView style={{ flex: 1 }}>
           <Pressable hoverFeedback={false} style={StyleSheet.absoluteFill} onPress={onClose} />
-          <View style={{
-            position: "absolute",
-            top: popoverTop,
-            left: popoverLeft,
-            height: CARD_H,
-            width: cardWidth,
-            overflow: "hidden",
-            borderRadius: pointerActionMenuRadius,
-            direction,
-            ...surfaceShadow,
-          }}>
+          <View
+            style={{
+              position: 'absolute',
+              top: popoverTop,
+              left: popoverLeft,
+              height: CARD_H,
+              width: cardWidth,
+              overflow: 'hidden',
+              borderRadius: pointerActionMenuRadius,
+              direction,
+              ...surfaceShadow,
+            }}
+          >
             <FloatingMaterial cornerRadius={pointerActionMenuRadius} />
             {pickerHeader}
             {fixedBody ?? (
               <Animated.View entering={FadeIn.duration(160)} style={{ flex: 1 }}>
-                <FlatList ref={listRef} {...listProps} showsVerticalScrollIndicator={false} bounces={false} />
+                <FlatList
+                  ref={listRef}
+                  {...listProps}
+                  showsVerticalScrollIndicator={false}
+                  bounces={false}
+                />
               </Animated.View>
             )}
             {modeSwitch}

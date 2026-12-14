@@ -21,14 +21,7 @@ import { iconStrokeWidth } from '@/theme/icons';
 import { spacing, typography, uiDensity, useThemeColors } from '@/theme';
 
 type Availability =
-  | 'idle'
-  | 'checking'
-  | 'available'
-  | 'owned'
-  | 'reserved'
-  | 'taken'
-  | 'invalid'
-  | 'check_failed';
+  'idle' | 'checking' | 'available' | 'owned' | 'reserved' | 'taken' | 'invalid' | 'check_failed';
 
 /** Result of the last completed lookup, keyed by the name it belongs to. */
 type LookupResult = {
@@ -57,13 +50,7 @@ type Props = {
  * availability live (debounced, stale responses discarded). Registration,
  * renaming, and confirming an owned name all use the same upsert request.
  */
-export function Nip05ClaimForm({
-  pubkey,
-  inputRef,
-  intro,
-  ownedNameHint,
-  onClaimed,
-}: Props) {
+export function Nip05ClaimForm({ pubkey, inputRef, intro, ownedNameHint, onClaimed }: Props) {
   const { t } = useTranslation();
   const c = useThemeColors();
   const [name, setName] = useState(ownedNameHint ?? '');
@@ -121,8 +108,7 @@ export function Nip05ClaimForm({
           ? lookup.result
           : 'checking';
 
-  const claimable =
-    ownedName !== undefined && (status === 'available' || status === 'owned');
+  const claimable = ownedName !== undefined && (status === 'available' || status === 'owned');
 
   async function claim() {
     if (!normalized || !claimable || claiming) return;
@@ -137,9 +123,7 @@ export function Nip05ClaimForm({
     } catch (err) {
       if (
         err instanceof Nip05NameError &&
-        (err.code === 'invalid_name' ||
-          err.code === 'name_reserved' ||
-          err.code === 'name_taken')
+        (err.code === 'invalid_name' || err.code === 'name_reserved' || err.code === 'name_taken')
       ) {
         // The server can reject a name after the live availability check.
         // Surface that definitive result inline without duplicating reserved-name rules.
@@ -173,11 +157,7 @@ export function Nip05ClaimForm({
     status === 'check_failed';
   const statusIcon =
     status === 'checking' ? (
-      <ActivityIndicator
-        size="small"
-        color={c.textMuted}
-        style={{ transform: [{ scale: 0.7 }] }}
-      />
+      <ActivityIndicator size="small" color={c.textMuted} style={{ transform: [{ scale: 0.7 }] }} />
     ) : claimable ? (
       <Check strokeWidth={iconStrokeWidth.compact} size={13} color={c.success} />
     ) : null;
@@ -257,11 +237,7 @@ export function Nip05ClaimForm({
       </View>
       <AppButton
         label={
-          unchangedOwned
-            ? t('nip05.claim_owned')
-            : ownedName
-              ? t('nip05.change')
-              : t('nip05.claim')
+          unchangedOwned ? t('nip05.claim_owned') : ownedName ? t('nip05.change') : t('nip05.claim')
         }
         variant="primary"
         corner="full"

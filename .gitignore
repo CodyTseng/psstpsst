@@ -65,3 +65,7 @@ example
 
 # Compiled independent notification processor
 /ios-notification-extension/processor.js
+
+# Local lint caches and Rust helper build output
+/.ruff_cache/
+/desktop/native/localization/windows/target/

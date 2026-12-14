@@ -4,15 +4,23 @@ import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 import { createElectronStderrFilter } from './electron-output.mjs';
 
-const diagnostic = '2026-10-28 14:14:25.331 Electron[34454:31085618] TSM AdjustCapsLockLEDForKeyTransitionHandling - _ISSetPhysicalKeyboardCapsLockLED Inhibit';
+const diagnostic =
+  '2026-10-28 14:14:25.331 Electron[34454:31085618] TSM AdjustCapsLockLEDForKeyTransitionHandling - _ISSetPhysicalKeyboardCapsLockLED Inhibit';
 async function filtered(chunks, platform = 'darwin') {
   let output = '';
-  for await (const chunk of Readable.from(chunks).pipe(createElectronStderrFilter(platform))) output += chunk;
+  for await (const chunk of Readable.from(chunks).pipe(createElectronStderrFilter(platform)))
+    output += chunk;
   return output;
 }
 
 test('filters only the exact macOS diagnostic across stderr chunks', async () => {
-  assert.equal(await filtered(['Native error\n' + diagnostic.slice(0, 70), diagnostic.slice(70) + '\nRenderer failed\n']), 'Native error\nRenderer failed\n');
+  assert.equal(
+    await filtered([
+      'Native error\n' + diagnostic.slice(0, 70),
+      diagnostic.slice(70) + '\nRenderer failed\n',
+    ]),
+    'Native error\nRenderer failed\n',
+  );
   assert.equal(await filtered([diagnostic]), '');
   assert.equal(await filtered([diagnostic + '\n'], 'linux'), diagnostic + '\n');
   const other = diagnostic.replace('Inhibit', 'Unexpected failure');

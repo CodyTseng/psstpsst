@@ -7,12 +7,25 @@ import { spawn } from 'node:child_process';
 import { build } from 'esbuild';
 import electron from 'electron';
 
-test('Explore serves verified bundles and binds NIP-07 and WebLN requests and replies to the real top-level document', {timeout:60000}, async()=>{
- const dir=await mkdtemp(path.join(tmpdir(),'psst-explore-electron-'));
- try {
-  await build({entryPoints:['desktop/napplet-preload.ts'],bundle:true,platform:'node',format:'cjs',external:['electron'],outfile:path.join(dir,'napplet-preload.js')});
-  await writeFile(path.join(dir,'owner-preload.js'),`const {contextBridge,ipcRenderer}=require('electron');let events=[];ipcRenderer.on('napplet:message',(_e,id,raw)=>events.push({id,raw}));contextBridge.exposeInMainWorld('testHost',{invoke:(...args)=>ipcRenderer.invoke(...args),events:()=>events});`);
-  const entry=`
+test(
+  'Explore serves verified bundles and binds NIP-07 and WebLN requests and replies to the real top-level document',
+  { timeout: 60000 },
+  async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'psst-explore-electron-'));
+    try {
+      await build({
+        entryPoints: ['desktop/napplet-preload.ts'],
+        bundle: true,
+        platform: 'node',
+        format: 'cjs',
+        external: ['electron'],
+        outfile: path.join(dir, 'napplet-preload.js'),
+      });
+      await writeFile(
+        path.join(dir, 'owner-preload.js'),
+        `const {contextBridge,ipcRenderer}=require('electron');let events=[];ipcRenderer.on('napplet:message',(_e,id,raw)=>events.push({id,raw}));contextBridge.exposeInMainWorld('testHost',{invoke:(...args)=>ipcRenderer.invoke(...args),events:()=>events});`,
+      );
+      const entry = `
    import { app,BrowserWindow,webContents } from 'electron';
    import { strict as assert } from 'node:assert';
    import { createServer } from 'node:http';
@@ -20,11 +33,11 @@ test('Explore serves verified bundles and binds NIP-07 and WebLN requests and re
    import { registerNappletHandlers } from ${JSON.stringify(path.resolve('desktop/napplet-service.ts'))};
    import { IPC } from ${JSON.stringify(path.resolve('desktop/ipc-channels.ts'))};
    const wait=ms=>new Promise(r=>setTimeout(r,ms));
-   app.setPath('userData',${JSON.stringify(path.join(dir,'profile'))});
+   app.setPath('userData',${JSON.stringify(path.join(dir, 'profile'))});
    app.whenReady().then(async()=>{
     const server=createServer((req,res)=>{res.setHeader('Content-Type','text/html');if(req.url==='/attachment'){res.setHeader('Content-Disposition','attachment; filename=report.txt');res.end('report');return;}if(req.url==='/child'){res.end('<p>Child</p>');return;}const html='<script>window.result=nostr.getPublicKey();window.walletResult=webln.getInfo();</script><iframe src="/child"></iframe>';if(req.url==='/next'){setTimeout(()=>res.end(html),300);return;}res.end(html);});
     await new Promise(r=>server.listen(0,'127.0.0.1',r));const port=server.address().port;
-    const owner=new BrowserWindow({show:false,webPreferences:{preload:${JSON.stringify(path.join(dir,'owner-preload.js'))},sandbox:true,contextIsolation:true,nodeIntegration:false}});
+    const owner=new BrowserWindow({show:false,webPreferences:{preload:${JSON.stringify(path.join(dir, 'owner-preload.js'))},sandbox:true,contextIsolation:true,nodeIntegration:false}});
     registerNappletHandlers(e=>e.sender===owner.webContents&&e.senderFrame===owner.webContents.mainFrame,()=>owner);
     await owner.loadURL('data:text/html,<title>Owner</title>');
     const invoke=(channel,...args)=>owner.webContents.executeJavaScript('testHost.invoke('+[channel,...args].map(x=>JSON.stringify(x)).join(',')+')');
@@ -197,14 +210,40 @@ test('Explore serves verified bundles and binds NIP-07 and WebLN requests and re
     reopened=await openWebsite('B');
     assert.equal(await reopened.view.executeJavaScript('localStorage.getItem("account-secret")'),'B');
     await invoke(IPC.nappletClose,reopened.id);owner.destroy();server.close();
-    writeFileSync(${JSON.stringify(path.join(dir,'result.json'))},JSON.stringify({ok:true}));app.exit(0);
+    writeFileSync(${JSON.stringify(path.join(dir, 'result.json'))},JSON.stringify({ok:true}));app.exit(0);
    }).catch(e=>{console.error(e);app.exit(1);});
   `;
-  await build({stdin:{contents:entry,loader:'ts',resolveDir:process.cwd()},bundle:true,platform:'node',format:'cjs',external:['electron'],outfile:path.join(dir,'main.js')});
-  const env={...process.env};delete env.ELECTRON_RUN_AS_NODE;
-  const child=spawn(electron,[path.join(dir,'main.js')],{env,stdio:['ignore','pipe','pipe']});
-  let output='';child.stdout.on('data',chunk=>output+=chunk);child.stderr.on('data',chunk=>output+=chunk);
-  const exit=await new Promise(resolve=>{const timer=setTimeout(()=>{child.kill('SIGKILL');resolve('timeout');},50000);child.on('exit',code=>{clearTimeout(timer);resolve(code);});});
-  assert.equal(exit,0,output);assert.equal(JSON.parse(await readFile(path.join(dir,'result.json'),'utf8')).ok,true);
- } finally {await rm(dir,{recursive:true,force:true});}
-});
+      await build({
+        stdin: { contents: entry, loader: 'ts', resolveDir: process.cwd() },
+        bundle: true,
+        platform: 'node',
+        format: 'cjs',
+        external: ['electron'],
+        outfile: path.join(dir, 'main.js'),
+      });
+      const env = { ...process.env };
+      delete env.ELECTRON_RUN_AS_NODE;
+      const child = spawn(electron, [path.join(dir, 'main.js')], {
+        env,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      let output = '';
+      child.stdout.on('data', (chunk) => (output += chunk));
+      child.stderr.on('data', (chunk) => (output += chunk));
+      const exit = await new Promise((resolve) => {
+        const timer = setTimeout(() => {
+          child.kill('SIGKILL');
+          resolve('timeout');
+        }, 50000);
+        child.on('exit', (code) => {
+          clearTimeout(timer);
+          resolve(code);
+        });
+      });
+      assert.equal(exit, 0, output);
+      assert.equal(JSON.parse(await readFile(path.join(dir, 'result.json'), 'utf8')).ok, true);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);

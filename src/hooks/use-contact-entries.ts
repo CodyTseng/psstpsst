@@ -93,13 +93,7 @@ export function useContactEntries(accountPubkey: string | null | undefined) {
       const indexed = compareContactIndexes(a.index, b.index);
       return indexed !== 0 ? indexed : a.pubkey.localeCompare(b.pubkey);
     });
-  }, [
-    pubkeys,
-    profilesMap,
-    petnames,
-    accountPubkey,
-    selfName,
-  ]);
+  }, [pubkeys, profilesMap, petnames, accountPubkey, selfName]);
 
   return { entries, loaded };
 }

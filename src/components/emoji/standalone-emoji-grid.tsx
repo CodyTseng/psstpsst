@@ -49,10 +49,7 @@ import {
   type CustomEmoji,
 } from '@/lib/nostr/custom-emoji';
 import { impact, selectionTick } from '@/lib/haptics';
-import {
-  IS_ELECTRON,
-  type DesktopContextMenuEvent,
-} from '@/lib/platform';
+import { IS_ELECTRON, type DesktopContextMenuEvent } from '@/lib/platform';
 import { platform } from '@/platform';
 import {
   removeStandaloneEmoji,
@@ -231,10 +228,7 @@ export const StandaloneEmojiGrid = memo(function StandaloneEmojiGrid({
   );
 
   const persist = useCallback(
-    (
-      next: CustomEmoji[],
-      mutation: (pubkey: string) => Promise<void>,
-    ) => {
+    (next: CustomEmoji[], mutation: (pubkey: string) => Promise<void>) => {
       if (!accountPubkey) {
         slots.value = slotsFor(draftRef.current);
         return;
@@ -278,8 +272,7 @@ export const StandaloneEmojiGrid = memo(function StandaloneEmojiGrid({
   const commitOrder = useCallback(() => {
     const positions = slots.value;
     const next = [...draft].sort(
-      (left, right) =>
-        (positions[emojiKey(left)] ?? 0) - (positions[emojiKey(right)] ?? 0),
+      (left, right) => (positions[emojiKey(left)] ?? 0) - (positions[emojiKey(right)] ?? 0),
     );
     if (next.every((emoji, index) => emojiKey(emoji) === emojiKey(draft[index]))) {
       return;
@@ -329,9 +322,7 @@ export const StandaloneEmojiGrid = memo(function StandaloneEmojiGrid({
     if (target.shortcode === shortcode) return;
 
     const renamed = { ...target, shortcode };
-    const next = draft.map((emoji) =>
-      emojiKey(emoji) === emojiKey(target) ? renamed : emoji,
-    );
+    const next = draft.map((emoji) => (emojiKey(emoji) === emojiKey(target) ? renamed : emoji));
     if (onRenameEmoji) {
       applyLocalDraft(next);
       onRenameEmoji(target, shortcode);
@@ -464,9 +455,7 @@ export const StandaloneEmojiGrid = memo(function StandaloneEmojiGrid({
             value={renameValue}
             onChangeText={(value) =>
               setRenameValue(
-                value
-                  .replace(/[^A-Za-z0-9_-]/g, '')
-                  .slice(0, MAX_EMOJI_SHORTCODE_LENGTH),
+                value.replace(/[^A-Za-z0-9_-]/g, '').slice(0, MAX_EMOJI_SHORTCODE_LENGTH),
               )
             }
             autoCapitalize="none"
@@ -494,9 +483,7 @@ export const StandaloneEmojiGrid = memo(function StandaloneEmojiGrid({
             value={renameValue}
             onChangeText={(value) =>
               setRenameValue(
-                value
-                  .replace(/[^A-Za-z0-9_-]/g, '')
-                  .slice(0, MAX_EMOJI_SHORTCODE_LENGTH),
+                value.replace(/[^A-Za-z0-9_-]/g, '').slice(0, MAX_EMOJI_SHORTCODE_LENGTH),
               )
             }
             autoCapitalize="none"
@@ -523,9 +510,7 @@ export const StandaloneEmojiGrid = memo(function StandaloneEmojiGrid({
         onClose={() => setDeleteTarget(null)}
         onClosed={finishDeleteSheet}
         title={t(
-          removalContext === 'pack'
-            ? 'emoji.remove_from_pack_title'
-            : 'emoji.delete_saved_title',
+          removalContext === 'pack' ? 'emoji.remove_from_pack_title' : 'emoji.delete_saved_title',
         )}
       >
         <View style={{ gap: spacing.md }}>
@@ -614,12 +599,7 @@ function SortableEmojiCell({
   const [hovered, setHovered] = useState(false);
 
   useAnimatedReaction(
-    () => [
-      slots.value[key] ?? index,
-      stepX.value,
-      gridColumns.value,
-      gridRowHeight.value,
-    ] as const,
+    () => [slots.value[key] ?? index, stepX.value, gridColumns.value, gridRowHeight.value] as const,
     ([slot, horizontalStep, columns, resolvedRowHeight], previous) => {
       if (
         !dragging.value &&
@@ -633,25 +613,20 @@ function SortableEmojiCell({
             (isRTL ? -1 : 1),
         );
         y.value = withSpring(
-          slotY(slot, columns, resolvedRowHeight) -
-            slotY(index, columns, resolvedRowHeight),
+          slotY(slot, columns, resolvedRowHeight) - slotY(index, columns, resolvedRowHeight),
         );
       }
     },
   );
 
-  const pan = Gesture.Pan().enabled(
-    editingEnabled && (!editing || count > 1),
-  );
+  const pan = Gesture.Pan().enabled(editingEnabled && (!editing || count > 1));
 
   if (IS_ELECTRON && editing) {
     // Once pointer editing is explicit, a normal primary-button drag reorders
     // without another hold. Outside edit mode, keep long-press as an entrance.
     pan.minDistance(spacing.xs);
   } else {
-    pan.activateAfterLongPress(
-      editing ? DRAG_LONG_PRESS_MS : ENTER_EDIT_LONG_PRESS_MS,
-    );
+    pan.activateAfterLongPress(editing ? DRAG_LONG_PRESS_MS : ENTER_EDIT_LONG_PRESS_MS);
   }
 
   pan
@@ -676,21 +651,15 @@ function SortableEmojiCell({
         Math.min(
           columns - 1,
           Math.round(
-            (slotX(index, horizontalStep, columns) + x.value * (isRTL ? -1 : 1)) /
-              horizontalStep,
+            (slotX(index, horizontalStep, columns) + x.value * (isRTL ? -1 : 1)) / horizontalStep,
           ),
         ),
       );
       const row = Math.max(
         0,
-        Math.round(
-          (slotY(index, columns, resolvedRowHeight) + y.value) / resolvedRowHeight,
-        ),
+        Math.round((slotY(index, columns, resolvedRowHeight) + y.value) / resolvedRowHeight),
       );
-      const physicalSlot = Math.max(
-        1,
-        Math.min(count, row * columns + column),
-      );
+      const physicalSlot = Math.max(1, Math.min(count, row * columns + column));
       const from = slots.value[key];
       const to = physicalSlot - 1;
       if (to !== from) {
@@ -709,8 +678,7 @@ function SortableEmojiCell({
             (isRTL ? -1 : 1),
         );
         y.value = withSpring(
-          slotY(slot, columns, resolvedRowHeight) -
-            slotY(index, columns, resolvedRowHeight),
+          slotY(slot, columns, resolvedRowHeight) - slotY(index, columns, resolvedRowHeight),
         );
         dragging.value = false;
         runOnJS(onCommit)();
@@ -749,9 +717,7 @@ function SortableEmojiCell({
   return (
     <GestureDetector gesture={Gesture.Exclusive(pan, tap)}>
       <Animated.View
-        {...(IS_ELECTRON && editingEnabled
-          ? { onContextMenu: handleContextMenu }
-          : {})}
+        {...(IS_ELECTRON && editingEnabled ? { onContextMenu: handleContextMenu } : {})}
         accessibilityRole={editingEnabled ? 'adjustable' : 'button'}
         accessibilityLabel={
           editing
@@ -760,9 +726,7 @@ function SortableEmojiCell({
               })
             : emoji.shortcode
         }
-        onAccessibilityTap={() =>
-          editing ? onRename(emoji) : onSelect(emoji)
-        }
+        onAccessibilityTap={() => (editing ? onRename(emoji) : onSelect(emoji))}
         onPointerEnter={(event) => {
           if (supportsHoverPointer(event.nativeEvent.pointerType)) setHovered(true);
         }}
@@ -814,7 +778,9 @@ function SortableEmojiCell({
                 variant="secondary"
                 size={spacing.xl}
                 hitSlop={spacing.sm}
-                icon={<CircleMinus strokeWidth={iconStrokeWidth.default} size={16} color={c.danger} />}
+                icon={
+                  <CircleMinus strokeWidth={iconStrokeWidth.default} size={16} color={c.danger} />
+                }
                 onPress={() => onRemove(emoji)}
                 accessibilityLabel={t('emoji.delete_saved_accessibility', {
                   shortcode: emoji.shortcode,

@@ -184,17 +184,16 @@ function lazyNoiseAdapter(): NoisePort {
     return real;
   };
   return {
-    ensureIdentity: account => load().ensureIdentity(account),
+    ensureIdentity: (account) => load().ensureIdentity(account),
     createAccountHandshake: (account, role) => load().createAccountHandshake(account, role),
-    removeIdentity: account => load().removeIdentity(account),
+    removeIdentity: (account) => load().removeIdentity(account),
     generateKeyPair: (seed) => load().generateKeyPair(seed),
     createHandshake: (role, staticPrivateKey, fixedEphemeralPrivateKey) =>
       load().createHandshake(role, staticPrivateKey, fixedEphemeralPrivateKey),
     writeHandshake: (handle, payload) => load().writeHandshake(handle, payload),
     readHandshake: (handle, message) => load().readHandshake(handle, message),
     getRemoteStaticKey: (handle) => load().getRemoteStaticKey(handle),
-    finishHandshake: (handle, maxRecordSize) =>
-      load().finishHandshake(handle, maxRecordSize),
+    finishHandshake: (handle, maxRecordSize) => load().finishHandshake(handle, maxRecordSize),
     destroyHandshake: (handle) => load().destroyHandshake(handle),
     shouldRotateSession: (handle, nextPayloadLength) =>
       load().shouldRotateSession(handle, nextPayloadLength),

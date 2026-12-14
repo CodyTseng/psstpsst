@@ -27,9 +27,11 @@ type HeaderButtonProps = Omit<ComponentProps<typeof FloatingIconButton>, 'size'>
 export function SheetHeaderButton({ accent = false, ...props }: HeaderButtonProps) {
   const size = uiDensity.headerActionSize;
   // Keep the glyph and material in the sheet's layout during modal transforms.
-  return accent
-    ? <IconButton {...props} size={size} variant="accent" />
-    : <FloatingIconButton {...props} size={size} />;
+  return accent ? (
+    <IconButton {...props} size={size} variant="accent" />
+  ) : (
+    <FloatingIconButton {...props} size={size} />
+  );
 }
 
 /**
@@ -94,7 +96,9 @@ export function SheetHeader({ title, onClose, onBack, action, showHandle = true 
         ) : (
           <SheetHeaderButton
             onPress={onClose}
-            icon={<X {...insetIconViewBox(18)} size={uiDensity.headerActionIconSize} color={c.text} />}
+            icon={
+              <X {...insetIconViewBox(18)} size={uiDensity.headerActionIconSize} color={c.text} />
+            }
             accessibilityLabel={t('common.close')}
           />
         )}

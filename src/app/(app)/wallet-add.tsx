@@ -12,7 +12,11 @@ import { backSafely } from '@/lib/navigation';
 import { routeStringParam } from '@/lib/navigation/route-params';
 import { platform } from '@/platform';
 import { getProfile } from '@/services/profile/profile.service';
-import { addWallet, validateWalletConnectionString, type WalletRow } from '@/services/wallet/wallet.service';
+import {
+  addWallet,
+  validateWalletConnectionString,
+  type WalletRow,
+} from '@/services/wallet/wallet.service';
 import { useActiveAccount } from '@/stores/active-account.store';
 import { useReceivingWalletPromptStore } from '@/stores/receiving-wallet-prompt.store';
 import { useWalletConnectionHandoffStore } from '@/stores/wallet-connection-handoff.store';
@@ -27,40 +31,52 @@ export default function AddWalletScreen() {
   const [saving, setSaving] = useState(false);
   const titleClearance = useScreenHeaderClearance();
 
-  const complete = useCallback(async (wallet: WalletRow) => {
-    if (!accountPubkey) return;
-    const profile = wallet.lud16 ? await getProfile(accountPubkey).catch(() => null) : null;
-    const profileAddress = profile?.lud16 || profile?.lud06 || '';
-    if (wallet.lud16 && wallet.lud16 !== profileAddress) {
-      useReceivingWalletPromptStore.getState().queue({
-        accountPubkey,
-        walletId: wallet.id,
-        address: wallet.lud16,
-      });
-    }
-    router.dismissTo('/wallet');
-  }, [accountPubkey]);
+  const complete = useCallback(
+    async (wallet: WalletRow) => {
+      if (!accountPubkey) return;
+      const profile = wallet.lud16 ? await getProfile(accountPubkey).catch(() => null) : null;
+      const profileAddress = profile?.lud16 || profile?.lud06 || '';
+      if (wallet.lud16 && wallet.lud16 !== profileAddress) {
+        useReceivingWalletPromptStore.getState().queue({
+          accountPubkey,
+          walletId: wallet.id,
+          address: wallet.lud16,
+        });
+      }
+      router.dismissTo('/wallet');
+    },
+    [accountPubkey],
+  );
 
-  const submit = useCallback(async (input = value) => {
-    if (!accountPubkey || saving) return;
-    try {
-      validateWalletConnectionString(input);
-    } catch {
-      void platform.confirmationDialog.notify({ title: t('wallet.connect_failed'), okLabel: t('common.ok') });
-      return;
-    }
-    setSaving(true);
-    try {
-      const work = addWallet(accountPubkey, input);
-      setValue('');
-      input = '';
-      await complete(await work);
-    } catch {
-      void platform.confirmationDialog.notify({ title: t('wallet.connect_failed'), okLabel: t('common.ok') });
-    } finally {
-      setSaving(false);
-    }
-  }, [accountPubkey, complete, saving, t, value]);
+  const submit = useCallback(
+    async (input = value) => {
+      if (!accountPubkey || saving) return;
+      try {
+        validateWalletConnectionString(input);
+      } catch {
+        void platform.confirmationDialog.notify({
+          title: t('wallet.connect_failed'),
+          okLabel: t('common.ok'),
+        });
+        return;
+      }
+      setSaving(true);
+      try {
+        const work = addWallet(accountPubkey, input);
+        setValue('');
+        input = '';
+        await complete(await work);
+      } catch {
+        void platform.confirmationDialog.notify({
+          title: t('wallet.connect_failed'),
+          okLabel: t('common.ok'),
+        });
+      } finally {
+        setSaving(false);
+      }
+    },
+    [accountPubkey, complete, saving, t, value],
+  );
 
   useEffect(() => {
     if (!accountPubkey || handoffId == null) return;
@@ -74,20 +90,43 @@ export default function AddWalletScreen() {
     return () => clearTimeout(timer);
   }, [accountPubkey, handoffId, submit]);
 
-
   return (
-    <AppScreen edges={[]}
-      floatingHeader={
-        <ScreenHeader title={t('wallet.add')} onBack={backSafely} />
-      }
+    <AppScreen
+      edges={[]}
+      floatingHeader={<ScreenHeader title={t('wallet.add')} onBack={backSafely} />}
     >
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: titleClearance + spacing.lg, gap: spacing.xl }}>
-        <AppInput description={t('wallet.add_hint')} value={value} onChangeText={setValue}
-          autoCapitalize="none" autoCorrect={false} secureTextEntry editable={!saving}
+      <ScrollView
+        contentContainerStyle={{
+          padding: spacing.lg,
+          paddingTop: titleClearance + spacing.lg,
+          gap: spacing.xl,
+        }}
+      >
+        <AppInput
+          description={t('wallet.add_hint')}
+          value={value}
+          onChangeText={setValue}
+          autoCapitalize="none"
+          autoCorrect={false}
+          secureTextEntry
+          editable={!saving}
           placeholder="nostr+walletconnect://..."
-          trailingAccessory={<QrScanButton onScanned={data => { setValue(data); void submit(data); }} />} />
-        <AppButton label={t('wallet.connect')} variant="primary" loading={saving} disabled={!value.trim()} onPress={() => submit()} />
-
+          trailingAccessory={
+            <QrScanButton
+              onScanned={(data) => {
+                setValue(data);
+                void submit(data);
+              }}
+            />
+          }
+        />
+        <AppButton
+          label={t('wallet.connect')}
+          variant="primary"
+          loading={saving}
+          disabled={!value.trim()}
+          onPress={() => submit()}
+        />
       </ScrollView>
     </AppScreen>
   );

@@ -4,10 +4,7 @@ import { spacing } from '@/theme/spacing';
 
 /** Mobile bottom chrome keeps a small fallback inset when no home-indicator
  * inset is reported. Electron has no system bottom safe area. */
-export function getBottomChromeInset(
-  safeAreaBottom: number,
-  isElectron = IS_ELECTRON,
-): number {
+export function getBottomChromeInset(safeAreaBottom: number, isElectron = IS_ELECTRON): number {
   return isElectron ? 0 : Math.max(safeAreaBottom, bottomChrome.mobileFallbackInset);
 }
 
@@ -18,7 +15,9 @@ export function getComposerBottomInset(safeAreaBottom: number, isIOS = IS_IOS): 
 
 /** Shared by the absolute tab bar and its scrollable screens. */
 export function getFloatingTabBarLayout(safeAreaBottom: number, isElectron = IS_ELECTRON) {
-  const surfaceHeight = isElectron ? floatingTabBar.desktopSurfaceHeight : floatingTabBar.mobileSurfaceHeight;
+  const surfaceHeight = isElectron
+    ? floatingTabBar.desktopSurfaceHeight
+    : floatingTabBar.mobileSurfaceHeight;
   const top = spacing.xs;
   const bottom = isElectron
     ? floatingTabBar.desktopBottomGap

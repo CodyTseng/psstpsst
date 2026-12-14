@@ -28,13 +28,7 @@ import { validMediaDimensions, type MediaDimensions } from '@/lib/attachments/me
  * do not depend on that presentation handoff.
  */
 export type PendingAttachmentStatus =
-  | 'preparing'
-  | 'encrypting'
-  | 'uploading'
-  | 'publishing'
-  | 'paused'
-  | 'sent'
-  | 'failed';
+  'preparing' | 'encrypting' | 'uploading' | 'publishing' | 'paused' | 'sent' | 'failed';
 
 export type PendingAttachment = {
   accountPubkey: string;
@@ -85,14 +79,8 @@ export type PendingAttachmentsState = {
   enqueue: (items: PendingAttachment[]) => Promise<PendingAttachment[]>;
   removeOne: (tempId: string) => void;
   /** Re-arm a failed item for another attempt (Retry). */
-  markSending: (
-    tempId: string,
-    opts: { startedAt: number; replyToId?: string },
-  ) => void;
-  setStatus: (
-    tempId: string,
-    status: 'encrypting' | 'uploading' | 'publishing',
-  ) => void;
+  markSending: (tempId: string, opts: { startedAt: number; replyToId?: string }) => void;
+  setStatus: (tempId: string, status: 'encrypting' | 'uploading' | 'publishing') => void;
   markPaused: (tempId: string) => void;
   markUploaded: (tempId: string, url: string) => void;
   setDimensions: (tempId: string, dimensions: MediaDimensions) => void;
@@ -104,13 +92,17 @@ export const PENDING_UPLOAD_INTERRUPTED = 'UPLOAD_INTERRUPTED';
 let loadGeneration = 0;
 let loadingSession: { accountPubkey: string; ids: Set<string> } | null = null;
 const presentationReaders = new Map<string, number>();
-const presentationKey = (accountPubkey: string, conversationKey: string) => `${accountPubkey}:${conversationKey}`;
+const presentationKey = (accountPubkey: string, conversationKey: string) =>
+  `${accountPubkey}:${conversationKey}`;
 const persistenceQueues = new Map<string, Promise<void>>();
 
 function queuePersistence(item: PendingAttachment, operation: () => Promise<void>): void {
   const key = `${item.accountPubkey}\n${item.tempId}`;
   const previous = persistenceQueues.get(key) ?? Promise.resolve();
-  const next = previous.catch(() => {}).then(operation).catch(() => {});
+  const next = previous
+    .catch(() => {})
+    .then(operation)
+    .catch(() => {});
   persistenceQueues.set(key, next);
   void next.finally(() => {
     if (persistenceQueues.get(key) === next) persistenceQueues.delete(key);
@@ -162,13 +154,19 @@ async function persistItem(item: PendingAttachment): Promise<void> {
     });
 }
 
-async function deletePersisted(item: Pick<PendingAttachment, 'accountPubkey' | 'tempId' | 'localName'>): Promise<void> {
+async function deletePersisted(
+  item: Pick<PendingAttachment, 'accountPubkey' | 'tempId' | 'localName'>,
+): Promise<void> {
   // Keep metadata until the file is gone so a failed delete or crash is recoverable.
   await deletePendingAttachmentFile(item.localName, true);
-  await db.delete(pendingAttachments).where(and(
-    eq(pendingAttachments.accountPubkey, item.accountPubkey),
-    eq(pendingAttachments.tempId, item.tempId),
-  ));
+  await db
+    .delete(pendingAttachments)
+    .where(
+      and(
+        eq(pendingAttachments.accountPubkey, item.accountPubkey),
+        eq(pendingAttachments.tempId, item.tempId),
+      ),
+    );
 }
 
 async function cleanupFinished(item: PendingAttachment): Promise<void> {
@@ -198,7 +196,11 @@ export const pendingAttachmentsStore = createStore<PendingAttachmentsState>((set
       for (const row of rows) {
         if (session.ids.has(row.tempId)) continue;
         if (row.status === 'sent') {
-          await deletePersisted({ accountPubkey, tempId: row.tempId, localName: row.localName }).catch(() => {});
+          await deletePersisted({
+            accountPubkey,
+            tempId: row.tempId,
+            localName: row.localName,
+          }).catch(() => {});
           continue;
         }
         const exists = await pendingAttachmentFileExists(row.localName);
@@ -330,16 +332,17 @@ export const pendingAttachmentsStore = createStore<PendingAttachmentsState>((set
     }),
   markUploaded: (tempId, url) =>
     set((s) => ({
-      items: s.items.map((item) =>
-        item.tempId === tempId ? { ...item, uploadedUrl: url } : item,
-      ),
+      items: s.items.map((item) => (item.tempId === tempId ? { ...item, uploadedUrl: url } : item)),
     })),
   setDimensions: (tempId, dimensions) => {
     if (!validMediaDimensions(dimensions)) return;
     set((s) => {
       const index = s.items.findIndex((item) => item.tempId === tempId);
       const previous = s.items[index];
-      if (!previous || (previous.width === dimensions.width && previous.height === dimensions.height)) {
+      if (
+        !previous ||
+        (previous.width === dimensions.width && previous.height === dimensions.height)
+      ) {
         return s;
       }
       const item = { ...previous, ...dimensions };
@@ -352,9 +355,7 @@ export const pendingAttachmentsStore = createStore<PendingAttachmentsState>((set
   markPaused: (tempId) =>
     set((s) => {
       const items = s.items.map((item) =>
-        item.tempId === tempId
-          ? { ...item, status: 'paused' as const, error: undefined }
-          : item,
+        item.tempId === tempId ? { ...item, status: 'paused' as const, error: undefined } : item,
       );
       const item = items.find((candidate) => candidate.tempId === tempId);
       if (item) queuePersistence(item, () => persistItem(item));
@@ -364,10 +365,14 @@ export const pendingAttachmentsStore = createStore<PendingAttachmentsState>((set
     set((state) => {
       const previous = state.items.find((item) => item.tempId === tempId);
       if (!previous) return state;
-      const visible = presentationReaders.has(presentationKey(previous.accountPubkey, previous.conversationKey));
+      const visible = presentationReaders.has(
+        presentationKey(previous.accountPubkey, previous.conversationKey),
+      );
       const sent: PendingAttachment = {
         ...previous,
-        status: 'sent', sentRumorId: rumorId, error: undefined,
+        status: 'sent',
+        sentRumorId: rumorId,
+        error: undefined,
         localUri: localFile?.uri ?? previous.localUri,
         mime: localFile?.mime ?? previous.mime,
         localName: undefined,
@@ -375,8 +380,11 @@ export const pendingAttachmentsStore = createStore<PendingAttachmentsState>((set
       queuePersistence(previous, () => cleanupFinished(previous));
       // A visible bubble can finish its handoff using the permanent mirror.
       // Unopened conversations retain neither a placeholder nor a temporary file.
-      return { items: state.items.flatMap((item) => item.tempId !== tempId ? [item]
-        : visible && localFile ? [sent] : []) };
+      return {
+        items: state.items.flatMap((item) =>
+          item.tempId !== tempId ? [item] : visible && localFile ? [sent] : [],
+        ),
+      };
     }),
   markFailed: (tempId, error) =>
     set((s) => {
@@ -394,16 +402,26 @@ export function newTempId(): string {
 }
 
 /** Presentation leases retain only in-memory handoff rows, never staging files. */
-export function retainPendingAttachmentPresentation(accountPubkey: string, conversationKey: string): () => void {
+export function retainPendingAttachmentPresentation(
+  accountPubkey: string,
+  conversationKey: string,
+): () => void {
   const key = presentationKey(accountPubkey, conversationKey);
   presentationReaders.set(key, (presentationReaders.get(key) ?? 0) + 1);
   return () => {
     const remaining = (presentationReaders.get(key) ?? 1) - 1;
-    if (remaining > 0) { presentationReaders.set(key, remaining); return; }
+    if (remaining > 0) {
+      presentationReaders.set(key, remaining);
+      return;
+    }
     presentationReaders.delete(key);
     pendingAttachmentsStore.setState((state) => {
-      const items = state.items.filter((item) => item.accountPubkey !== accountPubkey
-        || item.conversationKey !== conversationKey || item.status !== 'sent');
+      const items = state.items.filter(
+        (item) =>
+          item.accountPubkey !== accountPubkey ||
+          item.conversationKey !== conversationKey ||
+          item.status !== 'sent',
+      );
       return items.length === state.items.length ? state : { items };
     });
   };

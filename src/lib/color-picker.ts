@@ -21,18 +21,42 @@ export function hexToHsv(hex: string, fallbackHue = 0): HSV {
 
 export function hsvToHex({ h, s, v }: HSV): `#${string}` {
   'worklet';
-  const hue = ((h % 360) + 360) % 360 / 60;
+  const hue = (((h % 360) + 360) % 360) / 60;
   const chroma = clampUnit(v) * clampUnit(s);
-  const x = chroma * (1 - Math.abs(hue % 2 - 1));
+  const x = chroma * (1 - Math.abs((hue % 2) - 1));
   const m = clampUnit(v) - chroma;
-  const channels = hue < 1 ? [chroma, x, 0] : hue < 2 ? [x, chroma, 0]
-    : hue < 3 ? [0, chroma, x] : hue < 4 ? [0, x, chroma]
-      : hue < 5 ? [x, 0, chroma] : [chroma, 0, x];
-  return `#${channels.map((channel) => Math.round((channel + m) * 255).toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+  const channels =
+    hue < 1
+      ? [chroma, x, 0]
+      : hue < 2
+        ? [x, chroma, 0]
+        : hue < 3
+          ? [0, chroma, x]
+          : hue < 4
+            ? [0, x, chroma]
+            : hue < 5
+              ? [x, 0, chroma]
+              : [chroma, 0, x];
+  return `#${channels
+    .map((channel) =>
+      Math.round((channel + m) * 255)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')
+    .toUpperCase()}`;
 }
 
 /** Physical colour-space axes stay left-to-right independently of UI locale. */
-export function colorAtPosition(current: HSV, hueOnly: boolean, x: number, y: number, width: number, height: number, verticalHue = false): HSV {
+export function colorAtPosition(
+  current: HSV,
+  hueOnly: boolean,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  verticalHue = false,
+): HSV {
   'worklet';
   if (width <= 0 || height <= 0) return current;
   return hueOnly

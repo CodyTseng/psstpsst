@@ -57,13 +57,17 @@ export class MessageListData implements ArrayLike<ListItem> {
 
   constructor(private readonly options: Options) {
     const { window, count } = options;
-    const pending = options.pending.filter((row) =>
-      !(row.uploadedUrl && window.hasAttachment(row.uploadedUrl, count)) &&
-      !(row.status === 'sent' && row.sentRumorId && window.has(row.sentRumorId)),
-    ).sort((a, b) =>
-      (b.messageOrderAt ?? (b.startedAt ?? 0) * 1000) -
-      (a.messageOrderAt ?? (a.startedAt ?? 0) * 1000),
-    );
+    const pending = options.pending
+      .filter(
+        (row) =>
+          !(row.uploadedUrl && window.hasAttachment(row.uploadedUrl, count)) &&
+          !(row.status === 'sent' && row.sentRumorId && window.has(row.sentRumorId)),
+      )
+      .sort(
+        (a, b) =>
+          (b.messageOrderAt ?? (b.startedAt ?? 0) * 1000) -
+          (a.messageOrderAt ?? (a.startedAt ?? 0) * 1000),
+      );
     this.pending = pending.map((value, pendingIndex) => {
       const orderAt = value.messageOrderAt ?? (value.startedAt ?? 0) * 1000;
       let low = 0;
@@ -82,7 +86,8 @@ export class MessageListData implements ArrayLike<ListItem> {
       get(target, property, receiver) {
         if (typeof property === 'string') {
           const index = Number(property);
-          if (Number.isInteger(index) && index >= 0 && String(index) === property) return target.item(index);
+          if (Number.isInteger(index) && index >= 0 && String(index) === property)
+            return target.item(index);
         }
         return Reflect.get(target, property, receiver);
       },
@@ -145,17 +150,32 @@ export class MessageListData implements ArrayLike<ListItem> {
     const older = this.source(index + 1);
     const newer = this.source(index - 1);
     const raw = source.kind === 'message' ? source.message : source.pending;
-    const olderSource = older == null ? null : older.kind === 'message' ? older.message : older.pending;
-    const newerSource = newer == null ? null : newer.kind === 'message' ? newer.message : newer.pending;
+    const olderSource =
+      older == null ? null : older.kind === 'message' ? older.message : older.pending;
+    const newerSource =
+      newer == null ? null : newer.kind === 'message' ? newer.message : newer.pending;
     const prepared = source.kind === 'message' ? source.prepared : null;
     const boundaryCreatedAt = older == null ? this.options.oldestBoundaryCreatedAt : undefined;
     const boundaryIsSelf = older == null ? this.options.boundaryIsSelf : undefined;
     const cached = this.options.cache.items.get(raw);
-    if (cached && cached.prepared === prepared && cached.olderSource === olderSource &&
-        cached.newerSource === newerSource && cached.boundaryCreatedAt === boundaryCreatedAt &&
-        cached.boundaryIsSelf === boundaryIsSelf) return cached.item;
+    if (
+      cached &&
+      cached.prepared === prepared &&
+      cached.olderSource === olderSource &&
+      cached.newerSource === newerSource &&
+      cached.boundaryCreatedAt === boundaryCreatedAt &&
+      cached.boundaryIsSelf === boundaryIsSelf
+    )
+      return cached.item;
     const item: ListItem = { ...source, older, newer, boundaryCreatedAt, boundaryIsSelf };
-    this.options.cache.items.set(raw, { prepared, olderSource, newerSource, boundaryCreatedAt, boundaryIsSelf, item });
+    this.options.cache.items.set(raw, {
+      prepared,
+      olderSource,
+      newerSource,
+      boundaryCreatedAt,
+      boundaryIsSelf,
+      item,
+    });
     return item;
   }
 }

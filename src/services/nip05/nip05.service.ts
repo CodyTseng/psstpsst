@@ -21,12 +21,7 @@ const REQUEST_TIMEOUT_MS = 12_000;
 const KIND_HTTP_AUTH = 27235;
 
 export type Nip05NameErrorCode =
-  | 'invalid_name'
-  | 'name_reserved'
-  | 'name_taken'
-  | 'not_found'
-  | 'auth_failed'
-  | 'request_failed';
+  'invalid_name' | 'name_reserved' | 'name_taken' | 'not_found' | 'auth_failed' | 'request_failed';
 
 export class Nip05NameError extends Error {
   constructor(readonly code: Nip05NameErrorCode) {
@@ -54,11 +49,7 @@ export function nip05IdentifierForName(name: string): string {
 }
 
 /** `fetch` with an abort-based timeout (RN `fetch` has none of its own). */
-async function fetchWithTimeout(
-  url: string,
-  init: RequestInit,
-  ms: number,
-): Promise<Response> {
+async function fetchWithTimeout(url: string, init: RequestInit, ms: number): Promise<Response> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), ms);
   try {
@@ -69,11 +60,7 @@ async function fetchWithTimeout(
 }
 
 /** Sign a NIP-98 kind-27235 auth event for one exact request URL + method. */
-async function buildNip98AuthHeader(
-  signer: Signer,
-  url: string,
-  method: string,
-): Promise<string> {
+async function buildNip98AuthHeader(signer: Signer, url: string, method: string): Promise<string> {
   const event = await signer.signEvent({
     kind: KIND_HTTP_AUTH,
     content: '',
@@ -87,9 +74,7 @@ async function buildNip98AuthHeader(
 }
 
 /** Check whether a candidate name can be claimed without fetching its binding. */
-export async function checkNip05NameAvailability(
-  name: string,
-): Promise<Nip05NameAvailability> {
+export async function checkNip05NameAvailability(name: string): Promise<Nip05NameAvailability> {
   let res: Response;
   try {
     res = await fetchWithTimeout(
@@ -223,10 +208,7 @@ export async function upsertNip05Name(opts: {
  * Release a name the signer's key currently owns (DELETE /api/names/:name).
  * Must be signed with the currently bound key.
  */
-export async function deleteNip05Name(opts: {
-  signer: Signer;
-  name: string;
-}): Promise<void> {
+export async function deleteNip05Name(opts: { signer: Signer; name: string }): Promise<void> {
   const name = normalizeNip05Name(opts.name);
   if (!name) throw new Nip05NameError('invalid_name');
 

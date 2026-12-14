@@ -277,11 +277,7 @@ export function ZoomableImage({
   );
 
   const imageStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: tx.value },
-      { translateY: ty.value },
-      { scale: scale.value },
-    ],
+    transform: [{ translateX: tx.value }, { translateY: ty.value }, { scale: scale.value }],
   }));
 
   useImperativeHandle(ref, () => ({
@@ -302,13 +298,14 @@ export function ZoomableImage({
       onDoubleClick={() => zoomBy((savedScale.value > 1 ? 1 : 2) / savedScale.value)}
     >
       <GestureDetector gesture={gesture} touchAction="none" userSelect="none">
-        <View
-          collapsable={false}
-          style={StyleSheet.absoluteFill}
-        >
+        <View collapsable={false} style={StyleSheet.absoluteFill}>
           <Animated.View style={[StyleSheet.absoluteFill, imageStyle]}>
             {!decodedImage && displayedUri !== uri ? (
-              <MediaImagePlaceholder thumbhash={thumbhash} blurhash={blurhash} aspectRatio={aspectRatio} />
+              <MediaImagePlaceholder
+                thumbhash={thumbhash}
+                blurhash={blurhash}
+                aspectRatio={aspectRatio}
+              />
             ) : null}
             <Image
               source={decodedImage ?? { uri, cacheKey }}

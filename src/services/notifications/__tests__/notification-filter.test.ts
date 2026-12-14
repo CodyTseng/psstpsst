@@ -8,8 +8,14 @@ const take = jest.mocked(takeNotificationEvents);
 it('delivers committed events even when the local receiver stored no rumors', async () => {
   const rumor = { id: 'extension-owned' } as Rumor;
   const conversation = { conversationKey: 'peer', deliveryKind: 'relay', groupId: null };
-  take.mockResolvedValueOnce({ events: [{ conversation, event: { kind: 'request' }, message: { rumor } }] as never, more: false, throughId: 1 });
-  expect(await filterNotifiableMessages([], 'account')).toEqual([{ rumor, kind: 'request', conversation }]);
+  take.mockResolvedValueOnce({
+    events: [{ conversation, event: { kind: 'request' }, message: { rumor } }] as never,
+    more: false,
+    throughId: 1,
+  });
+  expect(await filterNotifiableMessages([], 'account')).toEqual([
+    { rumor, kind: 'request', conversation },
+  ]);
 });
 
 it('drains bounded pages through one fixed high-water mark', async () => {

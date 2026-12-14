@@ -65,7 +65,9 @@ function messageRow(
   overrides: Partial<MessageRow> = {},
 ): MessageRow {
   return {
-    deleted: false, disappearAfterSeconds: null, expiresAt: null,
+    deleted: false,
+    disappearAfterSeconds: null,
+    expiresAt: null,
     accountPubkey: 'account',
     id,
     conversationKey,
@@ -102,10 +104,7 @@ describe('message tail cache', () => {
     await warmMessageTail('account', conversationKey);
     expect(mockRawQuery).toHaveBeenCalledTimes(1);
 
-    mergeStoredMessageIntoTail(
-      'account',
-      messageRow('newer', conversationKey, { orderAt: 2 }),
-    );
+    mergeStoredMessageIntoTail('account', messageRow('newer', conversationKey, { orderAt: 2 }));
 
     expect(mockRawQuery).toHaveBeenCalledTimes(1);
     expect(getWarmedMessageTail('account', conversationKey)?.map((row) => row.id)).toEqual([
@@ -119,7 +118,12 @@ describe('message tail cache', () => {
     const listener = jest.fn();
     const unsubscribe = subscribeToConversationHistoryDeletions(listener);
     let finishRead!: (rows: RawMessage[]) => void;
-    mockRawQuery.mockImplementationOnce(() => new Promise(resolve => { finishRead = resolve; }));
+    mockRawQuery.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishRead = resolve;
+        }),
+    );
     const pending = warmMessageTail('account', conversationKey);
     emitConversationHistoryDeletion('account', conversationKey, 10, ['clock-ahead']);
     finishRead([rawMessage('old', conversationKey)]);
@@ -173,19 +177,13 @@ describe('message tail cache', () => {
     await warmMessageTail('account', conversationKey);
 
     // Older than the oldest cached row: no change.
-    mergeStoredMessageIntoTail(
-      'account',
-      messageRow('ancient', conversationKey, { orderAt: 1 }),
-    );
+    mergeStoredMessageIntoTail('account', messageRow('ancient', conversationKey, { orderAt: 1 }));
     let ids = getWarmedMessageTail('account', conversationKey)?.map((row) => row.id);
     expect(ids).toHaveLength(20);
     expect(ids).not.toContain('ancient');
 
     // Newer than the head: inserted at the front, oldest dropped.
-    mergeStoredMessageIntoTail(
-      'account',
-      messageRow('fresh', conversationKey, { orderAt: 200 }),
-    );
+    mergeStoredMessageIntoTail('account', messageRow('fresh', conversationKey, { orderAt: 200 }));
     ids = getWarmedMessageTail('account', conversationKey)?.map((row) => row.id);
     expect(ids?.[0]).toBe('fresh');
     expect(ids).toHaveLength(20);
@@ -251,10 +249,7 @@ describe('message tail cache', () => {
     );
 
     const pendingWarm = warmMessageTail('account', conversationKey);
-    mergeStoredMessageIntoTail(
-      'account',
-      messageRow('merged', conversationKey, { orderAt: 2 }),
-    );
+    mergeStoredMessageIntoTail('account', messageRow('merged', conversationKey, { orderAt: 2 }));
 
     // No cached entry to merge into — and the stale read must not paint one.
     mockRawQuery.mockResolvedValueOnce([
@@ -314,19 +309,9 @@ describe('message tail cache', () => {
 
     await warmMessageTail('account', conversationKey);
 
-    const prepared = getWarmedMessageTailPresentation(
-      'account',
-      conversationKey,
-    );
-    expect(prepared?.rowsAscending.map((row) => row.id)).toEqual([
-      'older',
-      'newer',
-      'reaction',
-    ]);
-    expect(prepared?.messagesAscending.map((row) => row.id)).toEqual([
-      'older',
-      'newer',
-    ]);
+    const prepared = getWarmedMessageTailPresentation('account', conversationKey);
+    expect(prepared?.rowsAscending.map((row) => row.id)).toEqual(['older', 'newer', 'reaction']);
+    expect(prepared?.messagesAscending.map((row) => row.id)).toEqual(['older', 'newer']);
     expect(prepared?.reactionsByMessageId.newer).toEqual([
       expect.objectContaining({ emoji: '👍', count: 1, selfReacted: true }),
     ]);
@@ -338,8 +323,6 @@ describe('message tail cache', () => {
       presentation: prepared?.presentationsByMessageId.newer,
       reactions: prepared?.reactionsByMessageId.newer,
     });
-    expect(
-      getWarmedMessageTailPresentation('account', conversationKey),
-    ).toBe(prepared);
+    expect(getWarmedMessageTailPresentation('account', conversationKey)).toBe(prepared);
   });
 });

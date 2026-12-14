@@ -17,10 +17,7 @@ import {
   pathnameFromHref,
   shouldResetPrimaryPaneDetail,
 } from '@/lib/layout/primary-pane-navigation';
-import {
-  getWidePaneSelection,
-  type WidePaneSelection,
-} from '@/lib/layout/wide-pane-selection';
+import { getWidePaneSelection, type WidePaneSelection } from '@/lib/layout/wide-pane-selection';
 
 type PrimaryPaneNavigation = {
   open: (href: string) => void;
@@ -105,11 +102,7 @@ function WidePrimaryPaneNavigationProvider({ children }: { children: ReactNode }
     // different message inside the same conversation, or clear an existing
     // focus. The responsive stack compares the complete route params and still
     // makes exact repeated pushes idempotent at action time.
-    const resetDetail = shouldResetPrimaryPaneDetail(
-      true,
-      pathnameRef.current,
-      pendingRef.current,
-    );
+    const resetDetail = shouldResetPrimaryPaneDetail(true, pathnameRef.current, pendingRef.current);
 
     pendingRef.current = nextPathname;
     setPendingPathname(nextPathname);

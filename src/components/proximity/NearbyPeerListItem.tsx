@@ -84,12 +84,7 @@ export function NearbyPeerListItem({
             </AppText>
           </View>
           {value ? (
-            <AppText
-              variant="caption"
-              weight="semibold"
-              tone={valueTone}
-              numberOfLines={1}
-            >
+            <AppText variant="caption" weight="semibold" tone={valueTone} numberOfLines={1}>
               {value}
             </AppText>
           ) : null}

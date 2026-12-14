@@ -6,7 +6,9 @@ import { notificationService } from '@/services/notifications/notification.servi
 /** Refresh OS authorization on foreground return, without polling or prompting. */
 export function useNotificationStatus(canToggle = true) {
   const canToggleRef = useRef(canToggle);
-  useLayoutEffect(() => { canToggleRef.current = canToggle; }, [canToggle]);
+  useLayoutEffect(() => {
+    canToggleRef.current = canToggle;
+  }, [canToggle]);
   const [enabled, setEnabled] = useState(() => {
     const status = notificationService.getCachedStatus();
     return status != null && status.enabled && status.granted;
@@ -16,7 +18,9 @@ export function useNotificationStatus(canToggle = true) {
   const working = useRef(false);
   const revision = useRef(0);
   const enableAfterSettings = useRef(false);
-  const invalidate = useCallback(() => { revision.current++; }, []);
+  const invalidate = useCallback(() => {
+    revision.current++;
+  }, []);
 
   const refresh = useCallback(async () => {
     if (working.current) return;
@@ -49,7 +53,9 @@ export function useNotificationStatus(canToggle = true) {
     // The refresh commits state only after the asynchronous OS permission read.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void refresh();
-    const remove = platform.notifications.addUserReturnedListener(() => { void refresh(); });
+    const remove = platform.notifications.addUserReturnedListener(() => {
+      void refresh();
+    });
     return () => {
       mounted.current = false;
       invalidate();
@@ -57,27 +63,30 @@ export function useNotificationStatus(canToggle = true) {
     };
   }, [refresh, invalidate]);
 
-  const toggle = useCallback(async (next: boolean) => {
-    if (working.current || !canToggleRef.current) return null;
-    invalidate();
-    enableAfterSettings.current = false;
-    working.current = true;
-    setBusy(true);
-    try {
-      let status;
-      if (next) {
-        status = await notificationService.enable();
-      } else {
-        await notificationService.disable();
-        status = { enabled: false, granted: false };
+  const toggle = useCallback(
+    async (next: boolean) => {
+      if (working.current || !canToggleRef.current) return null;
+      invalidate();
+      enableAfterSettings.current = false;
+      working.current = true;
+      setBusy(true);
+      try {
+        let status;
+        if (next) {
+          status = await notificationService.enable();
+        } else {
+          await notificationService.disable();
+          status = { enabled: false, granted: false };
+        }
+        if (mounted.current) setEnabled(status.enabled && status.granted);
+        return status;
+      } finally {
+        working.current = false;
+        if (mounted.current) setBusy(false);
       }
-      if (mounted.current) setEnabled(status.enabled && status.granted);
-      return status;
-    } finally {
-      working.current = false;
-      if (mounted.current) setBusy(false);
-    }
-  }, [invalidate]);
+    },
+    [invalidate],
+  );
 
   const openSettings = useCallback(async () => {
     // The user already asked to enable notifications. Finish that action when

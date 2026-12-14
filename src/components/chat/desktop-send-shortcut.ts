@@ -42,10 +42,7 @@ export function shouldSendOnDesktopKeyPress({
     return false;
   }
 
-  const isPlatformShortcut =
-    platform === 'darwin'
-      ? metaKey && !ctrlKey
-      : ctrlKey && !metaKey;
+  const isPlatformShortcut = platform === 'darwin' ? metaKey && !ctrlKey : ctrlKey && !metaKey;
   if (isPlatformShortcut) return true;
 
   return enterToSend && !metaKey && !ctrlKey;

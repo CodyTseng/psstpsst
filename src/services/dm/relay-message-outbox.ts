@@ -25,7 +25,11 @@ import {
   KIND_REACTION,
   type SignSeal,
 } from '../crypto/nip17-gift-wrap';
-import { MAX_RELAY_RETRY_TIMER_MS, RELAY_RATE_LIMIT_BACKOFF_MS, relayRetryDeadline } from '../relay/publish-retry';
+import {
+  MAX_RELAY_RETRY_TIMER_MS,
+  RELAY_RATE_LIMIT_BACKOFF_MS,
+  relayRetryDeadline,
+} from '../relay/publish-retry';
 import { relayPool, type PublishOutcome } from '../relay/relay-pool';
 import { capDeliveryRelays } from '../relay/relay-router';
 import type { Signer } from '../signer/signer.interface';
@@ -38,9 +42,7 @@ import {
 } from './delivery-status';
 import type { EncryptionKeypair } from './encryption-key.service';
 import { isSelfAddressedMessageDeletion } from './message-deletions';
-import {
-  resolvePeerMessagingMetadata,
-} from './peer-encryption-key.service';
+import { resolvePeerMessagingMetadata } from './peer-encryption-key.service';
 
 const PUBLISH_TIMEOUT_MS = 10_000;
 const RECIPIENT_PREPARATION_CONCURRENCY = 4;
@@ -62,10 +64,13 @@ const DELETION_RETRY_MS = 60_000;
 function canPublishMessage() {
   return and(
     or(ne(messages.kind, KIND_REACTION), eq(messages.deleted, false)),
-    or(isNull(messages.disappearAfterSeconds), and(
-      eq(messages.deleted, false),
-      or(isNull(messages.expiresAt), gt(messages.expiresAt, Date.now())),
-    )),
+    or(
+      isNull(messages.disappearAfterSeconds),
+      and(
+        eq(messages.deleted, false),
+        or(isNull(messages.expiresAt), gt(messages.expiresAt, Date.now())),
+      ),
+    ),
   );
 }
 
@@ -129,9 +134,7 @@ async function mapBounded<T, R>(
       results[index] = await work(values[index]);
     }
   }
-  await Promise.all(
-    Array.from({ length: Math.min(concurrency, values.length) }, () => worker()),
-  );
+  await Promise.all(Array.from({ length: Math.min(concurrency, values.length) }, () => worker()));
   return results;
 }
 
@@ -238,20 +241,28 @@ class RelayMessageOutbox {
       const message = await tx
         .select({ deliveryStatus: messages.deliveryStatus, rumor: messages.rumor })
         .from(messages)
-        .where(and(eq(messages.accountPubkey, accountPubkey), eq(messages.id, messageId), canPublishMessage()))
+        .where(
+          and(
+            eq(messages.accountPubkey, accountPubkey),
+            eq(messages.id, messageId),
+            canPublishMessage(),
+          ),
+        )
         .get();
       if (!message) throw new Error('Message not found');
       if (message.rumor.pubkey !== accountPubkey) {
-        throw new Error('Cannot resend another author\'s message');
+        throw new Error("Cannot resend another author's message");
       }
       const pending = await tx
         .select({ id: relayOutboxJobs.id })
         .from(relayOutboxJobs)
-        .where(and(
-          eq(relayOutboxJobs.accountPubkey, accountPubkey),
-          eq(relayOutboxJobs.messageId, messageId),
-          eq(relayOutboxJobs.scope, scope),
-        ))
+        .where(
+          and(
+            eq(relayOutboxJobs.accountPubkey, accountPubkey),
+            eq(relayOutboxJobs.messageId, messageId),
+            eq(relayOutboxJobs.scope, scope),
+          ),
+        )
         .limit(1)
         .get();
       if (pending) return;
@@ -321,7 +332,11 @@ class RelayMessageOutbox {
         .where(and(eq(messages.accountPubkey, accountPubkey), eq(messages.id, messageId)))
         .get();
       if (!message || message.deliveryStatus === 'sent') return;
-      if (recipientPubkey === accountPubkey && getPTags(message.tags).some((key) => key !== accountPubkey)) return;
+      if (
+        recipientPubkey === accountPubkey &&
+        getPTags(message.tags).some((key) => key !== accountPubkey)
+      )
+        return;
       if (
         deliveryCopyVerdict({ relays: copy.relays, error: copy.error ?? undefined }) !== 'delivered'
       ) {
@@ -356,29 +371,52 @@ class RelayMessageOutbox {
       const job = await db
         .select()
         .from(relayOutboxJobs)
-        .where(and(
-          eq(relayOutboxJobs.accountPubkey, session.accountPubkey),
-          lte(relayOutboxJobs.nextAttemptAt, Date.now()),
-          or(
-            notExists(targets.where(matchingJob)),
-            exists(db.select({ jobId: relayOutboxJobTargets.jobId }).from(relayOutboxJobTargets).where(and(
-              matchingJob, lte(relayOutboxJobTargets.nextAttemptAt, Date.now()),
-            ))),
+        .where(
+          and(
+            eq(relayOutboxJobs.accountPubkey, session.accountPubkey),
+            lte(relayOutboxJobs.nextAttemptAt, Date.now()),
+            or(
+              notExists(targets.where(matchingJob)),
+              exists(
+                db
+                  .select({ jobId: relayOutboxJobTargets.jobId })
+                  .from(relayOutboxJobTargets)
+                  .where(and(matchingJob, lte(relayOutboxJobTargets.nextAttemptAt, Date.now()))),
+              ),
+            ),
           ),
-        ))
+        )
         .orderBy(asc(relayOutboxJobs.id))
         .limit(1)
         .get();
       if (!job) {
         const now = Date.now();
         const [nextTarget, nextJob] = await Promise.all([
-          db.select({ at: relayOutboxJobTargets.nextAttemptAt })
-            .from(relayOutboxJobTargets).innerJoin(relayOutboxJobs, matchingJob)
-            .where(and(eq(relayOutboxJobs.accountPubkey, session.accountPubkey), lte(relayOutboxJobs.nextAttemptAt, now)))
-            .orderBy(asc(relayOutboxJobTargets.nextAttemptAt)).limit(1).get(),
-          db.select({ at: relayOutboxJobs.nextAttemptAt }).from(relayOutboxJobs)
-            .where(and(eq(relayOutboxJobs.accountPubkey, session.accountPubkey), gt(relayOutboxJobs.nextAttemptAt, now)))
-            .orderBy(asc(relayOutboxJobs.nextAttemptAt)).limit(1).get(),
+          db
+            .select({ at: relayOutboxJobTargets.nextAttemptAt })
+            .from(relayOutboxJobTargets)
+            .innerJoin(relayOutboxJobs, matchingJob)
+            .where(
+              and(
+                eq(relayOutboxJobs.accountPubkey, session.accountPubkey),
+                lte(relayOutboxJobs.nextAttemptAt, now),
+              ),
+            )
+            .orderBy(asc(relayOutboxJobTargets.nextAttemptAt))
+            .limit(1)
+            .get(),
+          db
+            .select({ at: relayOutboxJobs.nextAttemptAt })
+            .from(relayOutboxJobs)
+            .where(
+              and(
+                eq(relayOutboxJobs.accountPubkey, session.accountPubkey),
+                gt(relayOutboxJobs.nextAttemptAt, now),
+              ),
+            )
+            .orderBy(asc(relayOutboxJobs.nextAttemptAt))
+            .limit(1)
+            .get(),
         ]);
         const next = Math.min(nextTarget?.at ?? Infinity, nextJob?.at ?? Infinity);
         if (Number.isFinite(next) && this.isCurrent(session, generation) && this.online) {
@@ -411,13 +449,26 @@ class RelayMessageOutbox {
     const message = await db
       .select({ rumor: messages.rumor, expiresAt: messages.expiresAt })
       .from(messages)
-      .where(and(eq(messages.accountPubkey, job.accountPubkey), eq(messages.id, job.messageId), canPublishMessage()))
+      .where(
+        and(
+          eq(messages.accountPubkey, job.accountPubkey),
+          eq(messages.id, job.messageId),
+          canPublishMessage(),
+        ),
+      )
       .get();
-    const jobRumor = message ?? await db
-      .select({ rumor: messageDeletions.rumor })
-      .from(messageDeletions)
-      .where(and(eq(messageDeletions.accountPubkey, job.accountPubkey), eq(messageDeletions.id, job.messageId)))
-      .get();
+    const jobRumor =
+      message ??
+      (await db
+        .select({ rumor: messageDeletions.rumor })
+        .from(messageDeletions)
+        .where(
+          and(
+            eq(messageDeletions.accountPubkey, job.accountPubkey),
+            eq(messageDeletions.id, job.messageId),
+          ),
+        )
+        .get());
     if (!jobRumor) {
       await db.delete(relayOutboxJobs).where(eq(relayOutboxJobs.id, job.id));
       return true;
@@ -428,16 +479,20 @@ class RelayMessageOutbox {
     const targetId = isSelfAddressedMessageDeletion(rumor, job.accountPubkey)
       ? rumor.tags.find(([key]) => key === 'e')?.[1]
       : undefined;
-    const target = targetId ? await db.select({ duration: messages.disappearAfterSeconds })
-      .from(messages)
-      .where(and(eq(messages.accountPubkey, job.accountPubkey), eq(messages.id, targetId)))
-      .get() : undefined;
+    const target = targetId
+      ? await db
+          .select({ duration: messages.disappearAfterSeconds })
+          .from(messages)
+          .where(and(eq(messages.accountPubkey, job.accountPubkey), eq(messages.id, targetId)))
+          .get()
+      : undefined;
     const retryDeletion = !!reactionRetractionTarget(rumor) || target?.duration != null;
     const durable = isDurableDelivery(rumor.kind);
     let targets = await this.loadTargets(job.id);
     if (
       targets.length === 0 &&
-      (job.scope === 'all_recipient_relays' || job.scope === 'selected_copy' ||
+      (job.scope === 'all_recipient_relays' ||
+        job.scope === 'selected_copy' ||
         job.scope === 'resend_all')
     ) {
       try {
@@ -456,7 +511,7 @@ class RelayMessageOutbox {
     }
 
     if (!this.isCurrent(session, generation) || !this.online) return false;
-    targets = targets.filter(target => target.nextAttemptAt <= Date.now());
+    targets = targets.filter((target) => target.nextAttemptAt <= Date.now());
     targets = await this.skipSuccessfulTargets(job, targets, durable);
     if (targets.length === 0) return true;
 
@@ -474,7 +529,7 @@ class RelayMessageOutbox {
       await this.finishEmptyJob(job, durable);
       return true;
     }
-    targets = targets.filter(target => target.nextAttemptAt <= Date.now());
+    targets = targets.filter((target) => target.nextAttemptAt <= Date.now());
     if (targets.length === 0) return true;
     if (durable) await this.markTargetsPending(job, targets);
 
@@ -484,9 +539,17 @@ class RelayMessageOutbox {
       .where(eq(relayOutboxPayloads.jobId, job.id))
       .all();
     if (rumor.kind === KIND_REACTION) {
-      const current = await db.select({ id: messages.id }).from(messages).where(and(
-        eq(messages.accountPubkey, job.accountPubkey), eq(messages.id, job.messageId), eq(messages.deleted, false),
-      )).get();
+      const current = await db
+        .select({ id: messages.id })
+        .from(messages)
+        .where(
+          and(
+            eq(messages.accountPubkey, job.accountPubkey),
+            eq(messages.id, job.messageId),
+            eq(messages.deleted, false),
+          ),
+        )
+        .get();
       if (!current) {
         await db.delete(relayOutboxJobs).where(eq(relayOutboxJobs.id, job.id));
         return true;
@@ -509,8 +572,11 @@ class RelayMessageOutbox {
 
     // Conversation deletion removes the durable job while this worker may be
     // yielding for signing or I/O. Only live jobs may enter publication.
-    const queued = await db.select({ id: relayOutboxJobs.id }).from(relayOutboxJobs)
-      .where(eq(relayOutboxJobs.id, job.id)).get();
+    const queued = await db
+      .select({ id: relayOutboxJobs.id })
+      .from(relayOutboxJobs)
+      .where(eq(relayOutboxJobs.id, job.id))
+      .get();
     if (!queued) return true;
     if (!this.isCurrent(session, generation) || !this.online) return false;
 
@@ -581,7 +647,8 @@ class RelayMessageOutbox {
   }
 
   private async deferDeletion(job: RelayJob): Promise<void> {
-    await db.update(relayOutboxJobs)
+    await db
+      .update(relayOutboxJobs)
       .set({ nextAttemptAt: Date.now() + DELETION_RETRY_MS })
       .where(eq(relayOutboxJobs.id, job.id));
   }
@@ -604,15 +671,18 @@ class RelayMessageOutbox {
     const frozenParticipants = Array.from(
       new Set([...getPTags(rumor.tags), job.accountPubkey]),
     ).sort();
-    const participants = job.scope === 'selected_copy'
-      ? frozenParticipants.filter((participant) => participant === job.recipientPubkey)
-      : frozenParticipants;
+    const participants =
+      job.scope === 'selected_copy'
+        ? frozenParticipants.filter((participant) => participant === job.recipientPubkey)
+        : frozenParticipants;
     if (participants.length === 0) throw new Error('Message has no recipients');
 
     const outcomes = await mapBounded(
       participants,
       RECIPIENT_PREPARATION_CONCURRENCY,
-      async (participant): Promise<{
+      async (
+        participant,
+      ): Promise<{
         recipientPubkey: string;
         relays: string[];
         error: string | null;
@@ -629,13 +699,9 @@ class RelayMessageOutbox {
           });
           const encryptionKey = metadata.encryptionPubkey;
           if (!encryptionKey) {
-            throw new Error(
-              `Recipient ${participant.slice(0, 8)}… has no known encryption key`,
-            );
+            throw new Error(`Recipient ${participant.slice(0, 8)}… has no known encryption key`);
           }
-          const relays = normalizeTargets(
-            capDeliveryRelays(metadata.dmRelays),
-          );
+          const relays = normalizeTargets(capDeliveryRelays(metadata.dmRelays));
           if (relays.length === 0) {
             throw new Error(`Recipient ${participant.slice(0, 8)}… has no published DM relays`);
           }
@@ -651,8 +717,11 @@ class RelayMessageOutbox {
 
     const now = nowSeconds();
     await db.transaction(async (tx) => {
-      const pending = await tx.select({ id: relayOutboxJobs.id }).from(relayOutboxJobs)
-        .where(eq(relayOutboxJobs.id, job.id)).get();
+      const pending = await tx
+        .select({ id: relayOutboxJobs.id })
+        .from(relayOutboxJobs)
+        .where(eq(relayOutboxJobs.id, job.id))
+        .get();
       if (!pending) return;
 
       for (const outcome of outcomes) {
@@ -675,9 +744,8 @@ class RelayMessageOutbox {
             ),
           )
           .get();
-        const nextRelays = relays.length > 0
-          ? pendingRelays(existing?.relays, relays)
-          : (existing?.relays ?? []);
+        const nextRelays =
+          relays.length > 0 ? pendingRelays(existing?.relays, relays) : (existing?.relays ?? []);
         await tx
           .insert(messageDeliveryCopies)
           .values({
@@ -702,10 +770,7 @@ class RelayMessageOutbox {
           .update(messages)
           .set({ deliveryError: null })
           .where(
-            and(
-              eq(messages.accountPubkey, job.accountPubkey),
-              eq(messages.id, job.messageId),
-            ),
+            and(eq(messages.accountPubkey, job.accountPubkey), eq(messages.id, job.messageId)),
           );
         await this.recomputeMessageStatus(tx, job);
       }
@@ -743,7 +808,8 @@ class RelayMessageOutbox {
       await this.removeTarget(job, target.recipientPubkey, target.relayUrl, durable);
     }
     const remaining = targets.filter(
-      (target) => !successful.has(`${target.recipientPubkey}\n${normalizeRelayUrl(target.relayUrl)}`),
+      (target) =>
+        !successful.has(`${target.recipientPubkey}\n${normalizeRelayUrl(target.relayUrl)}`),
     );
     return remaining;
   }
@@ -817,16 +883,17 @@ class RelayMessageOutbox {
         throw new Error('Relay outbox session changed');
       }
       try {
-        const recipientEncPubkey = recipientPubkey === job.accountPubkey
-          ? session.encryptionKeypair.pubkey
-          : (await resolvePeerMessagingMetadata({
-              peerPubkey: recipientPubkey,
-              searchRelays: session.dmRelays,
-            })).encryptionPubkey;
+        const recipientEncPubkey =
+          recipientPubkey === job.accountPubkey
+            ? session.encryptionKeypair.pubkey
+            : (
+                await resolvePeerMessagingMetadata({
+                  peerPubkey: recipientPubkey,
+                  searchRelays: session.dmRelays,
+                })
+              ).encryptionPubkey;
         if (!recipientEncPubkey) {
-          throw new Error(
-            `Recipient ${recipientPubkey.slice(0, 8)}… has no known encryption key`,
-          );
+          throw new Error(`Recipient ${recipientPubkey.slice(0, 8)}… has no known encryption key`);
         }
         // Gift-wrap crypto contains synchronous work; let the queued bubble paint
         // before each recipient is signed.
@@ -843,11 +910,16 @@ class RelayMessageOutbox {
           recipientEncPubkey,
           signSeal: session.signSeal,
         });
-        await db.transaction(async tx => {
-          const pending = await tx.select({ id: relayOutboxJobs.id }).from(relayOutboxJobs)
-            .where(eq(relayOutboxJobs.id, job.id)).get();
+        await db.transaction(async (tx) => {
+          const pending = await tx
+            .select({ id: relayOutboxJobs.id })
+            .from(relayOutboxJobs)
+            .where(eq(relayOutboxJobs.id, job.id))
+            .get();
           if (!pending) return;
-          await tx.insert(relayOutboxPayloads).values({ jobId: job.id, recipientPubkey, giftWrap })
+          await tx
+            .insert(relayOutboxPayloads)
+            .values({ jobId: job.id, recipientPubkey, giftWrap })
             .onConflictDoNothing();
         });
       } catch (error) {
@@ -894,7 +966,9 @@ class RelayMessageOutbox {
               )
               .all(),
           ]);
-          const attemptedUrls = new Set(targets.map((target) => normalizeRelayUrl(target.relayUrl)));
+          const attemptedUrls = new Set(
+            targets.map((target) => normalizeRelayUrl(target.relayUrl)),
+          );
           await tx
             .update(messageDeliveryCopies)
             .set({
@@ -954,29 +1028,46 @@ class RelayMessageOutbox {
           .get();
         if (!target) return;
 
-        if (!outcome.ok && outcome.failure === 'rate-limited' && target.rateLimitAttempts < MAX_RATE_LIMIT_RETRIES) {
+        if (
+          !outcome.ok &&
+          outcome.failure === 'rate-limited' &&
+          target.rateLimitAttempts < MAX_RATE_LIMIT_RETRIES
+        ) {
           const delay = Math.max(
             RELAY_RATE_LIMIT_BACKOFF_MS * 2 ** target.rateLimitAttempts,
             outcome.retryAfterMs ?? 0,
           );
-          await tx.update(relayOutboxJobTargets).set({
-            rateLimitAttempts: target.rateLimitAttempts + 1,
-            nextAttemptAt: relayRetryDeadline(Date.now(), delay),
-          }).where(and(
-            eq(relayOutboxJobTargets.jobId, job.id),
-            eq(relayOutboxJobTargets.recipientPubkey, recipientPubkey),
-            eq(relayOutboxJobTargets.relayUrl, relayUrl),
-          ));
+          await tx
+            .update(relayOutboxJobTargets)
+            .set({
+              rateLimitAttempts: target.rateLimitAttempts + 1,
+              nextAttemptAt: relayRetryDeadline(Date.now(), delay),
+            })
+            .where(
+              and(
+                eq(relayOutboxJobTargets.jobId, job.id),
+                eq(relayOutboxJobTargets.recipientPubkey, recipientPubkey),
+                eq(relayOutboxJobTargets.relayUrl, relayUrl),
+              ),
+            );
           return;
         }
         if (!outcome.ok && retryDeletion) {
-          await tx.update(relayOutboxJobTargets).set({
-            nextAttemptAt: relayRetryDeadline(Date.now(), Math.max(DELETION_RETRY_MS, outcome.retryAfterMs ?? 0)),
-          }).where(and(
-            eq(relayOutboxJobTargets.jobId, job.id),
-            eq(relayOutboxJobTargets.recipientPubkey, recipientPubkey),
-            eq(relayOutboxJobTargets.relayUrl, relayUrl),
-          ));
+          await tx
+            .update(relayOutboxJobTargets)
+            .set({
+              nextAttemptAt: relayRetryDeadline(
+                Date.now(),
+                Math.max(DELETION_RETRY_MS, outcome.retryAfterMs ?? 0),
+              ),
+            })
+            .where(
+              and(
+                eq(relayOutboxJobTargets.jobId, job.id),
+                eq(relayOutboxJobTargets.recipientPubkey, recipientPubkey),
+                eq(relayOutboxJobTargets.relayUrl, relayUrl),
+              ),
+            );
           return;
         }
         if (durable) {
@@ -1010,13 +1101,7 @@ class RelayMessageOutbox {
               );
           }
         }
-        await this.removeTargetInTransaction(
-          tx,
-          job,
-          recipientPubkey,
-          relayUrl,
-          durable,
-        );
+        await this.removeTargetInTransaction(tx, job, recipientPubkey, relayUrl, durable);
       });
     });
   }
@@ -1150,12 +1235,7 @@ class RelayMessageOutbox {
         const message = await tx
           .select({ deliveryStatus: messages.deliveryStatus })
           .from(messages)
-          .where(
-            and(
-              eq(messages.accountPubkey, job.accountPubkey),
-              eq(messages.id, job.messageId),
-            ),
-          )
+          .where(and(eq(messages.accountPubkey, job.accountPubkey), eq(messages.id, job.messageId)))
           .get();
         if (message?.deliveryStatus !== 'sent') {
           await tx
@@ -1165,10 +1245,7 @@ class RelayMessageOutbox {
               deliveryError: reason,
             })
             .where(
-              and(
-                eq(messages.accountPubkey, job.accountPubkey),
-                eq(messages.id, job.messageId),
-              ),
+              and(eq(messages.accountPubkey, job.accountPubkey), eq(messages.id, job.messageId)),
             );
         }
       });
@@ -1191,12 +1268,7 @@ class RelayMessageOutbox {
     const message = await tx
       .select({ deliveryStatus: messages.deliveryStatus })
       .from(messages)
-      .where(
-        and(
-          eq(messages.accountPubkey, job.accountPubkey),
-          eq(messages.id, job.messageId),
-        ),
-      )
+      .where(and(eq(messages.accountPubkey, job.accountPubkey), eq(messages.id, job.messageId)))
       .get();
     if (!message || message.deliveryStatus === 'sent') return;
 
@@ -1210,17 +1282,19 @@ class RelayMessageOutbox {
         ),
       )
       .all();
-    const remainingJob = copies.length === 0 && await tx
-      .select({ id: relayOutboxJobs.id })
-      .from(relayOutboxJobs)
-      .where(
-        and(
-          eq(relayOutboxJobs.accountPubkey, job.accountPubkey),
-          eq(relayOutboxJobs.messageId, job.messageId),
-        ),
-      )
-      .limit(1)
-      .get();
+    const remainingJob =
+      copies.length === 0 &&
+      (await tx
+        .select({ id: relayOutboxJobs.id })
+        .from(relayOutboxJobs)
+        .where(
+          and(
+            eq(relayOutboxJobs.accountPubkey, job.accountPubkey),
+            eq(relayOutboxJobs.messageId, job.messageId),
+          ),
+        )
+        .limit(1)
+        .get());
     const deliveryStatus = messageDeliveryVerdict(
       copies.map((copy) => ({
         self: copy.recipientPubkey === job.accountPubkey,
@@ -1234,12 +1308,7 @@ class RelayMessageOutbox {
         deliveryStatus,
         deliveryError: copies.length > 0 ? null : undefined,
       })
-      .where(
-        and(
-          eq(messages.accountPubkey, job.accountPubkey),
-          eq(messages.id, job.messageId),
-        ),
-      );
+      .where(and(eq(messages.accountPubkey, job.accountPubkey), eq(messages.id, job.messageId)));
   }
 
   private serializeMessageWrite(job: RelayJob, write: () => Promise<void>): Promise<void> {

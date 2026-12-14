@@ -56,10 +56,20 @@ export function SwipeAction({
     >
       {({ pressed }) => (
         <>
-          {inset ? <SwipeActionSurface color={bgRest} pressed={pressed} /> : pressed ? <InteractionOverlay /> : null}
+          {inset ? (
+            <SwipeActionSurface color={bgRest} pressed={pressed} />
+          ) : pressed ? (
+            <InteractionOverlay />
+          ) : null}
           <View style={styles.content}>
             {icon}
-            <AppText variant="caption" weight="medium" align="center" numberOfLines={1} style={{ color }}>
+            <AppText
+              variant="caption"
+              weight="medium"
+              align="center"
+              numberOfLines={1}
+              style={{ color }}
+            >
               {label}
             </AppText>
           </View>

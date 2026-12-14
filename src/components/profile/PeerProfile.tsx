@@ -73,7 +73,9 @@ import Users from 'lucide-react-native/icons/users';
  */
 export function PeerProfile({ pubkey }: { pubkey: string }) {
   const { t } = useTranslation();
-  const { copyText, copiedKey } = useClipboard<'npub' | 'nip05' | 'lightning'>({ toastTarget: 'detail' });
+  const { copyText, copiedKey } = useClipboard<'npub' | 'nip05' | 'lightning'>({
+    toastTarget: 'detail',
+  });
   const c = useThemeColors();
   const accountPubkey = useActiveAccount((s) => s.activePubkey) ?? '';
   const startForwardDraft = useForwardDraftStore((state) => state.start);
@@ -90,7 +92,10 @@ export function PeerProfile({ pubkey }: { pubkey: string }) {
 
   // conversation_key is the counterparty pubkey (self included, for note-to-self).
   const conversationKey = pubkey;
-  const { conversation, loaded: conversationLoaded } = useConversation(accountPubkey, conversationKey);
+  const { conversation, loaded: conversationLoaded } = useConversation(
+    accountPubkey,
+    conversationKey,
+  );
   const { groups: commonGroups, loaded: commonGroupsLoaded } = useCommonGroups(
     accountPubkey,
     pubkey,
@@ -249,7 +254,8 @@ export function PeerProfile({ pubkey }: { pubkey: string }) {
   }
 
   return (
-    <AppScreen edges={[]}
+    <AppScreen
+      edges={[]}
       floatingHeader={
         <ScreenHeader
           right={
@@ -325,27 +331,18 @@ export function PeerProfile({ pubkey }: { pubkey: string }) {
             <ProfileAction
               icon={<Search size={22} color={c.text} />}
               label={t('search.in_conversation')}
-              onPress={() =>
-                router.push(`/chat-search/${encodeURIComponent(conversationKey)}`)
-              }
+              onPress={() => router.push(`/chat-search/${encodeURIComponent(conversationKey)}`)}
             />
             <ProfileAction
               icon={
-                muted ? (
-                  <Bell size={22} color={c.text} />
-                ) : (
-                  <BellOff size={22} color={c.text} />
-                )
+                muted ? <Bell size={22} color={c.text} /> : <BellOff size={22} color={c.text} />
               }
               label={muted ? t('profile.unmute') : t('profile.mute')}
               onPress={toggleMute}
             />
             <ProfileAction
               icon={
-                <ArrowUpFromLine
-                  size={22}
-                  color={hasLightningAddress ? c.text : c.textMuted}
-                />
+                <ArrowUpFromLine size={22} color={hasLightningAddress ? c.text : c.textMuted} />
               }
               label={t('profile.transfer')}
               onPress={hasLightningAddress ? handleTransfer : undefined}
@@ -446,14 +443,16 @@ export function PeerProfile({ pubkey }: { pubkey: string }) {
                   icon={<Search size={22} color={c.text} />}
                   title={t('search.in_conversation')}
                   trailing={<ChevronRight size={18} color={c.textMuted} />}
-                  onPress={() =>
-                    router.push(`/chat-search/${encodeURIComponent(conversationKey)}`)
-                  }
+                  onPress={() => router.push(`/chat-search/${encodeURIComponent(conversationKey)}`)}
                 />
               ) : null}
               <ChatWallpaperRow conversationKey={conversationKey} />
-              <MessageExpirySetting accountPubkey={accountPubkey} conversationKey={conversationKey}
-                legacyDuration={conversation?.disappearAfterSeconds} disabled={!conversationLoaded} />
+              <MessageExpirySetting
+                accountPubkey={accountPubkey}
+                conversationKey={conversationKey}
+                legacyDuration={conversation?.disappearAfterSeconds}
+                disabled={!conversationLoaded}
+              />
               <ListRow
                 icon={<QrCode size={22} color={c.text} />}
                 title={t('profile.show_qr')}
@@ -486,8 +485,12 @@ export function PeerProfile({ pubkey }: { pubkey: string }) {
                 />
               ) : null}
               <ChatWallpaperRow conversationKey={conversationKey} />
-              <MessageExpirySetting accountPubkey={accountPubkey} conversationKey={conversationKey}
-                legacyDuration={conversation?.disappearAfterSeconds} disabled={!conversationLoaded} />
+              <MessageExpirySetting
+                accountPubkey={accountPubkey}
+                conversationKey={conversationKey}
+                legacyDuration={conversation?.disappearAfterSeconds}
+                disabled={!conversationLoaded}
+              />
               <ListRow
                 icon={<Pencil size={22} color={c.text} />}
                 title={t('profile.set_petname')}
@@ -593,7 +596,11 @@ export function PeerProfile({ pubkey }: { pubkey: string }) {
           />
           <ActionRow
             layout="vertical"
-            confirm={{ label: t('profile_edit.save'), loading: savingPetname, onPress: savePetname }}
+            confirm={{
+              label: t('profile_edit.save'),
+              loading: savingPetname,
+              onPress: savePetname,
+            }}
           />
         </BottomSheet>
       )}

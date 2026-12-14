@@ -1,6 +1,9 @@
 import { messageExpirationTag } from '@/lib/nostr/disappearing-message';
 import { useMessageExpirySettings } from '@/hooks/use-message-expiry-settings';
-import { DEFAULT_MESSAGE_EXPIRY_SLOT, messageExpiryDuration } from '@/services/conversation/message-expiry-preference';
+import {
+  DEFAULT_MESSAGE_EXPIRY_SLOT,
+  messageExpiryDuration,
+} from '@/services/conversation/message-expiry-preference';
 import type { CommandContext } from '@/lib/nostr/commands';
 import { BlurTargetView } from 'expo-blur';
 import * as DocumentPicker from 'expo-document-picker';
@@ -81,7 +84,10 @@ import {
 } from '@/components/chat/MessageActionMenu';
 import type { BubbleRect } from '@/components/chat/MessageBubble';
 import { resolveMessageContentViewport } from '@/components/chat/message-action-menu-placement';
-import { EmojiPickerSheet, type EmojiPickerPopoverAnchor } from '@/components/chat/EmojiPickerSheet';
+import {
+  EmojiPickerSheet,
+  type EmojiPickerPopoverAnchor,
+} from '@/components/chat/EmojiPickerSheet';
 import { MessageList, type MessageListHandle } from '@/components/chat/MessageList';
 import { AddEmojiToPackSheet } from '@/components/emoji/AddEmojiToPackSheet';
 import { NearbyOutgoingRequestSheet } from '@/components/proximity/nearby-outgoing-request-sheet';
@@ -103,7 +109,10 @@ import { useCustomEmojis } from '@/hooks/use-custom-emojis';
 import { useWallets } from '@/hooks/use-wallets';
 import { useClipboard } from '@/hooks/use-clipboard';
 import type { ImageSendQuality } from '@/lib/attachments/image-quality';
-import { resolveChatComposerGate, type ChatComposerGateStatus } from '@/lib/chat/chat-composer-gate';
+import {
+  resolveChatComposerGate,
+  type ChatComposerGateStatus,
+} from '@/lib/chat/chat-composer-gate';
 import { IS_ELECTRON, IS_IOS } from '@/lib/platform';
 import {
   parseConversationRouteParams,
@@ -117,10 +126,7 @@ import type { ReactionAggregate } from '@/lib/nostr/reactions';
 import { quickReactionKey, type QuickReaction } from '@/lib/nostr/quick-reaction';
 import { withMessageOrderTag } from '@/lib/nostr/message-order';
 import { attachmentLabel } from '@/lib/nostr/attachment-label';
-import {
-  discardTemporaryComposerFiles,
-  type ComposerFile,
-} from '@/lib/attachments/composer-file';
+import { discardTemporaryComposerFiles, type ComposerFile } from '@/lib/attachments/composer-file';
 import { findFileMeta, type FileAttachmentMeta } from '@/lib/nostr/file-tags';
 import {
   buildEmojiTag,
@@ -156,7 +162,10 @@ import { buildRumor, KIND_CHAT, KIND_FILE } from '@/services/crypto/nip17-gift-w
 import { dmService } from '@/services/dm/dm.service';
 import { watchReactionPreviewWhileViewing } from '@/services/conversation/reaction-preview.service';
 import { nextRumorTimestamp } from '@/services/dm/rumor-clock';
-import { pendingAttachmentSendService, UPLOAD_PREPARING_PERCENT } from '@/services/files/pending-attachment-send.service';
+import {
+  pendingAttachmentSendService,
+  UPLOAD_PREPARING_PERCENT,
+} from '@/services/files/pending-attachment-send.service';
 import { useActiveAccount } from '@/stores/active-account.store';
 import { useComposerFileHandoffStore } from '@/stores/composer-file-handoff.store';
 import { useForwardDraftStore } from '@/stores/forward-draft.store';
@@ -278,7 +287,10 @@ const ChatBackdropSource = supportsChromeBlurTarget ? BlurTargetView : View;
 export default function ChatPageRuntime() {
   const [backdropSource, setBackdropSource] = useState<View | null>(null);
   // Expo BlurView compares the nodes in the previous and next ref objects.
-  const blurTarget = useMemo(() => backdropSource ? { current: backdropSource } : undefined, [backdropSource]);
+  const blurTarget = useMemo(
+    () => (backdropSource ? { current: backdropSource } : undefined),
+    [backdropSource],
+  );
   const params = useLocalSearchParams<{
     key: string | string[];
     transport?: string | string[];
@@ -304,12 +316,15 @@ export default function ChatPageRuntime() {
   const settledComposerInset = useSharedValue(0);
   const composerRowExtra = useSharedValue(0);
   const composerOcclusionExtra = useSharedValue(0);
-  const composerInsets = useMemo<ComposerInsets>(() => ({
-    live: composerInset,
-    settled: settledComposerInset,
-    rowExtra: composerRowExtra,
-    inline: IS_ELECTRON,
-  }), [composerInset, settledComposerInset, composerRowExtra]);
+  const composerInsets = useMemo<ComposerInsets>(
+    () => ({
+      live: composerInset,
+      settled: settledComposerInset,
+      rowExtra: composerRowExtra,
+      inline: IS_ELECTRON,
+    }),
+    [composerInset, settledComposerInset, composerRowExtra],
+  );
   const { t } = useTranslation();
   const unreadIndicatorsEnabled = useUnreadIndicatorsEnabled();
   const [selectionMode, setSelectionMode] = useState(false);
@@ -377,9 +392,12 @@ export default function ChatPageRuntime() {
     focusRequestVersion: 0,
     gateStatus: null,
   }));
-  const [messageRuntimeReady, setMessageRuntimeReady] = useState(() =>
-    IS_ELECTRON && routeHexIdParam(params.focus) === null &&
-    (getWarmedMessageTailPresentation(accountPubkey, conversationKey)?.messagesAscending.length ?? 0) > 0,
+  const [messageRuntimeReady, setMessageRuntimeReady] = useState(
+    () =>
+      IS_ELECTRON &&
+      routeHexIdParam(params.focus) === null &&
+      (getWarmedMessageTailPresentation(accountPubkey, conversationKey)?.messagesAscending.length ??
+        0) > 0,
   );
   const { gateStatus: composerGateStatus } = composerModel;
   const composerChecking = composerGateStatus === 'checking';
@@ -417,22 +435,34 @@ export default function ChatPageRuntime() {
         : next;
     });
   }, []);
-  const sendFromComposer = useCallback((text: string, customEmojis: CustomEmoji[]) => {
-    // Sending is stronger intent than the opening deferral. Mount
-    // the message viewport in this event's render so the queued controller can
-    // create its optimistic row before the cleared composer frame is painted.
-    setMessageRuntimeReady(true);
-    return pendingComposerSends.send(text, customEmojis);
-  }, [pendingComposerSends]);
-  const attachComposerController = useCallback((controller: ChatComposerController) => {
-    pendingComposerSends.attach(controller.send);
-  }, [pendingComposerSends]);
-  const detachComposerController = useCallback((controller: ChatComposerController) => {
-    pendingComposerSends.detach(controller.send);
-  }, [pendingComposerSends]);
-  useEffect(() => () => {
-    pendingComposerSends.cancel(new Error('The chat closed before the message could be sent.'));
-  }, [pendingComposerSends]);
+  const sendFromComposer = useCallback(
+    (text: string, customEmojis: CustomEmoji[]) => {
+      // Sending is stronger intent than the opening deferral. Mount
+      // the message viewport in this event's render so the queued controller can
+      // create its optimistic row before the cleared composer frame is painted.
+      setMessageRuntimeReady(true);
+      return pendingComposerSends.send(text, customEmojis);
+    },
+    [pendingComposerSends],
+  );
+  const attachComposerController = useCallback(
+    (controller: ChatComposerController) => {
+      pendingComposerSends.attach(controller.send);
+    },
+    [pendingComposerSends],
+  );
+  const detachComposerController = useCallback(
+    (controller: ChatComposerController) => {
+      pendingComposerSends.detach(controller.send);
+    },
+    [pendingComposerSends],
+  );
+  useEffect(
+    () => () => {
+      pendingComposerSends.cancel(new Error('The chat closed before the message could be sent.'));
+    },
+    [pendingComposerSends],
+  );
   const pickFromComposer = useCallback((source: AttachmentSource) => {
     composerControllerRef.current?.pickAttachment(source);
   }, []);
@@ -449,17 +479,21 @@ export default function ChatPageRuntime() {
     composerControllerRef.current?.openUnsupported();
   }, []);
   const peerPubkey =
-    !isProximity && conversationKey && !conversationKey.startsWith('group:')
-      ? conversationKey
-      : '';
+    !isProximity && conversationKey && !conversationKey.startsWith('group:') ? conversationKey : '';
   const commandContext = useMemo(() => {
     const context = composerModel.commandContext;
-    if (context?.pubkey === accountPubkey && context.tags.some(tag => tag[0] === 'p' && tag[1] === peerPubkey)) return context;
-    return peerPubkey && accountPubkey ? {
-      pubkey: accountPubkey,
-      kind: 14,
-      tags: [['p', peerPubkey]],
-    } : undefined;
+    if (
+      context?.pubkey === accountPubkey &&
+      context.tags.some((tag) => tag[0] === 'p' && tag[1] === peerPubkey)
+    )
+      return context;
+    return peerPubkey && accountPubkey
+      ? {
+          pubkey: accountPubkey,
+          kind: 14,
+          tags: [['p', peerPubkey]],
+        }
+      : undefined;
   }, [accountPubkey, peerPubkey, composerModel.commandContext]);
   const isRelationshipEligible = !!peerPubkey && peerPubkey !== accountPubkey;
   const relationshipKey = `${accountPubkey}:${peerPubkey}`;
@@ -504,16 +538,15 @@ export default function ChatPageRuntime() {
   // the optimistic composer. Anchored opens also enable live data immediately.
   const [liveDataReady, setLiveDataReady] = useState(routeHexIdParam(params.focus) !== null);
   const [secondaryDataReady, setSecondaryDataReady] = useState(false);
-  const cachedShellConversation = getSessionCachedConversation(
-    accountPubkey,
-    conversationKey,
-  );
+  const cachedShellConversation = getSessionCachedConversation(accountPubkey, conversationKey);
   const { conversation: liveShellConversation, loaded: shellConversationLoaded } = useConversation(
     accountPubkey,
     conversationKey,
     secondaryDataReady && routeActive,
   );
-  const shellConversation = shellConversationLoaded ? liveShellConversation : cachedShellConversation;
+  const shellConversation = shellConversationLoaded
+    ? liveShellConversation
+    : cachedShellConversation;
 
   const shellIsGroup = !!shellConversation?.groupId || conversationKey.startsWith('group:');
   const proximityConnectionStatus = useProximityStore(
@@ -551,7 +584,9 @@ export default function ChatPageRuntime() {
   const floatingContactPrompt = relationship === 'stranger' && !reconnectNoticeVisible;
   const contentTopInset = floatingContactPrompt
     ? titleClearance + contactPromptHeight
-    : topNoticeVisible ? 0 : titleClearance;
+    : topNoticeVisible
+      ? 0
+      : titleClearance;
 
   useEffect(() => {
     const previous = previousProximityFailureRef.current;
@@ -589,10 +624,7 @@ export default function ChatPageRuntime() {
 
   useEffect(() => {
     if (!liveDataReady) return;
-    const idleHandle = requestIdleCallback(
-      () => setSecondaryDataReady(true),
-      { timeout: 600 },
-    );
+    const idleHandle = requestIdleCallback(() => setSecondaryDataReady(true), { timeout: 600 });
     return () => cancelIdleCallback(idleHandle);
   }, [liveDataReady]);
 
@@ -697,9 +729,12 @@ export default function ChatPageRuntime() {
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
       if (!useProximityStore.getState().discoveries[conversationKey]?.signalFresh) return;
       const result = await proximityService.requestChat(accountPubkey, conversationKey);
-      if (result === 'declined') showToast(t('nearby.request_declined'), { variant: 'error', target: 'detail' });
-      if (result === 'timeout') showToast(t('nearby.request_timeout'), { variant: 'error', target: 'detail' });
-      if (result === 'failed') showToast(t('nearby.request_failed'), { variant: 'error', target: 'detail' });
+      if (result === 'declined')
+        showToast(t('nearby.request_declined'), { variant: 'error', target: 'detail' });
+      if (result === 'timeout')
+        showToast(t('nearby.request_timeout'), { variant: 'error', target: 'detail' });
+      if (result === 'failed')
+        showToast(t('nearby.request_failed'), { variant: 'error', target: 'detail' });
     } catch {
       showToast(t('nearby.request_failed'), { variant: 'error', target: 'detail' });
     } finally {
@@ -710,118 +745,124 @@ export default function ChatPageRuntime() {
   return (
     <AppScreen edges={[]}>
       <ChromeBlurTarget.Provider value={blurTarget}>
-      <ChatFileDropZone
-        enabled={fileDropEnabled && !selectionMode && composerFiles.length === 0}
-        onDropFiles={setComposerFiles}
-      >
-        <ChatComposerPanelProvider>
-          <ChatComposerPanelBackHandler />
-          <ChatSelectionCancelHandler active={selectionMode} onCancel={exitSelection} />
-          {liveDataReady && routeActive && isRelationshipEligible ? (
-            <ChatRelationshipLiveSync
-              key={relationshipKey}
-              accountPubkey={accountPubkey}
-              peerPubkey={peerPubkey}
-              onChange={handleRelationshipChange}
-            />
-          ) : null}
-          {floatingContactPrompt ? (
-            <ChatContactPrompt
-              ref={topNoticeRef}
-              top={titleClearance}
-              onLayout={({ nativeEvent: { layout } }) => setContactPromptHeight(layout.height)}
-              onAdd={handleAddContact}
-              onBlock={handleBlock}
-            />
-          ) : topNoticeVisible ? (
-            <View
-              ref={topNoticeRef}
-              collapsable={false}
-              style={{ marginTop: titleClearance }}
-            >
-              {reconnectNoticeVisible ? (
-                <NearbyReconnectNotice
-                  reason={reconnectNoticeReason}
-                  reconnecting={manualReconnectPending}
-                  available={proximityPeerAvailable}
-                  onReconnect={() => void handleManualReconnect()}
+        <ChatFileDropZone
+          enabled={fileDropEnabled && !selectionMode && composerFiles.length === 0}
+          onDropFiles={setComposerFiles}
+        >
+          <ChatComposerPanelProvider>
+            <ChatComposerPanelBackHandler />
+            <ChatSelectionCancelHandler active={selectionMode} onCancel={exitSelection} />
+            {liveDataReady && routeActive && isRelationshipEligible ? (
+              <ChatRelationshipLiveSync
+                key={relationshipKey}
+                accountPubkey={accountPubkey}
+                peerPubkey={peerPubkey}
+                onChange={handleRelationshipChange}
+              />
+            ) : null}
+            {floatingContactPrompt ? (
+              <ChatContactPrompt
+                ref={topNoticeRef}
+                top={titleClearance}
+                onLayout={({ nativeEvent: { layout } }) => setContactPromptHeight(layout.height)}
+                onAdd={handleAddContact}
+                onBlock={handleBlock}
+              />
+            ) : topNoticeVisible ? (
+              <View ref={topNoticeRef} collapsable={false} style={{ marginTop: titleClearance }}>
+                {reconnectNoticeVisible ? (
+                  <NearbyReconnectNotice
+                    reason={reconnectNoticeReason}
+                    reconnecting={manualReconnectPending}
+                    available={proximityPeerAvailable}
+                    onReconnect={() => void handleManualReconnect()}
+                  />
+                ) : (
+                  <ChatBlockedNotice onUnblock={handleUnblock} />
+                )}
+              </View>
+            ) : null}
+            <View style={{ flex: 1 }}>
+              {!supportsChromeBlurTarget || !messageRuntimeReady ? (
+                <ChatWallpaper accountPubkey={accountPubkey} conversationKey={conversationKey} />
+              ) : null}
+              {messageRuntimeReady ? (
+                <ChatPageContent
+                  key={conversationKey}
+                  relationship={
+                    liveRelationship?.key === relationshipKey ? liveRelationship.value : 'unknown'
+                  }
+                  selectionMode={selectionMode}
+                  setSelectionMode={setSelectionMode}
+                  selectedIds={selectedIds}
+                  setSelectedIds={setSelectedIds}
+                  composerFiles={composerFiles}
+                  setComposerFiles={setComposerFiles}
+                  onFileDropEnabledChange={setFileDropEnabled}
+                  onGraduate={handleGraduate}
+                  composerInsets={composerInsets}
+                  composerOcclusionExtra={composerOcclusionExtra}
+                  topInset={contentTopInset}
+                  topOccluderRef={topNoticeRef}
+                  liveDataReady={liveDataReady}
+                  secondaryDataReady={secondaryDataReady}
+                  routeActive={routeActive}
+                  unreadIndicatorsEnabled={unreadIndicatorsEnabled}
+                  manualReconnectPending={manualReconnectPending}
+                  composerControllerRef={composerControllerRef}
+                  onBackdropSourceChange={supportsChromeBlurTarget ? setBackdropSource : undefined}
+                  onComposerModelChange={handleComposerModelChange}
+                  onComposerControllerAttach={attachComposerController}
+                  onComposerControllerDetach={detachComposerController}
+                />
+              ) : null}
+            </View>
+            {!selectionMode ? (
+              composerGateStatus === null || composerChecking ? (
+                <ChatInput
+                  key={`composer:${accountPubkey}:${conversationKey}`}
+                  composerInsets={composerInsets}
+                  composerOcclusionExtra={composerOcclusionExtra}
+                  aboveInput={
+                    <ForwardConversationBanner
+                      accountPubkey={accountPubkey}
+                      sourceConversationKey={conversationKey}
+                    />
+                  }
+                  commandPeer={peerPubkey || undefined}
+                  commandContext={commandContext}
+                  draftKey={conversationKey}
+                  liveDataEnabled={!composerChecking && secondaryDataReady && routeActive}
+                  checking={composerChecking}
+                  groupMembershipPending={composerModel.groupMembershipPending}
+                  onSend={sendFromComposer}
+                  onPickAttachment={
+                    composerModel.attachmentSources.length > 0 ? pickFromComposer : undefined
+                  }
+                  onPasteFiles={setComposerFiles}
+                  attachmentSources={composerModel.attachmentSources}
+                  onSendVoice={composerModel.supportsVoice ? sendVoiceFromComposer : undefined}
+                  replyTo={composerModel.replyTo}
+                  onPressReply={focusComposerReply}
+                  focusRequestVersion={composerModel.focusRequestVersion}
+                  onCancelReply={cancelComposerReply}
                 />
               ) : (
-                <ChatBlockedNotice onUnblock={handleUnblock} />
-              )}
-            </View>
-          ) : null}
-          <View style={{ flex: 1 }}>
-            {!supportsChromeBlurTarget || !messageRuntimeReady ? (
-              <ChatWallpaper accountPubkey={accountPubkey} conversationKey={conversationKey} />
+                <ChatComposerGate
+                  composerOcclusionExtra={composerOcclusionExtra}
+                  aboveInput={
+                    <ForwardConversationBanner
+                      accountPubkey={accountPubkey}
+                      sourceConversationKey={conversationKey}
+                    />
+                  }
+                  status={composerGateStatus}
+                  onPressDetails={openComposerGateDetails}
+                />
+              )
             ) : null}
-            {messageRuntimeReady ? (
-              <ChatPageContent
-                key={conversationKey}
-                relationship={liveRelationship?.key === relationshipKey ? liveRelationship.value : 'unknown'}
-                selectionMode={selectionMode}
-                setSelectionMode={setSelectionMode}
-                selectedIds={selectedIds}
-                setSelectedIds={setSelectedIds}
-                composerFiles={composerFiles}
-                setComposerFiles={setComposerFiles}
-                onFileDropEnabledChange={setFileDropEnabled}
-                onGraduate={handleGraduate}
-                composerInsets={composerInsets}
-                composerOcclusionExtra={composerOcclusionExtra}
-                topInset={contentTopInset}
-                topOccluderRef={topNoticeRef}
-                liveDataReady={liveDataReady}
-                secondaryDataReady={secondaryDataReady}
-                routeActive={routeActive}
-                unreadIndicatorsEnabled={unreadIndicatorsEnabled}
-                manualReconnectPending={manualReconnectPending}
-                composerControllerRef={composerControllerRef}
-                onBackdropSourceChange={supportsChromeBlurTarget ? setBackdropSource : undefined}
-                onComposerModelChange={handleComposerModelChange}
-                onComposerControllerAttach={attachComposerController}
-                onComposerControllerDetach={detachComposerController}
-              />
-            ) : null}
-          </View>
-          {!selectionMode ? (
-            composerGateStatus === null || composerChecking ? (
-              <ChatInput
-                key={`composer:${accountPubkey}:${conversationKey}`}
-                composerInsets={composerInsets}
-                composerOcclusionExtra={composerOcclusionExtra}
-                aboveInput={<ForwardConversationBanner accountPubkey={accountPubkey}
-                  sourceConversationKey={conversationKey} />}
-                commandPeer={peerPubkey || undefined}
-                commandContext={commandContext}
-                draftKey={conversationKey}
-                liveDataEnabled={!composerChecking && secondaryDataReady && routeActive}
-                checking={composerChecking}
-                groupMembershipPending={composerModel.groupMembershipPending}
-                onSend={sendFromComposer}
-                onPickAttachment={
-                  composerModel.attachmentSources.length > 0 ? pickFromComposer : undefined
-                }
-                onPasteFiles={setComposerFiles}
-                attachmentSources={composerModel.attachmentSources}
-                onSendVoice={composerModel.supportsVoice ? sendVoiceFromComposer : undefined}
-                replyTo={composerModel.replyTo}
-                onPressReply={focusComposerReply}
-                focusRequestVersion={composerModel.focusRequestVersion}
-                onCancelReply={cancelComposerReply}
-              />
-            ) : (
-              <ChatComposerGate
-                composerOcclusionExtra={composerOcclusionExtra}
-                aboveInput={<ForwardConversationBanner accountPubkey={accountPubkey}
-                  sourceConversationKey={conversationKey} />}
-                status={composerGateStatus}
-                onPressDetails={openComposerGateDetails}
-              />
-            )
-          ) : null}
-        </ChatComposerPanelProvider>
-        {/* Keep the blur after the dynamic list in render order. Expo BlurView
+          </ChatComposerPanelProvider>
+          {/* Keep the blur after the dynamic list in render order. Expo BlurView
             otherwise may not refresh content mounted after it. */}
           {selectionMode ? (
             <SelectionHeader count={selectedIds.size} onCancel={exitSelection} />
@@ -830,19 +871,17 @@ export default function ChatPageRuntime() {
               counterpartyPubkey={shellIsGroup ? null : conversationKey || null}
               conversationKey={conversationKey}
               groupMemberPubkeys={
-                shellIsGroup ? shellConversation?.memberPubkeys ?? [] : undefined
+                shellIsGroup ? (shellConversation?.memberPubkeys ?? []) : undefined
               }
               fallbackName={shellConversation?.name ?? route?.name}
-              proximityConnectionStatus={
-                isProximity ? proximityConnectionStatus : undefined
-              }
+              proximityConnectionStatus={isProximity ? proximityConnectionStatus : undefined}
               proximityNickname={persistedProximityPeer?.nickname}
               proximityDisplayName={persistedProximityPeer?.displayName}
               identityKind={isProximity ? 'proximity' : 'relay'}
               liveDataEnabled={secondaryDataReady && routeActive}
             />
           )}
-      </ChatFileDropZone>
+        </ChatFileDropZone>
       </ChromeBlurTarget.Provider>
     </AppScreen>
   );
@@ -931,10 +970,7 @@ function ChatPageContent({
   const hasConnectedWallet = wallets.some((wallet) => wallet.accountPubkey === accountPubkey);
   const paymentRequestAvailable =
     hasConnectedWallet || !!(selfProfile?.lud16 || selfProfile?.lud06);
-  const emojiCollection = useCustomEmojis(
-    accountPubkey,
-    secondaryDataReady && routeActive,
-  );
+  const emojiCollection = useCustomEmojis(accountPubkey, secondaryDataReady && routeActive);
   const ownedEmojiPacks = useMemo(
     () =>
       accountPubkey
@@ -952,20 +988,16 @@ function ChatPageContent({
     routeActive && (liveDataReady || routeIsProximity),
   );
   const { values: expirySettings } = useMessageExpirySettings(accountPubkey ?? '');
-  const isProximity =
-    routeIsProximity || conversation?.deliveryKind === 'proximity';
+  const isProximity = routeIsProximity || conversation?.deliveryKind === 'proximity';
   const isGroup =
-    !isProximity &&
-    (conversationKey.startsWith('group:') || conversation?.groupId != null);
+    !isProximity && (conversationKey.startsWith('group:') || conversation?.groupId != null);
   const groupMembers = useMemo(
     () => conversation?.memberPubkeys ?? [],
     [conversation?.memberPubkeys],
   );
   const groupMembershipPending = isGroup && !conversationLoaded;
   const groupReadOnly =
-    isGroup &&
-    conversationLoaded &&
-    (!accountPubkey || !groupMembers.includes(accountPubkey));
+    isGroup && conversationLoaded && (!accountPubkey || !groupMembers.includes(accountPubkey));
   const groupSendBlocked = groupMembershipPending || groupReadOnly;
   const deliveryKind = isProximity ? 'proximity' : 'relay';
   const attachmentSources = useMemo(
@@ -979,9 +1011,7 @@ function ChatPageContent({
     if (conversationSupportsContent('video')) types.push('videos');
     return types;
   }, []);
-  const proximityPeerDisplayName = isProximity
-    ? (conversation?.name ?? route?.name ?? null)
-    : null;
+  const proximityPeerDisplayName = isProximity ? (conversation?.name ?? route?.name ?? null) : null;
   // Contact-card send: the shared share/forward confirmation, addressed to this
   // conversation, previewing the real outgoing bubble.
   const cardShareTarget = useMemo<ShareTarget>(
@@ -1018,9 +1048,7 @@ function ChatPageContent({
   }, [accountPubkey, liveProximityIdentity]);
   const proximityOwnershipLoaded =
     !isProximity ||
-    (conversationLoaded &&
-      !!proximitySelfPubkey &&
-      conversation?.proximityAccountPubkey != null);
+    (conversationLoaded && !!proximitySelfPubkey && conversation?.proximityAccountPubkey != null);
   const proximityHistoryReadOnly =
     isProximity &&
     proximityOwnershipLoaded &&
@@ -1034,16 +1062,22 @@ function ChatPageContent({
     isProximity
       ? 'stranger'
       : isGroup
-        ? conversation?.hasReplied ? 'contact' : 'stranger'
-        : conversationKey === accountPubkey ? 'contact' : relationship,
+        ? conversation?.hasReplied
+          ? 'contact'
+          : 'stranger'
+        : conversationKey === accountPubkey
+          ? 'contact'
+          : relationship,
   );
   // The window carries reactions (kind 7) in the same stream; split them out —
   // bubbles render as messages, reactions as chips on their target.
   // A cold local history starts reading as soon as the message viewport mounts.
   // Warm histories can paint from memory while the push transition stays quiet.
-  const [hasWarmTail] = useState(() => (
-    getWarmedMessageTailPresentation(accountPubkey ?? '', conversationKey)?.messagesAscending.length ?? 0
-  ) > 0);
+  const [hasWarmTail] = useState(
+    () =>
+      (getWarmedMessageTailPresentation(accountPubkey ?? '', conversationKey)?.messagesAscending
+        .length ?? 0) > 0,
+  );
   const {
     messages: windowRows,
     bubbleMessages: messages,
@@ -1075,7 +1109,8 @@ function ChatPageContent({
   // Prime the jump on render so MessageList can open at the target window.
   const routeFocusId = routeHexIdParam(params.focus);
   const focusToken = routeOpaqueIdParam(params.focusRequestId, 48);
-  const routeFocusRequestId = focusToken && routeFocusId ? `${routeFocusId}:${focusToken}` : routeFocusId;
+  const routeFocusRequestId =
+    focusToken && routeFocusId ? `${routeFocusId}:${focusToken}` : routeFocusId;
   const [messageFocus, setMessageFocus] = useState(() =>
     routeFocusId ? { id: routeFocusId, requestId: routeFocusRequestId } : null,
   );
@@ -1085,11 +1120,12 @@ function ChatPageContent({
   }, [resetMessageWindowToTail]);
   const focusAppliedRef = useRef<string | null>(null);
   useEffect(() => {
-    const orderAt = typeof params.focusOrderAt === 'string'
-      ? Number(params.focusOrderAt)
-      : typeof params.focusAt === 'string'
-        ? Number(params.focusAt) * 1000
-        : undefined;
+    const orderAt =
+      typeof params.focusOrderAt === 'string'
+        ? Number(params.focusOrderAt)
+        : typeof params.focusAt === 'string'
+          ? Number(params.focusAt) * 1000
+          : undefined;
     if (routeFocusId && orderAt && focusAppliedRef.current !== routeFocusRequestId) {
       focusAppliedRef.current = routeFocusRequestId;
       setMessageFocus({ id: routeFocusId, requestId: routeFocusRequestId });
@@ -1114,7 +1150,9 @@ function ChatPageContent({
     () =>
       optimistic.length === 0
         ? optimistic
-        : optimistic.filter((row) => !loadedMessageIds.has(row.id) && !deletedMessageIds.has(row.id)),
+        : optimistic.filter(
+            (row) => !loadedMessageIds.has(row.id) && !deletedMessageIds.has(row.id),
+          ),
     [optimistic, loadedMessageIds, deletedMessageIds],
   );
   const displayMessages = useMemo(
@@ -1138,7 +1176,9 @@ function ChatPageContent({
   useEffect(() => {
     setOptimistic((prev) => {
       if (prev.length === 0) return prev;
-      const next = prev.filter((row) => !loadedMessageIds.has(row.id) && !deletedMessageIds.has(row.id));
+      const next = prev.filter(
+        (row) => !loadedMessageIds.has(row.id) && !deletedMessageIds.has(row.id),
+      );
       return next.length === prev.length ? prev : next;
     });
   }, [loadedMessageIds, deletedMessageIds]);
@@ -1158,9 +1198,13 @@ function ChatPageContent({
   const attachmentStagingRef = useRef(pendingAttachmentSendService.staging);
 
   const [replyingTo, setReplyingTo] = useState<MessageRow | null>(null);
-  const markDisappearingMessagesSeen = useCallback((ids: string[], seenAt: number) =>
-    accountPubkey ? dmService.markDisappearingMessagesSeen(accountPubkey, conversationKey, ids, seenAt) : Promise.resolve(),
-  [accountPubkey, conversationKey]);
+  const markDisappearingMessagesSeen = useCallback(
+    (ids: string[], seenAt: number) =>
+      accountPubkey
+        ? dmService.markDisappearingMessagesSeen(accountPubkey, conversationKey, ids, seenAt)
+        : Promise.resolve(),
+    [accountPubkey, conversationKey],
+  );
   const messageListRef = useRef<MessageListHandle | null>(null);
   const [replyFocusRequestVersion, setReplyFocusRequestVersion] = useState(0);
   const [pendingReplyTarget, setPendingReplyTarget] = useState<MessageRow | null>(null);
@@ -1227,7 +1271,9 @@ function ChatPageContent({
   const [deletionOpen, setDeletionOpen] = useState(false);
   const [deleteForEveryone, setDeleteForEveryone] = useState(false);
   const [deletingMessage, setDeletingMessage] = useState(false);
-  const [copyingPendingCounts, setCopyingPendingCounts] = useState<ReadonlyMap<string, number>>(() => new Map());
+  const [copyingPendingCounts, setCopyingPendingCounts] = useState<ReadonlyMap<string, number>>(
+    () => new Map(),
+  );
   const [pendingCopyAttachment, setPendingCopyAttachment] = useState<
     { meta: FileAttachmentMeta; senderPubkey?: string } | PendingAttachment | null
   >(null);
@@ -1291,20 +1337,14 @@ function ChatPageContent({
   // The conversation_key IS the counterparty pubkey (our own, for a note-to-self),
   // so the counterparty set is just it.
   const counterparties = useMemo(
-    () =>
-      isGroup
-        ? groupMembers.filter((member) => member !== accountPubkey)
-        : [conversationKey],
+    () => (isGroup ? groupMembers.filter((member) => member !== accountPubkey) : [conversationKey]),
     [accountPubkey, conversationKey, groupMembers, isGroup],
   );
 
   // Begin direct-chat reachability resolution during the route transition.
   // Local reads leave the composer visible. Only a blocking relay lookup
   // shows progress, and an unavailable peer gets a reason.
-  const dmSupport = useDmSupport(
-    accountPubkey ?? '',
-    isProximity || isGroup ? [] : counterparties,
-  );
+  const dmSupport = useDmSupport(accountPubkey ?? '', isProximity || isGroup ? [] : counterparties);
   const [showUnsupported, setShowUnsupported] = useState(false);
   const [cardSheetOpen, setCardSheetOpen] = useState(false);
   // Attachment-tray open state, lifted here so a tap on the messages can close
@@ -1325,9 +1365,7 @@ function ChatPageContent({
     () =>
       composerFiles.map(({ file, uri, temporary: _temporary, ...item }) => ({
         ...item,
-        source: file
-          ? { kind: 'browser' as const, file }
-          : { kind: 'uri' as const, uri },
+        source: file ? { kind: 'browser' as const, file } : { kind: 'uri' as const, uri },
       })),
     [composerFiles],
   );
@@ -1369,7 +1407,14 @@ function ChatPageContent({
     if (accountPubkey) {
       dmService.refreshCounterpartyMessagingMetadata(accountPubkey, counterparties);
     }
-  }, [accountPubkey, counterparties, conversationKey, isProximity, routeActive, secondaryDataReady]);
+  }, [
+    accountPubkey,
+    counterparties,
+    conversationKey,
+    isProximity,
+    routeActive,
+    secondaryDataReady,
+  ]);
 
   useEffect(() => {
     if (!liveDataReady || !routeActive) return;
@@ -1387,7 +1432,14 @@ function ChatPageContent({
       cancelled = true;
       release?.();
     };
-  }, [accountPubkey, conversationKey, isProximity, liveDataReady, proximityHistoryReadOnly, routeActive]);
+  }, [
+    accountPubkey,
+    conversationKey,
+    isProximity,
+    liveDataReady,
+    proximityHistoryReadOnly,
+    routeActive,
+  ]);
 
   // The unread watermark frozen at the moment this chat was opened — drives the
   // "unread messages" divider. Captured before marking the conversation read
@@ -1453,7 +1505,14 @@ function ChatPageContent({
       retained.add(pendingCopyAttachment.tempId);
     }
     reconcileRenderedPendingAttachments(inFlight, messageIds, retained, removeOnePending);
-  }, [messageIds, inFlight, pendingMenuTarget, pendingCopyAttachment, copyingPendingCounts, removeOnePending]);
+  }, [
+    messageIds,
+    inFlight,
+    pendingMenuTarget,
+    pendingCopyAttachment,
+    copyingPendingCounts,
+    removeOnePending,
+  ]);
 
   function recoverProximityDelivery() {
     if (!isProximity || !accountPubkey || proximityHistoryReadOnly) return;
@@ -1463,7 +1522,10 @@ function ChatPageContent({
   }
 
   /** Chat and external shares use the same pending-bubble upload lifecycle. */
-  async function uploadOnePending(item: PendingAttachment, controller: AbortController): Promise<void> {
+  async function uploadOnePending(
+    item: PendingAttachment,
+    controller: AbortController,
+  ): Promise<void> {
     await pendingAttachmentSendService.upload(
       [{ item, target: { deliveryKind, conversationKey, group: isGroup } }],
       controller,
@@ -1507,10 +1569,15 @@ function ChatPageContent({
     // threaded into sendMessage so the optimistic bubble and stored rumor share it.
     const timestamp = nextRumorTimestamp();
     const emojiTags = customEmojis.map(buildEmojiTag);
-    const seconds = isGroup ? 0 : (
-      messageExpiryDuration(expirySettings, conversationKey, conversation?.disappearAfterSeconds) ??
-      expirySettings?.get(DEFAULT_MESSAGE_EXPIRY_SLOT) ?? 0
-    );
+    const seconds = isGroup
+      ? 0
+      : (messageExpiryDuration(
+          expirySettings,
+          conversationKey,
+          conversation?.disappearAfterSeconds,
+        ) ??
+        expirySettings?.get(DEFAULT_MESSAGE_EXPIRY_SLOT) ??
+        0);
     const duration = seconds > 0 ? seconds : null;
     let tags: string[][] = counterparties.map((r) => ['p', r]);
     if (isGroup && conversation?.groupId) {
@@ -1580,7 +1647,10 @@ function ChatPageContent({
             timestamp,
           })
           .then(({ rumorId }) => {
-            if (rumorId !== optimisticRow.id || (optimisticRow.expiresAt != null && optimisticRow.expiresAt <= Date.now())) {
+            if (
+              rumorId !== optimisticRow.id ||
+              (optimisticRow.expiresAt != null && optimisticRow.expiresAt <= Date.now())
+            ) {
               discardOptimisticRow();
             }
             // Persist the immutable rumor and outbox entry before connection
@@ -1654,8 +1724,7 @@ function ChatPageContent({
     });
     const uploads = items.map((item) => {
       const staged = stagedBatch.then(
-        (stagedItems) =>
-          stagedItems.find((candidate) => candidate.tempId === item.tempId) ?? null,
+        (stagedItems) => stagedItems.find((candidate) => candidate.tempId === item.tempId) ?? null,
       );
       attachmentStagingRef.current.set(item.tempId, staged);
       void staged.finally(() => {
@@ -1724,10 +1793,7 @@ function ChatPageContent({
     setPickedConfirmationVisible(true);
   }
 
-  function sendPickedAttachments(
-    imageQuality: ImageSendQuality,
-    supplementaryMessage: string,
-  ) {
+  function sendPickedAttachments(imageQuality: ImageSendQuality, supplementaryMessage: string) {
     const files = pickedAttachments;
     if (files.length === 0 || groupSendBlocked) return;
     setPickedConfirmationVisible(false);
@@ -1866,9 +1932,7 @@ function ChatPageContent({
     const staged = await attachmentStagingRef.current.get(tempId);
     item =
       staged ??
-      usePendingAttachmentsStore
-        .getState()
-        .items.find((candidate) => candidate.tempId === tempId);
+      usePendingAttachmentsStore.getState().items.find((candidate) => candidate.tempId === tempId);
     if (!item) return;
     void uploadOnePending(
       {
@@ -1892,7 +1956,6 @@ function ChatPageContent({
     pendingAttachmentSendService.cancel(tempId);
   }
 
-
   async function reportSaveResult(result: SaveResult, savesToLibrary: boolean) {
     if (result === 'denied') {
       await platform.confirmationDialog.notify({
@@ -1915,16 +1978,16 @@ function ChatPageContent({
   /** Resolve and save an attachment to the platform-appropriate destination. */
   async function handleSaveAttachment(meta: FileAttachmentMeta, senderPubkey?: string) {
     const savesToLibrary =
-      !!meta.mime &&
-      (meta.mime.startsWith('image/') || meta.mime.startsWith('video/'));
+      !!meta.mime && (meta.mime.startsWith('image/') || meta.mime.startsWith('video/'));
     const result = await saveAttachment(meta, { accountPubkey, senderPubkey });
     await reportSaveResult(result, savesToLibrary);
   }
 
   async function handleSavePendingUpload(pending: PendingAttachment) {
-    const savesToLibrary =
-      pending.mime.startsWith('image/') || pending.mime.startsWith('video/');
-    const current = usePendingAttachmentsStore.getState().items.find((item) => item.tempId === pending.tempId) ?? pending;
+    const savesToLibrary = pending.mime.startsWith('image/') || pending.mime.startsWith('video/');
+    const current =
+      usePendingAttachmentsStore.getState().items.find((item) => item.tempId === pending.tempId) ??
+      pending;
     const result = await saveLocalAttachment({
       uri: current.localUri,
       name: pending.name,
@@ -1946,7 +2009,10 @@ function ChatPageContent({
           containerTop: y,
           containerHeight: h,
           topInset,
-          bottomInset: composerClearance + (composerInsets?.live.get() ?? 0) + (composerInsets?.rowExtra?.get() ?? 0),
+          bottomInset:
+            composerClearance +
+            (composerInsets?.live.get() ?? 0) +
+            (composerInsets?.rowExtra?.get() ?? 0),
           occlusionBottom,
         });
         setMenuAnchor({
@@ -2032,8 +2098,13 @@ function ChatPageContent({
   }
 
   function canDeleteMessage(message: MessageRow): boolean {
-    return !isProximity && !!accountPubkey && !message.deleted && (message.kind === KIND_CHAT || message.kind === KIND_FILE) &&
-      (!isGroup || parseGroupAction(message.tags).status !== 'valid');
+    return (
+      !isProximity &&
+      !!accountPubkey &&
+      !message.deleted &&
+      (message.kind === KIND_CHAT || message.kind === KIND_FILE) &&
+      (!isGroup || parseGroupAction(message.tags).status !== 'valid')
+    );
   }
 
   function openMessageDeletion(targets: readonly MessageRow[], fromSelection: boolean) {
@@ -2042,19 +2113,26 @@ function ChatPageContent({
     setDeletionOpen(true);
   }
 
-  const selectedMessages = selectionMode && selectedIds.size > 0
-    ? messages.filter((message) => selectedIds.has(message.id))
-    : [];
-  const canDeleteSelection = selectedMessages.length > 0 &&
-    selectedMessages.length === selectedIds.size && selectedMessages.every(canDeleteMessage);
+  const selectedMessages =
+    selectionMode && selectedIds.size > 0
+      ? messages.filter((message) => selectedIds.has(message.id))
+      : [];
+  const canDeleteSelection =
+    selectedMessages.length > 0 &&
+    selectedMessages.length === selectedIds.size &&
+    selectedMessages.every(canDeleteMessage);
 
   function deleteSelected() {
     if (canDeleteSelection) openMessageDeletion(selectedMessages, true);
   }
 
   function getReactionContext(message: MessageRow) {
-    if (!accountPubkey || message.accountPubkey !== accountPubkey ||
-        message.conversationKey !== conversationKey) return null;
+    if (
+      !accountPubkey ||
+      message.accountPubkey !== accountPubkey ||
+      message.conversationKey !== conversationKey
+    )
+      return null;
     if (isProximity && (!proximityOwnershipLoaded || proximityHistoryReadOnly)) return null;
     return { accountPubkey, target: { deliveryKind, conversationKey, group: isGroup } } as const;
   }
@@ -2063,15 +2141,20 @@ function ChatPageContent({
     const context = getReactionContext(message);
     if (!context) return;
     const key = quickReactionKey(emoji);
-    const alreadyReacted = reactionsByMessageId[message.id]?.some(reaction =>
-      reaction.selfReacted && quickReactionKey(reaction.customEmoji ?? reaction.emoji) === key,
+    const alreadyReacted = reactionsByMessageId[message.id]?.some(
+      (reaction) =>
+        reaction.selfReacted && quickReactionKey(reaction.customEmoji ?? reaction.emoji) === key,
     );
     if (alreadyReacted) return;
 
     try {
       // A new reaction graduates the request out of the inbox gate.
       onGraduate();
-      await conversationSendService.sendReaction({ ...context, targetMessageId: message.id, emoji });
+      await conversationSendService.sendReaction({
+        ...context,
+        targetMessageId: message.id,
+        emoji,
+      });
       recoverProximityDelivery();
     } catch {
       showToast(t('delivery.failed'), { variant: 'error', target: 'detail' });
@@ -2098,7 +2181,7 @@ function ChatPageContent({
 
   function openMessageDetail(id: string) {
     if (deletedMessageIds.has(id)) return;
-    const target = displayMessages.find(message => message.id === id);
+    const target = displayMessages.find((message) => message.id === id);
     setDetailTimedId(target?.disappearAfterSeconds != null ? id : null);
     setDetailRumorId(id);
   }
@@ -2165,31 +2248,41 @@ function ChatPageContent({
         });
       }
       setPendingCopyAttachment(null);
-      const operation = 'localUri' in attachment
-        ? (async () => {
-            // The menu may retain a pre-staging blob URL that has since been
-            // revoked. The cleanup lease retains this durable pending source.
-            await attachmentStagingRef.current.get(attachment.tempId);
-            const current = usePendingAttachmentsStore.getState().items.find(
-              (item) => item.tempId === attachment.tempId,
-            );
-            if (!current) throw new Error('Pending attachment unavailable');
-            await copyLocalAttachment({ uri: current.localUri, mime: current.mime, name: current.name });
-          })()
-        : copyAttachment(attachment.meta, { accountPubkey, senderPubkey: attachment.senderPubkey });
-      void operation.then(
-        () => showToast(t('common.copied'), { target: 'detail' }),
-        () => showToast(t('attach.copy_failed'), { variant: 'error', target: 'detail' }),
-      ).finally(() => {
-        if (!pendingId) return;
-        setCopyingPendingCounts((counts) => {
-          const next = new Map(counts);
-          const remaining = (next.get(pendingId) ?? 1) - 1;
-          if (remaining > 0) next.set(pendingId, remaining);
-          else next.delete(pendingId);
-          return next;
+      const operation =
+        'localUri' in attachment
+          ? (async () => {
+              // The menu may retain a pre-staging blob URL that has since been
+              // revoked. The cleanup lease retains this durable pending source.
+              await attachmentStagingRef.current.get(attachment.tempId);
+              const current = usePendingAttachmentsStore
+                .getState()
+                .items.find((item) => item.tempId === attachment.tempId);
+              if (!current) throw new Error('Pending attachment unavailable');
+              await copyLocalAttachment({
+                uri: current.localUri,
+                mime: current.mime,
+                name: current.name,
+              });
+            })()
+          : copyAttachment(attachment.meta, {
+              accountPubkey,
+              senderPubkey: attachment.senderPubkey,
+            });
+      void operation
+        .then(
+          () => showToast(t('common.copied'), { target: 'detail' }),
+          () => showToast(t('attach.copy_failed'), { variant: 'error', target: 'detail' }),
+        )
+        .finally(() => {
+          if (!pendingId) return;
+          setCopyingPendingCounts((counts) => {
+            const next = new Map(counts);
+            const remaining = (next.get(pendingId) ?? 1) - 1;
+            if (remaining > 0) next.set(pendingId, remaining);
+            else next.delete(pendingId);
+            return next;
+          });
         });
-      });
     }
     if (pendingSaveUpload) {
       const upload = pendingSaveUpload;
@@ -2235,7 +2328,10 @@ function ChatPageContent({
     if (!context || !reaction.selfReactionId) return;
 
     try {
-      await conversationSendService.retractReaction({ ...context, reactionId: reaction.selfReactionId });
+      await conversationSendService.retractReaction({
+        ...context,
+        reactionId: reaction.selfReactionId,
+      });
       recoverProximityDelivery();
     } catch {
       showToast(t('chat.reaction_retract_failed'), { variant: 'error', target: 'detail' });
@@ -2255,15 +2351,19 @@ function ChatPageContent({
     const operation = isProximity
       ? proximityService.resendMessage({ accountPubkey, peerPubkey: conversationKey, rumorId })
       : dmService.resendMessage({ accountPubkey, rumorId });
-    void operation.catch(() => showToast(t('delivery.failed'), { variant: 'error', target: 'detail' }));
+    void operation.catch(() =>
+      showToast(t('delivery.failed'), { variant: 'error', target: 'detail' }),
+    );
   }
 
   if (!accountPubkey) return null;
 
   const replySenderDisplayName = replyingTo
-    ? (isProximity
-        ? replyingTo.senderPubkey !== conversationKey
-        : replyingTo.senderPubkey === messageSelfPubkey)
+    ? (
+        isProximity
+          ? replyingTo.senderPubkey !== conversationKey
+          : replyingTo.senderPubkey === messageSelfPubkey
+      )
       ? t('common.you')
       : proximityPeerDisplayName ||
         resolveDisplayName(replyingTo.senderPubkey, {
@@ -2277,7 +2377,8 @@ function ChatPageContent({
   // saveable; its MIME type determines photo library versus file destination.
   const targetAttachment =
     menuTarget?.kind === 15 ? findFileMeta(menuTarget.content, menuTarget.tags) : null;
-  const targetAttachmentSender = targetAttachment && menuTarget ? menuTarget.senderPubkey : undefined;
+  const targetAttachmentSender =
+    targetAttachment && menuTarget ? menuTarget.senderPubkey : undefined;
   const menuSingleCustomEmoji = menuTarget ? singleCustomEmojiFromMessage(menuTarget) : null;
 
   // Action-menu rows for the long-pressed message. Reply is unavailable for
@@ -2286,25 +2387,37 @@ function ChatPageContent({
   const attachmentCopyAction: MessageMenuAction[] =
     (pendingMenuTarget || targetAttachment) &&
     platform.clipboard.canCopyAttachment((pendingMenuTarget || targetAttachment)?.mime)
-      ? [{
-          key: 'copy',
-          label: t('chat.actions.copy'),
-          icon: <Copy size={MESSAGE_ACTION_MENU_ICON_SIZE} color={c.text} />,
-          onPress: () => {
-            if (pendingMenuTarget) setPendingCopyAttachment(pendingMenuTarget);
-            else if (targetAttachment) setPendingCopyAttachment({ meta: targetAttachment, senderPubkey: targetAttachmentSender });
-            closeMenu();
+      ? [
+          {
+            key: 'copy',
+            label: t('chat.actions.copy'),
+            icon: <Copy size={MESSAGE_ACTION_MENU_ICON_SIZE} color={c.text} />,
+            onPress: () => {
+              if (pendingMenuTarget) setPendingCopyAttachment(pendingMenuTarget);
+              else if (targetAttachment)
+                setPendingCopyAttachment({
+                  meta: targetAttachment,
+                  senderPubkey: targetAttachmentSender,
+                });
+              closeMenu();
+            },
           },
-        }]
+        ]
       : [];
-  const canDeleteForEveryone = !!accountPubkey && !!deletion &&
+  const canDeleteForEveryone =
+    !!accountPubkey &&
+    !!deletion &&
     deletion.targets.every((target) => target.senderPubkey === accountPubkey) &&
-    deletion.targets.some((target) => getPTags(target.tags).some((pubkey) => pubkey !== accountPubkey));
+    deletion.targets.some((target) =>
+      getPTags(target.tags).some((pubkey) => pubkey !== accountPubkey),
+    );
   const deletionCount = deletion?.targets.length ?? 0;
-  const deletionPeerProfile = canDeleteForEveryone && !isGroup
-    ? getSessionCachedProfile(conversationKey) : null;
-  const deletionPeerContact = canDeleteForEveryone && !isGroup && accountPubkey
-    ? getSessionCachedContact(accountPubkey, conversationKey) : null;
+  const deletionPeerProfile =
+    canDeleteForEveryone && !isGroup ? getSessionCachedProfile(conversationKey) : null;
+  const deletionPeerContact =
+    canDeleteForEveryone && !isGroup && accountPubkey
+      ? getSessionCachedContact(accountPubkey, conversationKey)
+      : null;
   const deletionPeerName = resolveName({
     petname: deletionPeerContact?.petname,
     displayName: deletionPeerProfile?.displayName,
@@ -2312,8 +2425,13 @@ function ChatPageContent({
   });
 
   async function confirmMessageDeletion() {
-    if (!accountPubkey || !deletion || deletingMessage ||
-      deletion.targets.some((target) => target.accountPubkey !== accountPubkey)) return;
+    if (
+      !accountPubkey ||
+      !deletion ||
+      deletingMessage ||
+      deletion.targets.some((target) => target.accountPubkey !== accountPubkey)
+    )
+      return;
     setDeletingMessage(true);
     try {
       const ids = deletion.targets.map((target) => target.id);
@@ -2380,16 +2498,18 @@ function ChatPageContent({
             : []),
           ...attachmentCopyAction,
           ...(menuTarget.senderPubkey === messageSelfPubkey && !proximityHistoryReadOnly
-            ? [{
-                key: 'resend',
-                label: t('delivery.resend'),
-                icon: <RotateCw size={MESSAGE_ACTION_MENU_ICON_SIZE} color={c.text} />,
-                onPress: () => {
-                  const id = menuTarget.id;
-                  closeMenu();
-                  resendMessage(id);
-                },
-              } as MessageMenuAction]
+            ? [
+                {
+                  key: 'resend',
+                  label: t('delivery.resend'),
+                  icon: <RotateCw size={MESSAGE_ACTION_MENU_ICON_SIZE} color={c.text} />,
+                  onPress: () => {
+                    const id = menuTarget.id;
+                    closeMenu();
+                    resendMessage(id);
+                  },
+                } as MessageMenuAction,
+              ]
             : []),
           ...(targetAttachment
             ? [
@@ -2418,24 +2538,28 @@ function ChatPageContent({
                 } as MessageMenuAction,
               ]
             : []),
-          ...(menuTarget.disappearAfterSeconds == null ? [{
-            key: 'forward',
-            label: t('chat.actions.forward'),
-            icon: <Forward size={MESSAGE_ACTION_MENU_ICON_SIZE} color={c.text} />,
-            onPress: () => {
-              const target = menuTarget;
-              if (target) {
-                setPendingForwardMessages([
-                  {
-                    kind: target.kind,
-                    content: target.content,
-                    tags: target.tags,
+          ...(menuTarget.disappearAfterSeconds == null
+            ? [
+                {
+                  key: 'forward',
+                  label: t('chat.actions.forward'),
+                  icon: <Forward size={MESSAGE_ACTION_MENU_ICON_SIZE} color={c.text} />,
+                  onPress: () => {
+                    const target = menuTarget;
+                    if (target) {
+                      setPendingForwardMessages([
+                        {
+                          kind: target.kind,
+                          content: target.content,
+                          tags: target.tags,
+                        },
+                      ]);
+                    }
+                    closeMenu();
                   },
-                ]);
-              }
-              closeMenu();
-            },
-          } as MessageMenuAction] : []),
+                } as MessageMenuAction,
+              ]
+            : []),
           {
             key: 'select',
             label: t('chat.actions.select'),
@@ -2459,16 +2583,18 @@ function ChatPageContent({
             },
           },
           ...(canDeleteMessage(menuTarget)
-            ? [{
-                key: 'delete',
-                label: t('common.delete'),
-                destructive: true,
-                icon: <Trash2 size={MESSAGE_ACTION_MENU_ICON_SIZE} color={c.danger} />,
-                onPress: () => {
-                  setPendingDeletion(menuTarget);
-                  closeMenu();
+            ? [
+                {
+                  key: 'delete',
+                  label: t('common.delete'),
+                  destructive: true,
+                  icon: <Trash2 size={MESSAGE_ACTION_MENU_ICON_SIZE} color={c.danger} />,
+                  onPress: () => {
+                    setPendingDeletion(menuTarget);
+                    closeMenu();
+                  },
                 },
-              }]
+              ]
             : []),
         ]
       : [];
@@ -2486,14 +2612,13 @@ function ChatPageContent({
   const composerReplyTo = replyingTo
     ? {
         senderName: replySenderDisplayName,
-        contentPreview:
-          deletedMessageIds.has(replyingTo.id)
-            ? t('chat.message_delete.deleted')
-            : replyingTo.disappearAfterSeconds != null
+        contentPreview: deletedMessageIds.has(replyingTo.id)
+          ? t('chat.message_delete.deleted')
+          : replyingTo.disappearAfterSeconds != null
             ? t('chat.disappearing.title')
             : replyingTo.kind === 15
-            ? attachmentLabel(replyingTo.tags, attachmentLabels)
-            : replyingTo.content,
+              ? attachmentLabel(replyingTo.tags, attachmentLabels)
+              : replyingTo.content,
       }
     : null;
   const composerGateStatus = resolveChatComposerGate({
@@ -2517,7 +2642,8 @@ function ChatPageContent({
           sendVoice: handleSendVoice,
           cancelReply: () => setReplyingTo(null),
           focusReply: () => {
-            if (replyingTo && !deletedMessageIds.has(replyingTo.id)) messageListRef.current?.scrollToMessage(replyingTo);
+            if (replyingTo && !deletedMessageIds.has(replyingTo.id))
+              messageListRef.current?.scrollToMessage(replyingTo);
           },
           openUnsupported: () => setShowUnsupported(true),
         }}
@@ -2525,15 +2651,18 @@ function ChatPageContent({
           groupMembershipPending,
           attachmentSources,
           supportsVoice,
-          commandContext: !isProximity && !isGroup ? {
-            kind: 14,
-            pubkey: accountPubkey,
-            tags: [
-              ...counterparties.map(peer => ['p', peer]),
-              ...(replyingTo ? [['e', replyingTo.id]] : []),
-              ...(conversation?.name ? [['subject', conversation.name]] : []),
-            ],
-          } : undefined,
+          commandContext:
+            !isProximity && !isGroup
+              ? {
+                  kind: 14,
+                  pubkey: accountPubkey,
+                  tags: [
+                    ...counterparties.map((peer) => ['p', peer]),
+                    ...(replyingTo ? [['e', replyingTo.id]] : []),
+                    ...(conversation?.name ? [['subject', conversation.name]] : []),
+                  ],
+                }
+              : undefined,
           replyTo: composerReplyTo,
           focusRequestVersion: replyFocusRequestVersion,
           gateStatus: composerGateStatus,
@@ -2542,88 +2671,101 @@ function ChatPageContent({
       {/* The composer overlays the timeline. Mobile composer motion drives the timeline position. */}
       {/* Controls inside the captured timeline must not sample the timeline itself. */}
       <ChromeBlurTarget.Provider value={undefined}>
-      <ChatBackdropSource ref={backdropSourceRef} collapsable={false} style={{ flex: 1 }}>
-        {supportsChromeBlurTarget ? (
-          <>
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: c.background, pointerEvents: 'none' }]} />
-            <ChatWallpaper accountPubkey={accountPubkey ?? ''} conversationKey={conversationKey} />
-          </>
-        ) : null}
-        <MessageList
-          ref={messageListRef}
-          viewportRef={messageViewportRef}
-          messages={isProximity && !messageSelfPubkey ? [] : displayMessages}
-          composerSendEntrance={composerSendEntrance}
-          pendingAttachments={inFlight}
-          pendingTailVersion={pendingTailVersion}
-          pendingFailureVersion={pendingFailureVersion}
-          accountPubkey={accountPubkey}
-          selfPubkey={messageSelfPubkey}
-          proximity={isProximity}
-          group={isGroup}
-          peerDisplayName={proximityPeerDisplayName}
-          conversationKey={conversationKey}
-          // Hold silently until the local row resolves so request media never
-          // fetches on the first frame, but only a confirmed request shows the
-          // explicit load affordance.
-          remoteContentMode={remoteContentMode}
-          reactionsByMessageId={reactionsByMessageId}
-          presentationsByMessageId={presentationsByMessageId}
-          bubbleRenderItemsById={bubbleRenderItemsById}
-          deliveriesByMessageId={deliveriesForDisplay}
-          referencedById={referencedById}
-          deletedMessageIds={deletedMessageIds}
-          deferRemovalAnimations={deletion != null && (deletingMessage || !deletionOpen)}
-          onLoadOlder={loadOlder}
-          onLoadNewer={loadNewer}
-          hasMore={hasMore}
-          loadingOlder={loadingOlder}
-          loadingNewer={loadingNewer}
-          hasMoreNewer={hasMoreNewer}
-          oldestBoundary={oldestBoundary}
-          tailJumpVersion={tailJumpVersion}
-          anchored={anchored}
-          windowLoaded={windowLoaded}
-          onFocusAnchor={focusAnchor}
-          onJumpToTail={jumpToTail}
-          focusMessageId={messageFocus?.id}
-          focusRequestId={messageFocus?.requestId ?? undefined}
-          unreadBoundaryOrderAt={unreadBoundary?.orderAt ?? null}
-          unreadBoundaryId={unreadBoundary?.id ?? null}
-          firstUnreadOrderAt={unreadBoundary?.firstUnreadOrderAt ?? null}
-          firstUnreadId={unreadBoundary?.firstUnreadId ?? null}
-          unreadCount={unreadBoundary?.count ?? 0}
-          showNewMessageIndicators={unreadIndicatorsEnabled}
-          onSwipeReply={proximityHistoryReadOnly ? undefined : startReply}
-          onLongPress={handleLongPress}
-          onLongPressPending={handlePendingLongPress}
-          onTapReaction={proximityHistoryReadOnly ? () => {} : handleTapReaction}
-          onShowDelivery={openMessageDetail}
-          onStopPending={handleStopPending}
-          onRetryPending={handleRetryPending}
-          onCancelPending={handleCancelPending}
-          selectionMode={selectionMode}
-          selectedIds={selectedIds}
-          onToggleSelect={toggleSelect}
-          composerInsets={composerInsets}
-          composerOcclusionExtra={composerOcclusionExtra}
-          bottomInset={composerClearance}
-          topInset={topInset}
-          liveDataEnabled={liveDataReady && routeActive}
-          interactive={liveDataReady}
-          onDisappearingMessagesVisible={isGroup || isProximity ? undefined : markDisappearingMessagesSeen}
-        />
-        {/* While the attachment tray is open, a tap anywhere on the messages
+        <ChatBackdropSource ref={backdropSourceRef} collapsable={false} style={{ flex: 1 }}>
+          {supportsChromeBlurTarget ? (
+            <>
+              <View
+                style={[
+                  StyleSheet.absoluteFill,
+                  { backgroundColor: c.background, pointerEvents: 'none' },
+                ]}
+              />
+              <ChatWallpaper
+                accountPubkey={accountPubkey ?? ''}
+                conversationKey={conversationKey}
+              />
+            </>
+          ) : null}
+          <MessageList
+            ref={messageListRef}
+            viewportRef={messageViewportRef}
+            messages={isProximity && !messageSelfPubkey ? [] : displayMessages}
+            composerSendEntrance={composerSendEntrance}
+            pendingAttachments={inFlight}
+            pendingTailVersion={pendingTailVersion}
+            pendingFailureVersion={pendingFailureVersion}
+            accountPubkey={accountPubkey}
+            selfPubkey={messageSelfPubkey}
+            proximity={isProximity}
+            group={isGroup}
+            peerDisplayName={proximityPeerDisplayName}
+            conversationKey={conversationKey}
+            // Hold silently until the local row resolves so request media never
+            // fetches on the first frame, but only a confirmed request shows the
+            // explicit load affordance.
+            remoteContentMode={remoteContentMode}
+            reactionsByMessageId={reactionsByMessageId}
+            presentationsByMessageId={presentationsByMessageId}
+            bubbleRenderItemsById={bubbleRenderItemsById}
+            deliveriesByMessageId={deliveriesForDisplay}
+            referencedById={referencedById}
+            deletedMessageIds={deletedMessageIds}
+            deferRemovalAnimations={deletion != null && (deletingMessage || !deletionOpen)}
+            onLoadOlder={loadOlder}
+            onLoadNewer={loadNewer}
+            hasMore={hasMore}
+            loadingOlder={loadingOlder}
+            loadingNewer={loadingNewer}
+            hasMoreNewer={hasMoreNewer}
+            oldestBoundary={oldestBoundary}
+            tailJumpVersion={tailJumpVersion}
+            anchored={anchored}
+            windowLoaded={windowLoaded}
+            onFocusAnchor={focusAnchor}
+            onJumpToTail={jumpToTail}
+            focusMessageId={messageFocus?.id}
+            focusRequestId={messageFocus?.requestId ?? undefined}
+            unreadBoundaryOrderAt={unreadBoundary?.orderAt ?? null}
+            unreadBoundaryId={unreadBoundary?.id ?? null}
+            firstUnreadOrderAt={unreadBoundary?.firstUnreadOrderAt ?? null}
+            firstUnreadId={unreadBoundary?.firstUnreadId ?? null}
+            unreadCount={unreadBoundary?.count ?? 0}
+            showNewMessageIndicators={unreadIndicatorsEnabled}
+            onSwipeReply={proximityHistoryReadOnly ? undefined : startReply}
+            onLongPress={handleLongPress}
+            onLongPressPending={handlePendingLongPress}
+            onTapReaction={proximityHistoryReadOnly ? () => {} : handleTapReaction}
+            onShowDelivery={openMessageDetail}
+            onStopPending={handleStopPending}
+            onRetryPending={handleRetryPending}
+            onCancelPending={handleCancelPending}
+            selectionMode={selectionMode}
+            selectedIds={selectedIds}
+            onToggleSelect={toggleSelect}
+            composerInsets={composerInsets}
+            composerOcclusionExtra={composerOcclusionExtra}
+            bottomInset={composerClearance}
+            topInset={topInset}
+            liveDataEnabled={liveDataReady && routeActive}
+            interactive={liveDataReady}
+            onDisappearingMessagesVisible={
+              isGroup || isProximity ? undefined : markDisappearingMessagesSeen
+            }
+          />
+          {/* While the attachment tray is open, a tap anywhere on the messages
             closes it (like tapping to dismiss a keyboard). Transparent, only
             mounted while open so it never blocks normal list interaction. */}
-        <ChatComposerPanelDismissOverlay />
-      </ChatBackdropSource>
+          <ChatComposerPanelDismissOverlay />
+        </ChatBackdropSource>
       </ChromeBlurTarget.Provider>
       {selectionMode ? (
         <SelectionActionBar
           count={selectedIds.size}
           onForward={forwardSelected}
-          forwardDisabled={selectedMessages.length !== selectedIds.size || selectedMessages.some(row => row.disappearAfterSeconds != null)}
+          forwardDisabled={
+            selectedMessages.length !== selectedIds.size ||
+            selectedMessages.some((row) => row.disappearAfterSeconds != null)
+          }
           onDelete={isProximity ? undefined : deleteSelected}
           deleteDisabled={!canDeleteSelection}
         />
@@ -2633,16 +2775,27 @@ function ChatPageContent({
           {deletion ? (
             <BottomSheet
               visible={deletionOpen}
-              onClose={() => { if (!deletingMessage) setDeletionOpen(false); }}
+              onClose={() => {
+                if (!deletingMessage) setDeletionOpen(false);
+              }}
               onClosed={() => setDeletion(null)}
               title={t(deletionCount > 1 ? 'common.delete' : 'chat.message_delete.title')}
-              fixedFooter={(
+              fixedFooter={
                 <ActionRow
                   layout="horizontal"
-                  dismiss={{ label: t('common.cancel'), onPress: () => setDeletionOpen(false), disabled: deletingMessage }}
-                  confirm={{ label: t('common.delete'), onPress: () => void confirmMessageDeletion(), destructive: true, loading: deletingMessage }}
+                  dismiss={{
+                    label: t('common.cancel'),
+                    onPress: () => setDeletionOpen(false),
+                    disabled: deletingMessage,
+                  }}
+                  confirm={{
+                    label: t('common.delete'),
+                    onPress: () => void confirmMessageDeletion(),
+                    destructive: true,
+                    loading: deletingMessage,
+                  }}
                 />
-              )}
+              }
             >
               <AppText variant="body" tone="muted">
                 {deletionCount > 1
@@ -2718,22 +2871,24 @@ function ChatPageContent({
               }
             />
           ) : null}
-          {!expiredMenu ? <MessageActionMenu
-            visible={!!menuAnchor}
-            rect={menuAnchor?.rect ?? null}
-            bubble={menuAnchor?.bubble ?? null}
-            contentTop={menuAnchor?.contentTop}
-            contentBottom={menuAnchor?.contentBottom}
-            quickEmojis={menuQuickEmojis}
-            reactedReactionKeys={reactedReactionKeys}
-            onReact={handleReactFromMenu}
-            onMore={handleOpenEmojiPicker}
-            actions={menuActions}
-            onClose={closeMenu}
-            onClosed={handleMenuClosed}
-            skipCloseAnimation={pendingPicker}
-            hideReactions={proximityHistoryReadOnly}
-          /> : null}
+          {!expiredMenu ? (
+            <MessageActionMenu
+              visible={!!menuAnchor}
+              rect={menuAnchor?.rect ?? null}
+              bubble={menuAnchor?.bubble ?? null}
+              contentTop={menuAnchor?.contentTop}
+              contentBottom={menuAnchor?.contentBottom}
+              quickEmojis={menuQuickEmojis}
+              reactedReactionKeys={reactedReactionKeys}
+              onReact={handleReactFromMenu}
+              onMore={handleOpenEmojiPicker}
+              actions={menuActions}
+              onClose={closeMenu}
+              onClosed={handleMenuClosed}
+              skipCloseAnimation={pendingPicker}
+              hideReactions={proximityHistoryReadOnly}
+            />
+          ) : null}
           <AddEmojiToPackSheet
             visible={packPickerVisible}
             emoji={packPickerEmoji}
@@ -2776,42 +2931,46 @@ function ChatPageContent({
               onConfirm={sendContactCard}
             />
           ) : null}
-          {!expiredDetail ? <MessageDetailSheet
-            accountPubkey={accountPubkey}
-            rumorId={detailRumorId && !deletedMessageIds.has(detailRumorId) ? detailRumorId : null}
-            rumor={detailMessage?.rumor ?? null}
-            expiresAt={detailMessage?.expiresAt ?? null}
-            isSelf={
-              detailMessage
-                ? isProximity
-                  ? detailMessage.senderPubkey !== conversationKey
-                  : detailMessage.senderPubkey === messageSelfPubkey
-                : false
-            }
-            sourceRelays={
-              !isProximity && detailMessage && detailMessage.senderPubkey !== messageSelfPubkey
-                ? // Persisted snapshot ∪ relays that have delivered this wrap since
-                  // (the live set keeps growing as a peer's relays redeliver).
-                  Array.from(
-                    new Set([
-                      ...(detailMessage.sourceRelays ?? []),
-                      ...dmService.getReceivedFromRelays(detailMessage.id),
-                    ]),
-                  )
-                : null
-            }
-            transport={isProximity ? 'proximity' : 'relay'}
-            onRetryAll={
-              proximityHistoryReadOnly
-                ? undefined
-                : () => {
-                    if (detailRumorId) {
-                      resendMessage(detailRumorId);
+          {!expiredDetail ? (
+            <MessageDetailSheet
+              accountPubkey={accountPubkey}
+              rumorId={
+                detailRumorId && !deletedMessageIds.has(detailRumorId) ? detailRumorId : null
+              }
+              rumor={detailMessage?.rumor ?? null}
+              expiresAt={detailMessage?.expiresAt ?? null}
+              isSelf={
+                detailMessage
+                  ? isProximity
+                    ? detailMessage.senderPubkey !== conversationKey
+                    : detailMessage.senderPubkey === messageSelfPubkey
+                  : false
+              }
+              sourceRelays={
+                !isProximity && detailMessage && detailMessage.senderPubkey !== messageSelfPubkey
+                  ? // Persisted snapshot ∪ relays that have delivered this wrap since
+                    // (the live set keeps growing as a peer's relays redeliver).
+                    Array.from(
+                      new Set([
+                        ...(detailMessage.sourceRelays ?? []),
+                        ...dmService.getReceivedFromRelays(detailMessage.id),
+                      ]),
+                    )
+                  : null
+              }
+              transport={isProximity ? 'proximity' : 'relay'}
+              onRetryAll={
+                proximityHistoryReadOnly
+                  ? undefined
+                  : () => {
+                      if (detailRumorId) {
+                        resendMessage(detailRumorId);
+                      }
                     }
-                  }
-            }
-            onClose={() => setDetailRumorId(null)}
-          /> : null}
+              }
+              onClose={() => setDetailRumorId(null)}
+            />
+          ) : null}
           {isProximity ? (
             <NearbyOutgoingRequestSheet
               peerPubkey={conversationKey}

@@ -25,10 +25,15 @@ test('macOS signing preserves distinct fingerprints for certificates with the sa
   };
   try {
     for (const hash of ['A'.repeat(40), 'B'.repeat(40)]) {
-      await MacPackager.prototype.doSign.call(packager, options, {}, {
-        name: 'Developer ID Application: Example (TEAMID)',
-        hash,
-      });
+      await MacPackager.prototype.doSign.call(
+        packager,
+        options,
+        {},
+        {
+          name: 'Developer ID Application: Example (TEAMID)',
+          hash,
+        },
+      );
       assert.deepEqual(calls.at(-1), { ...options, identity: hash });
     }
     await MacPackager.prototype.doSign.call(packager, options, {}, { name: '-' });

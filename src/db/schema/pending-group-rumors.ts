@@ -25,11 +25,6 @@ export const pendingGroupRumors = sqliteTable(
   },
   (t) => [
     primaryKey({ columns: [t.accountPubkey, t.messageId] }),
-    index('idx_pending_group_order').on(
-      t.accountPubkey,
-      t.conversationKey,
-      t.orderAt,
-      t.messageId,
-    ),
+    index('idx_pending_group_order').on(t.accountPubkey, t.conversationKey, t.orderAt, t.messageId),
   ],
 );

@@ -68,8 +68,12 @@ export default function NewGroup() {
 
   async function createGroup() {
     if (
-      !accountPubkey || loading || selectionConfirmationPending.current || selectedPubkeys.size < 2
-    ) return;
+      !accountPubkey ||
+      loading ||
+      selectionConfirmationPending.current ||
+      selectedPubkeys.size < 2
+    )
+      return;
     setLoading(true);
     try {
       const group = await groupService.createLocalGroup(accountPubkey, [...selectedPubkeys]);
@@ -80,11 +84,7 @@ export default function NewGroup() {
   }
 
   return (
-    <AppScreen edges={['bottom']}
-      floatingHeader={
-        <ScreenHeader title={t('group.create_title')} />
-      }
-    >
+    <AppScreen edges={['bottom']} floatingHeader={<ScreenHeader title={t('group.create_title')} />}>
       <View style={{ flex: 1 }}>
         {loaded ? (
           entries.length > 0 ? (
@@ -121,7 +121,9 @@ export default function NewGroup() {
               <AppText variant="subtitle" tone="muted" align="center">
                 {t('contacts.empty_title')}
               </AppText>
-              <AppText tone="muted" align="center">{t('group.create_hint')}</AppText>
+              <AppText tone="muted" align="center">
+                {t('group.create_hint')}
+              </AppText>
             </View>
           )
         ) : (

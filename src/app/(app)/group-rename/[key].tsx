@@ -54,12 +54,14 @@ export default function GroupRenameScreen() {
   }
 
   return (
-    <AppScreen edges={['bottom']}
-      floatingHeader={
-        <ScreenHeader title={t('group.rename')} />
-      }
-    >
-      <View style={{ paddingTop: clearance + spacing.sm, paddingHorizontal: spacing.lg, gap: spacing.xl }}>
+    <AppScreen edges={['bottom']} floatingHeader={<ScreenHeader title={t('group.rename')} />}>
+      <View
+        style={{
+          paddingTop: clearance + spacing.sm,
+          paddingHorizontal: spacing.lg,
+          gap: spacing.xl,
+        }}
+      >
         <AppInput
           label={t('group.rename')}
           value={name}

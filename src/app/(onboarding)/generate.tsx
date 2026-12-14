@@ -34,13 +34,20 @@ export default function Generate() {
   useEffect(() => {
     let active = true;
     const work = generateAccountKeyMaterial();
-    void work.then(key => {
-      if (active) setKeyMaterial(key);
-      else void discardGeneratedAccount(key.pubkey).catch(() => {});
-    }).catch(() => { void platform.confirmationDialog.notify({ title: i18n.t('settings.export_nsec_failed'), okLabel: i18n.t('common.ok') }); });
+    void work
+      .then((key) => {
+        if (active) setKeyMaterial(key);
+        else void discardGeneratedAccount(key.pubkey).catch(() => {});
+      })
+      .catch(() => {
+        void platform.confirmationDialog.notify({
+          title: i18n.t('settings.export_nsec_failed'),
+          okLabel: i18n.t('common.ok'),
+        });
+      });
     return () => {
       active = false;
-      void work.then(key => discardGeneratedAccount(key.pubkey)).catch(() => {});
+      void work.then((key) => discardGeneratedAccount(key.pubkey)).catch(() => {});
     };
   }, [i18n]);
   const [continuing, setContinuing] = useState(false);
@@ -52,7 +59,9 @@ export default function Generate() {
     try {
       const result = await copyWith(() => copyIdentityBackup(keyMaterial.pubkey, i18n.language));
       if (result) setBackupCompleted(true);
-    } finally { setCopying(false); }
+    } finally {
+      setCopying(false);
+    }
   }
 
   async function handleContinue() {
@@ -94,7 +103,9 @@ export default function Generate() {
       </AppCard>
 
       <AppCard variant="muted" style={{ gap: spacing.sm }}>
-        <AppText variant="body" tone="muted">{t('generate.backup_hint')}</AppText>
+        <AppText variant="body" tone="muted">
+          {t('generate.backup_hint')}
+        </AppText>
         <View style={{ alignSelf: 'flex-start', marginTop: spacing.xs }}>
           <AppButton
             label={copied ? t('generate.copied') : t('generate.copy')}

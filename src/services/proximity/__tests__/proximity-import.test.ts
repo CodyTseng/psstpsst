@@ -130,7 +130,10 @@ describe('Nearby archive conversation resolution', () => {
     const noRecipient = { ...message(deviceA, deviceB), tags: [] };
     const multipleRecipients = {
       ...message(deviceA, deviceB),
-      tags: [['p', deviceB], ['p', deviceC]],
+      tags: [
+        ['p', deviceB],
+        ['p', deviceC],
+      ],
     };
     const unrelated = message(deviceC, account);
 

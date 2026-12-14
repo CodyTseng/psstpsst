@@ -12,7 +12,9 @@ export function LicenseState({ title, retry }: { title: string; retry?: () => vo
   return (
     <View style={{ alignItems: 'center', padding: spacing.xl, gap: spacing.md }}>
       <DocumentText size={32} color={c.textMuted} />
-      <AppText tone="muted" align="center">{title}</AppText>
+      <AppText tone="muted" align="center">
+        {title}
+      </AppText>
       {retry ? <AppButton variant="secondary" label={t('common.retry')} onPress={retry} /> : null}
     </View>
   );

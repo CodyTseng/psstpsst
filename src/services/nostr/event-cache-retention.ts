@@ -3,7 +3,13 @@ import { db } from '@/db/client';
 import { KIND_APP_FAVORITES, MY_APPS_D } from '@/services/explore/favorites-protocol';
 
 /** Bound unpinned public cache data by both count and bytes; account favorites stay available offline. */
-export async function pruneEventCache(table: SQLWrapper, key: SQLWrapper, event: SQLWrapper, fetchedAt: SQLWrapper, unpinned: SQL) {
+export async function pruneEventCache(
+  table: SQLWrapper,
+  key: SQLWrapper,
+  event: SQLWrapper,
+  fetchedAt: SQLWrapper,
+  unpinned: SQL,
+) {
   await db.run(sql`DELETE FROM ${table} WHERE ${key} IN (
     SELECT cache_key FROM (
       SELECT ${key} AS cache_key,ROW_NUMBER() OVER (ORDER BY ${fetchedAt} DESC,${key}) AS position,

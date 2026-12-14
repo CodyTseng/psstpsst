@@ -43,9 +43,8 @@ export const ConversationRecipientRow = memo(function ConversationRecipientRow({
   const accountPubkey = useActiveAccount((state) => state.activePubkey) ?? '';
   const conversation = item.conversation;
   const isGroup = !!conversation.groupId;
-  const relayPubkey = conversation.deliveryKind === 'relay' && !isGroup
-    ? conversation.conversationKey
-    : null;
+  const relayPubkey =
+    conversation.deliveryKind === 'relay' && !isGroup ? conversation.conversationKey : null;
   const isSelf = !!relayPubkey && relayPubkey === accountPubkey;
   const profile = useProfile(relayPubkey);
   const contact = useContact(accountPubkey, relayPubkey ?? '');
@@ -57,12 +56,14 @@ export const ConversationRecipientRow = memo(function ConversationRecipientRow({
   );
   const displayName = isGroup
     ? groupPresentation.title
-    : isSelf ? t('conversations.note_to_self') : conversation.name ||
-      resolveDisplayName(conversation.conversationKey, {
-        petname: contact?.petname,
-        displayName: profile?.displayName,
-        name: profile?.name,
-      });
+    : isSelf
+      ? t('conversations.note_to_self')
+      : conversation.name ||
+        resolveDisplayName(conversation.conversationKey, {
+          petname: contact?.petname,
+          displayName: profile?.displayName,
+          name: profile?.name,
+        });
   const contentShift = useAnimatedStyle(() => ({
     marginEnd: (selectProgress?.value ?? 0) * SELECT_COL,
     transform: [{ translateX: (selectProgress?.value ?? 0) * SELECT_COL * (isRTL ? -1 : 1) }],
@@ -92,7 +93,13 @@ export const ConversationRecipientRow = memo(function ConversationRecipientRow({
       {selected !== undefined ? (
         <Reanimated.View
           style={[
-            { position: 'absolute', start: spacing.lg, top: 0, bottom: 0, justifyContent: 'center' },
+            {
+              position: 'absolute',
+              start: spacing.lg,
+              top: 0,
+              bottom: 0,
+              justifyContent: 'center',
+            },
             dotFade,
             { pointerEvents: 'none' },
           ]}
@@ -104,7 +111,10 @@ export const ConversationRecipientRow = memo(function ConversationRecipientRow({
         style={[{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }, contentShift]}
       >
         {isGroup ? (
-          <GroupAvatar members={groupPresentation.avatarMembers} size={uiDensity.contactAvatarSize} />
+          <GroupAvatar
+            members={groupPresentation.avatarMembers}
+            size={uiDensity.contactAvatarSize}
+          />
         ) : isSelf ? (
           <NoteToSelfAvatar size={uiDensity.contactAvatarSize} />
         ) : (
@@ -115,7 +125,14 @@ export const ConversationRecipientRow = memo(function ConversationRecipientRow({
             size={uiDensity.contactAvatarSize}
           />
         )}
-        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: isSelf ? spacing.xs : 6 }}>
+        <View
+          style={{
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: isSelf ? spacing.xs : 6,
+          }}
+        >
           {conversation.deliveryKind === 'proximity' ? <NearbyBadge /> : null}
           <AppText variant="subtitle" numberOfLines={1} style={{ flexShrink: 1 }}>
             {displayName}

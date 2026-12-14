@@ -2,7 +2,10 @@ import { useLocalSearchParams } from 'expo-router';
 import { lazy, Suspense, useLayoutEffect, useState } from 'react';
 
 import { AppScreen } from '@/components/common/AppScreen';
-import { getLoadedChatPageRuntime, loadChatPageRuntime } from '@/components/chat/chat-page-runtime-loader';
+import {
+  getLoadedChatPageRuntime,
+  loadChatPageRuntime,
+} from '@/components/chat/chat-page-runtime-loader';
 import { ScreenshotChat } from '@/components/marketing/ScreenshotChat';
 import { InvalidRouteRedirect } from '@/components/navigation/InvalidRouteRedirect';
 import { parseConversationRouteParams } from '@/lib/navigation/route-params';

@@ -1,8 +1,7 @@
 import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 
-import { deliveryStatusStore } from '@/services/dm/delivery-status';
-import type { MessageDelivery } from '@/services/dm/delivery-status';
+import { deliveryStatusStore, type MessageDelivery } from '@/services/dm/delivery-status';
 
 /**
  * React binding over the service-owned delivery state
@@ -30,5 +29,8 @@ export type {
 
 /** Subscribe a single bubble to its own delivery entry (null if untracked). */
 export function useDelivery(rumorId: string): MessageDelivery | null {
-  return useStore(deliveryStatusStore, useShallow((s) => s.byId[rumorId] ?? null));
+  return useStore(
+    deliveryStatusStore,
+    useShallow((s) => s.byId[rumorId] ?? null),
+  );
 }

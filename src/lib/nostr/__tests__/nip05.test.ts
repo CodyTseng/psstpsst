@@ -1,7 +1,4 @@
-import {
-  isNip05Identifier,
-  normalizeNip05Identifier,
-} from '@/lib/nostr/nip05';
+import { isNip05Identifier, normalizeNip05Identifier } from '@/lib/nostr/nip05';
 
 describe('normalizeNip05Identifier', () => {
   it('normalizes explicit NIP-05 identifiers with supported local-part characters', () => {

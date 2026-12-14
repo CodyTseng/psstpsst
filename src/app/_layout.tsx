@@ -1,6 +1,9 @@
 import { dmService } from '@/services/dm/dm.service';
 import { useDateTimeLoaded } from '@/stores/date-time.store';
-import { loadDateTimePreferences, watchSystemDateTime } from '@/services/preferences/date-time-preferences';
+import {
+  loadDateTimePreferences,
+  watchSystemDateTime,
+} from '@/services/preferences/date-time-preferences';
 import 'react-native-get-random-values';
 import '../global.css';
 import '@/i18n';
@@ -29,13 +32,7 @@ import {
 import type { Theme } from 'expo-router/react-navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  I18nManager,
-  Platform,
-  Text,
-  View,
-  type ViewProps,
-} from 'react-native';
+import { I18nManager, Platform, Text, View, type ViewProps } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -184,14 +181,24 @@ export default function RootLayout() {
     <SystemColorSchemeProvider>
       <LucideProvider size={iconSize.standard} strokeWidth={iconStrokeWidth.default}>
         <View {...webDirectionProps} style={{ flex: 1, direction }}>
-          <DesktopWindowFrame title={IS_ELECTRON && platform.appUpdate.isHost ? t('app_update.window_title') : undefined}>
+          <DesktopWindowFrame
+            title={
+              IS_ELECTRON && platform.appUpdate.isHost ? t('app_update.window_title') : undefined
+            }
+          >
             {/* Keep native event owners mounted while account gates replace screens.
                 In particular, dismissing a focused onboarding input must not tear
                 down the keyboard animation listeners during its final frames. */}
             <GestureHandlerRootView style={{ flex: 1 }}>
               <KeyboardProvider>
                 <SafeAreaProvider>
-                  {IS_ELECTRON && platform.appUpdate.isHost ? <AppUpdateWindowRoot /> : platform.napplet.windows?.isHost ? <ApplicationWindowRoot /> : <RootLayoutContent />}
+                  {IS_ELECTRON && platform.appUpdate.isHost ? (
+                    <AppUpdateWindowRoot />
+                  ) : platform.napplet.windows?.isHost ? (
+                    <ApplicationWindowRoot />
+                  ) : (
+                    <RootLayoutContent />
+                  )}
                 </SafeAreaProvider>
               </KeyboardProvider>
             </GestureHandlerRootView>
@@ -203,8 +210,14 @@ export default function RootLayout() {
 }
 
 function RootLayoutContent() {
-  useEffect(() => { connectSigningWindows(platform.napplet.windows); return () => connectSigningWindows(); }, []);
-  useEffect(() => { connectApplicationWindows(platform.napplet.windows, readChangedApplicationMetadata); return () => connectApplicationWindows(); }, []);
+  useEffect(() => {
+    connectSigningWindows(platform.napplet.windows);
+    return () => connectSigningWindows();
+  }, []);
+  useEffect(() => {
+    connectApplicationWindows(platform.napplet.windows, readChangedApplicationMetadata);
+    return () => connectApplicationWindows();
+  }, []);
   useApplicationWindowActions();
   const { t } = useTranslation();
   const { success: databaseReady, error: migrationError } = useAppMigrations();
@@ -216,9 +229,8 @@ function RootLayoutContent() {
   const switchingTo = useActiveAccount((s) => s.switchingTo);
   const desktopLayoutLoaded = useDesktopLayoutStore((s) => s.loaded);
   const touchLayoutLoaded = useTouchLayoutStore((s) => s.loaded);
-  const layoutReady = Platform.OS === 'web'
-    ? !IS_ELECTRON || desktopLayoutLoaded
-    : touchLayoutLoaded;
+  const layoutReady =
+    Platform.OS === 'web' ? !IS_ELECTRON || desktopLayoutLoaded : touchLayoutLoaded;
   const themeLoaded = useThemeStore((s) => s.loaded);
   const dateTimeLoaded = useDateTimeLoaded();
   useEffect(watchSystemDateTime, []);
@@ -248,7 +260,9 @@ function RootLayoutContent() {
   const storageMigration = useStorageMigration(databaseReady && secureStorageReady);
   const migrationsApplied = databaseReady && storageMigration.success;
   useEffect(() => {
-    nappletService.updateTheme({ colors: { background: c.background, text: c.text, primary: c.accent } });
+    nappletService.updateTheme({
+      colors: { background: c.background, text: c.text, primary: c.accent },
+    });
     if (!secureStorageReady) nappletService.deactivate();
     else if (migrationsApplied && activePubkey && status === 'ready') {
       void nappletService.activate(activePubkey).catch(() => {});
@@ -340,8 +354,16 @@ function RootLayoutContent() {
     if (!migrationsApplied || !secureStorageReady) return;
     const profile = createPerfSpan('app.startupPrefs');
     void Promise.all([
-      ...(IS_ELECTRON ? [profileAsync(profile, 'desktopLayout.load', () => useDesktopLayoutStore.getState().load())] : []),
-      ...(Platform.OS !== 'web' ? [profileAsync(profile, 'touchLayout.load', () => useTouchLayoutStore.getState().load())] : []),
+      ...(IS_ELECTRON
+        ? [
+            profileAsync(profile, 'desktopLayout.load', () =>
+              useDesktopLayoutStore.getState().load(),
+            ),
+          ]
+        : []),
+      ...(Platform.OS !== 'web'
+        ? [profileAsync(profile, 'touchLayout.load', () => useTouchLayoutStore.getState().load())]
+        : []),
       profileAsync(profile, 'theme.load', () => useThemeStore.getState().load()),
       // Language preference — also gated (see below), so the first frame is already
       // in the chosen language rather than flashing the system default.
@@ -374,12 +396,18 @@ function RootLayoutContent() {
   // its account-scoped view after migrations have created the backing tables.
   useEffect(() => {
     if (!migrationsApplied || !activePubkey) return;
-    void useDraftsStore.getState().load(activePubkey).catch((error) => {
-      console.warn('[drafts] Failed to restore message drafts.', error);
-    });
-    void usePendingAttachmentsStore.getState().load(activePubkey).catch((error) => {
-      console.warn('[attachments] Failed to restore pending uploads.', error);
-    });
+    void useDraftsStore
+      .getState()
+      .load(activePubkey)
+      .catch((error) => {
+        console.warn('[drafts] Failed to restore message drafts.', error);
+      });
+    void usePendingAttachmentsStore
+      .getState()
+      .load(activePubkey)
+      .catch((error) => {
+        console.warn('[attachments] Failed to restore pending uploads.', error);
+      });
   }, [activePubkey, migrationsApplied]);
 
   useEffect(() => {
@@ -508,7 +536,8 @@ function RootLayoutContent() {
       !secureStorageReady ||
       !layoutReady ||
       !themeLoaded ||
-      !languageLoaded || !dateTimeLoaded ||
+      !languageLoaded ||
+      !dateTimeLoaded ||
       !nativeDirectionReady ||
       status === 'idle' ||
       status === 'loading') &&
@@ -519,7 +548,12 @@ function RootLayoutContent() {
     // (falling back to the same generic "preparing" before the first phase lands —
     // both are local work, so one calm line covers them without alarming copy).
     const phase =
-      !migrationsApplied || !layoutReady || !themeLoaded || !languageLoaded || !dateTimeLoaded || !nativeDirectionReady
+      !migrationsApplied ||
+      !layoutReady ||
+      !themeLoaded ||
+      !languageLoaded ||
+      !dateTimeLoaded ||
+      !nativeDirectionReady
         ? 'preparing'
         : (bootPhase ?? 'preparing');
     return <AppBootScreen message={t(`boot.${phase}`)} />;

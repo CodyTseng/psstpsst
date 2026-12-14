@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { downloadImage, getCachedImageUri, getSessionImageUri, isImageDownloading, subscribeImageCache } from '@/services/emoji/image-cache.service';
+import {
+  downloadImage,
+  getCachedImageUri,
+  getSessionImageUri,
+  isImageDownloading,
+  subscribeImageCache,
+} from '@/services/emoji/image-cache.service';
 
 type CachedImage = { url: string; uri: string | null; checked: boolean; failed: boolean };
 
@@ -26,15 +32,22 @@ export function useCachedImages(urls: readonly string[], downloadAllowed: boolea
         // A policy change never erases bytes that have already been resolved.
         const current = next[index];
         if (current.uri && !value.uri) return previous;
-        if (previous.key === key && current.uri === value.uri &&
-            current.checked === value.checked && current.failed === value.failed) return previous;
+        if (
+          previous.key === key &&
+          current.uri === value.uri &&
+          current.checked === value.checked &&
+          current.failed === value.failed
+        )
+          return previous;
         next[index] = value;
         return { key, images: next };
       });
     }
-    const unsubscribe = initial.map(({ url }, index) => subscribeImageCache(url, (uri) => {
-      update(index, { url, uri, checked: true, failed: false });
-    }));
+    const unsubscribe = initial.map(({ url }, index) =>
+      subscribeImageCache(url, (uri) => {
+        update(index, { url, uri, checked: true, failed: false });
+      }),
+    );
     initial.forEach(({ url }, index) => {
       void (async () => {
         let uri: string | null = null;
@@ -48,13 +61,15 @@ export function useCachedImages(urls: readonly string[], downloadAllowed: boolea
         }
       })();
     });
-    return () => { cancelled = true; unsubscribe.forEach((remove) => remove()); };
+    return () => {
+      cancelled = true;
+      unsubscribe.forEach((remove) => remove());
+    };
   }, [attempt, downloadAllowed, initial, key]);
 
   // A new policy render can occur before its effect joins an authorized fetch.
   // Do not briefly offer another download using an older cache-miss snapshot.
-  return images.map((image) => !image.uri && isImageDownloading(image.url)
-    ? { ...image, checked: false }
-    : image);
-
+  return images.map((image) =>
+    !image.uri && isImageDownloading(image.url) ? { ...image, checked: false } : image,
+  );
 }

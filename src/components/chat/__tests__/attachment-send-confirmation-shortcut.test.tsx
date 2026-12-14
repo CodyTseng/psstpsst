@@ -41,11 +41,9 @@ jest.mock(
   () => ({ MusicNote: () => null }),
   { virtual: true },
 );
-jest.mock(
-  '@solar-icons/react-native/category/video/Linear/Play',
-  () => ({ Play: () => null }),
-  { virtual: true },
-);
+jest.mock('@solar-icons/react-native/category/video/Linear/Play', () => ({ Play: () => null }), {
+  virtual: true,
+});
 jest.mock(
   '@solar-icons/react-native/category/video/Linear/VideoFramePlayHorizontal',
   () => ({ VideoFramePlayHorizontal: () => null }),
@@ -82,15 +80,13 @@ jest.mock('@/lib/platform', () => ({
 }));
 
 jest.mock('@/stores/chat-prefs.store', () => ({
-  useChatPrefsStore: (
-    selector: (state: { enterToSend: boolean }) => unknown,
-  ) => selector({ enterToSend: mockEnterToSend }),
+  useChatPrefsStore: (selector: (state: { enterToSend: boolean }) => unknown) =>
+    selector({ enterToSend: mockEnterToSend }),
 }));
 
 jest.mock('@/stores/theme.store', () => ({
-  useThemeStore: (
-    selector: (state: { accent: 'blue'; preference: 'light' }) => unknown,
-  ) => selector({ accent: 'blue', preference: 'light' }),
+  useThemeStore: (selector: (state: { accent: 'blue'; preference: 'light' }) => unknown) =>
+    selector({ accent: 'blue', preference: 'light' }),
 }));
 
 describe('AttachmentSendConfirmContent desktop shortcut', () => {

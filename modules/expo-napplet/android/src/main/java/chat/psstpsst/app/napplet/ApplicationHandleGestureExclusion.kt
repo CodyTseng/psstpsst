@@ -12,11 +12,18 @@ internal class ApplicationHandleGestureExclusion(private val view: View, private
   private var last: Rect? = null
   private val visible = Rect()
   private val origin = IntArray(2)
-  private val draw = ViewTreeObserver.OnPreDrawListener { update(); true }
+  private val draw = ViewTreeObserver.OnPreDrawListener {
+    update()
+    true
+  }
   private val layout = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> update() }
   private val attachment = object : View.OnAttachStateChangeListener {
-    override fun onViewAttachedToWindow(view: View) { attach() }
-    override fun onViewDetachedFromWindow(view: View) { clear() }
+    override fun onViewAttachedToWindow(view: View) {
+      attach()
+    }
+    override fun onViewDetachedFromWindow(view: View) {
+      clear()
+    }
   }
 
   init {
@@ -59,7 +66,9 @@ internal class ApplicationHandleGestureExclusion(private val view: View, private
     val owner = root ?: return
     if (owner.viewTreeObserver.isAlive) owner.viewTreeObserver.removeOnPreDrawListener(draw)
     if (Build.VERSION.SDK_INT >= 29) owner.systemGestureExclusionRects = original
-    root = null; last = null; original = emptyList()
+    root = null
+    last = null
+    original = emptyList()
   }
 
   fun dispose() {

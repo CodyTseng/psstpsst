@@ -116,7 +116,8 @@ export default function EmojiPackDetailScreen() {
   if (!parsedCoordinate) return <InvalidRouteRedirect />;
 
   return (
-    <AppScreen edges={[]}
+    <AppScreen
+      edges={[]}
       floatingHeader={
         <ScreenHeader
           title={pack?.title || t('emoji.untitled_pack')}
@@ -127,7 +128,9 @@ export default function EmojiPackDetailScreen() {
                 size={uiDensity.headerActionSize}
                 icon={<Edit3 size={uiDensity.headerActionIconSize} color={c.text} />}
                 accessibilityLabel={t('common.edit')}
-                onPress={() => router.push({ pathname: '/emoji-pack-editor', params: { coordinate } })}
+                onPress={() =>
+                  router.push({ pathname: '/emoji-pack-editor', params: { coordinate } })
+                }
               />
             ) : undefined
           }

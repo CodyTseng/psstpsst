@@ -4,7 +4,9 @@ import Foundation
 /** A foreground-only lock rejects stale lifecycle preferences without blocking suspension. */
 enum SharedNotificationContext {
   private static let presenceLock = NotificationPresenceLock()
-  private static var group: String? { Bundle.main.object(forInfoDictionaryKey: "PsstPsstAppGroup") as? String }
+  private static var group: String? {
+    Bundle.main.object(forInfoDictionaryKey: "PsstPsstAppGroup") as? String
+  }
   private static var defaults: UserDefaults? { group.flatMap(UserDefaults.init(suiteName:)) }
   private static var lockPath: String? {
     group.flatMap { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0) }?
@@ -25,14 +27,18 @@ enum SharedNotificationContext {
 
   static func setActiveConversation(account: String?, conversation: String?) {
     if let account, let conversation {
-      defaults?.set(["accountPubkey": account, "conversationKey": conversation], forKey: "activeConversation")
-    } else { defaults?.removeObject(forKey: "activeConversation") }
+      defaults?.set(
+        ["accountPubkey": account, "conversationKey": conversation], forKey: "activeConversation")
+    } else {
+      defaults?.removeObject(forKey: "activeConversation")
+    }
   }
 
   static var databaseChanged: String { "\(group ?? "chat.psstpsst").database-changed" }
 
   static func publishDatabaseChanged() {
-    CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
+    CFNotificationCenterPostNotification(
+      CFNotificationCenterGetDarwinNotifyCenter(),
       CFNotificationName(databaseChanged as CFString), nil, nil, true)
   }
 
@@ -44,8 +50,11 @@ enum SharedNotificationContext {
     let result = flock(descriptor, LOCK_EX | LOCK_NB)
     let appIsPresent = result != 0 && errno == EWOULDBLOCK
     if result == 0 { _ = flock(descriptor, LOCK_UN) }
-    return ["userPresent": appIsPresent && (defaults?.bool(forKey: "userPresent") ?? false),
-      "activeConversation": appIsPresent ? defaults?.dictionary(forKey: "activeConversation") as Any : NSNull()]
+    return [
+      "userPresent": appIsPresent && (defaults?.bool(forKey: "userPresent") ?? false),
+      "activeConversation": appIsPresent
+        ? defaults?.dictionary(forKey: "activeConversation") as Any : NSNull(),
+    ]
   }
 }
 
@@ -69,7 +78,9 @@ final class NotificationPresenceLock {
     return acquire(path: path, generation: generation, delay: 0.02, onAcquired: onAcquired)
   }
 
-  private func acquire(path: String, generation: UInt, delay: TimeInterval, onAcquired: (() -> Void)?) -> Bool {
+  private func acquire(
+    path: String, generation: UInt, delay: TimeInterval, onAcquired: (() -> Void)?
+  ) -> Bool {
     let candidate = open(path, O_CREAT | O_RDWR, S_IRUSR | S_IWUSR)
     guard candidate != -1 else { return false }
     guard flock(candidate, LOCK_EX | LOCK_NB) == 0 else {
@@ -81,7 +92,9 @@ final class NotificationPresenceLock {
         let work = DispatchWorkItem { [weak self] in
           guard let self, self.generation == generation else { return }
           self.retry = nil
-          if self.acquire(path: path, generation: generation, delay: min(delay * 2, 0.5), onAcquired: onAcquired) {
+          if self.acquire(
+            path: path, generation: generation, delay: min(delay * 2, 0.5), onAcquired: onAcquired)
+          {
             onAcquired?()
           }
         }

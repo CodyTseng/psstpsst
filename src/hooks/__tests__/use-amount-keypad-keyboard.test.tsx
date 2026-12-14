@@ -8,7 +8,7 @@ jest.mock('expo-router', () => ({
   useFocusEffect: (effect: () => void | (() => void)) => {
     const { useEffect } = jest.requireActual('react');
     const focused = mockFocused;
-    useEffect(() => focused ? effect() : undefined, [effect, focused]);
+    useEffect(() => (focused ? effect() : undefined), [effect, focused]);
   },
 }));
 jest.mock('@/lib/platform', () => ({ IS_ELECTRON: true }));
@@ -39,8 +39,10 @@ describe('amount keypad physical keyboard', () => {
     Object.defineProperty(globalThis, 'document', {
       configurable: true,
       value: {
-        addEventListener: (_type: string, listener: (event: KeyboardEvent) => void) => listeners.add(listener),
-        removeEventListener: (_type: string, listener: (event: KeyboardEvent) => void) => listeners.delete(listener),
+        addEventListener: (_type: string, listener: (event: KeyboardEvent) => void) =>
+          listeners.add(listener),
+        removeEventListener: (_type: string, listener: (event: KeyboardEvent) => void) =>
+          listeners.delete(listener),
         querySelector,
       },
     });
@@ -55,8 +57,14 @@ describe('amount keypad physical keyboard', () => {
   });
 
   it('routes main keyboard and numpad digits and deletion through the keypad handlers', () => {
-    act(() => { renderer = create(<Harness />); });
-    for (const [key, code] of [['1', 'Digit1'], ['2', 'Numpad2'], ['0', 'Numpad0']]) {
+    act(() => {
+      renderer = create(<Harness />);
+    });
+    for (const [key, code] of [
+      ['1', 'Digit1'],
+      ['2', 'Numpad2'],
+      ['0', 'Numpad0'],
+    ]) {
       expect(keyDown(key, { code }).preventDefault).toHaveBeenCalledTimes(1);
     }
     expect(onDigit.mock.calls).toEqual([['1'], ['2'], ['0']]);
@@ -66,10 +74,15 @@ describe('amount keypad physical keyboard', () => {
   });
 
   it('leaves shortcuts, composition, handled events, and other keys untouched', () => {
-    act(() => { renderer = create(<Harness />); });
+    act(() => {
+      renderer = create(<Harness />);
+    });
     for (const overrides of [
-      { ctrlKey: true }, { metaKey: true }, { altKey: true },
-      { isComposing: true }, { defaultPrevented: true },
+      { ctrlKey: true },
+      { metaKey: true },
+      { altKey: true },
+      { isComposing: true },
+      { defaultPrevented: true },
     ]) {
       expect(keyDown('1', overrides).preventDefault).not.toHaveBeenCalled();
     }
@@ -81,7 +94,9 @@ describe('amount keypad physical keyboard', () => {
   });
 
   it('does not edit the amount while an editable field or modal owns input', () => {
-    act(() => { renderer = create(<Harness />); });
+    act(() => {
+      renderer = create(<Harness />);
+    });
     const target = { closest: jest.fn(() => ({})) } as unknown as EventTarget;
     expect(keyDown('5', { target }).preventDefault).not.toHaveBeenCalled();
     querySelector.mockReturnValue({});
@@ -91,17 +106,27 @@ describe('amount keypad physical keyboard', () => {
   });
 
   it('listens only while the keypad is enabled and its screen is focused', () => {
-    act(() => { renderer = create(<Harness enabled={false} />); });
+    act(() => {
+      renderer = create(<Harness enabled={false} />);
+    });
     expect(listeners.size).toBe(0);
-    act(() => { renderer?.update(<Harness />); });
+    act(() => {
+      renderer?.update(<Harness />);
+    });
     expect(listeners.size).toBe(1);
     mockFocused = false;
-    act(() => { renderer?.update(<Harness />); });
+    act(() => {
+      renderer?.update(<Harness />);
+    });
     expect(listeners.size).toBe(0);
     mockFocused = true;
-    act(() => { renderer?.update(<Harness />); });
+    act(() => {
+      renderer?.update(<Harness />);
+    });
     expect(listeners.size).toBe(1);
-    act(() => { renderer?.update(<Harness enabled={false} />); });
+    act(() => {
+      renderer?.update(<Harness enabled={false} />);
+    });
     expect(listeners.size).toBe(0);
   });
 });

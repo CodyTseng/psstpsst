@@ -5,11 +5,19 @@ import { MediaPageFrame } from '../MediaPageFrame.web';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 type DomRoot = { render: (node: ReactNode) => void; unmount: () => void };
-const { createRoot } = jest.requireActual<{ createRoot: (container: Element) => DomRoot }>('react-dom/client');
+const { createRoot } = jest.requireActual<{ createRoot: (container: Element) => DomRoot }>(
+  'react-dom/client',
+);
 let container: HTMLDivElement;
 let root: DomRoot;
 function render(width = 960) {
-  act(() => { root.render(<MediaPageFrame width={width} height={720}><div data-testid="image" /></MediaPageFrame>); });
+  act(() => {
+    root.render(
+      <MediaPageFrame width={width} height={720}>
+        <div data-testid="image" />
+      </MediaPageFrame>,
+    );
+  });
 }
 function wheel(deltaX: number, options: WheelEventInit = {}) {
   const event = new WheelEvent('wheel', { deltaX, bubbles: true, cancelable: true, ...options });
@@ -17,9 +25,14 @@ function wheel(deltaX: number, options: WheelEventInit = {}) {
   return event;
 }
 beforeEach(() => {
-  container = document.createElement('div'); document.body.appendChild(container); root = createRoot(container);
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
 });
-afterEach(() => { act(() => root.unmount()); container.remove(); });
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
 
 it('leaves repeated swipes and their inertial events available to native scrolling', () => {
   render();

@@ -1,10 +1,5 @@
 import { useContext, useState } from 'react';
-import {
-  ActivityIndicator,
-  type TextProps,
-  type PressableProps,
-  View,
-} from 'react-native';
+import { ActivityIndicator, type TextProps, type PressableProps, View } from 'react-native';
 
 import {
   InteractivePressable as Pressable,
@@ -44,7 +39,15 @@ type ValuePlacement = 'trailing' | 'below';
 type PreserveColumn = 'title' | 'value';
 type SelectionMode = 'single';
 
-type Props = Pick<PressableProps, 'onLongPress' | 'accessibilityActions' | 'onAccessibilityAction' | 'accessibilityLabel' | 'accessibilityRole' | 'accessibilityState'> & {
+type Props = Pick<
+  PressableProps,
+  | 'onLongPress'
+  | 'accessibilityActions'
+  | 'onAccessibilityAction'
+  | 'accessibilityLabel'
+  | 'accessibilityRole'
+  | 'accessibilityState'
+> & {
   /** An icon node — rendered as-is in a fixed-width slot (no background).
    * Caller sets its size (≈22) and color (match `titleTone`). */
   icon?: React.ReactNode;
@@ -167,14 +170,27 @@ export function ListRow({
   const [hoverAccessoryVisible, setHoverAccessoryVisible] = useState(false);
 
   if (!grouped && variant === 'search') {
-    return <SearchRowLayout icon={icon} action={trailing} onPress={onPress} onLongPress={onLongPress}
-      accessibilityLabel={title} accessibilityActions={accessibilityActions}
-      onAccessibilityAction={onAccessibilityAction} disabled={disabled}>
-      <AppText variant="body" numberOfLines={1}>{title}</AppText>
-    </SearchRowLayout>;
+    return (
+      <SearchRowLayout
+        icon={icon}
+        action={trailing}
+        onPress={onPress}
+        onLongPress={onLongPress}
+        accessibilityLabel={title}
+        accessibilityActions={accessibilityActions}
+        onAccessibilityAction={onAccessibilityAction}
+        disabled={disabled}
+      >
+        <AppText variant="body" numberOfLines={1}>
+          {title}
+        </AppText>
+      </SearchRowLayout>
+    );
   }
 
-  const titleColor = { default: c.text, muted: c.textMuted, danger: c.danger, accent: c.accent }[titleTone];
+  const titleColor = { default: c.text, muted: c.textMuted, danger: c.danger, accent: c.accent }[
+    titleTone
+  ];
   const valueColor = {
     default: c.text,
     muted: c.textMuted,
@@ -185,12 +201,10 @@ export function ListRow({
   const hasSubtitle = subtitleContent != null || (subtitle != null && subtitle.length > 0);
   const inlineSubtitle = hasSubtitle && subtitlePlacement === 'inline';
   const hasBelowValue =
-    valuePlacement === 'below' &&
-    ((value != null && value.length > 0) || belowValue != null);
+    valuePlacement === 'below' && ((value != null && value.length > 0) || belowValue != null);
   const hasTrailingValue = valuePlacement === 'trailing' && value != null && value.length > 0;
   const hasTwoLineContent = (hasSubtitle && !inlineSubtitle) || hasBelowValue;
-  const multilineValue =
-    hasTrailingValue && valueMultiline;
+  const multilineValue = hasTrailingValue && valueMultiline;
   const multilineContent = multilineValue || (hasSubtitle && !inlineSubtitle && subtitleMultiline);
   const flexibleHeight = multilineContent || iconWidth !== undefined;
   // Column preservation only applies when title and value compete side by side.
@@ -204,16 +218,29 @@ export function ListRow({
   const isEmbedded = !grouped && variant === 'embedded';
   const isInline = !grouped && variant === 'inline';
   const compactInline = isInline && compact;
-  const rowHeight = compactInline ? spacing.xl : isInline || (variant === 'list' && compact)
-    ? uiDensity.listRowCompactHeight : ROW_HEIGHT;
+  const rowHeight = compactInline
+    ? spacing.xl
+    : isInline || (variant === 'list' && compact)
+      ? uiDensity.listRowCompactHeight
+      : ROW_HEIGHT;
   const rowRadius = isCard || isPlain || isInline ? radius.lg : 0;
   const rowPadding = isInline ? spacing.sm : isPlain ? PLAIN_PADDING_H : ROW_PADDING_H;
-  const titleText = <AppText
-    selectable={onLongPress ? false : undefined}
-    variant={hasBelowValue || isInline ? 'caption' : 'subtitle'} weight="regular" numberOfLines={1}
-    style={{ color: hasBelowValue ? c.textMuted : titleColor, userSelect: onLongPress ? 'none' : undefined, ...(titleTrailing ? { flexShrink: 1, minWidth: 0 } : {}), ...(inlineSubtitle ? { maxWidth: '50%', flexShrink: 0 } : {}) }}>
-    {title}
-  </AppText>;
+  const titleText = (
+    <AppText
+      selectable={onLongPress ? false : undefined}
+      variant={hasBelowValue || isInline ? 'caption' : 'subtitle'}
+      weight="regular"
+      numberOfLines={1}
+      style={{
+        color: hasBelowValue ? c.textMuted : titleColor,
+        userSelect: onLongPress ? 'none' : undefined,
+        ...(titleTrailing ? { flexShrink: 1, minWidth: 0 } : {}),
+        ...(inlineSubtitle ? { maxWidth: '50%', flexShrink: 0 } : {}),
+      }}
+    >
+      {title}
+    </AppText>
+  );
 
   return (
     <Pressable
@@ -234,23 +261,33 @@ export function ListRow({
       fallbackHoverOpacity={false}
       disabled={disabled || (!onPress && trailingOnHover == null && trailing == null)}
       accessibilityState={
-        selectionMode === 'single' ? { checked: active } : accessibilityState ?? { selected: active }
+        selectionMode === 'single'
+          ? { checked: active }
+          : (accessibilityState ?? { selected: active })
       }
       style={{
         flexDirection: 'row',
         alignItems: 'center',
         gap: ICON_GAP,
-        minHeight: compactInline ? rowHeight : flexibleHeight
-          ? hasTwoLineContent
-            ? ROW_HEIGHT_WITH_SUBTITLE
-            : rowHeight
-          : undefined,
+        minHeight: compactInline
+          ? rowHeight
+          : flexibleHeight
+            ? hasTwoLineContent
+              ? ROW_HEIGHT_WITH_SUBTITLE
+              : rowHeight
+            : undefined,
         height: flexibleHeight
           ? undefined
           : hasTwoLineContent
             ? ROW_HEIGHT_WITH_SUBTITLE
-            : compactInline ? undefined : rowHeight,
-        paddingVertical: verticalPadding ? spacing[verticalPadding] : multilineContent ? spacing.sm : 0,
+            : compactInline
+              ? undefined
+              : rowHeight,
+        paddingVertical: verticalPadding
+          ? spacing[verticalPadding]
+          : multilineContent
+            ? spacing.sm
+            : 0,
         paddingStart: contentInsets?.start ?? rowPadding,
         paddingEnd: contentInsets?.end ?? rowPadding,
         marginHorizontal: isInline ? -spacing.sm : isPlain ? -PLAIN_BLEED : 0,
@@ -264,19 +301,19 @@ export function ListRow({
     >
       {(state) => {
         const hovered = isInteractiveHovered(state) || hoverAccessoryVisible;
-        const visibleTrailing = loading
-          ? <ActivityIndicator color={c.textMuted} />
-          : trailingOnHover
-            ? (
-                <View
-                  accessibilityElementsHidden={!hovered}
-                  importantForAccessibility={hovered ? 'auto' : 'no-hide-descendants'}
-                  style={{ opacity: hovered ? 1 : 0, pointerEvents: hovered ? 'auto' : 'none' }}
-                >
-                  {trailingOnHover}
-                </View>
-              )
-            : trailing;
+        const visibleTrailing = loading ? (
+          <ActivityIndicator color={c.textMuted} />
+        ) : trailingOnHover ? (
+          <View
+            accessibilityElementsHidden={!hovered}
+            importantForAccessibility={hovered ? 'auto' : 'no-hide-descendants'}
+            style={{ opacity: hovered ? 1 : 0, pointerEvents: hovered ? 'auto' : 'none' }}
+          >
+            {trailingOnHover}
+          </View>
+        ) : (
+          trailing
+        );
         return (
           <>
             {!isInline && (hovered || state.pressed || active) ? (
@@ -291,7 +328,8 @@ export function ListRow({
                   width: iconWidth ?? ICON_SLOT,
                   alignItems: 'center',
                   alignSelf: iconAlign === 'start' ? 'flex-start' : undefined,
-                  transform: iconWidth === undefined ? [{ translateX: -ICON_OPTICAL_SHIFT }] : undefined,
+                  transform:
+                    iconWidth === undefined ? [{ translateX: -ICON_OPTICAL_SHIFT }] : undefined,
                 }}
               >
                 {icon}
@@ -308,17 +346,18 @@ export function ListRow({
                 gap: inlineSubtitle ? spacing.sm : 2,
               }}
             >
-              {titleTrailing ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                {titleText}<View style={{ flexShrink: 0 }}>{titleTrailing}</View>
-              </View> : titleText}
-              {hasBelowValue ? (
-                belowValue ?? (
-                  valueEllipsizeMode === 'middle' && value ? (
-                    <MiddleEllipsizedText
-                      value={value}
-                      color={valueColor}
-                      weight="semibold"
-                    />
+              {titleTrailing ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                  {titleText}
+                  <View style={{ flexShrink: 0 }}>{titleTrailing}</View>
+                </View>
+              ) : (
+                titleText
+              )}
+              {hasBelowValue
+                ? (belowValue ??
+                  (valueEllipsizeMode === 'middle' && value ? (
+                    <MiddleEllipsizedText value={value} color={valueColor} weight="semibold" />
                   ) : (
                     <AppText
                       variant="body"
@@ -329,25 +368,34 @@ export function ListRow({
                     >
                       {value}
                     </AppText>
-                  )
-                )
-              ) : hasSubtitle ? subtitleContent ?? (
-                <AppText
-                  variant="caption"
-                  tone={subtitleTone}
-                  numberOfLines={!inlineSubtitle && subtitleMultiline ? undefined : 1}
-                  style={inlineSubtitle ? { flex: 1, minWidth: 0 } : undefined}
-                >
-                  {subtitle}
-                </AppText>
-              ) : null}
+                  )))
+                : hasSubtitle
+                  ? (subtitleContent ?? (
+                      <AppText
+                        variant="caption"
+                        tone={subtitleTone}
+                        numberOfLines={!inlineSubtitle && subtitleMultiline ? undefined : 1}
+                        style={inlineSubtitle ? { flex: 1, minWidth: 0 } : undefined}
+                      >
+                        {subtitle}
+                      </AppText>
+                    ))
+                  : null}
             </View>
 
             {value && valuePlacement === 'trailing' ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
-                maxWidth: VALUE_MAX_WIDTH, minWidth: 0,
-                opacity: isInline && !disabled && !loading && (hovered || state.pressed) ? 0.7 : 1,
-                flexShrink: preserveColumn === 'value' ? 0 : 1 }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: spacing.sm,
+                  maxWidth: VALUE_MAX_WIDTH,
+                  minWidth: 0,
+                  opacity:
+                    isInline && !disabled && !loading && (hovered || state.pressed) ? 0.7 : 1,
+                  flexShrink: preserveColumn === 'value' ? 0 : 1,
+                }}
+              >
                 {valueLeading ? <View style={{ flexShrink: 0 }}>{valueLeading}</View> : null}
                 {valueEllipsizeMode === 'middle' && !multilineValue ? (
                   <MiddleEllipsizedText
@@ -376,9 +424,7 @@ export function ListRow({
               </View>
             ) : null}
 
-            {visibleTrailing ? (
-              <View style={{ flexShrink: 0 }}>{visibleTrailing}</View>
-            ) : null}
+            {visibleTrailing ? <View style={{ flexShrink: 0 }}>{visibleTrailing}</View> : null}
           </>
         );
       }}

@@ -9,11 +9,7 @@ import { Bolt } from '@solar-icons/react-native/category/ui/Linear/Bolt';
 import { UserRounded as User } from '@solar-icons/react-native/category/users/Linear/UserRounded';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ActivityIndicator,
-  type TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, type TextInput, View } from 'react-native';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
 
@@ -66,7 +62,11 @@ type DraftPicture = {
  */
 export function ProfileView({ pubkey }: { pubkey: string }) {
   const { t } = useTranslation();
-  const { copyText, copiedKey: copiedField, resetCopied } = useClipboard<CopyField>({ toastTarget: 'detail' });
+  const {
+    copyText,
+    copiedKey: copiedField,
+    resetCopied,
+  } = useClipboard<CopyField>({ toastTarget: 'detail' });
   const c = useThemeColors();
   const profile = useProfile(pubkey);
   const titleClearance = useScreenHeaderClearance();
@@ -101,8 +101,7 @@ export function ProfileView({ pubkey }: { pubkey: string }) {
   const previewPicture = editing && draftPicture ? draftPicture.uri : profile?.picture;
   const hasOwnedNip05Lookup = ownedNip05?.pubkey === pubkey;
   const ownedNip05Name = hasOwnedNip05Lookup ? ownedNip05.name : undefined;
-  const ownedNip05Hint =
-    hasOwnedNip05Lookup && ownedNip05.reliable ? ownedNip05.name : undefined;
+  const ownedNip05Hint = hasOwnedNip05Lookup && ownedNip05.reliable ? ownedNip05.name : undefined;
   const nip05Action = resolveProfileNip05Action(draftNip05, ownedNip05Name);
 
   useEffect(() => {
@@ -228,9 +227,7 @@ export function ProfileView({ pubkey }: { pubkey: string }) {
       return;
     }
     const textChanged =
-      nextName !== name ||
-      nextNip05 !== nip05 ||
-      nextLightningAddress !== lightningAddress;
+      nextName !== name || nextNip05 !== nip05 || nextLightningAddress !== lightningAddress;
 
     if (!textChanged && !draftPicture) {
       setEditing(false);
@@ -286,7 +283,8 @@ export function ProfileView({ pubkey }: { pubkey: string }) {
   }
 
   return (
-    <AppScreen edges={[]}
+    <AppScreen
+      edges={[]}
       floatingHeader={
         <ScreenHeader
           onBack={handleBack}
@@ -305,7 +303,11 @@ export function ProfileView({ pubkey }: { pubkey: string }) {
       }
     >
       <AppFormScrollView
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: titleClearance + 8, paddingBottom: 32 }}
+        contentContainerStyle={{
+          paddingHorizontal: 16,
+          paddingTop: titleClearance + 8,
+          paddingBottom: 32,
+        }}
         showsVerticalScrollIndicator={false}
       >
         {/* avatar; photo changes belong to the edit draft */}
@@ -355,11 +357,7 @@ export function ProfileView({ pubkey }: { pubkey: string }) {
                     setNip05InputErrorVisible(false);
                   }}
                   placeholder={t('profile_edit.nip05_placeholder')}
-                  error={
-                    nip05InputErrorVisible
-                      ? t('profile_edit.nip05_invalid')
-                      : undefined
-                  }
+                  error={nip05InputErrorVisible ? t('profile_edit.nip05_invalid') : undefined}
                   autoCapitalize="none"
                   autoCorrect={false}
                   keyboardType="email-address"
@@ -461,7 +459,12 @@ export function ProfileView({ pubkey }: { pubkey: string }) {
                 value={nip05 || t('profile.not_set')}
                 belowValue={
                   nip05 ? (
-                    <Nip05Label nip05={nip05} pubkey={pubkey} weight="semibold" nameTone="default" />
+                    <Nip05Label
+                      nip05={nip05}
+                      pubkey={pubkey}
+                      weight="semibold"
+                      nameTone="default"
+                    />
                   ) : undefined
                 }
                 valueTone={nip05 ? 'default' : 'muted'}
@@ -495,9 +498,7 @@ export function ProfileView({ pubkey }: { pubkey: string }) {
                   ) : null
                 }
                 onPress={
-                  lightningAddress
-                    ? () => void copyValue('lightning', lightningAddress)
-                    : undefined
+                  lightningAddress ? () => void copyValue('lightning', lightningAddress) : undefined
                 }
               />
             </ListGroup>
@@ -522,9 +523,7 @@ export function ProfileView({ pubkey }: { pubkey: string }) {
       <ImageSourcePicker
         visible={pickerOpen}
         currentUrl={
-          draftPicture && !draftPicture.needsUpload
-            ? draftPicture.uri
-            : (profile?.picture ?? '')
+          draftPicture && !draftPicture.needsUpload ? draftPicture.uri : (profile?.picture ?? '')
         }
         onClose={() => setPickerOpen(false)}
         onClosed={() => {
@@ -592,7 +591,6 @@ export function ProfileView({ pubkey }: { pubkey: string }) {
         onClose={() => setPhotoCaptureOpen(false)}
         onCaptured={stagePicture}
       />
-
     </AppScreen>
   );
 }

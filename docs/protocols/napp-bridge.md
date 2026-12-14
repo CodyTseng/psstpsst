@@ -28,15 +28,15 @@ negative feature strings. Local store behavior is defined in
 
 All 42 methods in the reference `Utils` interface have bridge implementations:
 
-| Group | `window.napp.utils` methods |
-| --- | --- |
-| Profiles and author discovery | `loadNostrUser`, `searchUserLocal`, `searchUser`, `findAuthors` |
-| Relays and servers | `loadRelayList`, `loadRelayInfo`, `loadBlossomServers`, `loadFavoriteRelays`, `loadBlockedRelays`, `loadSearchRelays`, `loadDmRelays` |
-| Public lists | `loadFollowsList`, `loadMuteList`, `loadBookmarks`, `loadPins`, `loadEmojis`, `loadWikiAuthors`, `loadWikiRelays`, `loadFavoriteFollowSets`, `loadFavoriteScrolls`, `loadProfileBadges`, `loadSimpleGroups`, `loadGitAuthors`, `loadGitRepositories`, `loadMediaFollows`, `loadFavoritePodcasts`, `loadAuthoredPodcasts` |
-| Sets | `loadFollowSets`, `loadRelaySets`, `loadEmojiSets`, `fetchFavoriteRelaysWithSets`, `fetchEmojisWithSets`, `fetchFavoriteFollowSetsWithSets` |
-| Events and subscriptions | `loadEvent`, `loadEvents`, `verifyEvent`, `subscribe`, `publish` |
-| Application-owned keys | `generateKey`, `signWithKey` |
-| Device export | `saveFile`, `copyText` |
+| Group                         | `window.napp.utils` methods                                                                                                                                                                                                                                                                                              |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Profiles and author discovery | `loadNostrUser`, `searchUserLocal`, `searchUser`, `findAuthors`                                                                                                                                                                                                                                                          |
+| Relays and servers            | `loadRelayList`, `loadRelayInfo`, `loadBlossomServers`, `loadFavoriteRelays`, `loadBlockedRelays`, `loadSearchRelays`, `loadDmRelays`                                                                                                                                                                                    |
+| Public lists                  | `loadFollowsList`, `loadMuteList`, `loadBookmarks`, `loadPins`, `loadEmojis`, `loadWikiAuthors`, `loadWikiRelays`, `loadFavoriteFollowSets`, `loadFavoriteScrolls`, `loadProfileBadges`, `loadSimpleGroups`, `loadGitAuthors`, `loadGitRepositories`, `loadMediaFollows`, `loadFavoritePodcasts`, `loadAuthoredPodcasts` |
+| Sets                          | `loadFollowSets`, `loadRelaySets`, `loadEmojiSets`, `fetchFavoriteRelaysWithSets`, `fetchEmojisWithSets`, `fetchFavoriteFollowSetsWithSets`                                                                                                                                                                              |
+| Events and subscriptions      | `loadEvent`, `loadEvents`, `verifyEvent`, `subscribe`, `publish`                                                                                                                                                                                                                                                         |
+| Application-owned keys        | `generateKey`, `signWithKey`                                                                                                                                                                                                                                                                                             |
+| Device export                 | `saveFile`, `copyText`                                                                                                                                                                                                                                                                                                   |
 
 Lists return `{event, items}` with typed public items: mute entities, emoji
 objects, relay read/write flags, event/address pointers and group descriptors.

@@ -13,11 +13,7 @@ jest.mock('@/theme', () => ({
 }));
 
 jest.mock('@/components/common/SegmentedControl', () => ({
-  SegmentedControl: ({
-    onChange,
-  }: {
-    onChange: (value: 'unicode' | 'custom') => void;
-  }) => {
+  SegmentedControl: ({ onChange }: { onChange: (value: 'unicode' | 'custom') => void }) => {
     const React = jest.requireActual('react') as typeof import('react');
     const { Pressable } = jest.requireActual('react-native') as typeof import('react-native');
     return React.createElement(
@@ -73,6 +69,9 @@ describe('ComposerEmojiPickerPanel', () => {
       renderer = create(<ComposerEmojiPickerPanel {...props} />);
     });
     expect(JSON.stringify(renderer!.toJSON())).toContain('custom-panel');
-    expect(renderer!.root.findByType(SegmentedControl).props).toMatchObject({ compact: true, overContent: true });
+    expect(renderer!.root.findByType(SegmentedControl).props).toMatchObject({
+      compact: true,
+      overContent: true,
+    });
   });
 });

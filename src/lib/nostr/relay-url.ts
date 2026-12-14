@@ -4,8 +4,11 @@ export function normalizeRelayUrl(url: string): string {
   url = url.trim();
   if (!url) throw new Error('A relay URL is required.');
   if (!url.includes('://')) {
-    const local = url.startsWith('localhost:') || url.startsWith('localhost/') ||
-      url.startsWith('127.') || url.startsWith('192.168.');
+    const local =
+      url.startsWith('localhost:') ||
+      url.startsWith('localhost/') ||
+      url.startsWith('127.') ||
+      url.startsWith('192.168.');
     url = `${local ? 'ws' : 'wss'}://${url}`;
   }
   const u = new URL(url);
@@ -19,8 +22,8 @@ export function normalizeRelayUrl(url: string): string {
   if (u.protocol !== 'ws:' && u.protocol !== 'wss:') {
     throw new Error(`Unsupported relay protocol: ${u.protocol}`);
   }
-  if ((u.port === '80' && u.protocol === 'ws:') ||
-    (u.port === '443' && u.protocol === 'wss:')) u.port = '';
+  if ((u.port === '80' && u.protocol === 'ws:') || (u.port === '443' && u.protocol === 'wss:'))
+    u.port = '';
   u.searchParams.sort();
   u.hash = '';
   return u.toString();
@@ -30,7 +33,11 @@ export function normalizeRelayUrl(url: string): string {
 export function normalizeRelayUrls(urls: readonly string[]): string[] {
   const normalized = new Set<string>();
   for (const url of urls) {
-    try { normalized.add(normalizeRelayUrl(url)); } catch { /* Ignore invalid relay hints. */ }
+    try {
+      normalized.add(normalizeRelayUrl(url));
+    } catch {
+      /* Ignore invalid relay hints. */
+    }
   }
   return [...normalized];
 }

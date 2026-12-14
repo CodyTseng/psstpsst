@@ -46,7 +46,9 @@ export default function WalletTransactionDetailScreen() {
         t('wallet.unknown'),
       )
     : '';
-  const statusLabel = tx ? formatTransactionStatus(t, tx.state, incoming, outgoing, tx.settledAt, tx.preimage) : '';
+  const statusLabel = tx
+    ? formatTransactionStatus(t, tx.state, incoming, outgoing, tx.settledAt, tx.preimage)
+    : '';
   const description = walletDescriptionText(tx?.description);
 
   async function copy(field: string, value: string | null) {
@@ -57,12 +59,14 @@ export default function WalletTransactionDetailScreen() {
   if (!parsedId) return <InvalidRouteRedirect />;
 
   return (
-    <AppScreen edges={[]}
-      floatingHeader={
-        <ScreenHeader title={t('wallet.transaction')} />
-      }
-    >
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: titleClearance + spacing.lg, gap: spacing.xl }}>
+    <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('wallet.transaction')} />}>
+      <ScrollView
+        contentContainerStyle={{
+          padding: spacing.lg,
+          paddingTop: titleClearance + spacing.lg,
+          gap: spacing.xl,
+        }}
+      >
         {!loaded ? (
           <View style={{ flex: 1 }} />
         ) : tx ? (
@@ -80,9 +84,22 @@ export default function WalletTransactionDetailScreen() {
                   value={formatSats(tx.feesPaidMsat, t('wallet.sats_unit'), t('wallet.unknown'))}
                 />
               ) : null}
-              <ListRow title={t('wallet.created_at')} value={formatDateTime(tx.createdAt, undefined, dateTimeFormatPreferences)} />
-              {tx.settledAt ? <ListRow title={t('wallet.settled_at')} value={formatDateTime(tx.settledAt, undefined, dateTimeFormatPreferences)} /> : null}
-              {tx.expiresAt ? <ListRow title={t('wallet.expires_at')} value={formatDateTime(tx.expiresAt, undefined, dateTimeFormatPreferences)} /> : null}
+              <ListRow
+                title={t('wallet.created_at')}
+                value={formatDateTime(tx.createdAt, undefined, dateTimeFormatPreferences)}
+              />
+              {tx.settledAt ? (
+                <ListRow
+                  title={t('wallet.settled_at')}
+                  value={formatDateTime(tx.settledAt, undefined, dateTimeFormatPreferences)}
+                />
+              ) : null}
+              {tx.expiresAt ? (
+                <ListRow
+                  title={t('wallet.expires_at')}
+                  value={formatDateTime(tx.expiresAt, undefined, dateTimeFormatPreferences)}
+                />
+              ) : null}
             </ListGroup>
 
             {tx.invoice || tx.paymentHash || tx.preimage ? (
@@ -132,8 +149,18 @@ function isUnsuccessfulTransaction(state: string): boolean {
   return state === 'canceled' || state === 'cancelled' || state === 'failed' || state === 'error';
 }
 
-function isSettledTransaction(state: string, settledAt: number | null, preimage: string | null): boolean {
-  return state === 'settled' || state === 'paid' || state === 'success' || settledAt != null || preimage != null;
+function isSettledTransaction(
+  state: string,
+  settledAt: number | null,
+  preimage: string | null,
+): boolean {
+  return (
+    state === 'settled' ||
+    state === 'paid' ||
+    state === 'success' ||
+    settledAt != null ||
+    preimage != null
+  );
 }
 
 function formatTransactionStatus(

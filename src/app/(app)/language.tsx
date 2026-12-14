@@ -33,12 +33,7 @@ export default function LanguageSettings() {
   const setPreference = useLanguageStore((s) => s.setPreference);
 
   return (
-    <AppScreen
-      edges={[]}
-      floatingHeader={
-        <ScreenHeader title={t('settings.language')} />
-      }
-    >
+    <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('settings.language')} />}>
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
@@ -49,8 +44,11 @@ export default function LanguageSettings() {
         <OptionGroup
           label={t('settings.language')}
           value={preference}
-          options={OPTIONS.map(({ value, label }) => ({ value, label: value === 'system' ? t('language.system') : label }))}
-          onChange={value => void setPreference(value)}
+          options={OPTIONS.map(({ value, label }) => ({
+            value,
+            label: value === 'system' ? t('language.system') : label,
+          }))}
+          onChange={(value) => void setPreference(value)}
         />
       </ScrollView>
     </AppScreen>

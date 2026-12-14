@@ -6,7 +6,9 @@ export function applicationSourceId(address: string): string {
   const value = address.trim().replace(/^nostr:/i, '');
   if (!/^https?:\/\//i.test(value)) return normalizeEventKey(value);
   const url = new URL(value);
-  if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) throw new Error('invalid-application-address');
+  if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password)
+    throw new Error('invalid-application-address');
   return url.href;
 }
-export const applicationInstanceKey = (account: string, sourceId: string) => JSON.stringify([account, sourceId]);
+export const applicationInstanceKey = (account: string, sourceId: string) =>
+  JSON.stringify([account, sourceId]);

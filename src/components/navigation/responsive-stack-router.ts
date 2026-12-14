@@ -30,12 +30,7 @@ function navigationValueEqual(left: unknown, right: unknown): boolean {
     }
     return left.every((value, index) => navigationValueEqual(value, right[index]));
   }
-  if (
-    left == null ||
-    right == null ||
-    typeof left !== 'object' ||
-    typeof right !== 'object'
-  ) {
+  if (left == null || right == null || typeof left !== 'object' || typeof right !== 'object') {
     return false;
   }
   const leftRecord = left as Record<string, unknown>;
@@ -55,10 +50,7 @@ function navigationValueEqual(left: unknown, right: unknown): boolean {
 /** A push to the exact route already on top is idempotent. This lives in the
  * router so queued double taps are handled after the first action updates the
  * stack, including while the native transition is still running. */
-export function isDuplicateActivePush(
-  state: RouteFocusState,
-  action: RouterAction,
-): boolean {
+export function isDuplicateActivePush(state: RouteFocusState, action: RouterAction): boolean {
   if (action.type !== 'PUSH' || !action.payload?.name) return false;
   const activeRoute = state.routes[state.index];
   return (
@@ -75,8 +67,12 @@ export function shouldKeepDetailFocused(state: RouteFocusState, targetKey: strin
 }
 
 export function isPrimaryPaneResetAction(action: { type: string; payload?: object }): boolean {
-  return action.type === 'PUSH' && !!action.payload && 'singular' in action.payload
-    && action.payload.singular === PRIMARY_PANE_RESET_MARKER;
+  return (
+    action.type === 'PUSH' &&
+    !!action.payload &&
+    'singular' in action.payload &&
+    action.payload.singular === PRIMARY_PANE_RESET_MARKER
+  );
 }
 
 export function getPrimaryPaneBaseState<State extends RouteFocusState>(state: State): State {

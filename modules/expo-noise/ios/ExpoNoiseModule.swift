@@ -75,7 +75,9 @@ public final class ExpoNoiseModule: Module {
   private let identityLock = NSLock()
   private let identityStore = NativeVaultStorage()
   private func identityName(_ account: String) throws -> String {
-    guard account.range(of: "^[0-9a-fA-F]{64}$", options: .regularExpression) != nil else { throw NoiseException("Invalid account") }
+    guard account.range(of: "^[0-9a-fA-F]{64}$", options: .regularExpression) != nil else {
+      throw NoiseException("Invalid account")
+    }
     return "proximity_identity_noise_privkey_" + account
   }
   private func identity(_ account: String, create: Bool) throws -> (Data, Data) {
@@ -85,41 +87,56 @@ public final class ExpoNoiseModule: Module {
     guard saved != nil || create else { throw NoiseException("Noise credential unavailable") }
     var seed: Data?
     if let saved {
-      guard saved.range(of: "^[0-9a-fA-F]{64}$", options: .regularExpression) != nil else { throw NoiseException("Invalid Noise credential") }
-      seed = Data(stride(from: 0, to: 64, by: 2).map { offset in
-        let start = saved.index(saved.startIndex, offsetBy: offset)
-        return UInt8(saved[start..<saved.index(start, offsetBy: 2)], radix: 16)!
-      })
+      guard saved.range(of: "^[0-9a-fA-F]{64}$", options: .regularExpression) != nil else {
+        throw NoiseException("Invalid Noise credential")
+      }
+      seed = Data(
+        stride(from: 0, to: 64, by: 2).map { offset in
+          let start = saved.index(saved.startIndex, offsetBy: offset)
+          return UInt8(saved[start..<saved.index(start, offsetBy: 2)], radix: 16)!
+        })
     }
     defer { if seed != nil { seed!.resetBytes(in: 0..<seed!.count) } }
     var secret = Data(count: 32); var pub = Data(count: 32)
-    let error = secret.withUnsafeMutableBytes { sk in pub.withUnsafeMutableBytes { pk in
-      seed?.withUnsafeBytes { bytes in
-        psst_noise_keypair(bytes.bindMemory(to: UInt8.self).baseAddress, bytes.count, sk.bindMemory(to: UInt8.self).baseAddress, pk.bindMemory(to: UInt8.self).baseAddress)
-      } ?? psst_noise_keypair(nil, 0, sk.bindMemory(to: UInt8.self).baseAddress, pk.bindMemory(to: UInt8.self).baseAddress)
-    } }
+    let error = secret.withUnsafeMutableBytes { sk in
+      pub.withUnsafeMutableBytes { pk in
+        seed?.withUnsafeBytes { bytes in
+          psst_noise_keypair(
+            bytes.bindMemory(to: UInt8.self).baseAddress, bytes.count,
+            sk.bindMemory(to: UInt8.self).baseAddress, pk.bindMemory(to: UInt8.self).baseAddress)
+        }
+          ?? psst_noise_keypair(
+            nil, 0, sk.bindMemory(to: UInt8.self).baseAddress,
+            pk.bindMemory(to: UInt8.self).baseAddress)
+      }
+    }
     do {
       try requireNoiseSuccess(error)
-      if saved == nil { try identityStore.write(name, secret.map { String(format: "%02x", $0) }.joined()) }
+      if saved == nil {
+        try identityStore.write(name, secret.map { String(format: "%02x", $0) }.joined())
+      }
       return (secret, pub)
     } catch { secret.resetBytes(in: 0..<secret.count); throw error }
   }
-  private func createHandshake(_ role: String, _ staticPrivateKey: Data, _ fixedEphemeralPrivateKey: Data?) throws -> String {
-      guard role == "initiator" || role == "responder" else {
-        throw NoiseException("Invalid Noise role")
+  private func createHandshake(
+    _ role: String, _ staticPrivateKey: Data, _ fixedEphemeralPrivateKey: Data?
+  ) throws -> String {
+    guard role == "initiator" || role == "responder" else {
+      throw NoiseException("Invalid Noise role")
+    }
+    var pointer: OpaquePointer?
+    let error = staticPrivateKey.withUnsafeBytes { staticBytes in
+      fixedEphemeralPrivateKey?.withUnsafeBytes { ephemeralBytes in
+        psst_noise_handshake_create(
+          role == "initiator" ? 1 : 0,
+          staticBytes.bindMemory(to: UInt8.self).baseAddress,
+          staticBytes.count,
+          ephemeralBytes.bindMemory(to: UInt8.self).baseAddress,
+          ephemeralBytes.count,
+          &pointer
+        )
       }
-      var pointer: OpaquePointer?
-      let error = staticPrivateKey.withUnsafeBytes { staticBytes in
-        fixedEphemeralPrivateKey?.withUnsafeBytes { ephemeralBytes in
-          psst_noise_handshake_create(
-            role == "initiator" ? 1 : 0,
-            staticBytes.bindMemory(to: UInt8.self).baseAddress,
-            staticBytes.count,
-            ephemeralBytes.bindMemory(to: UInt8.self).baseAddress,
-            ephemeralBytes.count,
-            &pointer
-          )
-        } ?? psst_noise_handshake_create(
+        ?? psst_noise_handshake_create(
           role == "initiator" ? 1 : 0,
           staticBytes.bindMemory(to: UInt8.self).baseAddress,
           staticBytes.count,
@@ -127,12 +144,12 @@ public final class ExpoNoiseModule: Module {
           0,
           &pointer
         )
-      }
-      try requireNoiseSuccess(error)
-      guard let pointer else { throw NoiseException("Noise handshake creation failed") }
-      let handle = UUID().uuidString.lowercased()
-      registryLock.withLock { handshakes[handle] = NoiseHandshakeBox(pointer: pointer) }
-      return handle
+    }
+    try requireNoiseSuccess(error)
+    guard let pointer else { throw NoiseException("Noise handshake creation failed") }
+    let handle = UUID().uuidString.lowercased()
+    registryLock.withLock { handshakes[handle] = NoiseHandshakeBox(pointer: pointer) }
+    return handle
   }
 
   public func definition() -> ModuleDefinition {
@@ -168,12 +185,13 @@ public final class ExpoNoiseModule: Module {
               privateBytes.bindMemory(to: UInt8.self).baseAddress,
               publicBytes.bindMemory(to: UInt8.self).baseAddress
             )
-          } ?? psst_noise_keypair(
-            nil,
-            0,
-            privateBytes.bindMemory(to: UInt8.self).baseAddress,
-            publicBytes.bindMemory(to: UInt8.self).baseAddress
-          )
+          }
+            ?? psst_noise_keypair(
+              nil,
+              0,
+              privateBytes.bindMemory(to: UInt8.self).baseAddress,
+              publicBytes.bindMemory(to: UInt8.self).baseAddress
+            )
         }
       }
       try requireNoiseSuccess(error)

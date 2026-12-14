@@ -7,7 +7,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppButton } from '@/components/common/AppButton';
 import { ChromeBackdrop } from '@/components/common/ChromeBackdrop';
 import { getComposerBottomInset } from '@/lib/layout/bottom-chrome';
-import { bottomBarHeight, contentWidth, iconSize, spacing, uiDensity, useThemeColors } from '@/theme';
+import {
+  bottomBarHeight,
+  contentWidth,
+  iconSize,
+  spacing,
+  uiDensity,
+  useThemeColors,
+} from '@/theme';
 import { accentTextOnSurface } from '@/theme/accents';
 
 const actionSlot = { flex: 1, minWidth: 0 };
@@ -21,7 +28,13 @@ type Props = {
 };
 
 /** Replaces the composer at its resting height while messages are selected. */
-export function SelectionActionBar({ count, onForward, onDelete, forwardDisabled = false, deleteDisabled = false }: Props) {
+export function SelectionActionBar({
+  count,
+  onForward,
+  onDelete,
+  forwardDisabled = false,
+  deleteDisabled = false,
+}: Props) {
   const { t } = useTranslation();
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -33,7 +46,10 @@ export function SelectionActionBar({ count, onForward, onDelete, forwardDisabled
 
   return (
     <View style={{ marginTop: -(bottomBarHeight + safe), zIndex: 1 }}>
-      <ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight={bottomBarHeight + safe - uiDensity.composerPaddingTop} />
+      <ChromeBackdrop
+        scrollbarOcclusion="bottom"
+        floatingFadeHeight={bottomBarHeight + safe - uiDensity.composerPaddingTop}
+      />
       <View
         style={{
           minHeight: bottomBarHeight,

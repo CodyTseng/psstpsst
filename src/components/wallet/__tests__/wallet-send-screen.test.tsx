@@ -123,8 +123,6 @@ jest.mock('@/services/wallet/lnurl', () => {
   };
 });
 
-
-
 jest.mock('@/services/wallet/wallet.service', () => ({
   payInvoice: jest.fn(),
   WalletError: class WalletError extends Error {
@@ -163,16 +161,25 @@ describe('WalletSendScreen payment options', () => {
   it('reports a paste failure and accepts the invoice after retrying', async () => {
     mockInput = '';
     mockCameraGranted = true;
-    jest.mocked(platform.clipboard.readText)
+    jest
+      .mocked(platform.clipboard.readText)
       .mockRejectedValueOnce(new Error('Clipboard unavailable'))
       .mockResolvedValueOnce(INVOICE);
     await renderInitialInput();
-    const pasteButton = renderer!.root.findAllByType(RoundOverlayAction)
+    const pasteButton = renderer!.root
+      .findAllByType(RoundOverlayAction)
       .find((button) => button.props.label === 'wallet.paste');
-    await act(async () => { await pasteButton!.props.onPress(); });
-    expect(showToast).toHaveBeenCalledWith('common.paste_failed', { variant: 'error', target: 'detail' });
+    await act(async () => {
+      await pasteButton!.props.onPress();
+    });
+    expect(showToast).toHaveBeenCalledWith('common.paste_failed', {
+      variant: 'error',
+      target: 'detail',
+    });
     expect(renderer!.root.findAllByType(ExternalInvoicePayment)).toHaveLength(0);
-    await act(async () => { await pasteButton!.props.onPress(); });
+    await act(async () => {
+      await pasteButton!.props.onPress();
+    });
     expect(renderer!.root.findByType(ExternalInvoicePayment).props.invoice).toBe(INVOICE);
   });
 

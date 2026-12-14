@@ -6,8 +6,19 @@ import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const signingVariables = {
-  android: ['ANDROID_KEYSTORE_BASE64', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD'],
-  macos: ['MAC_CSC_LINK', 'MAC_CSC_KEY_PASSWORD', 'APPLE_ID', 'APPLE_APP_SPECIFIC_PASSWORD', 'APPLE_TEAM_ID'],
+  android: [
+    'ANDROID_KEYSTORE_BASE64',
+    'ANDROID_KEYSTORE_PASSWORD',
+    'ANDROID_KEY_ALIAS',
+    'ANDROID_KEY_PASSWORD',
+  ],
+  macos: [
+    'MAC_CSC_LINK',
+    'MAC_CSC_KEY_PASSWORD',
+    'APPLE_ID',
+    'APPLE_APP_SPECIFIC_PASSWORD',
+    'APPLE_TEAM_ID',
+  ],
 };
 
 export function signingMode(platform, env = process.env) {
@@ -45,10 +56,23 @@ function withAndroidKeystore(env, action) {
 
 export function androidSigningArguments(keyPath, output, input, env = process.env) {
   return [
-    'sign', '--ks', keyPath, '--ks-key-alias', env.ANDROID_KEY_ALIAS,
-    '--ks-pass', 'env:ANDROID_KEYSTORE_PASSWORD', '--key-pass', 'env:ANDROID_KEY_PASSWORD',
-    '--v1-signing-enabled', 'false', '--v4-signing-enabled', 'false',
-    '--alignment-preserved', '--out', output, input,
+    'sign',
+    '--ks',
+    keyPath,
+    '--ks-key-alias',
+    env.ANDROID_KEY_ALIAS,
+    '--ks-pass',
+    'env:ANDROID_KEYSTORE_PASSWORD',
+    '--key-pass',
+    'env:ANDROID_KEY_PASSWORD',
+    '--v1-signing-enabled',
+    'false',
+    '--v4-signing-enabled',
+    'false',
+    '--alignment-preserved',
+    '--out',
+    output,
+    input,
   ];
 }
 
@@ -63,7 +87,9 @@ export function signAndroid(input, output, env = process.env) {
   mkdirSync(dirname(resolve(output)), { recursive: true });
   try {
     if (mode === 'testing') {
-      console.log('No Android signing secrets configured; keeping the debug signature for testing.');
+      console.log(
+        'No Android signing secrets configured; keeping the debug signature for testing.',
+      );
       copyFileSync(input, output);
     } else {
       withAndroidKeystore(env, (keyPath) => {
@@ -80,25 +106,41 @@ export function signAndroid(input, output, env = process.env) {
 
 export function androidBundleSigningArguments(keyPath, output, input, env = process.env) {
   return [
-    '-keystore', keyPath, '-storepass:env', 'ANDROID_KEYSTORE_PASSWORD',
-    '-keypass:env', 'ANDROID_KEY_PASSWORD', '-digestalg', 'SHA-256',
-    '-signedjar', output, input, env.ANDROID_KEY_ALIAS,
+    '-keystore',
+    keyPath,
+    '-storepass:env',
+    'ANDROID_KEYSTORE_PASSWORD',
+    '-keypass:env',
+    'ANDROID_KEY_PASSWORD',
+    '-digestalg',
+    'SHA-256',
+    '-signedjar',
+    output,
+    input,
+    env.ANDROID_KEY_ALIAS,
   ];
 }
 
 export function signAndroidBundle(input, output, env = process.env) {
   if (signingMode('android', env) !== 'signed') {
-    throw new Error('AAB signing requires all four ANDROID_* signing credentials. See docs/RELEASING.md.');
+    throw new Error(
+      'AAB signing requires all four ANDROID_* signing credentials. See docs/RELEASING.md.',
+    );
   }
   if (!input || !output || resolve(input) === resolve(output)) {
     throw new Error('Provide distinct input and output AAB paths.');
   }
-  const jarsigner = env.JARSIGNER || (env.JAVA_HOME ? join(env.JAVA_HOME, 'bin', 'jarsigner') : 'jarsigner');
+  const jarsigner =
+    env.JARSIGNER || (env.JAVA_HOME ? join(env.JAVA_HOME, 'bin', 'jarsigner') : 'jarsigner');
   const jar = env.JAR || (env.JAVA_HOME ? join(env.JAVA_HOME, 'bin', 'jar') : 'jar');
   mkdirSync(dirname(resolve(output)), { recursive: true });
   try {
     withAndroidKeystore(env, (keyPath) => {
-      const listing = spawnSync(jar, ['tf', input], { env, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+      const listing = spawnSync(jar, ['tf', input], {
+        env,
+        encoding: 'utf8',
+        maxBuffer: 16 * 1024 * 1024,
+      });
       if (listing.error) throw new Error(`Cannot run ${jar}: ${listing.error.message}`);
       if (listing.status !== 0) throw new Error('Cannot read input AAB archive.');
       // jarsigner adds signatures instead of replacing them; never retain a debug signer.
@@ -107,8 +149,22 @@ export function signAndroidBundle(input, output, env = process.env) {
       }
       run(jarsigner, androidBundleSigningArguments(keyPath, output, input, env), env);
       // Trust the configured certificate explicitly so self-signed Android keys pass strict verification.
-      run(jarsigner, ['-verify', '-strict', '-verbose', '-certs', '-keystore', keyPath,
-        '-storepass:env', 'ANDROID_KEYSTORE_PASSWORD', output, env.ANDROID_KEY_ALIAS], env);
+      run(
+        jarsigner,
+        [
+          '-verify',
+          '-strict',
+          '-verbose',
+          '-certs',
+          '-keystore',
+          keyPath,
+          '-storepass:env',
+          'ANDROID_KEYSTORE_PASSWORD',
+          output,
+          env.ANDROID_KEY_ALIAS,
+        ],
+        env,
+      );
     });
   } catch (error) {
     rmSync(output, { force: true });
@@ -126,7 +182,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     } else if (command === 'sign-android-bundle' && args.length === 2) {
       signAndroidBundle(...args);
     } else {
-      throw new Error('Usage: release-signing.mjs check <android|macos> | sign-android <input.apk> <output.apk> | sign-android-bundle <input.aab> <output.aab>');
+      throw new Error(
+        'Usage: release-signing.mjs check <android|macos> | sign-android <input.apk> <output.apk> | sign-android-bundle <input.aab> <output.aab>',
+      );
     }
   } catch (error) {
     console.error(error.message);

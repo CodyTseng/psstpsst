@@ -19,7 +19,11 @@ type ConversationMediaBase = {
 
 /** One viewable image/video, encrypted attachment or direct media URL. */
 export type ConversationMediaItem =
-  | (ConversationMediaBase & { source: 'attachment'; meta: FileAttachmentMeta; senderPubkey?: string })
+  | (ConversationMediaBase & {
+      source: 'attachment';
+      meta: FileAttachmentMeta;
+      senderPubkey?: string;
+    })
   | (ConversationMediaBase & { source: 'embedded'; meta: EmbeddedMedia });
 
 /** Centre the media window on a specific item (opened from a chat bubble / a grid
@@ -49,10 +53,7 @@ export const MEDIA_PAGE_SIZE = 60;
 /** Image and video are the gallery-viewable kinds; audio/file are excluded. */
 function isViewable(mime: string | undefined): boolean {
   const normalized = mime?.trim().toLowerCase();
-  return (
-    !!normalized &&
-    (normalized.startsWith('image/') || normalized.startsWith('video/'))
-  );
+  return !!normalized && (normalized.startsWith('image/') || normalized.startsWith('video/'));
 }
 
 type Row = {
@@ -176,11 +177,7 @@ export function useConversationMedia(
   const tail = useLiveQuery(
     join()
       .where(base)
-      .orderBy(
-        desc(messageMedia.orderAt),
-        asc(messageMedia.messageId),
-        desc(messageMedia.url),
-      )
+      .orderBy(desc(messageMedia.orderAt), asc(messageMedia.messageId), desc(messageMedia.url))
       .limit(tailLimit),
     [accountPubkey, conversationKey, tailLimit],
   );
@@ -193,10 +190,7 @@ export function useConversationMedia(
           eq(messageMedia.orderAt, anchor.orderAt),
           or(
             gt(messageMedia.messageId, anchor.messageId),
-            and(
-              eq(messageMedia.messageId, anchor.messageId),
-              lte(messageMedia.url, anchor.url),
-            ),
+            and(eq(messageMedia.messageId, anchor.messageId), lte(messageMedia.url, anchor.url)),
           ),
         ),
       )
@@ -204,11 +198,7 @@ export function useConversationMedia(
   const older = useLiveQuery(
     join()
       .where(and(base, olderCond))
-      .orderBy(
-        desc(messageMedia.orderAt),
-        asc(messageMedia.messageId),
-        desc(messageMedia.url),
-      )
+      .orderBy(desc(messageMedia.orderAt), asc(messageMedia.messageId), desc(messageMedia.url))
       .limit(olderLimit),
     [accountPubkey, conversationKey, anchorKey, olderLimit],
   );
@@ -221,10 +211,7 @@ export function useConversationMedia(
           eq(messageMedia.orderAt, anchor.orderAt),
           or(
             lt(messageMedia.messageId, anchor.messageId),
-            and(
-              eq(messageMedia.messageId, anchor.messageId),
-              gt(messageMedia.url, anchor.url),
-            ),
+            and(eq(messageMedia.messageId, anchor.messageId), gt(messageMedia.url, anchor.url)),
           ),
         ),
       )
@@ -232,11 +219,7 @@ export function useConversationMedia(
   const newer = useLiveQuery(
     join()
       .where(and(base, newerCond))
-      .orderBy(
-        asc(messageMedia.orderAt),
-        desc(messageMedia.messageId),
-        asc(messageMedia.url),
-      )
+      .orderBy(asc(messageMedia.orderAt), desc(messageMedia.messageId), asc(messageMedia.url))
       .limit(newerLimit),
     [accountPubkey, conversationKey, anchorKey, newerLimit],
   );
@@ -276,9 +259,11 @@ export function useConversationMedia(
     if (anchor) setNewerCount((cnt) => (newerLen >= cnt ? cnt + MEDIA_PAGE_SIZE : cnt));
   }, [anchor, newerLen]);
 
-  const loaded = enabled && (anchor
-    ? older.updatedAt !== undefined || newer.updatedAt !== undefined
-    : tail.updatedAt !== undefined);
+  const loaded =
+    enabled &&
+    (anchor
+      ? older.updatedAt !== undefined || newer.updatedAt !== undefined
+      : tail.updatedAt !== undefined);
 
   return { items, loadOlder, loadNewer, hasMore, hasMoreNewer, anchored: !!anchor, loaded };
 }

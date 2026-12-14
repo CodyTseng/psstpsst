@@ -22,10 +22,11 @@ it('inserts, moves and removes exactly one shortcut without changing its input',
   expect(keys).toEqual(['a', 'b', 'c']);
 });
 
-
 it('offers all used installations beyond the 24-app preview in recency order', () => {
   const installed = Array.from({ length: 40 }, (_, index) => ({
-    eventKey: `app-${index}`, lastUsedAt: index, desktopPosition: null,
+    eventKey: `app-${index}`,
+    lastUsedAt: index,
+    desktopPosition: null,
   })) as NappletInstallation[];
   const unused = { eventKey: 'unused', lastUsedAt: null } as NappletInstallation;
   const recent = recentApps([...installed, unused]);

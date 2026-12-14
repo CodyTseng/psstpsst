@@ -7,7 +7,8 @@ import type { PushNotificationsPort } from '../ports/push-notifications';
 import { loadLocalNotifications } from './local-notifications';
 
 export const pushNotificationsAdapter: PushNotificationsPort = {
-  isAvailable: () => Platform.OS === 'ios' &&
+  isAvailable: () =>
+    Platform.OS === 'ios' &&
     typeof loadLocalNotifications()?.registerPushAsync === 'function' &&
     loadLocalNotifications()?.notificationProcessorVersion === 1,
   async getDevice() {
@@ -16,27 +17,37 @@ export const pushNotificationsAdapter: PushNotificationsPort = {
     let environment = await Application.getIosPushNotificationServiceEnvironmentAsync();
     // Apple strips the embedded profile from store-distributed apps. A store
     // installation with a successful APNs registration uses production APNs.
-    if (environment === null && await Application.getIosApplicationReleaseTypeAsync() === Application.ApplicationReleaseType.APP_STORE) {
+    if (
+      environment === null &&
+      (await Application.getIosApplicationReleaseTypeAsync()) ===
+        Application.ApplicationReleaseType.APP_STORE
+    ) {
       environment = 'production';
     }
     if (environment !== 'development' && environment !== 'production') {
       throw new Error('The signed app has no APNs environment');
     }
-    const topic = environment === 'development' ? identities.development.id : identities.production.id;
+    const topic =
+      environment === 'development' ? identities.development.id : identities.production.id;
     if (Application.applicationId !== topic) {
       throw new Error('The signed APNs environment does not match a configured relay topic');
     }
     const token = await loadLocalNotifications()!.registerPushAsync!();
     if (!/^(?:[0-9a-fA-F]{2}){1,128}$/.test(token)) throw new Error('Invalid native APNs token');
-    return { token: token.toLowerCase(), environment: environment === 'development' ? 'sandbox' : 'production' };
+    return {
+      token: token.toLowerCase(),
+      environment: environment === 'development' ? 'sandbox' : 'production',
+    };
   },
   async unregister() {
     if (Platform.OS === 'ios') await loadLocalNotifications()?.unregisterPushAsync?.();
   },
   async setActiveConversation(context) {
-    if (Platform.OS === 'ios') await loadLocalNotifications()?.setActiveConversationAsync?.(
-      context?.accountPubkey ?? null, context?.conversationKey ?? null,
-    );
+    if (Platform.OS === 'ios')
+      await loadLocalNotifications()?.setActiveConversationAsync?.(
+        context?.accountPubkey ?? null,
+        context?.conversationKey ?? null,
+      );
   },
   addTokenChangedListener(listener) {
     if (!this.isAvailable()) return () => {};

@@ -26,9 +26,8 @@ const SUMMARY_AVATAR = uiDensity.shareRecipientSummaryAvatarSize;
 
 function useRecipientPresentation(target: ShareTarget) {
   const accountPubkey = useActiveAccount((state) => state.activePubkey) ?? '';
-  const relayPubkey = target.deliveryKind === 'relay' && !target.group
-    ? target.conversationKey
-    : null;
+  const relayPubkey =
+    target.deliveryKind === 'relay' && !target.group ? target.conversationKey : null;
   const profile = useProfile(relayPubkey);
   const contact = useContact(accountPubkey, relayPubkey ?? '');
   const groupPresentation = useGroupPresentation(
@@ -54,7 +53,13 @@ function useRecipientPresentation(target: ShareTarget) {
 }
 
 /** One chosen recipient — avatar + name with a remove badge; tap to deselect. */
-function RecipientChip({ target, onRemove }: { target: ShareTarget; onRemove: (id: string) => void }) {
+function RecipientChip({
+  target,
+  onRemove,
+}: {
+  target: ShareTarget;
+  onRemove: (id: string) => void;
+}) {
   const c = useThemeColors();
   const { name, picture, groupMembers } = useRecipientPresentation(target);
   const id = shareTargetId(target);
@@ -64,12 +69,7 @@ function RecipientChip({ target, onRemove }: { target: ShareTarget; onRemove: (i
         {target.group ? (
           <GroupAvatar members={groupMembers} size={AVATAR} />
         ) : (
-          <Avatar
-            pubkey={target.conversationKey}
-            picture={picture}
-            name={name}
-            size={AVATAR}
-          />
+          <Avatar pubkey={target.conversationKey} picture={picture} name={name} size={AVATAR} />
         )}
         {/* Remove badge — a dark dot with an × at the avatar's top-right. */}
         <View

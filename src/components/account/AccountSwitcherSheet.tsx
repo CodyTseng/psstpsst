@@ -6,7 +6,10 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { InteractivePressable as Pressable, supportsHoverPointer } from '@/components/common/InteractivePressable';
+import {
+  InteractivePressable as Pressable,
+  supportsHoverPointer,
+} from '@/components/common/InteractivePressable';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   runOnJS,
@@ -219,9 +222,21 @@ function AccountSwitcherBody({ onClose, onAddAccount, onHeaderActionChange }: Bo
         <SheetHeaderButton
           accessibilityLabel={t(editing ? 'common.done' : 'common.edit')}
           accent={editing}
-          icon={editing
-            ? <Check strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={c.accentForeground} />
-            : <SquarePen strokeWidth={iconStrokeWidth.default} size={uiDensity.headerActionIconSize} color={c.text} />}
+          icon={
+            editing ? (
+              <Check
+                strokeWidth={iconStrokeWidth.default}
+                size={uiDensity.headerActionIconSize}
+                color={c.accentForeground}
+              />
+            ) : (
+              <SquarePen
+                strokeWidth={iconStrokeWidth.default}
+                size={uiDensity.headerActionIconSize}
+                color={c.text}
+              />
+            )
+          }
           onPress={() => setEditing((current) => !current)}
         />
       ) : undefined,
@@ -261,7 +276,14 @@ function AccountSwitcherBody({ onClose, onAddAccount, onHeaderActionChange }: Bo
           disabled: dimmed and non-interactive, since you can't add mid-manage. */}
       <Pressable
         pressFeedback="delayed"
-        onPress={editing ? undefined : () => { onClose(); onAddAccount(); }}
+        onPress={
+          editing
+            ? undefined
+            : () => {
+                onClose();
+                onAddAccount();
+              }
+        }
         disabled={editing}
         style={({ pressed }) => ({
           direction,
@@ -460,7 +482,15 @@ function SwitcherRow({
             anywhere on the row starts the drag, so this is just its affordance). */}
         <Animated.View
           style={[
-            { position: 'absolute', start: 0, top: 0, bottom: 0, width: GRIP_W, alignItems: 'center', justifyContent: 'center' },
+            {
+              position: 'absolute',
+              start: 0,
+              top: 0,
+              bottom: 0,
+              width: GRIP_W,
+              alignItems: 'center',
+              justifyContent: 'center',
+            },
             gripStyle,
             { pointerEvents: 'none' },
           ]}
@@ -490,7 +520,15 @@ function SwitcherRow({
         {isActive ? (
           <Animated.View
             style={[
-              { position: 'absolute', end: ROW_CONTENT_INSET, top: 0, bottom: 0, width: TRAIL_W, alignItems: 'center', justifyContent: 'center' },
+              {
+                position: 'absolute',
+                end: ROW_CONTENT_INSET,
+                top: 0,
+                bottom: 0,
+                width: TRAIL_W,
+                alignItems: 'center',
+                justifyContent: 'center',
+              },
               checkStyle,
               { pointerEvents: 'none' },
             ]}
@@ -502,7 +540,15 @@ function SwitcherRow({
             once fully editing. */}
         <Animated.View
           style={[
-            { position: 'absolute', end: ROW_CONTENT_INSET, top: 0, bottom: 0, width: TRAIL_W, alignItems: 'center', justifyContent: 'center' },
+            {
+              position: 'absolute',
+              end: ROW_CONTENT_INSET,
+              top: 0,
+              bottom: 0,
+              width: TRAIL_W,
+              alignItems: 'center',
+              justifyContent: 'center',
+            },
             deleteStyle,
             { pointerEvents: editing ? 'auto' : 'none' },
           ]}

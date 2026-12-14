@@ -111,7 +111,10 @@ function Overlay({
 
   return (
     <Animated.View
-      style={[StyleSheet.absoluteFill, { backgroundColor: bg, opacity: fade, zIndex: 50, pointerEvents: 'none' }]}
+      style={[
+        StyleSheet.absoluteFill,
+        { backgroundColor: bg, opacity: fade, zIndex: 50, pointerEvents: 'none' },
+      ]}
     >
       <View
         style={{

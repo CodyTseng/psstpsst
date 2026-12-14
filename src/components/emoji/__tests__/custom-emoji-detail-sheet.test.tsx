@@ -17,19 +17,40 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('@/platform', () => ({ platform: {} }));
 jest.mock('@/services/crypto/nip17-gift-wrap', () => ({ KIND_CHAT: 14 }));
 jest.mock('@/services/emoji/custom-emoji.service', () => ({ getEmojiPack: jest.fn() }));
-jest.mock('@/hooks/use-custom-emojis', () => ({ useCustomEmojis: () => ({ packs: [], standalone: [] }) }));
+jest.mock('@/hooks/use-custom-emojis', () => ({
+  useCustomEmojis: () => ({ packs: [], standalone: [] }),
+}));
 jest.mock('@/stores/active-account.store', () => ({
-  useActiveAccount: (selector: (state: { activePubkey: string }) => unknown) => selector({ activePubkey: 'alice' }),
+  useActiveAccount: (selector: (state: { activePubkey: string }) => unknown) =>
+    selector({ activePubkey: 'alice' }),
 }));
 jest.mock('@/stores/forward-draft.store', () => ({
-  useForwardDraftStore: (selector: (state: { start: () => void }) => unknown) => selector({ start: jest.fn() }),
+  useForwardDraftStore: (selector: (state: { start: () => void }) => unknown) =>
+    selector({ start: jest.fn() }),
 }));
 jest.mock('@/theme', () => ({
-  useThemeColors: () => ({}), spacing: { lg: 16, xl: 24, '3xl': 48, md: 12 },
-  radius: { full: 999 }, useSurfaceShadow: () => ({}), emojiSize: { detailImage: 160 },
+  useThemeColors: () => ({}),
+  spacing: { lg: 16, xl: 24, '3xl': 48, md: 12 },
+  radius: { full: 999 },
+  useSurfaceShadow: () => ({}),
+  emojiSize: { detailImage: 160 },
 }));
 jest.mock('@/components/common/BottomSheet', () => ({
-  BottomSheet: ({ children, scrollOverlay, modalOverlay }: { children: React.ReactNode; scrollOverlay: React.ReactNode; modalOverlay: React.ReactNode }) => <>{children}{scrollOverlay}{modalOverlay}</>,
+  BottomSheet: ({
+    children,
+    scrollOverlay,
+    modalOverlay,
+  }: {
+    children: React.ReactNode;
+    scrollOverlay: React.ReactNode;
+    modalOverlay: React.ReactNode;
+  }) => (
+    <>
+      {children}
+      {scrollOverlay}
+      {modalOverlay}
+    </>
+  ),
 }));
 jest.mock('@/components/common/AppButton', () => ({ AppButton: () => null }));
 jest.mock('@/components/common/AppText', () => ({ AppText: () => null }));
@@ -40,21 +61,39 @@ jest.mock('../custom-emoji-grid', () => ({ CustomEmojiGrid: () => null }));
 jest.mock('../EmojiPackAuthorRow', () => ({ EmojiPackAuthorRow: () => null }));
 
 it('keeps the current emoji preview accessible after its pack loads', async () => {
-  const emoji = { shortcode: 'wave', url: 'https://example.com/wave.png', setAddress: '30030:alice:pack' };
+  const emoji = {
+    shortcode: 'wave',
+    url: 'https://example.com/wave.png',
+    setAddress: '30030:alice:pack',
+  };
   const otherEmoji = { shortcode: 'smile', url: 'https://example.com/smile.png' };
   let resolvePack!: (pack: EmojiPack) => void;
-  jest.mocked(getEmojiPack).mockReturnValue(new Promise((resolve) => { resolvePack = resolve; }));
+  jest.mocked(getEmojiPack).mockReturnValue(
+    new Promise((resolve) => {
+      resolvePack = resolve;
+    }),
+  );
   useCustomEmojiDetail.getState().open(emoji);
   let renderer!: ReactTestRenderer;
   try {
-    act(() => { renderer = create(<CustomEmojiDetailSheet />); });
+    act(() => {
+      renderer = create(<CustomEmojiDetailSheet />);
+    });
     expect(renderer.root.findByType(BottomSheet).props.scrollOverlay).toBeUndefined();
-    act(() => { renderer.root.findByType(IconButton).props.onPress(); });
+    act(() => {
+      renderer.root.findByType(IconButton).props.onPress();
+    });
     expect(renderer.root.findByType(SingleImageLightbox).props.uri).toBe(emoji.url);
-    act(() => { renderer.root.findByType(SingleImageLightbox).props.onClose(); });
+    act(() => {
+      renderer.root.findByType(SingleImageLightbox).props.onClose();
+    });
 
     await act(async () => {
-      resolvePack({ coordinate: emoji.setAddress, authorPubkey: 'alice', emojis: [emoji, otherEmoji] } as EmojiPack);
+      resolvePack({
+        coordinate: emoji.setAddress,
+        authorPubkey: 'alice',
+        emojis: [emoji, otherEmoji],
+      } as EmojiPack);
     });
     const overlay = renderer.root.findByType(BottomSheet).props.scrollOverlay;
     const style = StyleSheet.flatten(overlay.props.style);
@@ -62,14 +101,25 @@ it('keeps the current emoji preview accessible after its pack loads', async () =
     expect(style).toMatchObject({ position: 'absolute', bottom: 16 });
     expect(style.top).toBeUndefined();
     expect(style.height).toBeUndefined();
-    act(() => { renderer.root.findByType(IconButton).props.onPress(); });
-    expect(renderer.root.findByType(SingleImageLightbox).props).toMatchObject({ uri: emoji.url, inModal: true });
-    act(() => { renderer.root.findByType(SingleImageLightbox).props.onClose(); });
+    act(() => {
+      renderer.root.findByType(IconButton).props.onPress();
+    });
+    expect(renderer.root.findByType(SingleImageLightbox).props).toMatchObject({
+      uri: emoji.url,
+      inModal: true,
+    });
+    act(() => {
+      renderer.root.findByType(SingleImageLightbox).props.onClose();
+    });
     expect(renderer.root.findAllByType(SingleImageLightbox)).toHaveLength(0);
     expect(useCustomEmojiDetail.getState().emoji).toEqual(emoji);
-    act(() => { renderer.root.findByType(CustomEmojiGrid).props.onSelect(otherEmoji); });
+    act(() => {
+      renderer.root.findByType(CustomEmojiGrid).props.onSelect(otherEmoji);
+    });
     expect(renderer.root.findByType(SingleImageLightbox).props.uri).toBe(otherEmoji.url);
-    act(() => { renderer.root.findByType(SingleImageLightbox).props.onClose(); });
+    act(() => {
+      renderer.root.findByType(SingleImageLightbox).props.onClose();
+    });
     expect(renderer.root.findAllByType(SingleImageLightbox)).toHaveLength(0);
     expect(useCustomEmojiDetail.getState().emoji).toEqual(emoji);
   } finally {

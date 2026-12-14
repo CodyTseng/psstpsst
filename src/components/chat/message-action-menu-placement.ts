@@ -262,13 +262,16 @@ export function placeDesktopMessageActionMenu({
   const stackHeight = menuHeight + stackedGap + pillHeight;
   // Keep reactions closest to the click when both surfaces open above it.
   const abovePointer = abovePointerBottom - stackHeight;
-  const stackAbove = abovePointer >= safeTop ? {
-    menuLeft,
-    menuTop: abovePointer,
-    menuHeight,
-    pillLeft,
-    pillTop: abovePointer + menuHeight + stackedGap,
-  } : undefined;
+  const stackAbove =
+    abovePointer >= safeTop
+      ? {
+          menuLeft,
+          menuTop: abovePointer,
+          menuHeight,
+          pillLeft,
+          pillTop: abovePointer + menuHeight + stackedGap,
+        }
+      : undefined;
   if (menuTop < anchor.y && stackAbove) return stackAbove;
 
   let separatedPillTop: number | undefined;
@@ -276,7 +279,9 @@ export function placeDesktopMessageActionMenu({
     const pillClearsX = clearsPointer(pillLeft, pillWidth, anchor.x, gap);
     const aboveMenu = menuTop - stackedGap - pillHeight;
     const belowMenu = menuTop + menuHeight + stackedGap;
-    const upperPillTop = pillClearsX ? aboveMenu : Math.min(aboveMenu, abovePointerBottom - pillHeight);
+    const upperPillTop = pillClearsX
+      ? aboveMenu
+      : Math.min(aboveMenu, abovePointerBottom - pillHeight);
     const lowerPillTop = pillClearsX ? belowMenu : Math.max(belowMenu, belowPointerTop);
     // If the menu already clears the pointer horizontally, it can follow the
     // wider pill vertically and keep the stack together.
@@ -289,7 +294,8 @@ export function placeDesktopMessageActionMenu({
       const top = menuClearsX ? lowerPillTop - stackedGap - menuHeight : menuTop;
       return { menuLeft, menuTop: top, menuHeight, pillLeft, pillTop: lowerPillTop };
     }
-    separatedPillTop = upperPillTop >= safeTop ? upperPillTop : lowerPillFits ? lowerPillTop : undefined;
+    separatedPillTop =
+      upperPillTop >= safeTop ? upperPillTop : lowerPillFits ? lowerPillTop : undefined;
   }
   if (stackAbove) return stackAbove;
 
@@ -299,7 +305,13 @@ export function placeDesktopMessageActionMenu({
   const sideLeft = placeNearPointer(anchor.x, stackWidth, safeLeft, safeRight, gap);
   if (stackHeight <= safeBottom - safeTop && clearsPointer(sideLeft, stackWidth, anchor.x, gap)) {
     const top = clamp(menuTop - stackedGap - pillHeight, safeTop, safeBottom - stackHeight);
-    return { menuLeft: sideLeft, menuTop: top + pillHeight + stackedGap, menuHeight, pillLeft: sideLeft, pillTop: top };
+    return {
+      menuLeft: sideLeft,
+      menuTop: top + pillHeight + stackedGap,
+      menuHeight,
+      pillLeft: sideLeft,
+      pillTop: top,
+    };
   }
   if (separatedPillTop !== undefined) {
     return { menuLeft, menuTop, menuHeight, pillLeft, pillTop: separatedPillTop };
@@ -308,9 +320,10 @@ export function placeDesktopMessageActionMenu({
   // Give the menu the roomier side. Stack together only if the pill will
   // not fit on the other side, and scroll the menu to fit the available room.
   const split = (preferAbove ? roomBelow : roomAbove) >= pillHeight;
-  const height = Math.min(menuHeight, Math.max(0,
-    Math.max(roomAbove, roomBelow) - (split ? 0 : pillHeight + stackedGap),
-  ));
+  const height = Math.min(
+    menuHeight,
+    Math.max(0, Math.max(roomAbove, roomBelow) - (split ? 0 : pillHeight + stackedGap)),
+  );
   if (split) {
     return {
       menuLeft,

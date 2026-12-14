@@ -7,8 +7,10 @@ import { AppScreen } from '@/components/common/AppScreen';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { ForwardPreview } from '@/components/share/ForwardPreview';
 import { ForwardRecipientScreen } from '@/components/share/ForwardRecipientScreen';
-import type { ConversationDeliveryKind } from '@/lib/conversation/capabilities';
-import { conversationSupportsMessage } from '@/lib/conversation/capabilities';
+import {
+  type ConversationDeliveryKind,
+  conversationSupportsMessage,
+} from '@/lib/conversation/capabilities';
 import { forwardableTags } from '@/lib/nostr/tags';
 import type { ShareTarget } from '@/lib/share/share-target';
 import { showForwardNotice } from '@/services/conversation/forward-notice';
@@ -18,7 +20,10 @@ import { useForwardDraftStore } from '@/stores/forward-draft.store';
 import { showToast } from '@/stores/toast.store';
 
 /** Full-page recipient picker for message drafts handed to `/forward`. */
-export function ForwardTargetScreen({ onClose, stayInSource = false }: { onClose?: () => void; stayInSource?: boolean } = {}) {
+export function ForwardTargetScreen({
+  onClose,
+  stayInSource = false,
+}: { onClose?: () => void; stayInSource?: boolean } = {}) {
   const { t } = useTranslation();
   const accountPubkey = useActiveAccount((state) => state.activePubkey) ?? '';
   const draft = useForwardDraftStore((state) => state.draft);
@@ -36,7 +41,10 @@ export function ForwardTargetScreen({ onClose, stayInSource = false }: { onClose
   }, [validDraft]);
 
   const leaveForward = useCallback(() => {
-    if (onClose) { onClose(); return; }
+    if (onClose) {
+      onClose();
+      return;
+    }
     if (router.canGoBack()) router.back();
     else router.replace('/');
   }, [onClose]);

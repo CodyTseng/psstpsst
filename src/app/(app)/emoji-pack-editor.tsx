@@ -15,10 +15,7 @@ import { StandaloneEmojiGrid } from '@/components/emoji/standalone-emoji-grid';
 import { useAddCustomEmoji } from '@/hooks/use-add-custom-emoji';
 import { backSafely } from '@/lib/navigation';
 import { KEYBOARD_AVOIDING_BEHAVIOR } from '@/lib/platform';
-import {
-  optionalRouteTextParam,
-  routeEmojiCoordinateParam,
-} from '@/lib/navigation/route-params';
+import { optionalRouteTextParam, routeEmojiCoordinateParam } from '@/lib/navigation/route-params';
 import {
   isValidEmojiShortcode,
   isValidEmojiUrl,
@@ -44,10 +41,7 @@ type PackNameFieldProps = {
   onChange: (value: string) => void;
 };
 
-const PackNameField = memo(function PackNameField({
-  initialValue,
-  onChange,
-}: PackNameFieldProps) {
+const PackNameField = memo(function PackNameField({ initialValue, onChange }: PackNameFieldProps) {
   const { t } = useTranslation();
   const [value, setValue] = useState(initialValue);
 
@@ -93,10 +87,7 @@ function incomingDraft(shortcode?: string, url?: string): DraftEmoji | null {
   };
 }
 
-function appendIncomingEmoji(
-  drafts: DraftEmoji[],
-  incoming: DraftEmoji | null,
-): DraftEmoji[] {
+function appendIncomingEmoji(drafts: DraftEmoji[], incoming: DraftEmoji | null): DraftEmoji[] {
   if (!incoming) return drafts;
   if (
     drafts.some(
@@ -129,9 +120,8 @@ export default function EmojiPackEditorScreen() {
     emojiShortcode?: string | string[];
     emojiUrl?: string | string[];
   }>();
-  const coordinate = params.coordinate === undefined
-    ? undefined
-    : routeEmojiCoordinateParam(params.coordinate);
+  const coordinate =
+    params.coordinate === undefined ? undefined : routeEmojiCoordinateParam(params.coordinate);
   const emojiShortcode = optionalRouteTextParam(params.emojiShortcode, 64);
   const emojiUrl = optionalRouteTextParam(params.emojiUrl, 2_048);
   const invalidRoute = coordinate === null || emojiShortcode === null || emojiUrl === null;
@@ -142,9 +132,7 @@ export default function EmojiPackEditorScreen() {
   const accountPubkey = useActiveAccount((state) => state.activePubkey);
   const titleRef = useRef('');
   const [existing, setExisting] = useState<EmojiPack | undefined>();
-  const [emojis, setEmojis] = useState<DraftEmoji[]>(() =>
-    appendIncomingEmoji([], receivedEmoji),
-  );
+  const [emojis, setEmojis] = useState<DraftEmoji[]>(() => appendIncomingEmoji([], receivedEmoji));
   const [loading, setLoading] = useState(!!coordinate);
   const [unavailable, setUnavailable] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -240,9 +228,7 @@ export default function EmojiPackEditorScreen() {
   const removeEmoji = useCallback((target: CustomEmoji) => {
     setEmojis((current) =>
       current.filter(
-        (emoji) =>
-          emojiKey({ shortcode: emoji.shortcode, url: emoji.uri }) !==
-          emojiKey(target),
+        (emoji) => emojiKey({ shortcode: emoji.shortcode, url: emoji.uri }) !== emojiKey(target),
       ),
     );
   }, []);
@@ -250,8 +236,7 @@ export default function EmojiPackEditorScreen() {
   const renameEmoji = useCallback((target: CustomEmoji, shortcode: string) => {
     setEmojis((current) =>
       current.map((emoji) =>
-        emojiKey({ shortcode: emoji.shortcode, url: emoji.uri }) ===
-        emojiKey(target)
+        emojiKey({ shortcode: emoji.shortcode, url: emoji.uri }) === emojiKey(target)
           ? { ...emoji, shortcode }
           : emoji,
       ),
@@ -261,10 +246,7 @@ export default function EmojiPackEditorScreen() {
   const reorderEmojis = useCallback((ordered: CustomEmoji[]) => {
     setEmojis((current) => {
       const byKey = new Map(
-        current.map((emoji) => [
-          emojiKey({ shortcode: emoji.shortcode, url: emoji.uri }),
-          emoji,
-        ]),
+        current.map((emoji) => [emojiKey({ shortcode: emoji.shortcode, url: emoji.uri }), emoji]),
       );
       return ordered
         .map((emoji) => byKey.get(emojiKey(emoji)))
@@ -317,11 +299,7 @@ export default function EmojiPackEditorScreen() {
     setTimeout(() => void persist(accountPubkey, title, normalized), 0);
   }
 
-  async function persist(
-    pubkey: string,
-    title: string,
-    drafts: DraftEmoji[],
-  ) {
+  async function persist(pubkey: string, title: string, drafts: DraftEmoji[]) {
     try {
       const pack = await saveEmojiPack({
         accountPubkey: pubkey,
@@ -348,7 +326,8 @@ export default function EmojiPackEditorScreen() {
   if (invalidRoute) return <InvalidRouteRedirect />;
 
   return (
-    <AppScreen edges={[]}
+    <AppScreen
+      edges={[]}
       floatingHeader={
         <ScreenHeader
           title={existing ? t('emoji.edit_pack') : t('emoji.create_pack')}
@@ -366,10 +345,7 @@ export default function EmojiPackEditorScreen() {
         />
       }
     >
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={KEYBOARD_AVOIDING_BEHAVIOR}
-      >
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_AVOIDING_BEHAVIOR}>
         {unavailable ? (
           <View
             style={{

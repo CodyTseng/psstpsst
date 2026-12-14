@@ -52,7 +52,12 @@ export class LnurlError extends Error {
 
 export function isLikelyLnurlPayTarget(input: string): boolean {
   const target = normalizeLightningInput(input);
-  return isLightningAddress(target) || /^lnurl1/i.test(target) || /^lnurlp:\/\//i.test(target) || /^https?:\/\//i.test(target);
+  return (
+    isLightningAddress(target) ||
+    /^lnurl1/i.test(target) ||
+    /^lnurlp:\/\//i.test(target) ||
+    /^https?:\/\//i.test(target)
+  );
 }
 
 export async function resolveLnurlPayTarget(input: string): Promise<LnurlPayRequest> {
@@ -60,7 +65,8 @@ export async function resolveLnurlPayTarget(input: string): Promise<LnurlPayRequ
   const endpoint = lnurlPayEndpoint(target);
   const res = await fetchJson<LnurlPayResponse>(endpoint);
   if (res.status?.toUpperCase() === 'ERROR') throw new LnurlError('invalid_response', res.reason);
-  if (res.tag !== 'payRequest' || !res.callback || !res.metadata) throw new LnurlError('unsupported');
+  if (res.tag !== 'payRequest' || !res.callback || !res.metadata)
+    throw new LnurlError('unsupported');
 
   const callback = parseHttpsUrl(res.callback);
   const minSendableMsat = parsePositiveNumber(res.minSendable);
@@ -106,7 +112,8 @@ export async function requestLnurlPayInvoice(
   if (!res.pr) throw new LnurlError('invoice_failed');
 
   const parsed = parseBolt11Invoice(res.pr);
-  if (parsed.amountMsat != null && parsed.amountMsat !== amountMsat) throw new LnurlError('invoice_failed');
+  if (parsed.amountMsat != null && parsed.amountMsat !== amountMsat)
+    throw new LnurlError('invoice_failed');
   return parsed;
 }
 
@@ -125,7 +132,10 @@ export function normalizeLightningInput(input: string): string {
   const trimmed = input.trim();
   const taggedParam = trimmed.match(/[?&](?:lightning|lnurl)=([^&#]+)/i)?.[1];
   let value = taggedParam ? safeDecodeURIComponent(taggedParam) : trimmed;
-  value = value.replace(/^lightning:(?:\/\/)?/i, '').replace(/^lnurl:(?:\/\/)?/i, '').trim();
+  value = value
+    .replace(/^lightning:(?:\/\/)?/i, '')
+    .replace(/^lnurl:(?:\/\/)?/i, '')
+    .trim();
   if (/^lnurlp:/i.test(value) && !/^lnurlp:\/\//i.test(value)) {
     return value.replace(/^lnurlp:/i, '').trim();
   }
@@ -187,7 +197,10 @@ async function fetchJson<T>(url: string): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
-    const res = await fetch(url, { headers: { accept: 'application/json' }, signal: controller.signal });
+    const res = await fetch(url, {
+      headers: { accept: 'application/json' },
+      signal: controller.signal,
+    });
     if (!res.ok) throw new LnurlError('network');
     return (await res.json()) as T;
   } catch (err) {

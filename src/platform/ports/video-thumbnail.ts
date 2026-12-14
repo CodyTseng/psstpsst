@@ -8,5 +8,8 @@ export type VideoThumbnailMetadata = {
 
 export interface VideoThumbnailPort {
   /** Decode once for both display dimensions and the optional placeholder. */
-  generateMetadata(uri: string, options?: { includeThumbhash?: boolean; posterUri?: string }): Promise<VideoThumbnailMetadata | undefined>;
+  generateMetadata(
+    uri: string,
+    options?: { includeThumbhash?: boolean; posterUri?: string },
+  ): Promise<VideoThumbnailMetadata | undefined>;
 }

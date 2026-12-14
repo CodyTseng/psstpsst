@@ -44,10 +44,7 @@ function remember(byPeer: Map<string, Uint8Array>, peer: string, key: Uint8Array
 const cache = new WeakMap<Uint8Array, Map<string, Uint8Array>>();
 const asyncCache = new WeakMap<Uint8Array, Map<string, Promise<Uint8Array>>>();
 
-export function getCachedConversationKey(
-  privkey: Uint8Array,
-  pubkeyHex: string,
-): Uint8Array {
+export function getCachedConversationKey(privkey: Uint8Array, pubkeyHex: string): Uint8Array {
   checkKey(privkey);
   let byPeer = cache.get(privkey);
   if (!byPeer) {
@@ -69,8 +66,10 @@ export async function getConversationKeyAsync(
 ): Promise<Uint8Array> {
   checkKey(privkey);
   if (!opts.cache) {
-    return (await getAcceleratedNip44ConversationKey(privkey, pubkeyHex))
-      ?? nip44.v2.utils.getConversationKey(privkey, pubkeyHex);
+    return (
+      (await getAcceleratedNip44ConversationKey(privkey, pubkeyHex)) ??
+      nip44.v2.utils.getConversationKey(privkey, pubkeyHex)
+    );
   }
 
   checkKey(privkey);
@@ -88,8 +87,8 @@ export async function getConversationKeyAsync(
   if (!pending) {
     pending = (async () => {
       const convKey =
-        (await getAcceleratedNip44ConversationKey(privkey, pubkeyHex))
-        ?? nip44.v2.utils.getConversationKey(privkey, pubkeyHex);
+        (await getAcceleratedNip44ConversationKey(privkey, pubkeyHex)) ??
+        nip44.v2.utils.getConversationKey(privkey, pubkeyHex);
       if (retired.has(privkey)) {
         convKey.fill(0);
         throw new Error('Encryption session has ended');
@@ -104,9 +103,11 @@ export async function getConversationKeyAsync(
       return convKey;
     })();
     asyncByPeer.set(pubkeyHex, pending);
-    void pending.finally(() => {
-      if (asyncByPeer?.get(pubkeyHex) === pending) asyncByPeer.delete(pubkeyHex);
-    }).catch(() => {});
+    void pending
+      .finally(() => {
+        if (asyncByPeer?.get(pubkeyHex) === pending) asyncByPeer.delete(pubkeyHex);
+      })
+      .catch(() => {});
   }
 
   return pending;

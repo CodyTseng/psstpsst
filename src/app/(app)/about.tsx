@@ -9,10 +9,7 @@ import { InteractivePressable as Pressable } from '@/components/common/Interacti
 
 import { AppBrandMark } from '@/components/common/AppBrandMark';
 import { LEGAL_LINKS } from '@/components/common/LegalLinks';
-import {
-  BrandArtworkImage,
-  prepareBrandArtworkUri,
-} from '@/components/common/BrandArtworkImage';
+import { BrandArtworkImage, prepareBrandArtworkUri } from '@/components/common/BrandArtworkImage';
 import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
 import { DirectionalChevron as ChevronRight } from '@/components/common/DirectionalChevron';
@@ -82,11 +79,7 @@ export default function AboutSettings() {
   const chevron = <ChevronRight size={18} color={c.textMuted} />;
 
   return (
-    <AppScreen edges={[]}
-      floatingHeader={
-        <ScreenHeader title={t('settings.about')} />
-      }
-    >
+    <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('settings.about')} />}>
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
@@ -151,15 +144,26 @@ export default function AboutSettings() {
             trailing={externalLink}
             onPress={() => openUrl(SOURCE_CODE_URL)}
           />
-          <ListRow title={t('about.license')} value="MIT" trailing={chevron}
-            onPress={() => router.push({ pathname: '/open-source-project', params: { id: 'psstpsst' } })} />
+          <ListRow
+            title={t('about.license')}
+            value="MIT"
+            trailing={chevron}
+            onPress={() =>
+              router.push({ pathname: '/open-source-project', params: { id: 'psstpsst' } })
+            }
+          />
           <ListRow
             title={t('about.open_source')}
             trailing={chevron}
             onPress={() => router.push('/open-source')}
           />
           {LEGAL_LINKS.map(({ label, url }) => (
-            <ListRow key={label} title={t(label)} trailing={externalLink} onPress={() => openUrl(url)} />
+            <ListRow
+              key={label}
+              title={t(label)}
+              trailing={externalLink}
+              onPress={() => openUrl(url)}
+            />
           ))}
         </ListGroup>
       </ScrollView>

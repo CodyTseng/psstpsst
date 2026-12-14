@@ -44,7 +44,8 @@ export const attachmentTransferStore = createStore<AttachmentTransferState>()((s
       if (source === 'upload' && current?.source === 'upload' && percent < current.percent) {
         return state;
       }
-      if (current?.source === source && current.percent === percent && !current.paused) return state;
+      if (current?.source === source && current.percent === percent && !current.paused)
+        return state;
       return {
         byKey: {
           ...state.byKey,
@@ -57,14 +58,25 @@ export const attachmentTransferStore = createStore<AttachmentTransferState>()((s
         },
       };
     }),
-  pause: (key) => set((state) => {
-    const current = state.byKey[key];
-    if (current?.paused) return state;
-    return { byKey: { ...state.byKey, [key]: {
-      ...(current ?? { source: 'network' as const, receivedBytes: 0, totalBytes: 0, percent: 0 }),
-      paused: true,
-    } } };
-  }),
+  pause: (key) =>
+    set((state) => {
+      const current = state.byKey[key];
+      if (current?.paused) return state;
+      return {
+        byKey: {
+          ...state.byKey,
+          [key]: {
+            ...(current ?? {
+              source: 'network' as const,
+              receivedBytes: 0,
+              totalBytes: 0,
+              percent: 0,
+            }),
+            paused: true,
+          },
+        },
+      };
+    }),
   clear: (key) =>
     set((state) => {
       if (!state.byKey[key]) return state;

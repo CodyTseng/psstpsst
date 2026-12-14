@@ -11,9 +11,9 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.util.Log
 import com.facebook.react.bridge.ReactContext
+import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
-import expo.modules.kotlin.functions.Queues
 
 class ExpoBackgroundMessagingModule : Module() {
   override fun definition() = ModuleDefinition {

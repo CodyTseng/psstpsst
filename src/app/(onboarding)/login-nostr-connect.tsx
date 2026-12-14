@@ -6,10 +6,7 @@ import { Copy } from '@solar-icons/react-native/category/ui/Linear/Copy';
 import X from 'lucide-react-native/icons/x';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ActivityIndicator,
-  View,
-} from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
 
@@ -44,11 +41,13 @@ export default function LoginNostrConnect() {
   const c = useThemeColors();
   const setActive = useActiveAccount((s) => s.setActive);
 
-  const clientName = useSignerClientNameStore(s => s.name);
-  const setClientName = useSignerClientNameStore(s => s.setName);
-  const nameLoaded = useSignerClientNameStore(s => s.loaded);
-  const loadName = useSignerClientNameStore(s => s.load);
-  useEffect(() => { void loadName(); }, [loadName]);
+  const clientName = useSignerClientNameStore((s) => s.name);
+  const setClientName = useSignerClientNameStore((s) => s.setName);
+  const nameLoaded = useSignerClientNameStore((s) => s.loaded);
+  const loadName = useSignerClientNameStore((s) => s.load);
+  useEffect(() => {
+    void loadName();
+  }, [loadName]);
 
   const [attempt, setAttempt] = useState(0);
   const [errored, setErrored] = useState(false);
@@ -60,29 +59,50 @@ export default function LoginNostrConnect() {
   const [newRelay, setNewRelay] = useState('');
   const [relayError, setRelayError] = useState<string | null>(null);
 
-  const [ready, setReady] = useState<{ session: NostrConnectSession; attempt: number; relays: string[]; clientName: string } | null>(null);
-  const uri = ready?.attempt === attempt && ready.relays === relays && ready.clientName === clientName ? ready.session.uri : '';
+  const [ready, setReady] = useState<{
+    session: NostrConnectSession;
+    attempt: number;
+    relays: string[];
+    clientName: string;
+  } | null>(null);
+  const uri =
+    ready?.attempt === attempt && ready.relays === relays && ready.clientName === clientName
+      ? ready.session.uri
+      : '';
 
   useEffect(() => {
     if (!nameLoaded) return;
     let active = true;
     let current: NostrConnectSession | undefined;
-    void startNostrConnect({ relays, clientName }).then(async next => {
-      current = next;
-      if (!active) { next.cancel(); return; }
-      setReady({ session: next, attempt, relays, clientName });
-      const { pubkey } = await next.waitForConnection();
-      if (!active) return;
-      await setActive(pubkey);
-      if (active) router.replace('/');
-    }).catch(() => { if (active) setErrored(true); });
-    return () => { active = false; current?.cancel(); };
+    void startNostrConnect({ relays, clientName })
+      .then(async (next) => {
+        current = next;
+        if (!active) {
+          next.cancel();
+          return;
+        }
+        setReady({ session: next, attempt, relays, clientName });
+        const { pubkey } = await next.waitForConnection();
+        if (!active) return;
+        await setActive(pubkey);
+        if (active) router.replace('/');
+      })
+      .catch(() => {
+        if (active) setErrored(true);
+      });
+    return () => {
+      active = false;
+      current?.cancel();
+    };
   }, [attempt, relays, clientName, nameLoaded, setActive]);
 
-  const handleClientNameChange = useCallback((name: string) => {
-    setErrored(false);
-    setClientName(name);
-  }, [setClientName]);
+  const handleClientNameChange = useCallback(
+    (name: string) => {
+      setErrored(false);
+      setClientName(name);
+    },
+    [setClientName],
+  );
 
   function handleRetry() {
     setErrored(false);
@@ -133,10 +153,7 @@ export default function LoginNostrConnect() {
       </AppText>
 
       {nameLoaded ? (
-        <SignerClientNameField
-          name={clientName}
-          onChange={handleClientNameChange}
-        />
+        <SignerClientNameField name={clientName} onChange={handleClientNameChange} />
       ) : null}
 
       {/* The QR quiet zone shares the global contrasting accent foreground.
@@ -150,7 +167,14 @@ export default function LoginNostrConnect() {
           padding: spacing.lg,
         }}
       >
-        <View style={{ width: QR_SIZE, height: QR_SIZE, alignItems: 'center', justifyContent: 'center' }}>
+        <View
+          style={{
+            width: QR_SIZE,
+            height: QR_SIZE,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
           {uri ? <QrCode data={uri} size={QR_SIZE} /> : <ActivityIndicator color={c.accent} />}
         </View>
       </Pressable>
@@ -172,18 +196,11 @@ export default function LoginNostrConnect() {
       </View>
 
       {errored ? (
-        <View
-          style={{ alignSelf: 'stretch', gap: spacing.sm, alignItems: 'center' }}
-        >
+        <View style={{ alignSelf: 'stretch', gap: spacing.sm, alignItems: 'center' }}>
           <AppText variant="caption" tone="danger" align="center">
             {t('login.nostr_connect.error')}
           </AppText>
-          <AppButton
-            label={t('common.retry')}
-            variant="ghost"
-            size="md"
-            onPress={handleRetry}
-          />
+          <AppButton label={t('common.retry')} variant="ghost" size="md" onPress={handleRetry} />
         </View>
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
@@ -279,10 +296,14 @@ function SignerClientNameField({ name, onChange }: { name: string; onChange(name
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const pendingName = useRef<string | undefined>(undefined);
 
-  useEffect(() => () => {
-    clearTimeout(timer.current);
-    if (pendingName.current !== undefined) useSignerClientNameStore.getState().setName(pendingName.current);
-  }, []);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      if (pendingName.current !== undefined)
+        useSignerClientNameStore.getState().setName(pendingName.current);
+    },
+    [],
+  );
 
   function handleChange(draft: string) {
     clearTimeout(timer.current);

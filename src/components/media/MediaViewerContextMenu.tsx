@@ -26,11 +26,20 @@ type Props = {
 };
 
 /** Capture the visible media's actions when the pointer menu opens. */
-export function MediaViewerContextMenu({ children, style, disabled, onCopy, onSave, onGoToMessage }: Props) {
+export function MediaViewerContextMenu({
+  children,
+  style,
+  disabled,
+  onCopy,
+  onSave,
+  onGoToMessage,
+}: Props) {
   const { t } = useTranslation();
   const c = useThemeColors();
   const [copying, setCopying] = useState(false);
-  const [menu, setMenu] = useState<{ anchor: ContextMenuAnchor; items: ContextMenuItem[] } | null>(null);
+  const [menu, setMenu] = useState<{ anchor: ContextMenuAnchor; items: ContextMenuItem[] } | null>(
+    null,
+  );
 
   function open(event: DesktopContextMenuEvent) {
     event.preventDefault?.();
@@ -41,29 +50,57 @@ export function MediaViewerContextMenu({ children, style, disabled, onCopy, onSa
     const save = onSave;
     const goToMessage = onGoToMessage;
     if (!copy && !save && !goToMessage) return;
-    setMenu({ anchor, items: [
-      ...(copy ? [{
-        key: 'copy', title: t('chat.actions.copy'),
-        icon: <Copy size={CONTEXT_MENU_ICON_SIZE.pointer} color={c.text} />,
-        onPress: () => {
-          setCopying(true);
-          void copy().then(
-            () => showToast(t('common.copied')),
-            () => showToast(t('attach.copy_failed'), { variant: 'error' }),
-          ).finally(() => setCopying(false));
-        },
-      }] : []),
-      ...(save ? [{
-        key: 'save', title: t('chat.actions.save'),
-        icon: <Download size={CONTEXT_MENU_ICON_SIZE.pointer} color={c.text} strokeWidth={iconStrokeWidth.default} />,
-        onPress: () => { void save(); },
-      }] : []),
-      ...(goToMessage ? [{
-        key: 'go-to-message', title: t('media.go_to_message'),
-        icon: <ChatRound size={CONTEXT_MENU_ICON_SIZE.pointer} color={c.text} />,
-        onPress: goToMessage,
-      }] : []),
-    ] });
+    setMenu({
+      anchor,
+      items: [
+        ...(copy
+          ? [
+              {
+                key: 'copy',
+                title: t('chat.actions.copy'),
+                icon: <Copy size={CONTEXT_MENU_ICON_SIZE.pointer} color={c.text} />,
+                onPress: () => {
+                  setCopying(true);
+                  void copy()
+                    .then(
+                      () => showToast(t('common.copied')),
+                      () => showToast(t('attach.copy_failed'), { variant: 'error' }),
+                    )
+                    .finally(() => setCopying(false));
+                },
+              },
+            ]
+          : []),
+        ...(save
+          ? [
+              {
+                key: 'save',
+                title: t('chat.actions.save'),
+                icon: (
+                  <Download
+                    size={CONTEXT_MENU_ICON_SIZE.pointer}
+                    color={c.text}
+                    strokeWidth={iconStrokeWidth.default}
+                  />
+                ),
+                onPress: () => {
+                  void save();
+                },
+              },
+            ]
+          : []),
+        ...(goToMessage
+          ? [
+              {
+                key: 'go-to-message',
+                title: t('media.go_to_message'),
+                icon: <ChatRound size={CONTEXT_MENU_ICON_SIZE.pointer} color={c.text} />,
+                onPress: goToMessage,
+              },
+            ]
+          : []),
+      ],
+    });
   }
 
   return (

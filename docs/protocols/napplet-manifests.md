@@ -4,13 +4,13 @@ PsstPsst reads NIP-5D kinds `35129` (named), `15129` (root), and `5129`
 (snapshot), including legacy single-file publications. The legacy reader follows
 the format transition documented by [napplet-soy](https://github.com/zeSchlausKwab/napplet-soy/blob/68ecb09c020097cbb4d45bdf344283e9becce038/docs/NIP5D-MIGRATION.md).
 
-| Field | Standalone | Legacy |
-| --- | --- | --- |
-| HTML hash | One two-element `x` tag | One `path` tag containing `/index.html` and its SHA-256 |
-| Description | Nonempty plain-text `content` | Optional `description` tag |
-| Required domains | Repeated `R` tags | Repeated `requires` tags |
-| Optional domains | Repeated `O` tags | None inferred |
-| Aggregate | Unused | Optional on roots/named apps; required on snapshots |
+| Field            | Standalone                    | Legacy                                                  |
+| ---------------- | ----------------------------- | ------------------------------------------------------- |
+| HTML hash        | One two-element `x` tag       | One `path` tag containing `/index.html` and its SHA-256 |
+| Description      | Nonempty plain-text `content` | Optional `description` tag                              |
+| Required domains | Repeated `R` tags             | Repeated `requires` tags                                |
+| Optional domains | Repeated `O` tags             | None inferred                                           |
+| Aggregate        | Unused                        | Optional on roots/named apps; required on snapshots     |
 
 A two-element `x` selects standalone validation. Otherwise, a `path` or
 aggregate-labelled `x` selects legacy validation. Selection precedes validation:

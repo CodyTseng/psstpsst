@@ -1,6 +1,6 @@
 {
   "reviewed": "2026-12-14",
-  "lockfileSha256": "f970b9c45b7c4dd6ef36321aed6e24c8f562111517d6fe9d18aa29b447053201",
+  "lockfileSha256": "5c59235e5e107fec65b1bc8857957084d02b75c076ff19c7b49e7c09080aadb6",
   "scope": "All locked non-development npm packages on all platforms, plus the shipped Electron runtime. Includes build utilities; not an exact binary inventory.",
   "packages": [
     {

@@ -101,10 +101,20 @@ describe('AddWalletScreen scanner handoff', () => {
 
   it('manual import sends the input to the vault service and clears the form', async () => {
     const connectionString = 'nostr+walletconnect://manual';
-    jest.mocked(addWallet).mockResolvedValueOnce({ id: 'wallet', lud16: null } as Awaited<ReturnType<typeof addWallet>>);
-    act(() => { renderer = create(<AddWalletScreen />); });
-    act(() => { renderer!.root.findByType(AppInput).props.onChangeText(connectionString); });
-    await act(async () => { await renderer!.root.findByType(AppButton).props.onPress(); });
+    jest
+      .mocked(addWallet)
+      .mockResolvedValueOnce({ id: 'wallet', lud16: null } as Awaited<
+        ReturnType<typeof addWallet>
+      >);
+    act(() => {
+      renderer = create(<AddWalletScreen />);
+    });
+    act(() => {
+      renderer!.root.findByType(AppInput).props.onChangeText(connectionString);
+    });
+    await act(async () => {
+      await renderer!.root.findByType(AppButton).props.onPress();
+    });
     expect(addWallet).toHaveBeenCalledWith('account', connectionString);
     expect(renderer!.root.findByType(AppInput).props.value).toBe('');
     expect(router.dismissTo).toHaveBeenCalledWith('/wallet');
@@ -112,9 +122,15 @@ describe('AddWalletScreen scanner handoff', () => {
 
   it('does not retain a submitted connection string after a failed import', async () => {
     jest.mocked(addWallet).mockRejectedValueOnce(new Error('Import failed'));
-    act(() => { renderer = create(<AddWalletScreen />); });
-    act(() => { renderer!.root.findByType(AppInput).props.onChangeText('nostr+walletconnect://manual'); });
-    await act(async () => { await renderer!.root.findByType(AppButton).props.onPress(); });
+    act(() => {
+      renderer = create(<AddWalletScreen />);
+    });
+    act(() => {
+      renderer!.root.findByType(AppInput).props.onChangeText('nostr+walletconnect://manual');
+    });
+    await act(async () => {
+      await renderer!.root.findByType(AppButton).props.onPress();
+    });
     expect(renderer!.root.findByType(AppInput).props.value).toBe('');
     expect(router.dismissTo).not.toHaveBeenCalled();
     expect(platform.confirmationDialog.notify).toHaveBeenCalled();

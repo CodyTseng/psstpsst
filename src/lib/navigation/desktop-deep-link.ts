@@ -15,8 +15,9 @@ export function normalizeDesktopDeepLink(value: string): string | null {
     return null;
   }
   // The main process only forwards the scheme registered by this app variant.
-  const appScheme = url.protocol === `${identities.production.scheme}:`
-    || url.protocol === `${identities.development.scheme}:`;
+  const appScheme =
+    url.protocol === `${identities.production.scheme}:` ||
+    url.protocol === `${identities.development.scheme}:`;
   if (!appScheme || url.username || url.password || url.port || url.hash) {
     return null;
   }

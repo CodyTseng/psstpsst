@@ -44,13 +44,10 @@ export async function getDevicePreference(
 /** Upsert a non-secret device preference in SQLite. */
 export async function setDevicePreference(key: string, value: string): Promise<void> {
   const updatedAt = Math.floor(Date.now() / 1000);
-  await db
-    .insert(devicePreferences)
-    .values({ key, value, updatedAt })
-    .onConflictDoUpdate({
-      target: devicePreferences.key,
-      set: { value, updatedAt },
-    });
+  await db.insert(devicePreferences).values({ key, value, updatedAt }).onConflictDoUpdate({
+    target: devicePreferences.key,
+    set: { value, updatedAt },
+  });
 }
 
 /** Persist an optimistic UI preference without exposing an unhandled rejection. */

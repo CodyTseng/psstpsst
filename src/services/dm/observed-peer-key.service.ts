@@ -24,7 +24,9 @@ class ObservedPeerKeyService {
   private writes = new Map<string, Promise<void>>();
   private listeners = new Set<(peerPubkey: string) => void>();
 
-  invalidateCache(): void { this.cache.clear(); }
+  invalidateCache(): void {
+    this.cache.clear();
+  }
 
   async resolve(peerPubkey: string): Promise<ObservedPeerKey | null> {
     if (this.cache.has(peerPubkey)) return this.cache.get(peerPubkey) ?? null;
@@ -41,9 +43,7 @@ class ObservedPeerKeyService {
     return this.remember({ ...observation, source: 'seal' });
   }
 
-  rememberKeyAnnouncement(
-    observation: Omit<RememberPeerKeyEvidence, 'source'>,
-  ): Promise<void> {
+  rememberKeyAnnouncement(observation: Omit<RememberPeerKeyEvidence, 'source'>): Promise<void> {
     return this.remember({ ...observation, source: 'kind-10044' });
   }
 
@@ -51,9 +51,7 @@ class ObservedPeerKeyService {
     if (!/^[0-9a-f]{64}$/i.test(observation.encryptionPubkey)) return;
     const key = observation.peerPubkey;
     const previousWrite = this.writes.get(key) ?? Promise.resolve();
-    const write = previousWrite
-      .catch(() => {})
-      .then(() => this.rememberSerial(key, observation));
+    const write = previousWrite.catch(() => {}).then(() => this.rememberSerial(key, observation));
     this.writes.set(key, write);
     try {
       await write;
@@ -77,10 +75,7 @@ class ObservedPeerKeyService {
     this.cache.set(peerPubkey, { ...existing, announcementCheckedAt: checkedAt });
   }
 
-  private async rememberSerial(
-    key: string,
-    observation: RememberPeerKeyEvidence,
-  ): Promise<void> {
+  private async rememberSerial(key: string, observation: RememberPeerKeyEvidence): Promise<void> {
     await this.resolve(observation.peerPubkey);
     const existing = this.cache.get(key);
     if (
@@ -89,7 +84,8 @@ class ObservedPeerKeyService {
         { orderAt: observation.evidenceCreatedAt, id: observation.evidenceId },
         { orderAt: existing.evidenceCreatedAt, id: existing.evidenceId },
       )
-    ) return;
+    )
+      return;
 
     const keyChanged = existing?.encryptionPubkey !== observation.encryptionPubkey;
 
@@ -106,8 +102,10 @@ class ObservedPeerKeyService {
         target: observedPeerEncryptionKeys.peerPubkey,
         setWhere: or(
           lt(observedPeerEncryptionKeys.evidenceCreatedAt, row.evidenceCreatedAt),
-          and(eq(observedPeerEncryptionKeys.evidenceCreatedAt, row.evidenceCreatedAt),
-            gt(observedPeerEncryptionKeys.evidenceId, row.evidenceId)),
+          and(
+            eq(observedPeerEncryptionKeys.evidenceCreatedAt, row.evidenceCreatedAt),
+            gt(observedPeerEncryptionKeys.evidenceId, row.evidenceId),
+          ),
         ),
         set: {
           encryptionPubkey: row.encryptionPubkey,
@@ -117,7 +115,9 @@ class ObservedPeerKeyService {
           announcementCheckedAt: row.announcementCheckedAt,
           observedAt: row.observedAt,
         },
-      }).returning().get();
+      })
+      .returning()
+      .get();
     if (!persisted) {
       this.cache.delete(key);
       await this.resolve(key);

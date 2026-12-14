@@ -1,16 +1,19 @@
-import { platform } from "@/platform";
-import type { IncomingShareItem } from "@/lib/share/incoming-share";
-import { validMediaDimensions, type MediaDimensions } from "@/lib/attachments/media-dim";
+import { platform } from '@/platform';
+import type { IncomingShareItem } from '@/lib/share/incoming-share';
+import { validMediaDimensions, type MediaDimensions } from '@/lib/attachments/media-dim';
 
-import { extFromName, mimeToExt } from "./attachment-store";
-import { getVideoMetadata } from "./video-poster.service";
+import { extFromName, mimeToExt } from './attachment-store';
+import { getVideoMetadata } from './video-poster.service';
 
 /** Resolve preview geometry once per file before its pending bubble is mounted. */
-async function readPreviewDimensions(localUri: string, mime: string): Promise<MediaDimensions | undefined> {
+async function readPreviewDimensions(
+  localUri: string,
+  mime: string,
+): Promise<MediaDimensions | undefined> {
   try {
-    const dimensions = mime.startsWith("image/")
+    const dimensions = mime.startsWith('image/')
       ? await platform.imageManipulator.getDimensions(localUri)
-      : mime.startsWith("video/")
+      : mime.startsWith('video/')
         ? await getVideoMetadata(localUri, { includeThumbhash: false })
         : undefined;
     return dimensions && validMediaDimensions(dimensions)
@@ -24,7 +27,7 @@ async function readPreviewDimensions(localUri: string, mime: string): Promise<Me
 
 async function incomingShareDir(): Promise<string> {
   const base = await platform.fileSystem.cacheDirectoryUri();
-  if (!base) throw new Error("FileSystem.cacheDirectory unavailable");
+  if (!base) throw new Error('FileSystem.cacheDirectory unavailable');
   return `${base}psstpsst-incoming-share/`;
 }
 
@@ -44,7 +47,7 @@ export async function stageIncomingShare(
 
   try {
     for (const item of items) {
-      if (item.kind === "text") {
+      if (item.kind === 'text') {
         staged.push(item);
         continue;
       }

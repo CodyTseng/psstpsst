@@ -59,4 +59,3 @@ export async function buildSigner(accountPubkey: string): Promise<Signer> {
     signerPayload: account.signerPayload,
   });
 }
-

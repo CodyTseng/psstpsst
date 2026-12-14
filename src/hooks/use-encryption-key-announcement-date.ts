@@ -7,13 +7,21 @@ import { KIND_ENCRYPTION_KEY_ANNOUNCEMENT } from '@/services/crypto/nip17-gift-w
 import { getEncryptionKeyAnnouncementCreatedAt } from '@/services/dm/encryption-key.service';
 
 /** Read the account's signed key announcement without starting a relay query. */
-export function useEncryptionKeyAnnouncementDate(accountPubkey: string | null): number | null | undefined {
+export function useEncryptionKeyAnnouncementDate(
+  accountPubkey: string | null,
+): number | null | undefined {
   const { data, error, isResolved } = useLiveQuery(
-    db.select({ event: replaceableEvents.event }).from(replaceableEvents).where(and(
-      eq(replaceableEvents.pubkey, accountPubkey ?? ''),
-      eq(replaceableEvents.kind, KIND_ENCRYPTION_KEY_ANNOUNCEMENT),
-      eq(replaceableEvents.dTag, ''),
-    )).limit(1),
+    db
+      .select({ event: replaceableEvents.event })
+      .from(replaceableEvents)
+      .where(
+        and(
+          eq(replaceableEvents.pubkey, accountPubkey ?? ''),
+          eq(replaceableEvents.kind, KIND_ENCRYPTION_KEY_ANNOUNCEMENT),
+          eq(replaceableEvents.dTag, ''),
+        ),
+      )
+      .limit(1),
     [accountPubkey],
     { enabled: !!accountPubkey },
   );

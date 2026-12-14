@@ -1,26 +1,31 @@
 package chat.psstpsst.app.cryptoaccelerator
 
-import expo.modules.securestore.SecureStoreModule
-import expo.modules.securestore.SecureStoreOptions
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
+import expo.modules.securestore.SecureStoreModule
+import expo.modules.securestore.SecureStoreOptions
 import java.io.File
-import java.security.MessageDigest
 import java.security.KeyStore
+import java.security.MessageDigest
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** Native-only ciphertext format and Keystore alias, disjoint from Expo SecureStore. */
 class NativeVaultStorage(context: Context) {
   private val directory = File(context.noBackupFilesDir, "psst_native_vault_v1").apply { check(mkdirs() || isDirectory) }
-  private fun entry(name: String) = AtomicFile(File(directory, MessageDigest.getInstance("SHA-256")
-    .digest(name.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }))
+  private fun entry(name: String) = AtomicFile(
+    File(
+      directory,
+      MessageDigest.getInstance("SHA-256")
+        .digest(name.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) },
+    ),
+  )
   private val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
 
   /** Migrate every owned legacy record before permitting vault work, including inactive accounts. */
@@ -45,9 +50,11 @@ class NativeVaultStorage(context: Context) {
     (keyStore.getKey(ALIAS, null) as? SecretKey)?.let { return it }
     check(create) { "Vault encryption key unavailable" }
     return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
-      init(KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-        .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-        .setKeySize(256).setRandomizedEncryptionRequired(true).build())
+      init(
+        KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+          .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+          .setKeySize(256).setRandomizedEncryptionRequired(true).build(),
+      )
       generateKey()
     }
   }
@@ -62,7 +69,11 @@ class NativeVaultStorage(context: Context) {
     cipher.init(Cipher.DECRYPT_MODE, key(false), GCMParameterSpec(128, bytes.copyOfRange(0, 12)))
     cipher.updateAAD(name.toByteArray(Charsets.UTF_8))
     val plaintext = cipher.doFinal(bytes, 12, bytes.size - 12)
-    return try { plaintext.toString(Charsets.UTF_8) } finally { plaintext.fill(0) }
+    return try {
+      plaintext.toString(Charsets.UTF_8)
+    } finally {
+      plaintext.fill(0)
+    }
   }
 
   @Synchronized
@@ -71,17 +82,28 @@ class NativeVaultStorage(context: Context) {
     cipher.init(Cipher.ENCRYPT_MODE, key(true))
     cipher.updateAAD(name.toByteArray(Charsets.UTF_8))
     val plaintext = value.toByteArray(Charsets.UTF_8)
-    val ciphertext = try { cipher.iv + cipher.doFinal(plaintext) } finally { plaintext.fill(0) }
+    val ciphertext = try {
+      cipher.iv + cipher.doFinal(plaintext)
+    } finally {
+      plaintext.fill(0)
+    }
     val entry = entry(name)
     val output = entry.startWrite()
     try {
       output.write(ciphertext)
       entry.finishWrite(output)
-    } catch (error: Exception) { entry.failWrite(output); throw error }
+    } catch (error: Exception) {
+      entry.failWrite(output)
+      throw error
+    }
   }
 
   @Synchronized
-  fun remove(name: String) { val entry = entry(name); entry.delete(); check(!entry.baseFile.exists()) { "Vault deletion failed" } }
+  fun remove(name: String) {
+    val entry = entry(name)
+    entry.delete()
+    check(!entry.baseFile.exists()) { "Vault deletion failed" }
+  }
 
   companion object {
     // SecureStore aliases start with their cipher name; JS cannot select this alias.

@@ -98,10 +98,7 @@ function focusSnippetOnMatch(snippet: string): string {
   const prefixChars = Array.from(prefix);
   if (prefixChars.length <= SNIPPET_CONTEXT_BEFORE) return snippet;
 
-  return (
-    `…${prefixChars.slice(-SNIPPET_CONTEXT_BEFORE).join('')}` +
-    snippet.slice(hitStart)
-  );
+  return `…${prefixChars.slice(-SNIPPET_CONTEXT_BEFORE).join('')}` + snippet.slice(hitStart);
 }
 
 /**

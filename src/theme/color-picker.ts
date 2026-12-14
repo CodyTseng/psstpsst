@@ -22,8 +22,8 @@ export const colorPickerLayout = {
 
 /** Static angular colour wheel: compute its small artwork once, not per render. */
 export const colorPickerWheelSegments = Array.from({ length: 72 }, (_, index) => {
-  const start = index * Math.PI / 36;
-  const end = (index + 1.1) * Math.PI / 36;
+  const start = (index * Math.PI) / 36;
+  const end = ((index + 1.1) * Math.PI) / 36;
   const hue = index * 5;
   return {
     hue,

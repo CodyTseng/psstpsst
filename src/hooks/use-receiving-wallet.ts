@@ -29,7 +29,10 @@ export function useReceivingWallet(accountPubkey: string | null) {
             setSettingReceivingWalletId(null);
             showToast(t('wallet.receiving_wallet_set'), { target: 'detail' });
           } catch {
-            void platform.confirmationDialog.notify({ title: t('wallet.receiving_wallet_failed'), okLabel: t('common.ok') });
+            void platform.confirmationDialog.notify({
+              title: t('wallet.receiving_wallet_failed'),
+              okLabel: t('common.ok'),
+            });
             setSettingReceivingWalletId(null);
           }
         })();

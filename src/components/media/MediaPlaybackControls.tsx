@@ -15,7 +15,11 @@ import Animated from 'react-native-reanimated';
 import { AppButton } from '@/components/common/AppButton';
 import { AppText } from '@/components/common/AppText';
 import { IconButton } from '@/components/common/IconButton';
-import { ContextMenu, CONTEXT_MENU_ICON_SIZE, type ContextMenuAnchor } from '@/components/common/ContextMenu';
+import {
+  ContextMenu,
+  CONTEXT_MENU_ICON_SIZE,
+  type ContextMenuAnchor,
+} from '@/components/common/ContextMenu';
 import { formatPlayerClock } from '@/lib/audio/voice';
 import { iconStrokeWidth } from '@/theme/icons';
 import { shadow, spacing, uiDensity, useThemeColors } from '@/theme';
@@ -33,30 +37,65 @@ export function MediaPlaybackControls({ player }: { player: VideoPlayer }) {
   const insets = useSafeAreaInsets();
   const { isPlaying } = useEvent(player, 'playingChange', { isPlaying: player.playing });
   const [duration, setDuration] = useState(player.duration);
-  const { visible, setVisible, screenReaderEnabled, interactionVersion, touchControls } = useMediaChrome();
+  const { visible, setVisible, screenReaderEnabled, interactionVersion, touchControls } =
+    useMediaChrome();
   const [interacting, setInteracting] = useState(false);
   const [speedMenu, setSpeedMenu] = useState<ContextMenuAnchor | null>(null);
   const speedButtonRef = useRef<View>(null);
-  function closeSpeedMenu() { setSpeedMenu(null); touchControls(); }
-  const startInteraction = () => { setInteracting(true); touchControls(); };
-  const endInteraction = () => { setInteracting(false); touchControls(); };
+  function closeSpeedMenu() {
+    setSpeedMenu(null);
+    touchControls();
+  }
+  const startInteraction = () => {
+    setInteracting(true);
+    touchControls();
+  };
+  const endInteraction = () => {
+    setInteracting(false);
+    touchControls();
+  };
   const [ended, setEnded] = useState(false);
   useEventListener(player, 'playToEnd', () => setEnded(true));
-  useEventListener(player, 'sourceLoad', (event) => { setDuration(event.duration); setEnded(false); });
+  useEventListener(player, 'sourceLoad', (event) => {
+    setDuration(event.duration);
+    setEnded(false);
+  });
   const { muted } = useEvent(player, 'mutedChange', { muted: player.muted });
-  const { playbackRate } = useEvent(player, 'playbackRateChange', { playbackRate: player.playbackRate });
+  const { playbackRate } = useEvent(player, 'playbackRateChange', {
+    playbackRate: player.playbackRate,
+  });
   const { status } = useEvent(player, 'statusChange', { status: player.status });
   const busy = status === 'loading' || (status === 'idle' && duration <= 0);
   useEffect(() => {
     if (!visible || !isPlaying || busy || interacting || speedMenu || screenReaderEnabled) return;
-    const timer = setTimeout(() => { setVisible(false); }, CONTROLS_IDLE_MS);
+    const timer = setTimeout(() => {
+      setVisible(false);
+    }, CONTROLS_IDLE_MS);
     return () => clearTimeout(timer);
-  }, [visible, isPlaying, busy, interacting, speedMenu, interactionVersion, screenReaderEnabled, setVisible]);
+  }, [
+    visible,
+    isPlaying,
+    busy,
+    interacting,
+    speedMenu,
+    interactionVersion,
+    screenReaderEnabled,
+    setVisible,
+  ]);
   useEventListener(player, 'playingChange', ({ isPlaying: playing }) => {
     if (!playing) touchControls();
   });
-  useEffect(() => () => { touchControls(); }, [touchControls]);
-  const iconProps = { size: uiDensity.headerActionIconSize, color: c.onOverlay, strokeWidth: iconStrokeWidth.default };
+  useEffect(
+    () => () => {
+      touchControls();
+    },
+    [touchControls],
+  );
+  const iconProps = {
+    size: uiDensity.headerActionIconSize,
+    color: c.onOverlay,
+    strokeWidth: iconStrokeWidth.default,
+  };
 
   return (
     <>
@@ -64,7 +103,9 @@ export function MediaPlaybackControls({ player }: { player: VideoPlayer }) {
         testID="media-controls-toggle"
         accessible={false}
         style={StyleSheet.absoluteFill}
-        onPress={() => { setVisible((value) => !value); }}
+        onPress={() => {
+          setVisible((value) => !value);
+        }}
       />
       <Animated.View
         layout={mediaChromeLayout}
@@ -83,8 +124,23 @@ export function MediaPlaybackControls({ player }: { player: VideoPlayer }) {
           pointerEvents: visible || screenReaderEnabled ? 'box-none' : 'none',
         }}
       >
-        <MediaProgress player={player} duration={duration} disabled={status === 'error' || player.isLive} onSeek={() => setEnded(false)} onInteractionStart={startInteraction} onInteractionEnd={endInteraction} />
-        <Animated.View layout={mediaChromeLayout} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
+        <MediaProgress
+          player={player}
+          duration={duration}
+          disabled={status === 'error' || player.isLive}
+          onSeek={() => setEnded(false)}
+          onInteractionStart={startInteraction}
+          onInteractionEnd={endInteraction}
+        />
+        <Animated.View
+          layout={mediaChromeLayout}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: spacing.sm,
+          }}
+        >
           <IconButton
             variant="overlay"
             size={uiDensity.headerActionSize}
@@ -94,14 +150,22 @@ export function MediaPlaybackControls({ player }: { player: VideoPlayer }) {
             onPress={() => {
               if (player.playing) player.pause();
               else {
-                if (!player.isLive && (ended || (player.duration > 0 && player.currentTime >= player.duration - SEEK_CONFIRMATION_TOLERANCE))) {
+                if (
+                  !player.isLive &&
+                  (ended ||
+                    (player.duration > 0 &&
+                      player.currentTime >= player.duration - SEEK_CONFIRMATION_TOLERANCE))
+                ) {
                   setEnded(false);
                   player.replay();
                 } else player.play();
               }
             }}
           />
-          <Animated.View layout={mediaChromeLayout} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <Animated.View
+            layout={mediaChromeLayout}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}
+          >
             <View ref={speedButtonRef} collapsable={false}>
               <AppButton
                 variant="overlay"
@@ -134,26 +198,56 @@ export function MediaPlaybackControls({ player }: { player: VideoPlayer }) {
           </Animated.View>
         </Animated.View>
       </Animated.View>
-      {speedMenu ? <ContextMenu
-        anchor={speedMenu}
-        align="end"
-        density="touch"
-        onClose={closeSpeedMenu}
-        items={PLAYBACK_RATES.map((rate) => ({
-          key: String(rate),
-          title: t('media.speed_value', { speed: rate }),
-          selected: rate === playbackRate,
-          icon: rate === playbackRate
-            ? <Check size={CONTEXT_MENU_ICON_SIZE.touch} color={c.text} strokeWidth={iconStrokeWidth.default} />
-            : <View style={{ width: CONTEXT_MENU_ICON_SIZE.touch, height: CONTEXT_MENU_ICON_SIZE.touch }} />,
-          onPress: () => { player.playbackRate = rate; },
-        }))}
-      /> : null}
+      {speedMenu ? (
+        <ContextMenu
+          anchor={speedMenu}
+          align="end"
+          density="touch"
+          onClose={closeSpeedMenu}
+          items={PLAYBACK_RATES.map((rate) => ({
+            key: String(rate),
+            title: t('media.speed_value', { speed: rate }),
+            selected: rate === playbackRate,
+            icon:
+              rate === playbackRate ? (
+                <Check
+                  size={CONTEXT_MENU_ICON_SIZE.touch}
+                  color={c.text}
+                  strokeWidth={iconStrokeWidth.default}
+                />
+              ) : (
+                <View
+                  style={{
+                    width: CONTEXT_MENU_ICON_SIZE.touch,
+                    height: CONTEXT_MENU_ICON_SIZE.touch,
+                  }}
+                />
+              ),
+            onPress: () => {
+              player.playbackRate = rate;
+            },
+          }))}
+        />
+      ) : null}
     </>
   );
 }
 
-function MediaProgress({ player, duration, disabled, onSeek, onInteractionStart, onInteractionEnd }: { player: VideoPlayer; duration: number; disabled: boolean; onSeek: () => void; onInteractionStart: () => void; onInteractionEnd: () => void }) {
+function MediaProgress({
+  player,
+  duration,
+  disabled,
+  onSeek,
+  onInteractionStart,
+  onInteractionEnd,
+}: {
+  player: VideoPlayer;
+  duration: number;
+  disabled: boolean;
+  onSeek: () => void;
+  onInteractionStart: () => void;
+  onInteractionEnd: () => void;
+}) {
   const { t } = useTranslation();
   const c = useThemeColors();
   const [position, setPosition] = useState(player.currentTime);
@@ -169,7 +263,10 @@ function MediaProgress({ player, duration, disabled, onSeek, onInteractionStart,
     if (resume) player.play();
   }
   useEventListener(player, 'timeUpdate', ({ currentTime }) => {
-    if (pendingSeek.current !== null && Math.abs(currentTime - pendingSeek.current) < SEEK_CONFIRMATION_TOLERANCE) {
+    if (
+      pendingSeek.current !== null &&
+      Math.abs(currentTime - pendingSeek.current) < SEEK_CONFIRMATION_TOLERANCE
+    ) {
       finishSeek(currentTime);
       return;
     }
@@ -179,7 +276,11 @@ function MediaProgress({ player, duration, disabled, onSeek, onInteractionStart,
   const canSeek = !disabled && Number.isFinite(duration) && duration > 0;
   const max = canSeek ? duration : 1;
   const total = Number.isFinite(duration) ? Math.max(0, duration) : 0;
-  const clockStyle: TextStyle = { ...shadow.mediaText, color: c.onOverlay, fontVariant: ['tabular-nums'] };
+  const clockStyle: TextStyle = {
+    ...shadow.mediaText,
+    color: c.onOverlay,
+    fontVariant: ['tabular-nums'],
+  };
   function startScrub() {
     if (!canSeek) return;
     onInteractionStart();
@@ -192,7 +293,9 @@ function MediaProgress({ player, duration, disabled, onSeek, onInteractionStart,
   }
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-      <AppText variant="caption" style={clockStyle}>{formatPlayerClock(position, total)}</AppText>
+      <AppText variant="caption" style={clockStyle}>
+        {formatPlayerClock(position, total)}
+      </AppText>
       <Animated.View layout={mediaChromeLayout} style={{ flex: 1 }}>
         <MediaSlider
           value={Math.min(max, Math.max(0, position))}
@@ -215,19 +318,25 @@ function MediaProgress({ player, duration, disabled, onSeek, onInteractionStart,
             if (resumeAfterScrub.current === null) startScrub();
             draft.current = next;
             pendingSeek.current = next;
-            player.scrubbingModeOptions = { ...player.scrubbingModeOptions, scrubbingModeEnabled: false };
+            player.scrubbingModeOptions = {
+              ...player.scrubbingModeOptions,
+              scrubbingModeEnabled: false,
+            };
             onSeek();
             onInteractionEnd();
             player.currentTime = next;
             setPosition(next);
             // Native seeks can complete asynchronously. Ignore stale ticks until
             // the player acknowledges the target instead of flashing the old time.
-            if (Math.abs(player.currentTime - next) < SEEK_CONFIRMATION_TOLERANCE) finishSeek(player.currentTime);
+            if (Math.abs(player.currentTime - next) < SEEK_CONFIRMATION_TOLERANCE)
+              finishSeek(player.currentTime);
           }}
         />
       </Animated.View>
       <Animated.View layout={mediaChromeLayout}>
-        <AppText variant="caption" style={clockStyle}>{formatPlayerClock(total)}</AppText>
+        <AppText variant="caption" style={clockStyle}>
+          {formatPlayerClock(total)}
+        </AppText>
       </Animated.View>
     </View>
   );

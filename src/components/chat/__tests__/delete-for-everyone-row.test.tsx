@@ -59,7 +59,9 @@ it('makes the whole row the switch and bounds a long, emphasized name', () => {
   expect(boldName.props).toMatchObject({ weight: 'bold', children: name });
   expect(row.findByType(Toggle).props.onValueChange).toBeUndefined();
 
-  act(() => { row.props.onPress(); });
+  act(() => {
+    row.props.onPress();
+  });
   expect(onValueChange).toHaveBeenCalledWith(true);
   act(() => renderer!.unmount());
 });

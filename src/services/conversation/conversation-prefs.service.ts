@@ -5,8 +5,15 @@ import { db, type Database } from '@/db/client';
 import { conversations } from '@/db/schema';
 import { PINNED_D } from '@/lib/nostr/pinned-users';
 import { groupConversationKey, isValidGroupId } from '@/lib/nostr/group-messaging';
-import { canApplyConfigurationEvent, retireSupersededPinnedSet } from '../relay/configuration-publish.service';
-import { markPrivateListDirty, queuePrivateListPublication, readPrivateListState } from '../relay/private-list-sync.service';
+import {
+  canApplyConfigurationEvent,
+  retireSupersededPinnedSet,
+} from '../relay/configuration-publish.service';
+import {
+  markPrivateListDirty,
+  queuePrivateListPublication,
+  readPrivateListState,
+} from '../relay/private-list-sync.service';
 import type { Signer } from '../signer/signer.interface';
 
 /**
@@ -38,21 +45,20 @@ async function collectMutedConversations(
       groupId: conversations.groupId,
     })
     .from(conversations)
-    .where(
-      and(
-        eq(conversations.accountPubkey, accountPubkey),
-        eq(conversations.muted, true),
-      ),
-    );
+    .where(and(eq(conversations.accountPubkey, accountPubkey), eq(conversations.muted, true)));
   return rows;
 }
 
 function queueMutedSet(accountPubkey: string, signer?: Signer): void {
   queuePrivateListPublication({
-    accountPubkey, dTag: MUTED_D, title: MUTED_TITLE, signer,
-    readTags: async (tx) => (await collectMutedConversations(accountPubkey, tx)).map((item) =>
-      item.groupId != null ? ['h', item.groupId] : ['p', item.conversationKey],
-    ),
+    accountPubkey,
+    dTag: MUTED_D,
+    title: MUTED_TITLE,
+    signer,
+    readTags: async (tx) =>
+      (await collectMutedConversations(accountPubkey, tx)).map((item) =>
+        item.groupId != null ? ['h', item.groupId] : ['p', item.conversationKey],
+      ),
   });
 }
 
@@ -100,8 +106,11 @@ export async function setConversationMuted(
 }
 
 function directRelayConversations(accountPubkey: string) {
-  return and(eq(conversations.accountPubkey, accountPubkey),
-    eq(conversations.deliveryKind, 'relay'), isNull(conversations.groupId));
+  return and(
+    eq(conversations.accountPubkey, accountPubkey),
+    eq(conversations.deliveryKind, 'relay'),
+    isNull(conversations.groupId),
+  );
 }
 
 function isPinnedPubkey(key: string) {
@@ -109,20 +118,33 @@ function isPinnedPubkey(key: string) {
 }
 
 async function readPinnedKeys(accountPubkey: string, tx: Database): Promise<string[]> {
-  const rows = await tx.select({ key: conversations.conversationKey }).from(conversations)
+  const rows = await tx
+    .select({ key: conversations.conversationKey })
+    .from(conversations)
     .where(and(directRelayConversations(accountPubkey), eq(conversations.pinned, true)))
     .orderBy(conversations.conversationKey);
   return rows.map(({ key }) => key).filter(isPinnedPubkey);
 }
 
 export async function hasLegacyPinnedUsers(accountPubkey: string): Promise<boolean> {
-  return db.transaction(async (tx) => !(await readPrivateListState(accountPubkey, PINNED_D, tx)) &&
-    (await readPinnedKeys(accountPubkey, tx)).length > 0);
+  return db.transaction(
+    async (tx) =>
+      !(await readPrivateListState(accountPubkey, PINNED_D, tx)) &&
+      (await readPinnedKeys(accountPubkey, tx)).length > 0,
+  );
 }
 
-export function queuePinnedSet(accountPubkey: string, signer?: Signer, seedWhenAbsent = false): void {
+export function queuePinnedSet(
+  accountPubkey: string,
+  signer?: Signer,
+  seedWhenAbsent = false,
+): void {
   queuePrivateListPublication({
-    accountPubkey, dTag: PINNED_D, title: PINNED_TITLE, signer, seedWhenAbsent,
+    accountPubkey,
+    dTag: PINNED_D,
+    title: PINNED_TITLE,
+    signer,
+    seedWhenAbsent,
     readTags: async (tx) => (await readPinnedKeys(accountPubkey, tx)).map((key) => ['p', key]),
   });
 }
@@ -134,28 +156,48 @@ export async function setConversationPinned(
   pinned: boolean,
 ): Promise<void> {
   const shouldPublish = await db.transaction(async (tx) => {
-    const [row] = await tx.update(conversations).set({ pinned })
-      .where(and(
-        eq(conversations.accountPubkey, accountPubkey),
-        eq(conversations.conversationKey, conversationKey),
-        eq(conversations.pinned, !pinned),
-      )).returning({ deliveryKind: conversations.deliveryKind, groupId: conversations.groupId });
-    if (row?.deliveryKind !== 'relay' || row.groupId !== null || !isPinnedPubkey(conversationKey)) return false;
+    const [row] = await tx
+      .update(conversations)
+      .set({ pinned })
+      .where(
+        and(
+          eq(conversations.accountPubkey, accountPubkey),
+          eq(conversations.conversationKey, conversationKey),
+          eq(conversations.pinned, !pinned),
+        ),
+      )
+      .returning({ deliveryKind: conversations.deliveryKind, groupId: conversations.groupId });
+    if (row?.deliveryKind !== 'relay' || row.groupId !== null || !isPinnedPubkey(conversationKey))
+      return false;
     await markPrivateListDirty(accountPubkey, PINNED_D, tx);
     return true;
   });
   if (shouldPublish) queuePinnedSet(accountPubkey);
 }
 
-export async function applyPinnedEvent(accountPubkey: string, event: Event | null, signer: Signer): Promise<void> {
-  if (!event || event.pubkey !== accountPubkey || event.kind !== KIND_FOLLOW_SET ||
-    event.tags.find(([name]) => name === 'd')?.[1] !== PINNED_D || !signer.nip44Decrypt) return;
+export async function applyPinnedEvent(
+  accountPubkey: string,
+  event: Event | null,
+  signer: Signer,
+): Promise<void> {
+  if (
+    !event ||
+    event.pubkey !== accountPubkey ||
+    event.kind !== KIND_FOLLOW_SET ||
+    event.tags.find(([name]) => name === 'd')?.[1] !== PINNED_D ||
+    !signer.nip44Decrypt
+  )
+    return;
   if (!(await canApplyConfigurationEvent(accountPubkey, KIND_FOLLOW_SET, PINNED_D, event))) return;
 
   let keys: string[];
   try {
     const tags: unknown = JSON.parse(await signer.nip44Decrypt(accountPubkey, event.content));
-    if (!Array.isArray(tags) || !tags.every((tag) => Array.isArray(tag) && tag.every((part) => typeof part === 'string'))) return;
+    if (
+      !Array.isArray(tags) ||
+      !tags.every((tag) => Array.isArray(tag) && tag.every((part) => typeof part === 'string'))
+    )
+      return;
     if (tags.some(([name, key]) => name === 'p' && !isPinnedPubkey(key))) return;
     keys = [...new Set<string>(tags.filter(([name]) => name === 'p').map(([, key]) => key))];
   } catch {
@@ -165,50 +207,76 @@ export async function applyPinnedEvent(accountPubkey: string, event: Event | nul
   const remote = new Set(keys);
   const now = Math.floor(Date.now() / 1000);
   await db.transaction(async (tx) => {
-    if (!(await canApplyConfigurationEvent(accountPubkey, KIND_FOLLOW_SET, PINNED_D, event, tx))) return;
+    if (!(await canApplyConfigurationEvent(accountPubkey, KIND_FOLLOW_SET, PINNED_D, event, tx)))
+      return;
     await retireSupersededPinnedSet(accountPubkey, event, tx);
     const local = new Set(await readPinnedKeys(accountPubkey, tx));
     const toClear = [...local].filter((key) => !remote.has(key));
     const toPin = keys.filter((key) => !local.has(key));
     for (let offset = 0; offset < toClear.length; offset += 100) {
-      await tx.update(conversations).set({ pinned: false }).where(and(
-        directRelayConversations(accountPubkey), inArray(conversations.conversationKey, toClear.slice(offset, offset + 100)),
-      ));
+      await tx
+        .update(conversations)
+        .set({ pinned: false })
+        .where(
+          and(
+            directRelayConversations(accountPubkey),
+            inArray(conversations.conversationKey, toClear.slice(offset, offset + 100)),
+          ),
+        );
     }
     for (let offset = 0; offset < toPin.length; offset += 100) {
-      await tx.insert(conversations).values(toPin.slice(offset, offset + 100).map((conversationKey) => ({
-        accountPubkey, conversationKey, pinned: true, deleted: true,
-        createdAt: now, createdOrderAt: now * 1000, updatedAt: now, updatedOrderAt: now * 1000,
-      }))).onConflictDoUpdate({
-        target: [conversations.accountPubkey, conversations.conversationKey],
-        set: { pinned: true },
-        setWhere: directRelayConversations(accountPubkey),
-      });
+      await tx
+        .insert(conversations)
+        .values(
+          toPin.slice(offset, offset + 100).map((conversationKey) => ({
+            accountPubkey,
+            conversationKey,
+            pinned: true,
+            deleted: true,
+            createdAt: now,
+            createdOrderAt: now * 1000,
+            updatedAt: now,
+            updatedOrderAt: now * 1000,
+          })),
+        )
+        .onConflictDoUpdate({
+          target: [conversations.accountPubkey, conversations.conversationKey],
+          set: { pinned: true },
+          setWhere: directRelayConversations(accountPubkey),
+        });
     }
   });
 }
 
 /** Resolve legacy hashes only against this account's known raw group ids.
  * If any id is unavailable, leave the old snapshot intact and retry on sync. */
-async function migrateMutedTags(accountPubkey: string, tags: string[][]): Promise<string[][] | null> {
+async function migrateMutedTags(
+  accountPubkey: string,
+  tags: string[][],
+): Promise<string[][] | null> {
   const legacyKeys = [...new Set(tags.filter((tag) => tag[0] === 'g').map((tag) => tag[1]))];
   if (!legacyKeys.length) return tags;
   const groupIds = new Map<string, string>();
   // Bound SQLite parameters; migration never scans message history.
   for (let offset = 0; offset < legacyKeys.length; offset += 400) {
-    const rows = await db.select({
-      conversationKey: conversations.conversationKey,
-      groupId: conversations.groupId,
-    }).from(conversations).where(and(
-      eq(conversations.accountPubkey, accountPubkey),
-      inArray(conversations.conversationKey, legacyKeys.slice(offset, offset + 400)),
-    ));
+    const rows = await db
+      .select({
+        conversationKey: conversations.conversationKey,
+        groupId: conversations.groupId,
+      })
+      .from(conversations)
+      .where(
+        and(
+          eq(conversations.accountPubkey, accountPubkey),
+          inArray(conversations.conversationKey, legacyKeys.slice(offset, offset + 400)),
+        ),
+      );
     for (const row of rows) {
       if (isValidGroupId(row.groupId)) groupIds.set(row.conversationKey, row.groupId);
     }
   }
   if (legacyKeys.some((key) => !groupIds.has(key))) return null;
-  return tags.map((tag) => tag[0] === 'g' ? ['h', groupIds.get(tag[1])!, ...tag.slice(2)] : tag);
+  return tags.map((tag) => (tag[0] === 'g' ? ['h', groupIds.get(tag[1])!, ...tag.slice(2)] : tag));
 }
 
 /**
@@ -234,9 +302,11 @@ export async function applyMutedEvent(
   try {
     const json = await signer.nip44Decrypt(accountPubkey, event.content);
     const decoded: unknown = JSON.parse(json);
-    if (!Array.isArray(decoded) || decoded.some((tag) =>
-      !Array.isArray(tag) || tag.some((part) => typeof part !== 'string'),
-    )) return;
+    if (
+      !Array.isArray(decoded) ||
+      decoded.some((tag) => !Array.isArray(tag) || tag.some((part) => typeof part !== 'string'))
+    )
+      return;
     const tags = decoded as string[][];
     migrated = tags.some((tag) => tag[0] === 'g');
     const converted = await migrateMutedTags(accountPubkey, tags);
@@ -252,7 +322,8 @@ export async function applyMutedEvent(
   // Only p values are conversation keys; h values become hashed local keys.
   const keys = Array.from(new Set([...directKeys, ...groupKeys]));
   const applied = await db.transaction(async (tx) => {
-    if (!(await canApplyConfigurationEvent(accountPubkey, KIND_FOLLOW_SET, MUTED_D, event, tx))) return false;
+    if (!(await canApplyConfigurationEvent(accountPubkey, KIND_FOLLOW_SET, MUTED_D, event, tx)))
+      return false;
     // Clear mute on every row not in the remote set (an empty set clears all).
     await tx
       .update(conversations)
@@ -306,7 +377,10 @@ export async function applyMutedEvent(
     // Converted tags are already plaintext; their publication is independent of
     // reconciliation. Subsequent user edits read the current local mute model.
     queuePrivateListPublication({
-      accountPubkey, dTag: MUTED_D, title: MUTED_TITLE, signer,
+      accountPubkey,
+      dTag: MUTED_D,
+      title: MUTED_TITLE,
+      signer,
       readTags: async () => privateTags,
       eventTags: event.tags,
       sourceEventId: event.id,

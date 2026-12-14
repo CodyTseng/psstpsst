@@ -4,10 +4,7 @@ import { db } from '@/db/client';
 import { conversations, savedGroups } from '@/db/schema';
 import { isValidGroupId } from '@/lib/nostr/group-messaging';
 
-import {
-  markContactsDirty,
-  queueContactSetPublication,
-} from '../contact/contact.service';
+import { markContactsDirty, queueContactSetPublication } from '../contact/contact.service';
 import type { Signer } from '../signer/signer.interface';
 
 export async function setGroupSaved(
@@ -20,11 +17,7 @@ export async function setGroupSaved(
   await db.transaction(async (tx) => {
     await markContactsDirty(accountPubkey, tx);
     if (saved) {
-      await tx
-        .insert(savedGroups)
-        .values({ accountPubkey, groupId })
-        .onConflictDoNothing()
-        .run();
+      await tx.insert(savedGroups).values({ accountPubkey, groupId }).onConflictDoNothing().run();
       await tx
         .update(conversations)
         .set({
@@ -32,19 +25,13 @@ export async function setGroupSaved(
           hasReplied: true,
         })
         .where(
-          and(
-            eq(conversations.accountPubkey, accountPubkey),
-            eq(conversations.groupId, groupId),
-          ),
+          and(eq(conversations.accountPubkey, accountPubkey), eq(conversations.groupId, groupId)),
         )
         .run();
     } else {
       await tx
         .delete(savedGroups)
-        .where(and(
-          eq(savedGroups.accountPubkey, accountPubkey),
-          eq(savedGroups.groupId, groupId),
-        ));
+        .where(and(eq(savedGroups.accountPubkey, accountPubkey), eq(savedGroups.groupId, groupId)));
     }
   });
   queueContactSetPublication(accountPubkey, options.signer);

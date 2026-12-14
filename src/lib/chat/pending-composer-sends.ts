@@ -44,10 +44,7 @@ export class PendingComposerSends {
 
   private dispatch(handler: Send, entry: PendingSend): void {
     try {
-      Promise.resolve(handler(entry.text, entry.customEmojis)).then(
-        entry.resolve,
-        entry.reject,
-      );
+      Promise.resolve(handler(entry.text, entry.customEmojis)).then(entry.resolve, entry.reject);
     } catch (error) {
       entry.reject(error);
     }

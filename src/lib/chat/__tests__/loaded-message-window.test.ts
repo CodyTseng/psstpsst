@@ -3,11 +3,25 @@ import { LoadedMessageWindowCache } from '../loaded-message-window';
 
 type Row = typeof messages.$inferSelect;
 const row = (orderAt: number, overrides: Partial<Row> = {}): Row => ({
-  deleted: false, disappearAfterSeconds: null, expiresAt: null,
-  accountPubkey: 'account', conversationKey: 'conversation', id: `id-${orderAt}`,
-  senderPubkey: 'peer', kind: 14, content: '', createdAt: 1, orderAt,
-  replyToId: null, subject: null, tags: [], rumor: {} as Row['rumor'],
-  deliveryStatus: null, deliveryError: null, sourceRelays: null, ...overrides,
+  deleted: false,
+  disappearAfterSeconds: null,
+  expiresAt: null,
+  accountPubkey: 'account',
+  conversationKey: 'conversation',
+  id: `id-${orderAt}`,
+  senderPubkey: 'peer',
+  kind: 14,
+  content: '',
+  createdAt: 1,
+  orderAt,
+  replyToId: null,
+  subject: null,
+  tags: [],
+  rumor: {} as Row['rumor'],
+  deliveryStatus: null,
+  deliveryError: null,
+  sourceRelays: null,
+  ...overrides,
 });
 
 describe('loaded message windows', () => {
@@ -63,7 +77,12 @@ describe('loaded message windows', () => {
     const newer = cache.read([row(5), ...middle, row(110)]);
     const both = cache.read([row(1), row(5), ...middle, row(110), row(120)]);
     expect([first.origin, older.origin, newer.origin, both.origin]).toEqual([0, -1, -1, -2]);
-    expect([first.position('id-10'), older.position('id-10'), newer.position('id-10'), both.position('id-10')]).toEqual([0, 1, 1, 2]);
+    expect([
+      first.position('id-10'),
+      older.position('id-10'),
+      newer.position('id-10'),
+      both.position('id-10'),
+    ]).toEqual([0, 1, 1, 2]);
     expect(first.has('id-5')).toBe(false);
     expect(older.has('id-110')).toBe(false);
     expect(both.position('id-120')).toBe(103);
@@ -105,7 +124,10 @@ describe('loaded message windows', () => {
     expect(original.position('id-85')).toBe(84);
     expect(original.position('id-86')).toBe(85);
     expect(original.has(late.id)).toBe(false);
-    const expanded = cache.read([...refreshed, ...Array.from({ length: 65 }, (_, index) => row(index + 101))]);
+    const expanded = cache.read([
+      ...refreshed,
+      ...Array.from({ length: 65 }, (_, index) => row(index + 101)),
+    ]);
     expect(expanded.position(late.id)).toBe(89);
     expect(expanded.position('id-86')).toBe(84);
   });
@@ -136,7 +158,10 @@ describe('loaded message windows', () => {
   it('isolates attachment membership and self boundaries across snapshots', () => {
     const cache = new LoadedMessageWindowCache((message) => message.senderPubkey === 'self');
     const original = cache.read([row(1)]);
-    const next = cache.read([row(1), row(2, { kind: 15, content: 'file-url', senderPubkey: 'self' })]);
+    const next = cache.read([
+      row(1),
+      row(2, { kind: 15, content: 'file-url', senderPubkey: 'self' }),
+    ]);
     expect(original.hasAttachment('file-url', 1)).toBe(false);
     expect(original.lastSelf).toBeNull();
     expect(next.hasAttachment('file-url', 1)).toBe(false);

@@ -5,7 +5,13 @@ import type { SharedValue } from 'react-native-reanimated';
 /** Retain the transparent envelope after feedback disappears. The composer
  * offsets its height, so removing content never shifts the viewport or input.
  * Keeping feedback inside the composer bounds also preserves Android taps. */
-export function ChatComposerFeedbackSlot({ children, height, onHeightChange, occlusion, occlusionAdjustment = 0 }: {
+export function ChatComposerFeedbackSlot({
+  children,
+  height,
+  onHeightChange,
+  occlusion,
+  occlusionAdjustment = 0,
+}: {
   children?: ReactNode;
   height: number;
   onHeightChange: (height: number) => void;
@@ -19,7 +25,12 @@ export function ChatComposerFeedbackSlot({ children, height, onHeightChange, occ
   }, [contentHeight, occlusion, occlusionAdjustment]);
   return (
     <View
-      style={{ minHeight: height, justifyContent: 'flex-end', zIndex: 1, pointerEvents: 'box-none' }}
+      style={{
+        minHeight: height,
+        justifyContent: 'flex-end',
+        zIndex: 1,
+        pointerEvents: 'box-none',
+      }}
       onLayout={(event) => onHeightChange(Math.max(height, event.nativeEvent.layout.height))}
     >
       {occlusion ? (
@@ -29,7 +40,9 @@ export function ChatComposerFeedbackSlot({ children, height, onHeightChange, occ
         >
           {children}
         </View>
-      ) : children}
+      ) : (
+        children
+      )}
     </View>
   );
 }

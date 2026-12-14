@@ -11,10 +11,7 @@ function snapshotKey(accountPubkey: string, conversationKey: string): string {
 /** Remember one already-resolved conversation row for transition-time chrome. */
 export function rememberConversationSnapshot(snapshot: ConversationSnapshot): void {
   if (!snapshot.accountPubkey || !snapshot.conversationKey) return;
-  snapshotCache.set(
-    snapshotKey(snapshot.accountPubkey, snapshot.conversationKey),
-    snapshot,
-  );
+  snapshotCache.set(snapshotKey(snapshot.accountPubkey, snapshot.conversationKey), snapshot);
 }
 
 /** Memory-only lookup. Never falls back to SQLite during a navigation render. */

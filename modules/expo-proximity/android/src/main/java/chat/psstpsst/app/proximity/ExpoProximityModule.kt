@@ -22,8 +22,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.ParcelUuid
 import android.os.SystemClock
-import android.util.Log
 import android.util.Base64
+import android.util.Log
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -397,8 +397,11 @@ class ExpoProximityModule : Module() {
     val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(SERVICE_UUID)).build()
     val settings = ScanSettings.Builder()
       .setScanMode(
-        if (durationMs <= 0) ScanSettings.SCAN_MODE_LOW_LATENCY
-        else ScanSettings.SCAN_MODE_LOW_POWER,
+        if (durationMs <= 0) {
+          ScanSettings.SCAN_MODE_LOW_LATENCY
+        } else {
+          ScanSettings.SCAN_MODE_LOW_POWER
+        },
       )
       .setCallbackType(ScanSettings.CALLBACK_TYPE_ALL_MATCHES)
       .build()
@@ -451,7 +454,10 @@ class ExpoProximityModule : Module() {
           val context = appContext.reactContext ?: return@enqueue
           try {
             gatts[endpoint] = result.device.connectGatt(
-              context, false, clientCallback, android.bluetooth.BluetoothDevice.TRANSPORT_LE,
+              context,
+              false,
+              clientCallback,
+              android.bluetooth.BluetoothDevice.TRANSPORT_LE,
             )
           } catch (error: Exception) {
             Log.w("PsstNearby", "BLE discovery connection could not start", error)
@@ -633,26 +639,22 @@ class ExpoProximityModule : Module() {
     gatt: BluetoothGatt,
     descriptor: BluetoothGattDescriptor,
     value: ByteArray,
-  ): Boolean {
-    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-      gatt.writeDescriptor(descriptor, value) == BluetoothGatt.GATT_SUCCESS
-    } else {
-      @Suppress("DEPRECATION")
-      run {
-        descriptor.value = value
-        gatt.writeDescriptor(descriptor)
-      }
+  ): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    gatt.writeDescriptor(descriptor, value) == BluetoothGatt.GATT_SUCCESS
+  } else {
+    @Suppress("DEPRECATION")
+    run {
+      descriptor.value = value
+      gatt.writeDescriptor(descriptor)
     }
   }
 
   /** Recent Android versions reject oversized characteristic values by throwing
    * on the caller thread instead of reporting a failed GATT status. */
-  private inline fun safelyStartGattOperation(operation: () -> Boolean): Boolean {
-    return try {
-      operation()
-    } catch (_: IllegalArgumentException) {
-      false
-    }
+  private inline fun safelyStartGattOperation(operation: () -> Boolean): Boolean = try {
+    operation()
+  } catch (_: IllegalArgumentException) {
+    false
   }
 
   private fun writeNext(endpoint: String, gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic) {
@@ -884,7 +886,9 @@ class ExpoProximityModule : Module() {
       if (
         inbound.size >= MAXIMUM_INBOUND_MESSAGES ||
         endpointAssemblies >= MAXIMUM_INBOUND_MESSAGES_PER_ENDPOINT
-      ) return
+      ) {
+        return
+      }
       InboundAssembly(endpoint = endpoint, total = total, updatedAtMs = now)
     }
     val endpointBytes = inbound.values.sumOf { if (it.endpoint == endpoint) it.byteCount else 0 }

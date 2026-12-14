@@ -15,7 +15,12 @@ jest.mock('react-native-reanimated', () => ({
   useReducedMotion: () => false,
   useSharedValue: (value: number) => {
     const { useRef } = jest.requireActual('react');
-    return useRef({ value, set(next: number) { this.value = next; } }).current;
+    return useRef({
+      value,
+      set(next: number) {
+        this.value = next;
+      },
+    }).current;
   },
   useAnimatedStyle: (callback: () => unknown) => callback(),
   // Leave fade-out visually in progress to verify interaction stops immediately.
@@ -24,9 +29,15 @@ jest.mock('react-native-reanimated', () => ({
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 // Avoid Expo's lazy native fetch implementation in this DOM-only test.
-Object.defineProperty(globalThis, 'fetch', { configurable: true, writable: true, value: jest.fn() });
+Object.defineProperty(globalThis, 'fetch', {
+  configurable: true,
+  writable: true,
+  value: jest.fn(),
+});
 type DomRoot = { render(node: ReactNode): void; unmount(): void };
-const { createRoot } = jest.requireActual<{ createRoot(container: Element): DomRoot }>('react-dom/client');
+const { createRoot } = jest.requireActual<{ createRoot(container: Element): DomRoot }>(
+  'react-dom/client',
+);
 
 describe('MessageScrollControl web accessibility', () => {
   let container: HTMLDivElement;
@@ -44,11 +55,13 @@ describe('MessageScrollControl web accessibility', () => {
 
   it('makes descendants inert and aria-hidden through the real RN Web View during fade-out', () => {
     const ref = createRef<MessageScrollControlHandle>();
-    act(() => root.render(
-      <MessageScrollControl ref={ref} pinned={false} bottomInset={0}>
-        <button type="button">Jump to latest</button>
-      </MessageScrollControl>,
-    ));
+    act(() =>
+      root.render(
+        <MessageScrollControl ref={ref} pinned={false} bottomInset={0}>
+          <button type="button">Jump to latest</button>
+        </MessageScrollControl>,
+      ),
+    );
     const wrapper = container.firstElementChild as HTMLElement;
     const button = container.querySelector('button')!;
     expect(wrapper.hasAttribute('inert')).toBe(true);
@@ -75,11 +88,13 @@ describe('MessageScrollControl web accessibility', () => {
 
   it('leaves a pinned unread action available to keyboard navigation', () => {
     const ref = createRef<MessageScrollControlHandle>();
-    act(() => root.render(
-      <MessageScrollControl ref={ref} pinned bottomInset={48}>
-        <button type="button">Jump to unread</button>
-      </MessageScrollControl>,
-    ));
+    act(() =>
+      root.render(
+        <MessageScrollControl ref={ref} pinned bottomInset={48}>
+          <button type="button">Jump to unread</button>
+        </MessageScrollControl>,
+      ),
+    );
     const wrapper = container.firstElementChild as HTMLElement;
     expect(wrapper.style.bottom).toBe('54px');
     expect(wrapper.hasAttribute('inert')).toBe(false);

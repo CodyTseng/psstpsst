@@ -16,10 +16,7 @@ import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/Scre
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { SortableUrlList } from '@/components/common/SortableUrlList';
 import { DEFAULT_BLOSSOM_SERVERS, normalizeBlossomUrl } from '@/lib/nostr/blossom-url';
-import {
-  loadAccountMediaServers,
-  saveMediaServers,
-} from '@/services/files/media-server.service';
+import { loadAccountMediaServers, saveMediaServers } from '@/services/files/media-server.service';
 import { useActiveAccount } from '@/stores/active-account.store';
 import { useSettingsAutosave } from '@/hooks/use-settings-autosave';
 import { iconStrokeWidth } from '@/theme/icons';
@@ -38,13 +35,21 @@ function MediaServersForm({ accountPubkey }: { accountPubkey: string | null }) {
   const [newServer, setNewServer] = useState('');
   const [error, setError] = useState<string | null>(null);
   const loadServers = useCallback(
-    () => accountPubkey ? loadAccountMediaServers(accountPubkey) : Promise.resolve([]),
+    () => (accountPubkey ? loadAccountMediaServers(accountPubkey) : Promise.resolve([])),
     [accountPubkey],
   );
-  const { urls: servers, saveFailed, persist, loadError, retryLoad } = useSettingsAutosave(
+  const {
+    urls: servers,
+    saveFailed,
+    persist,
+    loadError,
+    retryLoad,
+  } = useSettingsAutosave(
     'blossom',
     accountPubkey ? loadServers : null,
-    async (next) => { if (accountPubkey) await saveMediaServers(accountPubkey, next); },
+    async (next) => {
+      if (accountPubkey) await saveMediaServers(accountPubkey, next);
+    },
     t('media_servers.save_error'),
   );
 
@@ -83,15 +88,24 @@ function MediaServersForm({ accountPubkey }: { accountPubkey: string | null }) {
 
   if (!accountPubkey || !servers) {
     return (
-      <AppScreen edges={['bottom']}
-        floatingHeader={
-          <ScreenHeader title={t('media_servers.title')} />
-        }
+      <AppScreen
+        edges={['bottom']}
+        floatingHeader={<ScreenHeader title={t('media_servers.title')} />}
       >
-        {loadError && <View style={{ padding: spacing.lg, paddingTop: titleClearance + spacing.sm, gap: spacing.sm }}>
-          <AppText variant="body" tone="danger">{t('error.unexpected_title')}</AppText>
-          <AppButton label={t('common.retry')} onPress={retryLoad} />
-        </View>}
+        {loadError && (
+          <View
+            style={{
+              padding: spacing.lg,
+              paddingTop: titleClearance + spacing.sm,
+              gap: spacing.sm,
+            }}
+          >
+            <AppText variant="body" tone="danger">
+              {t('error.unexpected_title')}
+            </AppText>
+            <AppButton label={t('common.retry')} onPress={retryLoad} />
+          </View>
+        )}
       </AppScreen>
     );
   }
@@ -99,10 +113,9 @@ function MediaServersForm({ accountPubkey }: { accountPubkey: string | null }) {
   const recommendedServers = DEFAULT_BLOSSOM_SERVERS.filter((server) => !servers.includes(server));
 
   return (
-    <AppScreen edges={['bottom']}
-      floatingHeader={
-        <ScreenHeader title={t('media_servers.title')} />
-      }
+    <AppScreen
+      edges={['bottom']}
+      floatingHeader={<ScreenHeader title={t('media_servers.title')} />}
     >
       <AppFormScrollView
         contentContainerStyle={{
@@ -121,7 +134,9 @@ function MediaServersForm({ accountPubkey }: { accountPubkey: string | null }) {
           <AppCard style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>
             <ServerSquare size={uiDensity.headerActionIconSize} color={c.textMuted} />
             <View style={{ flex: 1, gap: spacing.xs }}>
-              <AppText variant="body" weight="medium">{t('media_servers.empty_title')}</AppText>
+              <AppText variant="body" weight="medium">
+                {t('media_servers.empty_title')}
+              </AppText>
               <AppText variant="caption" tone="muted">
                 {t('media_servers.empty_warning')}
               </AppText>
@@ -170,21 +185,36 @@ function MediaServersForm({ accountPubkey }: { accountPubkey: string | null }) {
           <View style={{ gap: spacing.sm }}>
             <SectionLabel>{t('media_servers.recommended_label')}</SectionLabel>
             {recommendedServers.map((url) => (
-              <ListRow key={url} title={new URL(url).hostname}
+              <ListRow
+                key={url}
+                title={new URL(url).hostname}
                 accessibilityRole="button"
                 icon={<ServerSquare size={uiDensity.headerActionIconSize} color={c.textMuted} />}
-                trailing={<Plus size={uiDensity.headerActionIconSize} strokeWidth={iconStrokeWidth.default} color={c.textMuted} />}
-                onPress={() => handleAddRecommended(url)} />
+                trailing={
+                  <Plus
+                    size={uiDensity.headerActionIconSize}
+                    strokeWidth={iconStrokeWidth.default}
+                    color={c.textMuted}
+                  />
+                }
+                onPress={() => handleAddRecommended(url)}
+              />
             ))}
           </View>
         ) : null}
 
-        {saveFailed && <View style={{ gap: spacing.sm }}>
-          <AppText variant="body" tone="danger" accessibilityLiveRegion="polite" selectable>
-            {t('media_servers.save_error')}
-          </AppText>
-          <AppButton label={t('common.retry')} variant="secondary" onPress={() => persist(servers)} />
-        </View>}
+        {saveFailed && (
+          <View style={{ gap: spacing.sm }}>
+            <AppText variant="body" tone="danger" accessibilityLiveRegion="polite" selectable>
+              {t('media_servers.save_error')}
+            </AppText>
+            <AppButton
+              label={t('common.retry')}
+              variant="secondary"
+              onPress={() => persist(servers)}
+            />
+          </View>
+        )}
       </AppFormScrollView>
     </AppScreen>
   );

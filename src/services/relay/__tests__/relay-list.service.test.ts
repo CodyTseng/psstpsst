@@ -31,8 +31,17 @@ let mockPublishEvent: jest.Mock<Promise<void>, unknown[]>;
 
 jest.mock('../configuration-publish.service', () => ({
   canApplyConfigurationEvent: async () => true,
-  prepareConfiguration: (_pubkey: string, _kind: number, _d: string, task: () => Promise<unknown>) => task(),
-  publishConfiguration: async (_pubkey: string, signer: { signEvent: (template: unknown) => Promise<Event> }, template: unknown) => {
+  prepareConfiguration: (
+    _pubkey: string,
+    _kind: number,
+    _d: string,
+    task: () => Promise<unknown>,
+  ) => task(),
+  publishConfiguration: async (
+    _pubkey: string,
+    signer: { signEvent: (template: unknown) => Promise<Event> },
+    template: unknown,
+  ) => {
     const event = await signer.signEvent(template);
     await jest.requireActual('../replaceable-events.service').storeReplaceableEvent(event);
     await mockPublishEvent(event);
@@ -100,12 +109,7 @@ function getRow(pubkey: string, kind: number, dTag = ''): Row | undefined {
 }
 
 let eventSerial = 0;
-function makeEvent(
-  pubkey: string,
-  kind: number,
-  createdAt: number,
-  tags: string[][] = [],
-): Event {
+function makeEvent(pubkey: string, kind: number, createdAt: number, tags: string[][] = []): Event {
   eventSerial += 1;
   return {
     id: `event-${eventSerial}`,
@@ -194,9 +198,7 @@ describe('relay-list service', () => {
 
     it('refreshes a stale row and returns the updated list', async () => {
       const service = loadService();
-      const stale = makeEvent('self', KIND_RELAY_LIST_METADATA, 100, [
-        ['r', 'wss://old.example/'],
-      ]);
+      const stale = makeEvent('self', KIND_RELAY_LIST_METADATA, 100, [['r', 'wss://old.example/']]);
       seedRow({
         pubkey: 'self',
         kind: KIND_RELAY_LIST_METADATA,
@@ -205,14 +207,10 @@ describe('relay-list service', () => {
         createdAt: 100,
         fetchedAt: nowSeconds() - 25 * 3600,
       });
-      const fresh = makeEvent('self', KIND_RELAY_LIST_METADATA, 200, [
-        ['r', 'wss://new.example/'],
-      ]);
+      const fresh = makeEvent('self', KIND_RELAY_LIST_METADATA, 200, [['r', 'wss://new.example/']]);
       mockQuery.mockResolvedValue([fresh]);
 
-      await expect(service.loadAccountWriteRelays('self')).resolves.toEqual([
-        'wss://new.example/',
-      ]);
+      await expect(service.loadAccountWriteRelays('self')).resolves.toEqual(['wss://new.example/']);
       expect(mockQuery).toHaveBeenCalledTimes(1);
       expect(getRow('self', KIND_RELAY_LIST_METADATA)?.event?.id).toBe(fresh.id);
     });
@@ -221,9 +219,7 @@ describe('relay-list service', () => {
   describe('fetchDmRelays', () => {
     it('serves a fresh persisted row without touching relays', async () => {
       const service = loadService();
-      const event = makeEvent('peer', KIND_DM_RELAY_LIST, 100, [
-        ['relay', 'wss://dm1.example/'],
-      ]);
+      const event = makeEvent('peer', KIND_DM_RELAY_LIST, 100, [['relay', 'wss://dm1.example/']]);
       seedRow({
         pubkey: 'peer',
         kind: KIND_DM_RELAY_LIST,
@@ -244,9 +240,7 @@ describe('relay-list service', () => {
 
     it('queries relays on a cache miss, stores the event, then serves the memory cache', async () => {
       const service = loadService();
-      const event = makeEvent('peer', KIND_DM_RELAY_LIST, 100, [
-        ['relay', 'wss://dm1.example/'],
-      ]);
+      const event = makeEvent('peer', KIND_DM_RELAY_LIST, 100, [['relay', 'wss://dm1.example/']]);
       mockFetchReplaceable.mockResolvedValue(event);
       const onRelayQuery = jest.fn();
 
@@ -333,9 +327,7 @@ describe('relay-list service', () => {
   describe('applyDmRelayListEvent', () => {
     it('persists live events to the table and warms the memory cache', async () => {
       const service = loadService();
-      const event = makeEvent('peer', KIND_DM_RELAY_LIST, 100, [
-        ['relay', 'wss://dm1.example/'],
-      ]);
+      const event = makeEvent('peer', KIND_DM_RELAY_LIST, 100, [['relay', 'wss://dm1.example/']]);
       service.applyDmRelayListEvent(event);
 
       // storeReplaceableEvent is fire-and-forget; flush its async chain.
@@ -350,13 +342,25 @@ describe('relay-list service', () => {
   });
 
   describe('background write relay preparation', () => {
-    async function prepareWriteRelays(opts: { accountPubkey: string; relays: string[] }): Promise<Event> {
-      const { prepareWriteRelayConfiguration } = jest.requireActual('../relay-configuration-template') as typeof import('../relay-configuration-template');
-      const { template } = await prepareWriteRelayConfiguration(opts.accountPubkey, opts.relays, nowSeconds());
+    async function prepareWriteRelays(opts: {
+      accountPubkey: string;
+      relays: string[];
+    }): Promise<Event> {
+      const { prepareWriteRelayConfiguration } = jest.requireActual(
+        '../relay-configuration-template',
+      ) as typeof import('../relay-configuration-template');
+      const { template } = await prepareWriteRelayConfiguration(
+        opts.accountPubkey,
+        opts.relays,
+        nowSeconds(),
+      );
       return { ...template, pubkey: opts.accountPubkey, id: 'prepared', sig: '' };
     }
     function parsePrepared(event: Event) {
-      return jest.requireActual('../relay-router').parseRelayListMetadata(event) as { read: string[]; write: string[] };
+      return jest.requireActual('../relay-router').parseRelayListMetadata(event) as {
+        read: string[];
+        write: string[];
+      };
     }
 
     it('refreshes and preserves remote read membership, extension tags, and content', async () => {
@@ -385,11 +389,12 @@ describe('relay-list service', () => {
         ['r', 'wss://new.example/', 'write'],
       ]);
       expect(saved.content).toBe('extension content');
-      expect(parsePrepared(saved).write).toEqual([
-        'wss://kept.example/', 'wss://new.example/',
-      ]);
+      expect(parsePrepared(saved).write).toEqual(['wss://kept.example/', 'wss://new.example/']);
       expect(parsePrepared(saved).read).toEqual([
-        'wss://read.example/', 'wss://both.example/', 'wss://kept.example/', 'wss://empty-marker.example/',
+        'wss://read.example/',
+        'wss://both.example/',
+        'wss://kept.example/',
+        'wss://empty-marker.example/',
       ]);
       expect(getRow('self', KIND_DM_RELAY_LIST)).toBeUndefined();
     });
@@ -419,23 +424,26 @@ describe('relay-list service', () => {
       const saved = await prepareWriteRelays(opts);
       expect(saved.tags).toEqual(expected);
       expect(parsePrepared(saved).read).toEqual([
-        'wss://shared.example/', 'wss://read.example/', 'wss://removed.example/',
+        'wss://shared.example/',
+        'wss://read.example/',
+        'wss://removed.example/',
       ]);
-      expect(parsePrepared(saved).write).toEqual([
-        'wss://shared.example/', 'wss://new.example/',
-      ]);
+      expect(parsePrepared(saved).write).toEqual(['wss://shared.example/', 'wss://new.example/']);
     });
 
     it('preserves extension positions when read relays become shared relays', async () => {
-      mockFetchReplaceable.mockResolvedValue(makeEvent('self', KIND_RELAY_LIST_METADATA, nowSeconds() - 1, [
-        ['r', 'wss://read.example/', 'read', 'extension'],
-        ['r', 'wss://both.example/', '', 'both-extension'],
-        ['r', 'wss://', 'read'],
-        ['r', 'wss://future.example/', 'future-marker', 'future-extension'],
-        ['client', 'other-app'],
-      ]));
+      mockFetchReplaceable.mockResolvedValue(
+        makeEvent('self', KIND_RELAY_LIST_METADATA, nowSeconds() - 1, [
+          ['r', 'wss://read.example/', 'read', 'extension'],
+          ['r', 'wss://both.example/', '', 'both-extension'],
+          ['r', 'wss://', 'read'],
+          ['r', 'wss://future.example/', 'future-marker', 'future-extension'],
+          ['client', 'other-app'],
+        ]),
+      );
       const saved = await prepareWriteRelays({
-        accountPubkey: 'self', relays: ['wss://read.example/', 'wss://both.example/'],
+        accountPubkey: 'self',
+        relays: ['wss://read.example/', 'wss://both.example/'],
       });
       expect(saved.tags).toEqual([
         ['r', 'wss://read.example/', '', 'extension'],
@@ -444,52 +452,63 @@ describe('relay-list service', () => {
         ['r', 'wss://future.example/', 'future-marker', 'future-extension'],
         ['client', 'other-app'],
       ]);
-      expect(parsePrepared(saved).read).toEqual([
-        'wss://read.example/', 'wss://both.example/',
-      ]);
-      expect(parsePrepared(saved).write).toEqual([
-        'wss://read.example/', 'wss://both.example/',
-      ]);
+      expect(parsePrepared(saved).read).toEqual(['wss://read.example/', 'wss://both.example/']);
+      expect(parsePrepared(saved).write).toEqual(['wss://read.example/', 'wss://both.example/']);
     });
 
     it('preserves cached read relays when the completed lookup returns no event', async () => {
       const cached = makeEvent('self', KIND_RELAY_LIST_METADATA, nowSeconds(), [
-        ['r', 'wss://read.example/', 'read'], ['r', 'wss://old.example/', 'write'],
+        ['r', 'wss://read.example/', 'read'],
+        ['r', 'wss://old.example/', 'write'],
       ]);
-      seedRow({ pubkey: 'self', kind: KIND_RELAY_LIST_METADATA, dTag: '',
-        event: cached, createdAt: cached.created_at, fetchedAt: nowSeconds() });
+      seedRow({
+        pubkey: 'self',
+        kind: KIND_RELAY_LIST_METADATA,
+        dTag: '',
+        event: cached,
+        createdAt: cached.created_at,
+        fetchedAt: nowSeconds(),
+      });
       const saved = await prepareWriteRelays({
-        accountPubkey: 'self', relays: ['wss://new.example/'],
+        accountPubkey: 'self',
+        relays: ['wss://new.example/'],
       });
       expect(saved.tags).toEqual([
-        ['r', 'wss://read.example/', 'read'], ['r', 'wss://new.example/', 'write'],
+        ['r', 'wss://read.example/', 'read'],
+        ['r', 'wss://new.example/', 'write'],
       ]);
       expect(mockFetchReplaceable.mock.calls[0][0]).toContain('wss://old.example/');
     });
 
     it('creates write-only metadata after a completed miss', async () => {
       const saved = await prepareWriteRelays({
-        accountPubkey: 'self', relays: ['wss://new.example/'],
+        accountPubkey: 'self',
+        relays: ['wss://new.example/'],
       });
       expect(saved.tags).toEqual([['r', 'wss://new.example/', 'write']]);
     });
 
     it('does not publish when refreshing existing metadata fails', async () => {
       mockFetchReplaceable.mockRejectedValue(new Error('offline'));
-      await expect(prepareWriteRelays({
-        accountPubkey: 'self', relays: ['wss://new.example/'],
-      })).rejects.toThrow('offline');
+      await expect(
+        prepareWriteRelays({
+          accountPubkey: 'self',
+          relays: ['wss://new.example/'],
+        }),
+      ).rejects.toThrow('offline');
       expect(mockPublishEvent).not.toHaveBeenCalled();
       expect(getRow('self', KIND_RELAY_LIST_METADATA)).toBeUndefined();
     });
 
     it('rejects an empty write list before querying or publishing', async () => {
-      await expect(prepareWriteRelays({
-        accountPubkey: 'self', relays: [],
-      })).rejects.toThrow('At least one');
+      await expect(
+        prepareWriteRelays({
+          accountPubkey: 'self',
+          relays: [],
+        }),
+      ).rejects.toThrow('At least one');
       expect(mockFetchReplaceable).not.toHaveBeenCalled();
       expect(mockPublishEvent).not.toHaveBeenCalled();
     });
   });
-
 });

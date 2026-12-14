@@ -5,7 +5,10 @@ import { scheduleBackgroundDeadline } from '@/lib/background-deadline';
 import { IS_DEVELOPMENT_BUILD } from '@/lib/environment';
 import { platform } from '@/platform';
 import { getActiveAccountPubkey } from '@/services/account/account.service';
-import { getMainInboxUnreadCount, unreadCountService } from '@/services/conversation/unread-count.service';
+import {
+  getMainInboxUnreadCount,
+  unreadCountService,
+} from '@/services/conversation/unread-count.service';
 import { invalidateAllWarmedMessageTails } from '@/services/conversation/message-tail-cache';
 import { observedPeerKeyService } from '@/services/dm/observed-peer-key.service';
 import { KIND_REACTION } from '@/services/crypto/nip17-gift-wrap';
@@ -17,7 +20,10 @@ import { isMessageOrderNewer, messageOrderAt } from '@/lib/nostr/message-order';
 import { registerBackgroundPoll, unregisterBackgroundPoll } from './background-task';
 import type { NotificationCandidate, NotificationConversation } from './notification-filter';
 import { evaluateNotificationRumors, buildNotificationContent } from './notification-policy';
-import { discardNotificationEvents, getLiveNotificationReactionIds } from './notification-events.service';
+import {
+  discardNotificationEvents,
+  getLiveNotificationReactionIds,
+} from './notification-events.service';
 import { pushRegistrationService } from './push-registration.service';
 import {
   DEFAULT_NOTIFICATION_CONTENT_PREFERENCES,
@@ -125,8 +131,13 @@ class NotificationService {
     this.initialized = true;
     platform.database?.addChangeListener((event) => {
       if (!event.external) return;
-      if ((!event.tableName || event.tableName === 'notification_events') && platform.notifications.shouldNotifyNow()) {
-        void this.notifyNewRumors([]).catch(error => console.warn('[notifications] Unable to deliver committed events.', error));
+      if (
+        (!event.tableName || event.tableName === 'notification_events') &&
+        platform.notifications.shouldNotifyNow()
+      ) {
+        void this.notifyNewRumors([]).catch((error) =>
+          console.warn('[notifications] Unable to deliver committed events.', error),
+        );
       }
       if (!event.tableName || event.tableName === 'device_preferences') {
         this.contentPreferencesLoaded = false;
@@ -144,20 +155,20 @@ class NotificationService {
     });
 
     // Warm settings independently so a failed optional read cannot stop notification delivery.
-    void this.getDndWindow().catch(error => console.warn('[notifications] Unable to warm quiet-hours settings.', error));
-    const [enabled] = await Promise.all([
-      getNotificationsEnabled(),
-      this.getContentPreferences(),
-    ]);
+    void this.getDndWindow().catch((error) =>
+      console.warn('[notifications] Unable to warm quiet-hours settings.', error),
+    );
+    const [enabled] = await Promise.all([getNotificationsEnabled(), this.getContentPreferences()]);
     this.enabled = enabled;
     pushRegistrationService.setEnabled(enabled);
     platform.notifications.addUserReturnedListener(() => {
       this.resetPending();
       const returnedAt = Date.now();
       const account = dmService.getAccountPubkey();
-      if (account) void discardNotificationEvents(account, 'system', returnedAt).catch(error => {
-        console.warn('[notifications] Unable to discard background events on return.', error);
-      });
+      if (account)
+        void discardNotificationEvents(account, 'system', returnedAt).catch((error) => {
+          console.warn('[notifications] Unable to discard background events on return.', error);
+        });
       void pushRegistrationService.reconcile();
     });
     platform.pushNotifications?.addTokenChangedListener(() => {
@@ -167,7 +178,9 @@ class NotificationService {
       platform.networkState.addStateListener((state) => {
         if (state.isConnected === true) void pushRegistrationService.reconcile();
       });
-      receiveSessionStore.subscribe(() => { void pushRegistrationService.reconcile(); });
+      receiveSessionStore.subscribe(() => {
+        void pushRegistrationService.reconcile();
+      });
     }
 
     // Always listen for live messages (cheap; the funnel guards on `enabled`).
@@ -203,12 +216,10 @@ class NotificationService {
   /** Native residency and periodic recovery share the receive-readiness gate.
    * A login pointer or notification preference alone cannot resume a stale key. */
   private syncBackgroundMessaging(): Promise<void> {
-    const canRun = () => this.enabled && this.nativeWired &&
-      receiveSessionStore.getState().status === 'ready';
-    const stop = () => Promise.all([
-      platform.backgroundMessaging.stop(),
-      unregisterBackgroundPoll(),
-    ]);
+    const canRun = () =>
+      this.enabled && this.nativeWired && receiveSessionStore.getState().status === 'ready';
+    const stop = () =>
+      Promise.all([platform.backgroundMessaging.stop(), unregisterBackgroundPoll()]);
     const run = this.backgroundMessagingQueue.then(async () => {
       if (!canRun()) {
         await stop();
@@ -281,21 +292,30 @@ class NotificationService {
 
     const accountPubkey = options.accountPubkey ?? dmService.getAccountPubkey();
     if (!accountPubkey) return;
-    if (options.accountPubkey && options.accountPubkey !== await getActiveAccountPubkey()) return;
-    const canReceive = () => options.deliveryKind === 'proximity' || !this.isRelayReceiveBlocked(accountPubkey);
+    if (options.accountPubkey && options.accountPubkey !== (await getActiveAccountPubkey())) return;
+    const canReceive = () =>
+      options.deliveryKind === 'proximity' || !this.isRelayReceiveBlocked(accountPubkey);
     if (!canReceive()) return;
 
     let flushPromise: Promise<void> | null = null;
     await this.enqueue(async () => {
       if (epoch !== this.notificationEpoch) return;
       const qualifying = await evaluateNotificationRumors(
-        rumors, accountPubkey, !platform.notifications.shouldNotifyNow(), options.deliveryKind,
+        rumors,
+        accountPubkey,
+        !platform.notifications.shouldNotifyNow(),
+        options.deliveryKind,
       );
       if (epoch !== this.notificationEpoch || !canReceive()) return;
       if (qualifying.length === 0) return;
 
       // Settings or presence can change while filtering waits on SQLite.
-      if (epoch !== this.notificationEpoch || !this.enabled || !platform.notifications.shouldNotifyNow()) return;
+      if (
+        epoch !== this.notificationEpoch ||
+        !this.enabled ||
+        !platform.notifications.shouldNotifyNow()
+      )
+        return;
 
       if (this.pendingAccountPubkey !== accountPubkey) {
         this.resetAggregate();
@@ -303,13 +323,19 @@ class NotificationService {
       }
       for (const candidate of qualifying) {
         const rumor = candidate.rumor;
-        if (rumor.kind === KIND_REACTION || messageExpiration(rumor, candidate.conversation.deliveryKind) !== null) {
+        if (
+          rumor.kind === KIND_REACTION ||
+          messageExpiration(rumor, candidate.conversation.deliveryKind) !== null
+        ) {
           this.pendingTracked.set(rumor.id, candidate);
           continue;
         }
         this.pendingCount += 1;
         if (candidate.kind === 'request') this.pendingRequestCount += 1;
-        else if (!this.latestPendingAccepted || this.isNewer(rumor, this.latestPendingAccepted.rumor)) {
+        else if (
+          !this.latestPendingAccepted ||
+          this.isNewer(rumor, this.latestPendingAccepted.rumor)
+        ) {
           this.latestPendingAccepted = candidate;
         }
         if (!this.latestPending || this.isNewer(rumor, this.latestPending.rumor)) {
@@ -340,8 +366,10 @@ class NotificationService {
 
   private isRelayReceiveBlocked(accountPubkey: string | null): boolean {
     const session = receiveSessionStore.getState();
-    return (session.status === 'key-required' && session.accountPubkey === accountPubkey) ||
-      (session.status === 'ready' && session.accountPubkey !== accountPubkey);
+    return (
+      (session.status === 'key-required' && session.accountPubkey === accountPubkey) ||
+      (session.status === 'ready' && session.accountPubkey !== accountPubkey)
+    );
   }
 
   private isNewer(candidate: Rumor, current: Rumor): boolean {
@@ -356,12 +384,16 @@ class NotificationService {
   private async ensureContentPreferencesLoaded(): Promise<void> {
     if (this.contentPreferencesLoaded) return;
     if (!this.contentPreferencesLoading) {
-      this.contentPreferencesLoading = getNotificationContentPreferences().then(preferences => {
-        if (!this.contentPreferencesLoaded) {
-          this.contentPreferences = preferences;
-          this.contentPreferencesLoaded = true;
-        }
-      }).finally(() => { this.contentPreferencesLoading = null; });
+      this.contentPreferencesLoading = getNotificationContentPreferences()
+        .then((preferences) => {
+          if (!this.contentPreferencesLoaded) {
+            this.contentPreferences = preferences;
+            this.contentPreferencesLoaded = true;
+          }
+        })
+        .finally(() => {
+          this.contentPreferencesLoading = null;
+        });
     }
     await this.contentPreferencesLoading;
   }
@@ -379,14 +411,12 @@ class NotificationService {
    * can't interleave with an in-flight present. */
   private resetPending(): void {
     this.clearPendingState();
-    void this
-      .enqueue(async () => {
-        this.clearPendingState();
-        await platform.notifications.dismissAll();
-      })
-      .catch(() => {
-        // Clearing a stale notification is best-effort.
-      });
+    void this.enqueue(async () => {
+      this.clearPendingState();
+      await platform.notifications.dismissAll();
+    }).catch(() => {
+      // Clearing a stale notification is best-effort.
+    });
   }
 
   /** Start one bounded aggregation window from the first qualifying message. */
@@ -399,8 +429,7 @@ class NotificationService {
       resolve = resolvePromise;
       reject = rejectPromise;
     });
-    let scheduled!: ScheduledFlush;
-    scheduled = {
+    const scheduled: ScheduledFlush = {
       cancelTimer: scheduleBackgroundDeadline(() => {
         this.runScheduledFlush(scheduled);
       }, NOTIFICATION_AGGREGATION_WINDOW_MS),
@@ -417,17 +446,15 @@ class NotificationService {
   private runScheduledFlush(scheduled: ScheduledFlush): void {
     if (scheduled.flushing) return;
     scheduled.flushing = true;
-    void this
-      .enqueue(async () => {
-        try {
-          await this.flushAggregate();
-        } finally {
-          // Clear inside the serialized section: work that joined the window
-          // before this flush is included; later work opens a new one.
-          if (this.scheduledFlush === scheduled) this.scheduledFlush = null;
-        }
-      })
-      .then(scheduled.resolve, scheduled.reject);
+    void this.enqueue(async () => {
+      try {
+        await this.flushAggregate();
+      } finally {
+        // Clear inside the serialized section: work that joined the window
+        // before this flush is included; later work opens a new one.
+        if (this.scheduledFlush === scheduled) this.scheduledFlush = null;
+      }
+    }).then(scheduled.resolve, scheduled.reject);
   }
 
   /** Post one privacy-configured notification for everything in the window. */
@@ -451,9 +478,10 @@ class NotificationService {
     }
 
     // A request preference change during the window leaves accepted alerts intact.
-    const hasRequests = this.pendingRequestCount > 0 ||
-      [...this.pendingTracked.values()].some(candidate => candidate.kind === 'request');
-    const quietRequests = hasRequests && await getQuietMessageRequests();
+    const hasRequests =
+      this.pendingRequestCount > 0 ||
+      [...this.pendingTracked.values()].some((candidate) => candidate.kind === 'request');
+    const quietRequests = hasRequests && (await getQuietMessageRequests());
     if (quietRequests) {
       this.pendingCount -= this.pendingRequestCount;
       this.pendingRequestCount = 0;
@@ -474,19 +502,24 @@ class NotificationService {
     await this.pruneUnavailableMessages(accountPubkey);
     if (this.pendingCount === 0 && this.pendingTracked.size === 0) return;
 
-    const badgeCount = await getUnreadIndicatorsEnabled() ? await getMainInboxUnreadCount(accountPubkey) : 0;
+    const badgeCount = (await getUnreadIndicatorsEnabled())
+      ? await getMainInboxUnreadCount(accountPubkey)
+      : 0;
     let dismissed = false;
     for (;;) {
       let latestPending = this.latestPending;
       for (const candidate of this.pendingTracked.values()) {
-        if (!latestPending || this.isNewer(candidate.rumor, latestPending.rumor)) latestPending = candidate;
+        if (!latestPending || this.isNewer(candidate.rumor, latestPending.rumor))
+          latestPending = candidate;
       }
       const count = this.pendingCount + this.pendingTracked.size;
       if (!latestPending || count === 0) return;
       const content = await buildNotificationContent(latestPending.rumor, count, accountPubkey, {
         conversation: latestPending.conversation,
         preferences: this.contentPreferences,
-        hasReactions: [...this.pendingTracked.values()].some(candidate => candidate.rumor.kind === KIND_REACTION),
+        hasReactions: [...this.pendingTracked.values()].some(
+          (candidate) => candidate.rumor.kind === KIND_REACTION,
+        ),
       });
       if (!dismissed) {
         // Replace the single notification surface owned by this app.
@@ -497,16 +530,21 @@ class NotificationService {
       // A deletion or expiry during preview I/O can change the count and
       // the latest valid candidate. Each retry removes at least one entry.
       if (await this.pruneUnavailableMessages(accountPubkey)) continue;
-      if (epoch !== this.notificationEpoch ||
-        (latestPending.conversation.deliveryKind === 'relay' && this.isRelayReceiveBlocked(accountPubkey)) ||
+      if (
+        epoch !== this.notificationEpoch ||
+        (latestPending.conversation.deliveryKind === 'relay' &&
+          this.isRelayReceiveBlocked(accountPubkey)) ||
         !platform.notifications.shouldNotifyNow() ||
-        accountPubkey !== currentAccountPubkey) return;
+        accountPubkey !== currentAccountPubkey
+      )
+        return;
       if (IS_DEVELOPMENT_BUILD && process.env.NODE_ENV !== 'test') {
         console.info(`[notifications] Presenting aggregate; count = ${count}`);
       }
       const presented = await platform.notifications.present({ ...content, badgeCount });
       // Presentation can fail transiently on desktop. Disable only if the grant is gone.
-      if (!presented && !(await platform.notifications.hasPermission())) await this.handlePermissionLoss();
+      if (!presented && !(await platform.notifications.hasPermission()))
+        await this.handlePermissionLoss();
       return;
     }
   }
@@ -514,12 +552,17 @@ class NotificationService {
   private async pruneUnavailableMessages(accountPubkey: string): Promise<boolean> {
     if (this.pendingTracked.size === 0) return false;
     const reactionIds = [...this.pendingTracked.values()]
-      .filter(candidate => candidate.rumor.kind === KIND_REACTION).map(candidate => candidate.rumor.id);
-    const live = reactionIds.length ? await getLiveNotificationReactionIds(accountPubkey, reactionIds) : null;
+      .filter((candidate) => candidate.rumor.kind === KIND_REACTION)
+      .map((candidate) => candidate.rumor.id);
+    const live = reactionIds.length
+      ? await getLiveNotificationReactionIds(accountPubkey, reactionIds)
+      : null;
     let removed = false;
     for (const [id, candidate] of this.pendingTracked) {
-      if (isExpiredMessage(candidate.rumor, candidate.conversation.deliveryKind) ||
-          (candidate.rumor.kind === KIND_REACTION && !live?.has(id))) {
+      if (
+        isExpiredMessage(candidate.rumor, candidate.conversation.deliveryKind) ||
+        (candidate.rumor.kind === KIND_REACTION && !live?.has(id))
+      ) {
         this.pendingTracked.delete(id);
         removed = true;
       }
@@ -553,7 +596,7 @@ class NotificationService {
     pushRegistrationService.setEnabled(false);
     this.clearPendingState();
     await setNotificationsEnabled(false);
-    const account = dmService.getAccountPubkey() ?? await getActiveAccountPubkey();
+    const account = dmService.getAccountPubkey() ?? (await getActiveAccountPubkey());
     if (account) await discardNotificationEvents(account, 'system');
     await this.syncBackgroundMessaging();
     await platform.notifications.dismissAll();
@@ -563,23 +606,31 @@ class NotificationService {
   // ---- Settings surface ----
 
   /** Synchronous snapshots read only settled in-memory data, never storage or OS APIs. */
-  getCachedStatus(): NotificationStatus | null { return this.cachedStatus; }
+  getCachedStatus(): NotificationStatus | null {
+    return this.cachedStatus;
+  }
   getCachedContentPreferences(): NotificationContentPreferences | null {
     return this.contentPreferencesLoaded ? this.contentPreferences : null;
   }
-  getCachedDndWindow(): DndWindow | null { return this.dndWindow; }
+  getCachedDndWindow(): DndWindow | null {
+    return this.dndWindow;
+  }
 
   /** Prepare the small device settings before navigation without requesting OS permission. */
   async prepareSettings(): Promise<void> {
     await Promise.allSettled([...this.settingsWrites]);
-    await Promise.all([this.getContentPreferences(), this.getDndWindow(), unreadCountService.getIndicatorsEnabled()]);
+    await Promise.all([
+      this.getContentPreferences(),
+      this.getDndWindow(),
+      unreadCountService.getIndicatorsEnabled(),
+    ]);
     if (this.cachedStatus == null) await this.getStatus();
   }
 
   async getStatus(): Promise<NotificationStatus> {
     const revision = this.statusRevision;
     const available = platform.notifications.isAvailable();
-    const granted = available && await platform.notifications.hasPermission();
+    const granted = available && (await platform.notifications.hasPermission());
     const status = { enabled: available && this.enabled, granted };
     if (revision === this.statusRevision) this.cachedStatus = status;
     return status;
@@ -591,30 +642,44 @@ class NotificationService {
   }
 
   async setContentPreferences(preferences: NotificationContentPreferences): Promise<void> {
-    await this.trackSettingsWrite(setNotificationContentPreferences(preferences).then(() => {
-      this.contentPreferences = preferences;
-      this.contentPreferencesLoaded = true;
-    }));
+    await this.trackSettingsWrite(
+      setNotificationContentPreferences(preferences).then(() => {
+        this.contentPreferences = preferences;
+        this.contentPreferencesLoaded = true;
+      }),
+    );
   }
 
   async getDndWindow(): Promise<DndWindow> {
     if (this.dndWindow) return this.dndWindow;
     if (!this.dndLoading) {
-      this.dndLoading = getDndWindow().then(window => {
-        this.dndWindow ??= window;
-        return this.dndWindow;
-      }).finally(() => { this.dndLoading = null; });
+      this.dndLoading = getDndWindow()
+        .then((window) => {
+          this.dndWindow ??= window;
+          return this.dndWindow;
+        })
+        .finally(() => {
+          this.dndLoading = null;
+        });
     }
     return this.dndLoading;
   }
 
   async setDndWindow(window: DndWindow): Promise<void> {
-    await this.trackSettingsWrite(setDndWindow(window).then(() => { this.dndWindow = window; }));
+    await this.trackSettingsWrite(
+      setDndWindow(window).then(() => {
+        this.dndWindow = window;
+      }),
+    );
   }
 
   private async trackSettingsWrite(write: Promise<void>): Promise<void> {
     this.settingsWrites.add(write);
-    try { await write; } finally { this.settingsWrites.delete(write); }
+    try {
+      await write;
+    } finally {
+      this.settingsWrites.delete(write);
+    }
   }
 
   /** Turn notifications on: request OS permission, persist the preference, schedule
@@ -651,7 +716,7 @@ class NotificationService {
     this.enabled = false;
     pushRegistrationService.setEnabled(false);
     await setNotificationsEnabled(false);
-    const account = dmService.getAccountPubkey() ?? await getActiveAccountPubkey();
+    const account = dmService.getAccountPubkey() ?? (await getActiveAccountPubkey());
     if (account) await discardNotificationEvents(account, 'system');
     this.clearPendingState();
     await this.enqueue(async () => {

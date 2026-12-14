@@ -23,7 +23,8 @@ export function inboxOrder() {
 // Match the first FlatList batch. Limit before expanding rosters so a sparse
 // inbox never scans every group. Direct peers already travel with the list.
 export async function getStartupProfiles(accountPubkey: string) {
-  const firstRows = db.select({ groupId: conversations.groupId, members: conversations.memberPubkeys })
+  const firstRows = db
+    .select({ groupId: conversations.groupId, members: conversations.memberPubkeys })
     .from(conversations)
     .where(inboxFilter(accountPubkey, true))
     .orderBy(...inboxOrder())

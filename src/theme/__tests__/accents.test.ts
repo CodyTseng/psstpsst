@@ -1,16 +1,29 @@
 import {
-  ACCENTS, ACCENT_KEYS, accentTextOnSurface, customAccentTones, defaultAccentForeground, isCustomAccent, normalizeCustomAccent,
-  parseAccent, presetAccentTones, resolveAccentPair, serializeAccent,
+  ACCENTS,
+  ACCENT_KEYS,
+  accentTextOnSurface,
+  customAccentTones,
+  defaultAccentForeground,
+  isCustomAccent,
+  normalizeCustomAccent,
+  parseAccent,
+  presetAccentTones,
+  resolveAccentPair,
+  serializeAccent,
 } from '../accents';
 
 it('adjusts low-contrast undo accents on light and dark floating surfaces', () => {
-  const luminance = (color: string) => [1, 3, 5].reduce((sum, offset, index) => {
-    const channel = parseInt(color.slice(offset, offset + 2), 16) / 255;
-    const linear = channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-    return sum + linear * [0.2126, 0.7152, 0.0722][index];
-  }, 0);
-  for (const [mode, surface] of [['light', '#FAFAFB'], ['dark', '#202022']] as const) {
-    for (const accent of [...ACCENT_KEYS.map(key => ACCENTS[key][mode].accent), surface]) {
+  const luminance = (color: string) =>
+    [1, 3, 5].reduce((sum, offset, index) => {
+      const channel = parseInt(color.slice(offset, offset + 2), 16) / 255;
+      const linear = channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+      return sum + linear * [0.2126, 0.7152, 0.0722][index];
+    }, 0);
+  for (const [mode, surface] of [
+    ['light', '#FAFAFB'],
+    ['dark', '#202022'],
+  ] as const) {
+    for (const accent of [...ACCENT_KEYS.map((key) => ACCENTS[key][mode].accent), surface]) {
       const adjusted = luminance(accentTextOnSurface(accent, surface)) + 0.05;
       const background = luminance(surface) + 0.05;
       expect(Math.max(adjusted / background, background / adjusted)).toBeGreaterThanOrEqual(4.5);
@@ -24,12 +37,20 @@ it('normalizes short, bare and mixed-case RGB colours', () => {
   expect(normalizeCustomAccent('#000000')).toBe('#000000');
 });
 
-it.each(['', '#12', '#12345', '#12345678', 'red', 'rgb(0,0,0)', '#GG0000', 'toString', '__proto__'])(
-  'rejects malformed colour %s', (input) => {
-    expect(normalizeCustomAccent(input)).toBeNull();
-    expect(parseAccent(input)).toBeNull();
-  },
-);
+it.each([
+  '',
+  '#12',
+  '#12345',
+  '#12345678',
+  'red',
+  'rgb(0,0,0)',
+  '#GG0000',
+  'toString',
+  '__proto__',
+])('rejects malformed colour %s', (input) => {
+  expect(normalizeCustomAccent(input)).toBeNull();
+  expect(parseAccent(input)).toBeNull();
+});
 
 it('keeps existing preset and single-HEX preferences compatible', () => {
   for (const key of ACCENT_KEYS) expect(parseAccent(key)).toBe(key);
@@ -48,48 +69,74 @@ it('normalizes and serializes a sparse per-mode configuration without making the
   expect(serializeAccent('teal')).toBe('teal');
 });
 
-it.each([{}, [], { light: null }, { light: '#abc' }, { light: { color: '#xyz' } },
-  { light: { color: '#abcdef', foreground: 'red' } }, '{broken'])(
-  'rejects malformed paired settings %j', (value) => expect(parseAccent(value)).toBeNull(),
+it.each([
+  {},
+  [],
+  { light: null },
+  { light: '#abc' },
+  { light: { color: '#xyz' } },
+  { light: { color: '#abcdef', foreground: 'red' } },
+  '{broken',
+])('rejects malformed paired settings %j', (value) => expect(parseAccent(value)).toBeNull());
+
+it.each(ACCENT_KEYS)(
+  'uses brightness-based foregrounds for preset %s without changing its colours',
+  (key) => {
+    for (const mode of ['light', 'dark'] as const) {
+      expect(presetAccentTones(key, mode)).toMatchObject({
+        ...ACCENTS[key][mode],
+        accentForeground:
+          defaultAccentForeground(ACCENTS[key][mode].accent) === 'black' ? '#000000' : '#FFFFFF',
+      });
+    }
+  },
 );
 
-it.each(ACCENT_KEYS)('uses brightness-based foregrounds for preset %s without changing its colours', (key) => {
-  for (const mode of ['light', 'dark'] as const) {
-    expect(presetAccentTones(key, mode)).toMatchObject({
-      ...ACCENTS[key][mode],
-      accentForeground: defaultAccentForeground(ACCENTS[key][mode].accent) === 'black' ? '#000000' : '#FFFFFF',
-    });
-  }
-});
-
 it.each([
-  ['#FFFFFF', 'white', '#FFFFFF'], ['#FFFFFF', 'black', '#000000'],
-  ['#000000', 'white', '#FFFFFF'], ['#000000', 'black', '#000000'],
-  ['#A78BFA', 'white', '#FFFFFF'], ['#A78BFA', 'black', '#000000'],
-] as const)('honours the explicit foreground for %s/%s even when contrast is low', (color, foreground, expected) => {
-  for (const background of ['#F2F2F7', '#09090B']) {
-    const tones = customAccentTones(color, background, foreground);
-    expect(tones.accent).toBe(color);
-    expect(tones.accentForeground).toBe(expected);
-    expect(tones.accentSoft).toMatch(/^#[0-9A-F]{6}$/);
-  }
-});
+  ['#FFFFFF', 'white', '#FFFFFF'],
+  ['#FFFFFF', 'black', '#000000'],
+  ['#000000', 'white', '#FFFFFF'],
+  ['#000000', 'black', '#000000'],
+  ['#A78BFA', 'white', '#FFFFFF'],
+  ['#A78BFA', 'black', '#000000'],
+] as const)(
+  'honours the explicit foreground for %s/%s even when contrast is low',
+  (color, foreground, expected) => {
+    for (const background of ['#F2F2F7', '#09090B']) {
+      const tones = customAccentTones(color, background, foreground);
+      expect(tones.accent).toBe(color);
+      expect(tones.accentForeground).toBe(expected);
+      expect(tones.accentSoft).toMatch(/^#[0-9A-F]{6}$/);
+    }
+  },
+);
 
 it('defaults old single-colour settings by brightness and copies an unconfigured mode', () => {
   expect(resolveAccentPair('#123456')).toEqual({
-    light: { color: '#123456', foreground: 'white' }, dark: { color: '#123456', foreground: 'white' },
+    light: { color: '#123456', foreground: 'white' },
+    dark: { color: '#123456', foreground: 'white' },
   });
   expect(resolveAccentPair({ light: { color: '#ABCDEF', foreground: 'black' } })).toEqual({
-    light: { color: '#ABCDEF', foreground: 'black' }, dark: { color: '#ABCDEF', foreground: 'black' },
+    light: { color: '#ABCDEF', foreground: 'black' },
+    dark: { color: '#ABCDEF', foreground: 'black' },
   });
-  expect(resolveAccentPair({ dark: { color: '#111111', foreground: 'white' } }).light).toEqual({ color: '#111111', foreground: 'white' });
+  expect(resolveAccentPair({ dark: { color: '#111111', foreground: 'white' } }).light).toEqual({
+    color: '#111111',
+    foreground: 'white',
+  });
 });
 
 it.each([
-  ['#FFFFFF', 'black'], ['#FFFF00', 'black'], ['#00FF00', 'black'],
-  ['#000000', 'white'], ['#0000FF', 'white'], ['#123456', 'white'],
-  ['#949494', 'white'], ['#959595', 'black'],
-  ['#3A76F0', 'white'], ['#5B8DF6', 'white'],
+  ['#FFFFFF', 'black'],
+  ['#FFFF00', 'black'],
+  ['#00FF00', 'black'],
+  ['#000000', 'white'],
+  ['#0000FF', 'white'],
+  ['#123456', 'white'],
+  ['#949494', 'white'],
+  ['#959595', 'black'],
+  ['#3A76F0', 'white'],
+  ['#5B8DF6', 'white'],
 ] as const)('chooses %s foreground defaults as %s', (color, expected) => {
   expect(defaultAccentForeground(color)).toBe(expected);
   expect(resolveAccentPair(color).light.foreground).toBe(expected);
@@ -104,6 +151,9 @@ it('uses white foregrounds for the default blue in both modes', () => {
 });
 
 it('preserves independent colours and foregrounds when both modes are configured', () => {
-  const configured = { light: { color: '#123456', foreground: 'white' }, dark: { color: '#FEDCBA', foreground: 'black' } } as const;
+  const configured = {
+    light: { color: '#123456', foreground: 'white' },
+    dark: { color: '#FEDCBA', foreground: 'black' },
+  } as const;
   expect(resolveAccentPair(configured)).toEqual(configured);
 });

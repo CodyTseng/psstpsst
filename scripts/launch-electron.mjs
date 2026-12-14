@@ -15,5 +15,10 @@ forwardElectronStderr(child);
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.once(signal, () => child.kill(signal));
 }
-child.once('error', (error) => { console.error(error); process.exitCode = 1; });
-child.once('exit', (code) => { process.exitCode = code ?? 1; });
+child.once('error', (error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
+child.once('exit', (code) => {
+  process.exitCode = code ?? 1;
+});

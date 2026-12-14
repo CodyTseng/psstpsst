@@ -16,14 +16,7 @@ import { ButtonGroupFeedbackContext, InteractionOverlay } from './InteractionOve
 import { radius, uiDensity, useThemeColors, type FontWeight } from '@/theme';
 
 type Variant =
-  | 'primary'
-  | 'secondary'
-  | 'overlay'
-  | 'floating'
-  | 'ghost'
-  | 'text'
-  | 'accentText'
-  | 'danger';
+  'primary' | 'secondary' | 'overlay' | 'floating' | 'ghost' | 'text' | 'accentText' | 'danger';
 type Size = keyof typeof uiDensity.button;
 
 type Props = Omit<PressableProps, 'children' | 'style'> & {
@@ -173,19 +166,25 @@ export function AppButton({
   const coloredMaterial = emphasis && (IS_ANDROID || IS_ELECTRON);
   const tintedSurface = tintedGlass && emphasis && !coloredMaterial;
   const dimContentOnly = floating || tintedSurface;
-  const buttonRadius = corner === 'none' ? 0 : corner === 'full' ? radius.full : corner === 'sm' ? radius.sm : radius.lg;
+  const buttonRadius =
+    corner === 'none'
+      ? 0
+      : corner === 'full'
+        ? radius.full
+        : corner === 'sm'
+          ? radius.sm
+          : radius.lg;
   const materialRadius = floating || coloredMaterial ? buttonRadius : undefined;
   const mediaChrome = variant === 'overlay';
   const insetMediaFeedback = mediaChrome && buttonFeedbackInset > 0;
-  const showsInteractionOverlay = !isDisabled && !iconOpacityFeedback && !textChrome &&
-    (!mediaChrome || insetMediaFeedback);
+  const showsInteractionOverlay =
+    !isDisabled && !iconOpacityFeedback && !textChrome && (!mediaChrome || insetMediaFeedback);
   // Text chrome stays visually equal to its text line. Expand only the hit
   // target, so accessibility does not force a larger layout box.
   const resolvedHitSlop = hitSlop ?? (textChrome ? compactInset : undefined);
   const resolvedMinimumSize = minimumSize ?? (floating ? uiDensity.headerActionSize : undefined);
-  const minHeight = textChrome || compact
-    ? resolvedMinimumSize
-    : Math.max(sizing.height, resolvedMinimumSize ?? 0);
+  const minHeight =
+    textChrome || compact ? resolvedMinimumSize : Math.max(sizing.height, resolvedMinimumSize ?? 0);
 
   return (
     <Pressable
@@ -214,11 +213,14 @@ export function AppButton({
         ...(minHeight === undefined ? {} : { minHeight }),
         minWidth: resolvedMinimumSize,
         flexGrow: fillHeight ? 1 : undefined,
-        backgroundColor: selected ? c.accent
-          : tintedSurface || (pressed && insetMediaFeedback && showsInteractionOverlay) ? 'transparent'
-          : mediaChrome && pressed && !isDisabled && !insetMediaFeedback ? c.overlayControlActive
-          : v.bg,
-        borderColor: selected ? 'transparent' : v.border ?? 'transparent',
+        backgroundColor: selected
+          ? c.accent
+          : tintedSurface || (pressed && insetMediaFeedback && showsInteractionOverlay)
+            ? 'transparent'
+            : mediaChrome && pressed && !isDisabled && !insetMediaFeedback
+              ? c.overlayControlActive
+              : v.bg,
+        borderColor: selected ? 'transparent' : (v.border ?? 'transparent'),
         borderWidth: selected ? 0 : v.border ? 1 : 0,
         borderRadius: buttonRadius,
         overflow: materialRadius === undefined ? 'hidden' : 'visible',
@@ -226,15 +228,27 @@ export function AppButton({
         justifyContent: contentJustify === 'start' ? 'flex-start' : 'center',
         flexDirection: orientation === 'vertical' ? 'column' : 'row',
         maxWidth: '100%',
-        opacity: isDisabled && !dimContentOnly ? 0.5 : pressed && !iconOpacityFeedback ? (v.pressedOpacity ?? 1) : 1,
+        opacity:
+          isDisabled && !dimContentOnly
+            ? 0.5
+            : pressed && !iconOpacityFeedback
+              ? (v.pressedOpacity ?? 1)
+              : 1,
         alignSelf: fullWidth ? 'stretch' : 'flex-start',
       })}
     >
       {({ pressed }) => (
         <>
-          {materialRadius !== undefined ? <FloatingMaterial cornerRadius={materialRadius} solid={!!isDisabled && !floating}
-            fillColor={coloredMaterial ? v.bg : undefined} outlineColor={coloredMaterial ? v.text : undefined} />
-            : tintedSurface ? <GlassSurface color={v.bg} tintColor={v.bg} cornerRadius={buttonRadius} /> : null}
+          {materialRadius !== undefined ? (
+            <FloatingMaterial
+              cornerRadius={materialRadius}
+              solid={!!isDisabled && !floating}
+              fillColor={coloredMaterial ? v.bg : undefined}
+              outlineColor={coloredMaterial ? v.text : undefined}
+            />
+          ) : tintedSurface ? (
+            <GlassSurface color={v.bg} tintColor={v.bg} cornerRadius={buttonRadius} />
+          ) : null}
           {selected ? (
             <View
               style={{
@@ -244,10 +258,7 @@ export function AppButton({
                 bottom: uiDensity.selectedControlRingWidth,
                 start: uiDensity.selectedControlRingWidth,
                 backgroundColor: c.accentSoft,
-                borderRadius: Math.max(
-                  0,
-                  buttonRadius - uiDensity.selectedControlRingWidth,
-                ),
+                borderRadius: Math.max(0, buttonRadius - uiDensity.selectedControlRingWidth),
                 pointerEvents: 'none',
               }}
             />
@@ -267,11 +278,13 @@ export function AppButton({
             style={{
               flexDirection: orientation === 'vertical' ? 'column' : 'row',
               alignItems:
-                contentAlign === 'baseline' && orientation === 'horizontal'
-                  ? 'baseline'
-                  : 'center',
-              justifyContent: contentJustify === 'between' ? 'space-between' :
-                contentJustify === 'start' ? 'flex-start' : 'center',
+                contentAlign === 'baseline' && orientation === 'horizontal' ? 'baseline' : 'center',
+              justifyContent:
+                contentJustify === 'between'
+                  ? 'space-between'
+                  : contentJustify === 'start'
+                    ? 'flex-start'
+                    : 'center',
               gap: orientation === 'vertical' ? 4 : 8,
               maxWidth: '100%',
               width: stretchContent ? '100%' : undefined,
@@ -279,7 +292,17 @@ export function AppButton({
               opacity: loading ? 0 : disabled && dimContentOnly ? 0.5 : 1,
             }}
           >
-            {iconLeft ? <View style={{ flexShrink: 0, maxWidth: '100%', opacity: !isDisabled && pressed && iconOpacityFeedback ? 0.7 : 1 }}>{iconLeft}</View> : null}
+            {iconLeft ? (
+              <View
+                style={{
+                  flexShrink: 0,
+                  maxWidth: '100%',
+                  opacity: !isDisabled && pressed && iconOpacityFeedback ? 0.7 : 1,
+                }}
+              >
+                {iconLeft}
+              </View>
+            ) : null}
             {label != null ? (
               <AppText
                 variant={labelVariant}
@@ -316,11 +339,24 @@ export function AppButton({
                 {label}
               </AppText>
             ) : null}
-            {iconRight ? <View style={{ flexShrink: 0, opacity: !isDisabled && pressed && iconOpacityFeedback ? 0.7 : 1 }}>{iconRight}</View> : null}
+            {iconRight ? (
+              <View
+                style={{
+                  flexShrink: 0,
+                  opacity: !isDisabled && pressed && iconOpacityFeedback ? 0.7 : 1,
+                }}
+              >
+                {iconRight}
+              </View>
+            ) : null}
           </View>
           {loading ? (
             <View
-              style={[StyleSheet.absoluteFill, styles.loadingIndicator, { opacity: dimContentOnly ? 0.5 : 1, pointerEvents: 'none' }]}
+              style={[
+                StyleSheet.absoluteFill,
+                styles.loadingIndicator,
+                { opacity: dimContentOnly ? 0.5 : 1, pointerEvents: 'none' },
+              ]}
             >
               <ActivityIndicator size="small" color={textColor} />
             </View>

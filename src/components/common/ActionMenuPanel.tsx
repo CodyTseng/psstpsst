@@ -1,17 +1,17 @@
 import { Fragment, type ReactNode } from 'react';
-import {
-  ScrollView,
-  StyleSheet,
-  type StyleProp,
-  View,
-  type ViewStyle,
-} from 'react-native';
+import { ScrollView, StyleSheet, type StyleProp, View, type ViewStyle } from 'react-native';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
 import { IS_ANDROID, IS_ELECTRON, IS_IOS } from '@/lib/platform';
 import { useFloatingSeparatorColor } from '@/theme/floating-separator';
 import { iconSize } from '@/theme/icons';
-import { pointerActionMenuRadius, radius, spacing, useSurfaceShadow, useThemeColors } from '@/theme';
+import {
+  pointerActionMenuRadius,
+  radius,
+  spacing,
+  useSurfaceShadow,
+  useThemeColors,
+} from '@/theme';
 
 import { AppText } from './AppText';
 import { FloatingMaterial, GlassSurface } from './FloatingMaterial';
@@ -71,10 +71,7 @@ export function actionMenuChromeHeight(): number {
   return (ACTION_MENU_PADDING + border) * 2;
 }
 
-export function actionMenuHeight(
-  items: ActionMenuItem[],
-  density: ActionMenuDensity,
-): number {
+export function actionMenuHeight(items: ActionMenuItem[], density: ActionMenuDensity): number {
   const metrics = ACTION_MENU_METRICS[density];
   const separatorCount = items.slice(1).filter((item) => item.separatorBefore).length;
   return (
@@ -176,19 +173,32 @@ export function ActionMenuPanel({
           width: metrics.width,
           borderRadius: metrics.radius,
         },
-        IS_IOS && { borderWidth: StyleSheet.hairlineWidth, borderColor: c.border, overflow: 'hidden' },
+        IS_IOS && {
+          borderWidth: StyleSheet.hairlineWidth,
+          borderColor: c.border,
+          overflow: 'hidden',
+        },
         style,
       ]}
     >
-      {IS_IOS ? <GlassSurface color={c.surfaceElevated} cornerRadius={metrics.radius} />
-        : <FloatingMaterial cornerRadius={metrics.radius} />}
-      <View style={{
-        borderRadius: metrics.radius,
-        overflow: 'hidden',
-        paddingHorizontal: uniformPadding ? ACTION_MENU_PADDING : contentInset,
-        paddingVertical: uniformPadding ? ACTION_MENU_PADDING : ACTION_MENU_PADDING + contentInset,
-      }}>
-        {scrollableHeight === undefined ? rows : (
+      {IS_IOS ? (
+        <GlassSurface color={c.surfaceElevated} cornerRadius={metrics.radius} />
+      ) : (
+        <FloatingMaterial cornerRadius={metrics.radius} />
+      )}
+      <View
+        style={{
+          borderRadius: metrics.radius,
+          overflow: 'hidden',
+          paddingHorizontal: uniformPadding ? ACTION_MENU_PADDING : contentInset,
+          paddingVertical: uniformPadding
+            ? ACTION_MENU_PADDING
+            : ACTION_MENU_PADDING + contentInset,
+        }}
+      >
+        {scrollableHeight === undefined ? (
+          rows
+        ) : (
           <ScrollView style={{ maxHeight: scrollableHeight }} keyboardShouldPersistTaps="handled">
             {rows}
           </ScrollView>

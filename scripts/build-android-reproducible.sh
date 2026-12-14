@@ -6,7 +6,7 @@ readonly IMAGE="registry.gitlab.com/fdroid/fdroidserver:buildserver-trixie@sha25
 readonly PROJECT_DIR="/home/vagrant/build/chat.psstpsst.app"
 
 if [[ "${1:-}" == "--check-image" ]]; then
-  docker manifest inspect "$IMAGE" > /dev/null
+  docker manifest inspect "$IMAGE" >/dev/null
   exit
 fi
 
@@ -33,7 +33,7 @@ if [[ "${PSSTPSST_FDROID_CONTAINER:-}" != "1" ]]; then
   }
   trap cleanup_snapshot EXIT
   node "$repo_root/scripts/create-android-source-archive.mjs" "$repo_root" "$snapshot_dir/source.tar"
-  tar -xOf "$snapshot_dir/source.tar" ./scripts/build-android-reproducible.sh > "$snapshot_dir/build-android.sh"
+  tar -xOf "$snapshot_dir/source.tar" ./scripts/build-android-reproducible.sh >"$snapshot_dir/build-android.sh"
   source_date_epoch="${SOURCE_DATE_EPOCH:-$(git -C "$repo_root" show -s --format=%ct HEAD)}"
   docker_mounts=(
     --mount "type=bind,src=$snapshot_dir/source.tar,dst=/source.tar,readonly"
@@ -81,10 +81,10 @@ if [[ "${PSSTPSST_FDROID_CONTAINER:-}" != "1" ]]; then
     if [[ "${ANDROID_KEEP_FAILED_CONTAINER:-0}" == "1" ]]; then
       container_id="$(cat "$snapshot_dir/container.id")"
       if [[ "$docker_status" == "0" ]]; then
-        docker rm "$container_id" > /dev/null
+        docker rm "$container_id" >/dev/null
       else
         keep_snapshot=1
-        printf '%s\n' "$snapshot_dir" > "$output_dir/source-snapshot.path"
+        printf '%s\n' "$snapshot_dir" >"$output_dir/source-snapshot.path"
         echo "Failed Android build container retained: $container_id" >&2
         echo "Source snapshot retained: $snapshot_dir" >&2
       fi
@@ -101,9 +101,13 @@ if [[ "${PSSTPSST_FDROID_USER:-}" != "1" ]]; then
     if [[ -d /download-cache && -f "$PROJECT_DIR/scripts/android-download-cache.sh" ]]; then
       bash "$PROJECT_DIR/scripts/android-download-cache.sh" save /download-cache /home/vagrant /root/.cache/sdkmanager || echo 'Warning: could not save all Android downloads.' >&2
     fi
-    if (( build_status != 0 )); then
+    if ((build_status != 0)); then
       mkdir -p /output/diagnostics
-      { free -m; df -h; cat /sys/fs/cgroup/memory.events 2>/dev/null; } > /output/diagnostics/resources.txt
+      {
+        free -m
+        df -h
+        cat /sys/fs/cgroup/memory.events 2>/dev/null
+      } >/output/diagnostics/resources.txt
       cp -a "$PROJECT_DIR/android/build/reports" /output/diagnostics/ 2>/dev/null
       cp "$PROJECT_DIR/android-dependencies.txt" /output/diagnostics/ 2>/dev/null
       find /home/vagrant/.gradle/daemon -name 'daemon-*.out.log' -exec cp '{}' /output/diagnostics/ \; 2>/dev/null
@@ -117,7 +121,7 @@ if [[ "${PSSTPSST_FDROID_USER:-}" != "1" ]]; then
     bash "$PROJECT_DIR/scripts/android-download-cache.sh" restore /download-cache /home/vagrant /root/.cache/sdkmanager
   fi
 
-  echo 'deb https://deb.debian.org/debian forky main' > /etc/apt/sources.list.d/psstpsst-forky.list
+  echo 'deb https://deb.debian.org/debian forky main' >/etc/apt/sources.list.d/psstpsst-forky.list
   apt-get update
   apt-get install -y -t forky nodejs npm sudo
 

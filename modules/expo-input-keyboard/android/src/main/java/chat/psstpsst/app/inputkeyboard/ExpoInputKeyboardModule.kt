@@ -16,7 +16,9 @@ class ExpoInputKeyboardModule : Module() {
       val input = appContext.currentActivity?.currentFocus as? EditText ?: return@AsyncFunction
       if (input.id != viewTag || !input.isAttachedToWindow || !input.hasWindowFocus() ||
         !input.showSoftInputOnFocus
-      ) return@AsyncFunction
+      ) {
+        return@AsyncFunction
+      }
 
       val insets = ViewCompat.getRootWindowInsets(input)
       if (insets?.isVisible(WindowInsetsCompat.Type.ime()) == true) return@AsyncFunction

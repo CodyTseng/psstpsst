@@ -11,7 +11,9 @@ import { useActiveAccount } from '@/stores/active-account.store';
 export function useApnsRelayEligibility() {
   const pubkey = useActiveAccount((state) => state.activePubkey);
   const query = useLiveQuery(
-    db.select({ relayUrl: relayLists.relayUrl }).from(relayLists)
+    db
+      .select({ relayUrl: relayLists.relayUrl })
+      .from(relayLists)
       .where(eq(relayLists.accountPubkey, pubkey ?? '')),
     [pubkey, IS_IOS],
     { enabled: IS_IOS && !!pubkey },
@@ -19,7 +21,11 @@ export function useApnsRelayEligibility() {
   const resolved = !IS_IOS || !pubkey || query.isResolved;
   return {
     resolved,
-    eligible: !IS_IOS || (!!pubkey && query.isResolved && !query.error &&
-      hasApnsRelay((query.data ?? []).map((row) => row.relayUrl))),
+    eligible:
+      !IS_IOS ||
+      (!!pubkey &&
+        query.isResolved &&
+        !query.error &&
+        hasApnsRelay((query.data ?? []).map((row) => row.relayUrl))),
   };
 }

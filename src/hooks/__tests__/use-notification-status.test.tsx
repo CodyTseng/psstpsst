@@ -10,7 +10,9 @@ const mockEnable = jest.fn(async () => {
   mockEnabled = mockGranted;
   return { enabled: mockEnabled, granted: mockGranted };
 });
-const mockDisable = jest.fn(async () => { mockEnabled = false; });
+const mockDisable = jest.fn(async () => {
+  mockEnabled = false;
+});
 const mockOpenSettings = jest.fn(async () => true);
 
 jest.mock('@/services/notifications/notification.service', () => ({
@@ -22,13 +24,17 @@ jest.mock('@/services/notifications/notification.service', () => ({
   },
 }));
 jest.mock('@/platform', () => ({
-  platform: { notifications: {
-    openSettings: () => mockOpenSettings(),
-    addUserReturnedListener: (listener: () => void) => {
-      mockListeners.add(listener);
-      return () => { mockListeners.delete(listener); };
+  platform: {
+    notifications: {
+      openSettings: () => mockOpenSettings(),
+      addUserReturnedListener: (listener: () => void) => {
+        mockListeners.add(listener);
+        return () => {
+          mockListeners.delete(listener);
+        };
+      },
     },
-  } },
+  },
 }));
 
 describe('notification settings authorization', () => {
@@ -40,10 +46,14 @@ describe('notification settings authorization', () => {
     return null;
   }
   async function mount() {
-    await act(async () => { renderer = create(<Harness />); });
+    await act(async () => {
+      renderer = create(<Harness />);
+    });
   }
   async function returnToApp() {
-    await act(async () => { mockListeners.forEach(listener => listener()); });
+    await act(async () => {
+      mockListeners.forEach((listener) => listener());
+    });
   }
   beforeEach(() => {
     canToggle = true;
@@ -60,11 +70,20 @@ describe('notification settings authorization', () => {
   it('paints the last resolved value immediately while rechecking OS permission', async () => {
     mockCachedStatus = { enabled: true, granted: true };
     let complete!: (status: { enabled: boolean; granted: boolean }) => void;
-    mockGetStatus.mockImplementationOnce(() => new Promise(resolve => { complete = resolve; }));
-    act(() => { renderer = create(<Harness />); });
+    mockGetStatus.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          complete = resolve;
+        }),
+    );
+    act(() => {
+      renderer = create(<Harness />);
+    });
     expect(result.enabled).toBe(true);
     expect(result.busy).toBe(false);
-    await act(async () => { complete({ enabled: true, granted: false }); });
+    await act(async () => {
+      complete({ enabled: true, granted: false });
+    });
     expect(result.enabled).toBe(false);
   });
 
@@ -89,9 +108,13 @@ describe('notification settings authorization', () => {
 
   it('finishes an explicit enable action after the user grants permission in Settings', async () => {
     await mount();
-    await act(async () => { await result.toggle(true); });
+    await act(async () => {
+      await result.toggle(true);
+    });
     expect(result.enabled).toBe(false);
-    await act(async () => { await result.openSettings(); });
+    await act(async () => {
+      await result.openSettings();
+    });
     await returnToApp();
     expect(result.enabled).toBe(false);
     expect(mockEnable).toHaveBeenCalledTimes(1);
@@ -114,19 +137,33 @@ describe('notification settings authorization', () => {
     mockGranted = true;
     await mount();
     let complete!: (status: { enabled: boolean; granted: boolean }) => void;
-    mockGetStatus.mockImplementationOnce(() => new Promise(resolve => { complete = resolve; }));
+    mockGetStatus.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          complete = resolve;
+        }),
+    );
     await returnToApp();
-    await act(async () => { await result.toggle(false); });
-    await act(async () => { complete({ enabled: true, granted: true }); });
+    await act(async () => {
+      await result.toggle(false);
+    });
+    await act(async () => {
+      complete({ enabled: true, granted: true });
+    });
     expect(result.enabled).toBe(false);
   });
   it('preserves the enabled preference when a removed relay disables both toggle directions', async () => {
     mockGranted = true;
     await mount();
     canToggle = false;
-    await act(async () => { renderer.update(<Harness />); });
+    await act(async () => {
+      renderer.update(<Harness />);
+    });
     expect(result.enabled).toBe(true);
-    await act(async () => { await result.toggle(false); await result.toggle(true); });
+    await act(async () => {
+      await result.toggle(false);
+      await result.toggle(true);
+    });
     expect(mockDisable).not.toHaveBeenCalled();
     expect(mockEnable).not.toHaveBeenCalled();
     expect(result.enabled).toBe(true);
@@ -134,12 +171,15 @@ describe('notification settings authorization', () => {
 
   it('does not finish enabling from system settings after the prerequisite disappears', async () => {
     await mount();
-    await act(async () => { await result.openSettings(); });
+    await act(async () => {
+      await result.openSettings();
+    });
     canToggle = false;
     mockGranted = true;
-    await act(async () => { renderer.update(<Harness />); });
+    await act(async () => {
+      renderer.update(<Harness />);
+    });
     await returnToApp();
     expect(mockEnable).not.toHaveBeenCalled();
   });
-
 });

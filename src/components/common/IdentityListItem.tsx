@@ -54,9 +54,7 @@ export function IdentityListItem({
     const progress = selectProgress ? selectProgress.value : 0;
     return {
       marginEnd: progress * SELECT_COLUMN_WIDTH,
-      transform: [
-        { translateX: progress * SELECT_COLUMN_WIDTH * (isRTL ? -1 : 1) },
-      ],
+      transform: [{ translateX: progress * SELECT_COLUMN_WIDTH * (isRTL ? -1 : 1) }],
     };
   });
   const selectionFade = useAnimatedStyle(() => ({
@@ -95,14 +93,17 @@ export function IdentityListItem({
       ) : null}
 
       <Reanimated.View
-        style={[
-          { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-          contentShift,
-        ]}
+        style={[{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }, contentShift]}
       >
         {leading}
         <View style={{ flex: 1 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: titleSuffix ? spacing.xs : spacing.sm }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: titleSuffix ? spacing.xs : spacing.sm,
+            }}
+          >
             {titlePrefix}
             <AppText variant="subtitle" numberOfLines={1} style={{ flexShrink: 1 }}>
               {title}

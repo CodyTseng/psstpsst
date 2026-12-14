@@ -11,13 +11,25 @@ function Feedback({ error }: { error?: string }) {
 
 it('announces a failure once per transition and announces a failed retry again', () => {
   let renderer!: ReactTestRenderer;
-  act(() => { renderer = create(<Feedback error="request_failed" />); });
+  act(() => {
+    renderer = create(<Feedback error="request_failed" />);
+  });
   const id = useToastStore.getState().id;
-  expect(useToastStore.getState()).toMatchObject({ message: 'request_failed', variant: 'error', target: 'detail' });
-  act(() => { renderer.update(<Feedback error="request_failed" />); });
+  expect(useToastStore.getState()).toMatchObject({
+    message: 'request_failed',
+    variant: 'error',
+    target: 'detail',
+  });
+  act(() => {
+    renderer.update(<Feedback error="request_failed" />);
+  });
   expect(useToastStore.getState().id).toBe(id);
-  act(() => { renderer.update(<Feedback />); });
-  act(() => { renderer.update(<Feedback error="request_failed" />); });
+  act(() => {
+    renderer.update(<Feedback />);
+  });
+  act(() => {
+    renderer.update(<Feedback error="request_failed" />);
+  });
   expect(useToastStore.getState().id).toBe(id + 1);
   act(() => renderer.unmount());
   useToastStore.getState().hide();

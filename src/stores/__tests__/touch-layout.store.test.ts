@@ -47,7 +47,11 @@ it.each([null, '', 'NaN', 'Infinity', '279', '561', '320.5'])(
 
 it('does not overwrite a user change with an older pending read', async () => {
   let resolve!: (value: string) => void;
-  jest.mocked(getDevicePreference).mockReturnValue(new Promise((done) => { resolve = done; }));
+  jest.mocked(getDevicePreference).mockReturnValue(
+    new Promise((done) => {
+      resolve = done;
+    }),
+  );
 
   const loading = useTouchLayoutStore.getState().load();
   useTouchLayoutStore.getState().setPrimaryWidth(500);

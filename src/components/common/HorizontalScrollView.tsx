@@ -15,31 +15,36 @@ type Props = Omit<ScrollViewProps, 'horizontal' | 'showsHorizontalScrollIndicato
 };
 
 /** Horizontal content reaches the viewport edges; content padding owns resting gutters. */
-export const HorizontalScrollView = forwardRef<ScrollView, Props>(
-  function HorizontalScrollView(
-    { children, containerStyle, contentContainerStyle, scrollEventThrottle = 16, style, ...scrollProps },
-    ref,
-  ) {
-    const direction = useLanguageDirection();
-    const electronScrollbarProps = IS_ELECTRON
-      ? { dataSet: { psstpsstScrollbarHidden: 'true' } }
-      : {};
-
-    return (
-      <View style={[{ direction }, containerStyle]}>
-        <ScrollView
-          {...scrollProps}
-          {...electronScrollbarProps}
-          ref={ref}
-          horizontal
-          style={[{ direction: 'ltr' }, style]}
-          contentContainerStyle={[{ direction }, contentContainerStyle]}
-          showsHorizontalScrollIndicator={false}
-          scrollEventThrottle={scrollEventThrottle}
-        >
-          {children}
-        </ScrollView>
-      </View>
-    );
+export const HorizontalScrollView = forwardRef<ScrollView, Props>(function HorizontalScrollView(
+  {
+    children,
+    containerStyle,
+    contentContainerStyle,
+    scrollEventThrottle = 16,
+    style,
+    ...scrollProps
   },
-);
+  ref,
+) {
+  const direction = useLanguageDirection();
+  const electronScrollbarProps = IS_ELECTRON
+    ? { dataSet: { psstpsstScrollbarHidden: 'true' } }
+    : {};
+
+  return (
+    <View style={[{ direction }, containerStyle]}>
+      <ScrollView
+        {...scrollProps}
+        {...electronScrollbarProps}
+        ref={ref}
+        horizontal
+        style={[{ direction: 'ltr' }, style]}
+        contentContainerStyle={[{ direction }, contentContainerStyle]}
+        showsHorizontalScrollIndicator={false}
+        scrollEventThrottle={scrollEventThrottle}
+      >
+        {children}
+      </ScrollView>
+    </View>
+  );
+});

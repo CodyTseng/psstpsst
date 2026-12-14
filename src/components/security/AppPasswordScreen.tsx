@@ -24,11 +24,15 @@ export function AppPasswordScreen({ mode, onUnlocked }: Props) {
 
   async function submit() {
     if (submitting) return;
-    setSubmitting(true); setError(null);
+    setSubmitting(true);
+    setError(null);
     try {
       if (await platform.security.requestUnlock(mode, { language: i18n.language })) onUnlocked();
-    } catch { setError(t('secure_storage.failed')); }
-    finally { setSubmitting(false); }
+    } catch {
+      setError(t('secure_storage.failed'));
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -46,7 +50,11 @@ export function AppPasswordScreen({ mode, onUnlocked }: Props) {
               </AppText>
             </View>
 
-            {error ? <AppText variant="body" tone="danger">{error}</AppText> : null}
+            {error ? (
+              <AppText variant="body" tone="danger">
+                {error}
+              </AppText>
+            ) : null}
           </View>
 
           <AppButton

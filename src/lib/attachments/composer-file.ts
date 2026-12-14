@@ -64,12 +64,10 @@ export function areAllComposerFilesMedia(files: readonly ComposerFile[]): boolea
 type FileItem = {
   kind?: string;
   getAsFile?: () => BrowserFile | null;
-  webkitGetAsEntry?: () =>
-    | {
-        isFile?: boolean;
-        isDirectory?: boolean;
-      }
-    | null;
+  webkitGetAsEntry?: () => {
+    isFile?: boolean;
+    isDirectory?: boolean;
+  } | null;
 };
 
 type FileCarrier = {
@@ -123,9 +121,7 @@ export function dataTransferHasFiles(data: unknown): boolean {
   if (!carrier) return false;
   if (carrier.types && Array.from(carrier.types).includes('Files')) return true;
   if (carrier.files && carrier.files.length > 0) return true;
-  return carrier.items
-    ? Array.from(carrier.items).some((item) => item.kind === 'file')
-    : false;
+  return carrier.items ? Array.from(carrier.items).some((item) => item.kind === 'file') : false;
 }
 
 /**

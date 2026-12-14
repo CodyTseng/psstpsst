@@ -13,31 +13,45 @@ const mockAppListeners = new Set<(state: AppStateStatus) => void>();
 const mockObserveNetwork = jest.fn((listener: (state: NetworkStateSnapshot) => void) => {
   mockNetworkListener = listener;
 });
-jest.mock('@/platform', () => ({ platform: {
-  appState: {
-    currentState: () => mockAppState,
-    addChangeListener: (listener: (state: AppStateStatus) => void) => {
-      mockAppListeners.add(listener);
-      return () => { mockAppListeners.delete(listener); };
+jest.mock('@/platform', () => ({
+  platform: {
+    appState: {
+      currentState: () => mockAppState,
+      addChangeListener: (listener: (state: AppStateStatus) => void) => {
+        mockAppListeners.add(listener);
+        return () => {
+          mockAppListeners.delete(listener);
+        };
+      },
+    },
+    networkState: {
+      addStateListener: (listener: (state: NetworkStateSnapshot) => void) =>
+        mockObserveNetwork(listener),
     },
   },
-  networkState: { addStateListener: (listener: (state: NetworkStateSnapshot) => void) => mockObserveNetwork(listener) },
-} }));
+}));
 jest.mock('../messaging-metadata', () => ({
   resolveMessagingMetadata: jest.fn(),
   MessagingMetadataUnavailableError: class extends Error {},
 }));
 
 const metadata: MessagingMetadata = {
-  accountPubkey: 'account', dmRelays: [], announcementRelays: [], announcement: null,
+  accountPubkey: 'account',
+  dmRelays: [],
+  announcementRelays: [],
+  announcement: null,
 };
 const resolveMetadata = jest.mocked(resolveMessagingMetadata);
 let controller: AbortController;
 let warning: jest.SpyInstance;
 const signAuth = jest.fn();
 const unavailable = () => new MessagingMetadataUnavailableError([]);
-async function flush() { for (let i = 0; i < 10; i++) await Promise.resolve(); }
-function start() { return resolveMessagingMetadataForStartup('account', { signAuth, abort: controller.signal }); }
+async function flush() {
+  for (let i = 0; i < 10; i++) await Promise.resolve();
+}
+function start() {
+  return resolveMessagingMetadataForStartup('account', { signAuth, abort: controller.signal });
+}
 
 beforeEach(() => {
   jest.useFakeTimers();

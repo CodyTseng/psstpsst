@@ -14,21 +14,28 @@ import com.google.zxing.qrcode.QRCodeWriter
 import expo.modules.camera.records.BarcodeType
 import expo.modules.camera.utils.BarCodeScannerResult
 import expo.modules.kotlin.types.EnumTypeConverter
+import java.lang.reflect.Proxy
+import java.nio.ByteBuffer
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.lang.reflect.Proxy
-import java.nio.ByteBuffer
-import java.util.concurrent.atomic.AtomicInteger
 
 /** Exercises the shipped Android JNI reader, not a JS mock or the desktop decoder. */
 @RunWith(AndroidJUnit4::class)
 class ZXingScannerTest {
   private fun qr(text: String, size: Int = 720, inverted: Boolean = false): Bitmap {
-    val matrix = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size, mapOf(
-      EncodeHintType.CHARACTER_SET to "UTF-8", EncodeHintType.MARGIN to 4
-    ))
+    val matrix = QRCodeWriter().encode(
+      text,
+      BarcodeFormat.QR_CODE,
+      size,
+      size,
+      mapOf(
+        EncodeHintType.CHARACTER_SET to "UTF-8",
+        EncodeHintType.MARGIN to 4,
+      ),
+    )
     val pixels = IntArray(size * size) { index ->
       if (matrix[index % size, index / size] != inverted) Color.BLACK else Color.WHITE
     }
@@ -48,7 +55,7 @@ class ZXingScannerTest {
       "nostr:npub1" + "q".repeat(58),
       "lightning:lnbc2500u1" + "qpzry9x8gf2tvdw0s3jn54khce6mua7l".repeat(35),
       "bunker://" + "ab".repeat(32) + "?relay=wss%3A%2F%2Frelay.example&secret=AbC123",
-      "https://example.org/支付?memo=café&value=001.00\n keep spaces "
+      "https://example.org/支付?memo=café&value=001.00\n keep spaces ",
     )) {
       val bitmap = qr(payload)
       try {
@@ -61,7 +68,9 @@ class ZXingScannerTest {
         val bundle = BarCodeScannerResultSerializer.toBundle(result, 1f)
         assertEquals(payload, bundle.getString("data"))
         assertTrue(result.boundingBox.width > 0)
-      } finally { bitmap.recycle() }
+      } finally {
+        bitmap.recycle()
+      }
     }
   }
 
@@ -86,7 +95,10 @@ class ZXingScannerTest {
       assertTrue(decode(blank).isEmpty())
       assertTrue(runBlocking { ZXingBarcodeScanner(listOf(BarcodeType.EAN13)).scan(code) }.isEmpty())
       assertEquals(1, runBlocking { ZXingBarcodeScanner(emptyList()).scan(code) }.size)
-    } finally { blank.recycle(); code.recycle() }
+    } finally {
+      blank.recycle()
+      code.recycle()
+    }
   }
 
   private data class Frame(val image: ImageProxy, val closed: AtomicInteger)
@@ -98,8 +110,10 @@ class ZXingScannerTest {
     val stride = width + 24
     val buffer = ByteBuffer.allocateDirect(stride * height)
     repeat(buffer.capacity()) { buffer.put(it, 255.toByte()) }
-    for (y in 0 until bitmap.height) for (x in 0 until bitmap.width) {
-      buffer.put((y + 8) * stride + x + 16, Color.red(bitmap.getPixel(x, y)).toByte())
+    for (y in 0 until bitmap.height) {
+      for (x in 0 until bitmap.width) {
+        buffer.put((y + 8) * stride + x + 16, Color.red(bitmap.getPixel(x, y)).toByte())
+      }
     }
     val plane = object : ImageProxy.PlaneProxy {
       override fun getBuffer() = buffer
@@ -107,7 +121,11 @@ class ZXingScannerTest {
       override fun getRowStride() = stride
     }
     val info = Proxy.newProxyInstance(ImageInfo::class.java.classLoader, arrayOf(ImageInfo::class.java)) { _, method, _ ->
-      when (method.name) { "getRotationDegrees" -> rotation; "getTimestamp" -> 0L; else -> null }
+      when (method.name) {
+        "getRotationDegrees" -> rotation
+        "getTimestamp" -> 0L
+        else -> null
+      }
     } as ImageInfo
     val closed = AtomicInteger()
     val image = Proxy.newProxyInstance(ImageProxy::class.java.classLoader, arrayOf(ImageProxy::class.java)) { _, method, _ ->
@@ -118,7 +136,10 @@ class ZXingScannerTest {
         "getPlanes" -> arrayOf(plane)
         "getCropRect" -> Rect(16, 8, width - 16, height - 8)
         "getImageInfo" -> info
-        "close" -> { closed.incrementAndGet(); null }
+        "close" -> {
+          closed.incrementAndGet()
+          null
+        }
         else -> null
       }
     } as ImageProxy
@@ -142,7 +163,10 @@ class ZXingScannerTest {
         assertEquals(if (rotation % 180 == 0) 480 else 640, results.single().height)
         assertEquals(1, frame.closed.get())
       }
-    } finally { bitmap.recycle(); wide.recycle() }
+    } finally {
+      bitmap.recycle()
+      wide.recycle()
+    }
   }
 
   @Test fun skippedEmptyAndInvalidFramesAreClosed() {
@@ -155,6 +179,8 @@ class ZXingScannerTest {
       val invalid = frame(blank, invalid = true)
       BarcodeAnalyzer(listOf(BarcodeType.QR)) { fail("No barcode expected") }.analyze(invalid.image)
       assertEquals(1, invalid.closed.get())
-    } finally { blank.recycle() }
+    } finally {
+      blank.recycle()
+    }
   }
 }

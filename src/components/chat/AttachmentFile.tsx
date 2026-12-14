@@ -12,8 +12,7 @@ import { InteractivePressable as Pressable } from '@/components/common/Interacti
 import { AppText } from '@/components/common/AppText';
 import { retryOrShowIntegrityFailure } from '@/lib/attachments/failure';
 import { isAbortError } from '@/lib/async/abort';
-import { formatFileSize } from '@/lib/nostr/file-tags';
-import type { FileAttachmentMeta } from '@/lib/nostr/file-tags';
+import { formatFileSize, type FileAttachmentMeta } from '@/lib/nostr/file-tags';
 import { platform } from '@/platform';
 import {
   type AttachmentErrorKind,
@@ -87,7 +86,8 @@ export function AttachmentFile({
   const transfer = useAttachmentTransfer(accountPubkey, undefined, meta.url);
   const sharedActive = !!transfer && !transfer.paused && !local;
   const integrityFailure = failKind === 'integrity';
-  const isDownloading = !integrityFailure && !local && !transfer?.paused && (downloading || sharedActive);
+  const isDownloading =
+    !integrityFailure && !local && !transfer?.paused && (downloading || sharedActive);
   const isPaused = !integrityFailure && !isDownloading && (paused || !!transfer?.paused) && !local;
 
   const name = meta.name || t('attach.file');
@@ -105,7 +105,9 @@ export function AttachmentFile({
           setCacheChecked(true);
         }
       })
-      .catch(() => { if (!cancelled) setCacheChecked(true); });
+      .catch(() => {
+        if (!cancelled) setCacheChecked(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -190,19 +192,11 @@ export function AttachmentFile({
   }
 
   return (
-    <AttachmentFrame
-      isSelf={isSelf}
-      failure={failKind}
-      onRetry={() => void open()}
-    >
+    <AttachmentFrame isSelf={isSelf} failure={failKind} onRetry={() => void open()}>
       <Pressable
         onPress={onTap}
         accessibilityLabel={
-          isDownloading
-            ? t('common.pause')
-            : isPaused
-              ? t('common.resume')
-              : undefined
+          isDownloading ? t('common.pause') : isPaused ? t('common.resume') : undefined
         }
         style={{
           flexDirection: 'row',
@@ -240,7 +234,11 @@ export function AttachmentFile({
           ) : local ? (
             <FileText size={ATTACHMENT_FILE_ICON_SIZE} color={c.accent} />
           ) : cacheChecked ? (
-            <Download strokeWidth={iconStrokeWidth.default} size={ATTACHMENT_FILE_ICON_SIZE} color={c.accent} />
+            <Download
+              strokeWidth={iconStrokeWidth.default}
+              size={ATTACHMENT_FILE_ICON_SIZE}
+              color={c.accent}
+            />
           ) : null}
         </View>
         <View style={{ flex: 1 }}>

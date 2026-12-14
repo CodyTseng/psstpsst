@@ -9,11 +9,23 @@ export function buildAndroidBundle(directory = resolve('android')) {
   const output = join(directory, 'app', 'build', 'outputs', 'bundle', 'release', 'app-release.aab');
   rmSync(output, { force: true });
   try {
-    const result = spawnSync('./gradlew', [':app:bundleRelease', '-PpsstpsstDebugSigning=false', '-PpsstpsstAbiSplits=false', '--no-daemon'], {
-      cwd: directory, env: { ...process.env, EXPO_PUBLIC_APP_ENV: 'production' }, stdio: 'inherit',
-    });
+    const result = spawnSync(
+      './gradlew',
+      [
+        ':app:bundleRelease',
+        '-PpsstpsstDebugSigning=false',
+        '-PpsstpsstAbiSplits=false',
+        '--no-daemon',
+      ],
+      {
+        cwd: directory,
+        env: { ...process.env, EXPO_PUBLIC_APP_ENV: 'production' },
+        stdio: 'inherit',
+      },
+    );
     if (result.error) throw result.error;
-    if (result.status !== 0) throw new Error(`Android bundle build failed (exit ${result.status}).`);
+    if (result.status !== 0)
+      throw new Error(`Android bundle build failed (exit ${result.status}).`);
   } catch (error) {
     rmSync(output, { force: true });
     throw error;

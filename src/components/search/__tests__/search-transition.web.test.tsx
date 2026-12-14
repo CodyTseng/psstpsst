@@ -14,9 +14,15 @@ jest.mock('react-native', () => {
 });
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-Object.defineProperty(globalThis, 'fetch', { configurable: true, writable: true, value: jest.fn() });
+Object.defineProperty(globalThis, 'fetch', {
+  configurable: true,
+  writable: true,
+  value: jest.fn(),
+});
 type DomRoot = { render(node: ReactNode): void; unmount(): void };
-const { createRoot } = jest.requireActual<{ createRoot(container: Element): DomRoot }>('react-dom/client');
+const { createRoot } = jest.requireActual<{ createRoot(container: Element): DomRoot }>(
+  'react-dom/client',
+);
 
 it('excludes hidden layers from keyboard navigation through the real RN Web views', () => {
   const container = document.createElement('div');
@@ -24,18 +30,30 @@ it('excludes hidden layers from keyboard navigation through the real RN Web view
   const root = createRoot(container);
 
   function render(active: boolean, contentActive: boolean) {
-    act(() => root.render(
-      <SearchTransition
-        active={active}
-        contentActive={contentActive}
-        activeContent={<button type="button" id="result">Open result</button>}
-        activeChrome={<button type="button" id="close">Close search</button>}
-        onActivate={jest.fn()}
-        onCancel={jest.fn()}
-      >
-        <button type="button" id="nearby">Nearby</button>
-      </SearchTransition>,
-    ));
+    act(() =>
+      root.render(
+        <SearchTransition
+          active={active}
+          contentActive={contentActive}
+          activeContent={
+            <button type="button" id="result">
+              Open result
+            </button>
+          }
+          activeChrome={
+            <button type="button" id="close">
+              Close search
+            </button>
+          }
+          onActivate={jest.fn()}
+          onCancel={jest.fn()}
+        >
+          <button type="button" id="nearby">
+            Nearby
+          </button>
+        </SearchTransition>,
+      ),
+    );
   }
 
   try {
@@ -51,8 +69,12 @@ it('excludes hidden layers from keyboard navigation through the real RN Web view
     render(false, false);
     expect(nearby.closest('[inert]')).toBeNull();
     expect(container.querySelector('#nearby')).toBe(nearby);
-    expect(container.querySelector('#result')?.closest('[inert]')?.getAttribute('aria-hidden')).toBe('true');
-    expect(container.querySelector('#close')?.closest('[inert]')?.getAttribute('aria-hidden')).toBe('true');
+    expect(
+      container.querySelector('#result')?.closest('[inert]')?.getAttribute('aria-hidden'),
+    ).toBe('true');
+    expect(container.querySelector('#close')?.closest('[inert]')?.getAttribute('aria-hidden')).toBe(
+      'true',
+    );
   } finally {
     act(() => root.unmount());
     container.remove();

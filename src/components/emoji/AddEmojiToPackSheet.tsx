@@ -9,11 +9,7 @@ import { AppText } from '@/components/common/AppText';
 import { BottomSheet } from '@/components/common/BottomSheet';
 import { ListRow } from '@/components/common/ListRow';
 import Plus from 'lucide-react-native/icons/plus';
-import {
-  MAX_EMOJIS_PER_PACK,
-  type CustomEmoji,
-  type EmojiPack,
-} from '@/lib/nostr/custom-emoji';
+import { MAX_EMOJIS_PER_PACK, type CustomEmoji, type EmojiPack } from '@/lib/nostr/custom-emoji';
 import { iconStrokeWidth } from '@/theme/icons';
 import { emojiSize, spacing, useThemeColors } from '@/theme';
 
@@ -78,7 +74,9 @@ export function AddEmojiToPackSheet({
             variant="primary"
             corner="full"
             fullWidth={false}
-            iconLeft={<Plus strokeWidth={iconStrokeWidth.default} size={20} color={c.accentForeground} />}
+            iconLeft={
+              <Plus strokeWidth={iconStrokeWidth.default} size={20} color={c.accentForeground} />
+            }
             onPress={onCreatePack}
           />
         </View>
@@ -86,11 +84,13 @@ export function AddEmojiToPackSheet({
         <>
           <View style={{ gap: spacing.sm }}>
             {packs.map((pack) => {
-              const alreadyAdded = !!emoji && pack.emojis.some(
-                (item) =>
-                  item.shortcode.toLowerCase() === emoji.shortcode.toLowerCase() &&
-                  item.url === emoji.url,
-              );
+              const alreadyAdded =
+                !!emoji &&
+                pack.emojis.some(
+                  (item) =>
+                    item.shortcode.toLowerCase() === emoji.shortcode.toLowerCase() &&
+                    item.url === emoji.url,
+                );
               const full = pack.emojis.length >= MAX_EMOJIS_PER_PACK;
               const disabled = alreadyAdded || full;
               return (

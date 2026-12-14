@@ -13,7 +13,10 @@ type ReferencedEventState = {
   loading: boolean;
 };
 
-export function useReferencedEvent(reference: NostrEventReference, enabled = true): ReferencedEventState {
+export function useReferencedEvent(
+  reference: NostrEventReference,
+  enabled = true,
+): ReferencedEventState {
   const key = reference.bech32;
   const resolvable = canResolveReferencedEvent(reference);
   const [result, setResult] = useState<ReferencedEventState & { key: string }>(() => {

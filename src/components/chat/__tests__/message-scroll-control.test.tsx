@@ -8,16 +8,27 @@ let mockProgress: { value: number; set(next: number): void };
 let mockComposerPadding = 8;
 jest.mock('@/theme', () => ({
   spacing: { sm: 8, md: 12, lg: 16, '3xl': 48 },
-  uiDensity: { get composerPaddingTop() { return mockComposerPadding; } },
+  uiDensity: {
+    get composerPaddingTop() {
+      return mockComposerPadding;
+    },
+  },
 }));
 const mockTiming = jest.fn((value: number, _config: unknown) => value);
-jest.mock('@/theme/motion', () => ({ manipulationTiming: { duration: 200, reduceMotion: 'system' } }));
+jest.mock('@/theme/motion', () => ({
+  manipulationTiming: { duration: 200, reduceMotion: 'system' },
+}));
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   default: { View: jest.requireActual('react-native').View },
   useSharedValue: (value: number) => {
     const { useRef } = jest.requireActual('react');
-    mockProgress = useRef({ value, set(next: number) { this.value = next; } }).current;
+    mockProgress = useRef({
+      value,
+      set(next: number) {
+        this.value = next;
+      },
+    }).current;
     return mockProgress;
   },
   useAnimatedStyle: (callback: () => unknown) => callback(),
@@ -31,16 +42,25 @@ describe('MessageScrollControl', () => {
     mockComposerPadding = 8;
   });
   afterEach(() => {
-    act(() => { tree?.unmount(); });
+    act(() => {
+      tree?.unmount();
+    });
     jest.restoreAllMocks();
   });
 
   it('fades on direction changes without restarting for distance or repeated ticks', () => {
     const ref = createRef<MessageScrollControlHandle>();
-    act(() => { tree = create(<MessageScrollControl ref={ref} pinned={false} bottomInset={0}>
-      <View testID="control" />
-    </MessageScrollControl>); });
-    const scroll = (y: number) => act(() => { ref.current!.updateOffset(y); });
+    act(() => {
+      tree = create(
+        <MessageScrollControl ref={ref} pinned={false} bottomInset={0}>
+          <View testID="control" />
+        </MessageScrollControl>,
+      );
+    });
+    const scroll = (y: number) =>
+      act(() => {
+        ref.current!.updateOffset(y);
+      });
     scroll(1200);
     expect(mockProgress.value).toBe(0);
     mockTiming.mockClear();
@@ -69,19 +89,35 @@ describe('MessageScrollControl', () => {
 
   it('pins arrivals independently of direction and clears at the tail after release', () => {
     const ref = createRef<MessageScrollControlHandle>();
-    const render = (pinned: boolean) => <MessageScrollControl ref={ref} pinned={pinned} bottomInset={0}>
-      <View testID="control" />
-    </MessageScrollControl>;
-    act(() => { tree = create(render(false)); });
-    act(() => { ref.current!.updateOffset(1200); });
-    act(() => { tree.update(render(true)); });
+    const render = (pinned: boolean) => (
+      <MessageScrollControl ref={ref} pinned={pinned} bottomInset={0}>
+        <View testID="control" />
+      </MessageScrollControl>
+    );
+    act(() => {
+      tree = create(render(false));
+    });
+    act(() => {
+      ref.current!.updateOffset(1200);
+    });
+    act(() => {
+      tree.update(render(true));
+    });
     expect(mockProgress.value).toBe(1);
-    act(() => { ref.current!.updateOffset(1600); });
+    act(() => {
+      ref.current!.updateOffset(1600);
+    });
     expect(mockProgress.value).toBe(1);
-    act(() => { ref.current!.updateOffset(0); });
-    act(() => { tree.update(render(false)); });
+    act(() => {
+      ref.current!.updateOffset(0);
+    });
+    act(() => {
+      tree.update(render(false));
+    });
     expect(mockProgress.value).toBe(0);
-    expect(tree.root.findByProps({ testID: 'control' }).parent!.props.accessibilityElementsHidden).toBe(true);
+    expect(
+      tree.root.findByProps({ testID: 'control' }).parent!.props.accessibilityElementsHidden,
+    ).toBe(true);
   });
 
   it.each([
@@ -89,38 +125,68 @@ describe('MessageScrollControl', () => {
     { finalOffset: 1100, suppressed: false, expected: 1 },
     { finalOffset: 1100, suppressed: true, expected: 0 },
     { finalOffset: 200, suppressed: false, expected: 0 },
-  ])('reconciles an unpinned control at $finalOffset with suppression $suppressed', ({ finalOffset, suppressed, expected }) => {
-    const ref = createRef<MessageScrollControlHandle>();
-    const render = (pinned: boolean) => <MessageScrollControl ref={ref} pinned={pinned} bottomInset={0}>
-      <View testID="control" />
-    </MessageScrollControl>;
-    act(() => { tree = create(render(true)); });
-    act(() => { ref.current!.updateOffset(1200); });
-    if (suppressed) act(() => { ref.current!.suppressForAutoScroll(); });
-    act(() => { ref.current!.updateOffset(finalOffset); });
-    // A duplicate settled event must not erase the last nonzero direction.
-    act(() => { ref.current!.updateOffset(finalOffset); });
-    expect(mockProgress.value).toBe(1);
-    act(() => { tree.update(render(false)); });
-    expect(mockProgress.value).toBe(expected);
-  });
+  ])(
+    'reconciles an unpinned control at $finalOffset with suppression $suppressed',
+    ({ finalOffset, suppressed, expected }) => {
+      const ref = createRef<MessageScrollControlHandle>();
+      const render = (pinned: boolean) => (
+        <MessageScrollControl ref={ref} pinned={pinned} bottomInset={0}>
+          <View testID="control" />
+        </MessageScrollControl>
+      );
+      act(() => {
+        tree = create(render(true));
+      });
+      act(() => {
+        ref.current!.updateOffset(1200);
+      });
+      if (suppressed)
+        act(() => {
+          ref.current!.suppressForAutoScroll();
+        });
+      act(() => {
+        ref.current!.updateOffset(finalOffset);
+      });
+      // A duplicate settled event must not erase the last nonzero direction.
+      act(() => {
+        ref.current!.updateOffset(finalOffset);
+      });
+      expect(mockProgress.value).toBe(1);
+      act(() => {
+        tree.update(render(false));
+      });
+      expect(mockProgress.value).toBe(expected);
+    },
+  );
 
-  it.each([[8, 80], [6, 48], [8, 76]])('keeps a 12-unit visible gap with %d units of top padding', (padding, bottomInset) => {
+  it.each([
+    [8, 80],
+    [6, 48],
+    [8, 76],
+  ])('keeps a 12-unit visible gap with %d units of top padding', (padding, bottomInset) => {
     mockComposerPadding = padding;
     const ref = createRef<MessageScrollControlHandle>();
-    act(() => { tree = create(<MessageScrollControl ref={ref} pinned bottomInset={bottomInset}>
-      <View testID="control" />
-    </MessageScrollControl>); });
+    act(() => {
+      tree = create(
+        <MessageScrollControl ref={ref} pinned bottomInset={bottomInset}>
+          <View testID="control" />
+        </MessageScrollControl>,
+      );
+    });
     const wrapper = tree.root.findByProps({ testID: 'control' }).parent!;
     expect(wrapper.props.style[0]).toMatchObject({ end: 16, bottom: bottomInset - padding + 12 });
   });
 
   it('uses opacity without displacement', () => {
     const ref = createRef<MessageScrollControlHandle>();
-    act(() => { tree = create(<MessageScrollControl ref={ref} pinned bottomInset={0}>
-      <View testID="control" />
-    </MessageScrollControl>); });
-    const animated = tree.root.findAllByType(View).find(node => Array.isArray(node.props.style));
+    act(() => {
+      tree = create(
+        <MessageScrollControl ref={ref} pinned bottomInset={0}>
+          <View testID="control" />
+        </MessageScrollControl>,
+      );
+    });
+    const animated = tree.root.findAllByType(View).find((node) => Array.isArray(node.props.style));
     expect(animated!.props.style[1]).toEqual({ opacity: 1 });
   });
 
@@ -128,10 +194,22 @@ describe('MessageScrollControl', () => {
     jest.replaceProperty(Platform, 'OS', 'ios');
     mockTiming.mockClear();
     const ref = createRef<MessageScrollControlHandle>();
-    act(() => { tree = create(<MessageScrollControl ref={ref} pinned={false} bottomInset={0}
-      composerInset={{ value: 70 } as NonNullable<React.ComponentProps<typeof MessageScrollControl>['composerInset']>}>
-      <View testID="control" />
-    </MessageScrollControl>); });
+    act(() => {
+      tree = create(
+        <MessageScrollControl
+          ref={ref}
+          pinned={false}
+          bottomInset={0}
+          composerInset={
+            { value: 70 } as NonNullable<
+              React.ComponentProps<typeof MessageScrollControl>['composerInset']
+            >
+          }
+        >
+          <View testID="control" />
+        </MessageScrollControl>,
+      );
+    });
 
     expect(tree.root.findAllByProps({ testID: 'control' })).toHaveLength(0);
     act(() => {
@@ -143,36 +221,64 @@ describe('MessageScrollControl', () => {
     expect(wrapper.props.accessibilityElementsHidden).toBe(false);
     expect(mockTiming).not.toHaveBeenCalled();
 
-    act(() => { ref.current!.updateOffset(0); });
+    act(() => {
+      ref.current!.updateOffset(0);
+    });
     expect(tree.root.findAllByProps({ testID: 'control' })).toHaveLength(0);
   });
 
   it('keeps send-driven scrolling hidden until the next deliberate gesture', () => {
     const ref = createRef<MessageScrollControlHandle>();
-    act(() => { tree = create(<MessageScrollControl ref={ref} pinned={false} bottomInset={0}>
-      <View testID="control" />
-    </MessageScrollControl>); });
-    act(() => { ref.current!.updateOffset(1200); });
-    act(() => { ref.current!.suppressForAutoScroll(); });
-    act(() => { ref.current!.updateOffset(1100); });
+    act(() => {
+      tree = create(
+        <MessageScrollControl ref={ref} pinned={false} bottomInset={0}>
+          <View testID="control" />
+        </MessageScrollControl>,
+      );
+    });
+    act(() => {
+      ref.current!.updateOffset(1200);
+    });
+    act(() => {
+      ref.current!.suppressForAutoScroll();
+    });
+    act(() => {
+      ref.current!.updateOffset(1100);
+    });
     expect(mockProgress.value).toBe(0);
-    act(() => { ref.current!.updateOffset(800); });
+    act(() => {
+      ref.current!.updateOffset(800);
+    });
     expect(mockProgress.value).toBe(0);
-    act(() => { ref.current!.beginUserScroll(); });
-    act(() => { ref.current!.updateOffset(700); });
+    act(() => {
+      ref.current!.beginUserScroll();
+    });
+    act(() => {
+      ref.current!.updateOffset(700);
+    });
     expect(mockProgress.value).toBe(1);
   });
 
   it('does not mistake the newest edge of a history window for the live tail', () => {
     const ref = createRef<MessageScrollControlHandle>();
-    act(() => { tree = create(<MessageScrollControl ref={ref} pinned={false} hasNewer bottomInset={0}>
-      <View testID="control" />
-    </MessageScrollControl>); });
-    act(() => { ref.current!.updateOffset(120); });
+    act(() => {
+      tree = create(
+        <MessageScrollControl ref={ref} pinned={false} hasNewer bottomInset={0}>
+          <View testID="control" />
+        </MessageScrollControl>,
+      );
+    });
+    act(() => {
+      ref.current!.updateOffset(120);
+    });
     expect(mockProgress.value).toBe(0);
-    act(() => { ref.current!.updateOffset(72); });
+    act(() => {
+      ref.current!.updateOffset(72);
+    });
     expect(mockProgress.value).toBe(1);
-    act(() => { ref.current!.updateOffset(0); });
+    act(() => {
+      ref.current!.updateOffset(0);
+    });
     expect(mockProgress.value).toBe(1);
   });
 });

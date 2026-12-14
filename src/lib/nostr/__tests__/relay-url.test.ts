@@ -23,16 +23,21 @@ describe('relay URL normalization', () => {
     expect(normalizeRelayUrl(expected)).toBe(expected);
   });
 
-  it.each(['', ' ', 'wss://', 'ftp://relay.example', 'javascript:alert(1)', 'not a relay']) (
-    'rejects invalid relay input %s', (input) => {
+  it.each(['', ' ', 'wss://', 'ftp://relay.example', 'javascript:alert(1)', 'not a relay'])(
+    'rejects invalid relay input %s',
+    (input) => {
       expect(() => normalizeRelayUrl(input)).toThrow();
     },
   );
 
   it('deduplicates equivalent hints while skipping malformed entries', () => {
-    expect(normalizeRelayUrls([
-      'https://RELAY.example//?b=2&a=1#one',
-      'wss://relay.example/?a=1&b=2', 'wss://', 'relay.example',
-    ])).toEqual(['wss://relay.example/?a=1&b=2', 'wss://relay.example/']);
+    expect(
+      normalizeRelayUrls([
+        'https://RELAY.example//?b=2&a=1#one',
+        'wss://relay.example/?a=1&b=2',
+        'wss://',
+        'relay.example',
+      ]),
+    ).toEqual(['wss://relay.example/?a=1&b=2', 'wss://relay.example/']);
   });
 });

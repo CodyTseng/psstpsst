@@ -44,11 +44,8 @@ export function ImagePointerPan({
     function handleWheel(event: WheelEvent) {
       const handlers = wheelHandlers.current;
       const rect = target.getBoundingClientRect();
-      const deltaUnit = event.deltaMode === 1
-        ? 16
-        : event.deltaMode === 2
-          ? Math.max(rect.height, 1)
-          : 1;
+      const deltaUnit =
+        event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? Math.max(rect.height, 1) : 1;
       const deltaX = event.deltaX * deltaUnit;
       const deltaY = event.deltaY * deltaUnit;
 
@@ -56,7 +53,10 @@ export function ImagePointerPan({
       if (event.ctrlKey) {
         event.preventDefault();
         event.stopPropagation();
-        const boundedDelta = Math.max(-MAX_WHEEL_ZOOM_DELTA, Math.min(MAX_WHEEL_ZOOM_DELTA, deltaY));
+        const boundedDelta = Math.max(
+          -MAX_WHEEL_ZOOM_DELTA,
+          Math.min(MAX_WHEEL_ZOOM_DELTA, deltaY),
+        );
         handlers.onWheelZoom(
           Math.exp(-boundedDelta * WHEEL_ZOOM_SENSITIVITY),
           event.clientX - rect.left - rect.width / 2,
@@ -79,8 +79,10 @@ export function ImagePointerPan({
 
   function move(event: PointerEvent<HTMLDivElement>) {
     const down = press.current;
-    if (down?.pointerId === event.pointerId &&
-      Math.hypot(event.clientX - down.x, event.clientY - down.y) > CLICK_SLOP) {
+    if (
+      down?.pointerId === event.pointerId &&
+      Math.hypot(event.clientX - down.x, event.clientY - down.y) > CLICK_SLOP
+    ) {
       moved.current = true;
       clearClickTimer();
     }
@@ -105,9 +107,11 @@ export function ImagePointerPan({
     <div
       ref={surface}
       style={{
-        position: 'absolute', inset: 0,
+        position: 'absolute',
+        inset: 0,
         cursor: enabled ? (dragging ? 'grabbing' : 'grab') : 'auto',
-        touchAction: 'none', userSelect: 'none',
+        touchAction: 'none',
+        userSelect: 'none',
       }}
       onPointerDownCapture={(event) => {
         if (event.button === 0) {

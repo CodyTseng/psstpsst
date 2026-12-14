@@ -45,11 +45,7 @@ export async function encryptBytes(plain: Uint8Array): Promise<EncryptedBlob> {
   const keyBytes = randomBytes(KEY_LEN);
   // `ciphertext || tag` matches the legacy noble layout, keeping the uploaded
   // blob shape and its content address identical.
-  const { cipher, nonce } = await platform.deviceCrypto.aesGcmEncrypt(
-    plain,
-    keyBytes,
-    NONCE_LEN,
-  );
+  const { cipher, nonce } = await platform.deviceCrypto.aesGcmEncrypt(plain, keyBytes, NONCE_LEN);
   const [cipherSha256Hex, plainSha256Hex] = await Promise.all([
     sha256Hex(cipher),
     sha256Hex(plain),

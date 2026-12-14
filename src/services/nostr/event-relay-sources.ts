@@ -1,7 +1,8 @@
 import { sql, type SQLWrapper } from 'drizzle-orm';
 import { normalizeRelayUrls } from '@/lib/nostr/relay-url';
 
-export const boundedEventRelays = (relays: readonly string[] = []) => normalizeRelayUrls(relays).slice(0, 8);
+export const boundedEventRelays = (relays: readonly string[] = []) =>
+  normalizeRelayUrls(relays).slice(0, 8);
 
 /** Merge observations atomically so concurrent readers cannot lose each other's sources. */
 export function mergeEventRelaySources(column: SQLWrapper, relays: string[]) {

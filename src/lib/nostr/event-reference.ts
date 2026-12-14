@@ -21,7 +21,10 @@ export type NostrEventReference = {
 
 /** Decode the three public-event NIP-19 identifiers accepted in message text. */
 export function parseNostrEventReference(input: string): NostrEventReference | null {
-  const bech32 = input.trim().replace(/^nostr:/i, '').toLowerCase();
+  const bech32 = input
+    .trim()
+    .replace(/^nostr:/i, '')
+    .toLowerCase();
   if (bech32.length > NIP19_MAX_CHARS) return null;
   if (!/^(?:note1|nevent1|naddr1)[a-z0-9]+$/.test(bech32)) return null;
 

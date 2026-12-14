@@ -11,7 +11,13 @@ const commands = {
   linux: ['sh', [path.join(nativeRoot, 'linux', 'build.sh')]],
   win32: [
     'powershell.exe',
-    ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(nativeRoot, 'windows', 'build.ps1')],
+    [
+      '-NoProfile',
+      '-ExecutionPolicy',
+      'Bypass',
+      '-File',
+      path.join(nativeRoot, 'windows', 'build.ps1'),
+    ],
   ],
 };
 

@@ -128,7 +128,11 @@ export const QrScanButton = forwardRef<QrScanButtonHandle, Props>(function QrSca
         />
       )}
 
-      <CameraModal visible={open} animationType={reducedMotion ? 'fade' : 'slide'} onRequestClose={() => setOpen(false)}>
+      <CameraModal
+        visible={open}
+        animationType={reducedMotion ? 'fade' : 'slide'}
+        onRequestClose={() => setOpen(false)}
+      >
         {open ? (
           <CameraView
             style={{ flex: 1 }}

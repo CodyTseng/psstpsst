@@ -25,23 +25,15 @@ export function createEmojiDraftRequest(opts: {
   return id;
 }
 
-export function hasEmojiDraftShortcode(
-  requestId: string,
-  shortcode: string,
-): boolean {
-  return (
-    requests.get(requestId)?.existingShortcodes.has(shortcode.toLowerCase()) ?? false
-  );
+export function hasEmojiDraftShortcode(requestId: string, shortcode: string): boolean {
+  return requests.get(requestId)?.existingShortcodes.has(shortcode.toLowerCase()) ?? false;
 }
 
 export function hasEmojiDraftRequest(requestId: string): boolean {
   return requests.has(requestId);
 }
 
-export function completeEmojiDraftRequest(
-  requestId: string,
-  draft: UploadedEmojiDraft,
-): boolean {
+export function completeEmojiDraftRequest(requestId: string, draft: UploadedEmojiDraft): boolean {
   const request = requests.get(requestId);
   if (!request) return false;
   requests.delete(requestId);

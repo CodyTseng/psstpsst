@@ -17,17 +17,15 @@ const mockThemeState: {
 } = { accent: 'blue', preference: 'light' };
 
 jest.mock('@/stores/theme.store', () => ({
-  useThemeStore: (selector: (state: typeof mockThemeState) => unknown) =>
-    selector(mockThemeState),
+  useThemeStore: (selector: (state: typeof mockThemeState) => unknown) => selector(mockThemeState),
 }));
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-const mockRadar = jest.requireMock(
-  '@solar-icons/react-native/category/map/Linear/Radar2',
-).Radar2 as jest.Mock;
+const mockRadar = jest.requireMock('@solar-icons/react-native/category/map/Linear/Radar2')
+  .Radar2 as jest.Mock;
 
 describe('NearbyBadge connection status', () => {
   let renderer: ReactTestRenderer | undefined;
@@ -60,9 +58,9 @@ describe('NearbyBadge connection status', () => {
       renderer = create(<NearbyBadge status={status} />);
     });
 
-    const badge = renderer!.root.findAllByType(View).find(
-      (candidate) => candidate.props.accessibilityRole === 'image',
-    );
+    const badge = renderer!.root
+      .findAllByType(View)
+      .find((candidate) => candidate.props.accessibilityRole === 'image');
     expect(StyleSheet.flatten(badge!.props.style)).toMatchObject({ backgroundColor: background });
     expect(mockRadar).toHaveBeenCalledWith(expect.objectContaining({ color: icon }), undefined);
   });
@@ -73,9 +71,9 @@ describe('NearbyBadge connection status', () => {
       renderer = create(<NearbyBadge status="disconnected" />);
     });
 
-    const badge = renderer!.root.findAllByType(View).find(
-      (candidate) => candidate.props.accessibilityRole === 'image',
-    );
+    const badge = renderer!.root
+      .findAllByType(View)
+      .find((candidate) => candidate.props.accessibilityRole === 'image');
     expect(StyleSheet.flatten(badge!.props.style)).toMatchObject({
       backgroundColor: darkPalette.interactionOverlay,
     });

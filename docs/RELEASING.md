@@ -97,12 +97,12 @@ Manual runs let you select platforms and architectures in **Actions → Build Ap
 → Run workflow**. These selections build the production app identity from the
 selected Git ref; they do not change application versions or version codes.
 
-| Input | Choices | Default |
-| --- | --- | --- |
-| `macos` | `none`, `arm64` | `arm64` |
-| `windows` | `none`, `x64`, `arm64`, `all` | `all` |
-| `linux` | `none`, `x64`, `arm64`, `all` | `all` |
-| `android` | `none`, `apk`, `aab`, `all` | `all` |
+| Input     | Choices                       | Default |
+| --------- | ----------------------------- | ------- |
+| `macos`   | `none`, `arm64`               | `arm64` |
+| `windows` | `none`, `x64`, `arm64`, `all` | `all`   |
+| `linux`   | `none`, `x64`, `arm64`, `all` | `all`   |
+| `android` | `none`, `apk`, `aab`, `all`   | `all`   |
 
 `none` skips that platform. For manual runs, Android `all` builds an APK and adds
 an AAB when Android signing credentials are configured; without credentials it
@@ -116,13 +116,13 @@ only Windows arm64. Select `android=aab` and set the desktop inputs to `none` to
 build only the Google Play bundle. Tag pushes always build all five desktop
 targets plus APK and AAB, ignoring manual input selections.
 
-| Trigger and credentials | Result |
-| --- | --- |
-| Manual run on a branch, no signing secrets for a selected platform | Unsigned macOS package or debug-signed Android APK for testing; explicit AAB selection fails |
-| Manual run with complete signing secrets | Builds selected targets, signing Android packages and signing/notarizing macOS packages |
-| Any run with only some signing secrets for a selected platform | Fails before building, listing missing secret names |
-| Run on a `v*` tag without complete macOS and Android credentials | Fails before building |
-| Push a matching `v*` tag with complete credentials | Builds the configured Android and desktop targets and creates or updates a draft GitHub Release |
+| Trigger and credentials                                            | Result                                                                                          |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Manual run on a branch, no signing secrets for a selected platform | Unsigned macOS package or debug-signed Android APK for testing; explicit AAB selection fails    |
+| Manual run with complete signing secrets                           | Builds selected targets, signing Android packages and signing/notarizing macOS packages         |
+| Any run with only some signing secrets for a selected platform     | Fails before building, listing missing secret names                                             |
+| Run on a `v*` tag without complete macOS and Android credentials   | Fails before building                                                                           |
+| Push a matching `v*` tag with complete credentials                 | Builds the configured Android and desktop targets and creates or updates a draft GitHub Release |
 
 Manual runs only upload Actions artifacts, retained for 14 days. Tag publishing
 runs only in `codytseng/psstpsst`, waits for all six builds, and requires all
@@ -219,13 +219,13 @@ Store. Use an active Apple Developer Program membership and a **Developer ID
 Application** certificate with its private key. An iOS distribution certificate
 or Developer ID Installer certificate is not the certificate for this app.
 
-| Repository secret | Value |
-| --- | --- |
-| `MAC_CSC_LINK` | Base64 contents of the exported Developer ID Application `.p12`, including its private key |
-| `MAC_CSC_KEY_PASSWORD` | Nonempty password chosen when exporting that `.p12` |
-| `APPLE_ID` | Apple Account email authorized to notarize for the team |
-| `APPLE_APP_SPECIFIC_PASSWORD` | App-specific password generated for that Apple Account; not its login password |
-| `APPLE_TEAM_ID` | The developer team's 10-character Team ID |
+| Repository secret             | Value                                                                                      |
+| ----------------------------- | ------------------------------------------------------------------------------------------ |
+| `MAC_CSC_LINK`                | Base64 contents of the exported Developer ID Application `.p12`, including its private key |
+| `MAC_CSC_KEY_PASSWORD`        | Nonempty password chosen when exporting that `.p12`                                        |
+| `APPLE_ID`                    | Apple Account email authorized to notarize for the team                                    |
+| `APPLE_APP_SPECIFIC_PASSWORD` | App-specific password generated for that Apple Account; not its login password             |
+| `APPLE_TEAM_ID`               | The developer team's 10-character Team ID                                                  |
 
 1. Create or obtain a Developer ID Application certificate through Xcode's
    account/certificate management or the Apple Developer portal. Install it on
@@ -380,12 +380,12 @@ node -e 'process.stdout.write(require("node:fs").readFileSync("psstpsst-release.
 gh secret set ANDROID_KEYSTORE_BASE64 --repo codytseng/psstpsst < psstpsst-release.keystore.base64
 ```
 
-| Repository secret | Value |
-| --- | --- |
-| `ANDROID_KEYSTORE_BASE64` | Base64 contents of the complete `.keystore`, `.jks`, or `.p12` file |
-| `ANDROID_KEYSTORE_PASSWORD` | Password protecting the keystore |
-| `ANDROID_KEY_ALIAS` | Alias of the private key; `psstpsst` in the example |
-| `ANDROID_KEY_PASSWORD` | Password protecting that key; use the store password for the PKCS12 example |
+| Repository secret           | Value                                                                       |
+| --------------------------- | --------------------------------------------------------------------------- |
+| `ANDROID_KEYSTORE_BASE64`   | Base64 contents of the complete `.keystore`, `.jks`, or `.p12` file         |
+| `ANDROID_KEYSTORE_PASSWORD` | Password protecting the keystore                                            |
+| `ANDROID_KEY_ALIAS`         | Alias of the private key; `psstpsst` in the example                         |
+| `ANDROID_KEY_PASSWORD`      | Password protecting that key; use the store password for the PKCS12 example |
 
 All four values must be nonempty. CI installs Android Build Tools 36.0.0,
 generates the native project from the checked-in Expo configuration, and runs
@@ -774,19 +774,21 @@ profiles through automatic signing.
    Prebuild installs pods. If dependency installation was skipped, run
    `npx pod-install` before opening the workspace. `--clean` replaces the generated
    directory: save durable changes in app config or plugins first.
+
 3. Select the **PsstPsst** scheme. For both the app and the
    **expo-sharing-extension** target, choose the same team under **Signing &
    Capabilities** and enable automatic signing. With current config, register:
 
-   | Item | Identifier |
-   | --- | --- |
-   | Main application | `chat.psstpsst.app` |
-   | Share extension | `chat.psstpsst.app.expo-sharing-extension` |
-   | Shared App Group, enabled for both targets | `group.chat.psstpsst.app` |
+   | Item                                       | Identifier                                 |
+   | ------------------------------------------ | ------------------------------------------ |
+   | Main application                           | `chat.psstpsst.app`                        |
+   | Share extension                            | `chat.psstpsst.app.expo-sharing-extension` |
+   | Shared App Group, enabled for both targets | `group.chat.psstpsst.app`                  |
 
    If you change these defaults, update the Expo app/plugin configuration and
    the corresponding Apple identifiers together. Confirm generated entitlements
    and provisioning profiles include the App Group.
+
 4. Choose **Any iOS Device (arm64)** or the equivalent generic device destination,
    then **Product > Archive**. A simulator destination cannot create an App Store
    archive. Confirm the archive contains the app and share extension.
