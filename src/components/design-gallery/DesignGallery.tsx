@@ -1,22 +1,24 @@
 import { Asset } from 'expo-asset';
+import Check from 'lucide-react-native/icons/check';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Platform, View } from 'react-native';
 
 import { AppContentColumn } from '@/components/common/AppContentColumn';
 import { AppButton } from '@/components/common/AppButton';
-import { AppInput } from '@/components/common/AppInput';
 import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
+import { HEADER_ACTION_MENU_ICON_SIZE } from '@/components/common/HeaderActionMenu';
+import { HeaderActionMenuButton } from '@/components/common/HeaderActionMenuButton';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
-import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { SearchBar } from '@/components/search/SearchBar';
 import { EffectiveColorSchemeContext } from '@/theme/effective-color-scheme';
-import { spacing, useThemeColors } from '@/theme';
+import { iconStrokeWidth, spacing, useThemeColors } from '@/theme';
 
 import { componentExamples, type GalleryExample } from './examples';
 import { tokenExamples } from './tokens';
 
-type GalleryTab = 'components' | 'tokens' | 'guidelines';
+type GalleryPage = 'components' | 'tokens' | 'guidelines';
 type PreviewTheme = 'system' | 'light' | 'dark';
 
 type Guideline = { title: string; paragraphs: string[] };
@@ -78,7 +80,7 @@ function GalleryScreen({
   const { t } = useTranslation();
   const c = useThemeColors();
   const topClearance = useScreenHeaderClearance();
-  const [tab, setTab] = useState<GalleryTab>('components');
+  const [page, setPage] = useState<GalleryPage>('components');
   const [query, setQuery] = useState('');
   const match = query.trim().toLowerCase();
   const [guidelines, setGuidelines] = useState<Guideline[]>();
@@ -86,7 +88,7 @@ function GalleryScreen({
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (tab !== 'guidelines' || guidelines) return;
+    if (page !== 'guidelines' || guidelines) return;
     let current = true;
     void readGuidelines().then(
       (text) => {
@@ -99,26 +101,69 @@ function GalleryScreen({
     return () => {
       current = false;
     };
-  }, [tab, guidelines, attempt]);
+  }, [page, guidelines, attempt]);
 
-  const examples = tab === 'components' ? componentExamples : tokenExamples;
+  const examples = page === 'components' ? componentExamples : tokenExamples;
   const entries =
-    tab === 'guidelines'
+    page === 'guidelines'
       ? (guidelines ?? []).filter(({ title, paragraphs }) =>
           [title, ...paragraphs].join(' ').toLowerCase().includes(match),
         )
-      : examples.filter(({ title, names }) =>
-          [t(title), ...names].join(' ').toLowerCase().includes(match),
+      : examples.filter(
+          ({ title, names, keywords = [], labelKeys = [] }) =>
+            !match ||
+            [t(title), ...names, ...keywords, ...labelKeys.map((key) => t(key))].some((term) =>
+              term.toLowerCase().includes(match),
+            ),
         );
+
+  const indicator = (selected: boolean) => (
+    <Check
+      size={HEADER_ACTION_MENU_ICON_SIZE}
+      strokeWidth={iconStrokeWidth.default}
+      color={selected ? c.text : 'transparent'}
+    />
+  );
 
   return (
     <AppScreen
       edges={['bottom']}
-      floatingHeader={<ScreenHeader title={t('design_gallery.title')} />}
+      floatingHeader={
+        <ScreenHeader
+          title={t(page === 'components' ? 'design_gallery.title' : `design_gallery.${page}`)}
+          right={
+            <HeaderActionMenuButton
+              symbol="ellipsis"
+              label={t('design_gallery.options')}
+              items={[
+                ...(['components', 'tokens', 'guidelines'] as const).map((key) => ({
+                  key,
+                  title: t(`design_gallery.${key}`),
+                  selected: page === key,
+                  icon: indicator(page === key),
+                  onPress: () => {
+                    if (page === key) return;
+                    setQuery('');
+                    setPage(key);
+                  },
+                })),
+                ...(['system', 'light', 'dark'] as const).map((key) => ({
+                  key,
+                  title: t(key === 'system' ? 'design_gallery.current_theme' : `appearance.${key}`),
+                  selected: theme === key,
+                  separatorBefore: key === 'system',
+                  icon: indicator(theme === key),
+                  onPress: () => onThemeChange(key),
+                })),
+              ]}
+            />
+          }
+        />
+      }
     >
       <AppContentColumn>
         <FlatList<Guideline | GalleryExample>
-          key={tab}
+          key={page}
           data={entries}
           keyExtractor={(entry) => entry.title}
           keyboardShouldPersistTaps="handled"
@@ -129,39 +174,14 @@ function GalleryScreen({
             gap: spacing.xl,
           }}
           ListHeaderComponent={
-            <View style={{ gap: spacing.sm }}>
-              <SegmentedControl
-                value={tab}
-                onChange={(next) => {
-                  setQuery('');
-                  setTab(next);
-                }}
-                options={[
-                  { value: 'components', label: t('design_gallery.components') },
-                  { value: 'tokens', label: t('design_gallery.tokens') },
-                  { value: 'guidelines', label: t('design_gallery.guidelines') },
-                ]}
-              />
-              <SegmentedControl
-                value={theme}
-                onChange={onThemeChange}
-                options={[
-                  { value: 'system', label: t('design_gallery.current_theme') },
-                  { value: 'light', label: t('appearance.light') },
-                  { value: 'dark', label: t('appearance.dark') },
-                ]}
-              />
-              <AppInput
-                accessibilityLabel={t('design_gallery.filter')}
-                placeholder={t('design_gallery.filter')}
-                autoCorrect={false}
-                value={query}
-                onChangeText={setQuery}
-              />
-            </View>
+            <SearchBar
+              placeholder={t('design_gallery.filter')}
+              value={query}
+              onChangeText={setQuery}
+            />
           }
           ListEmptyComponent={
-            tab === 'guidelines' && !guidelines ? (
+            page === 'guidelines' && !guidelines ? (
               loadFailed ? (
                 <AppButton
                   label={t('common.retry')}

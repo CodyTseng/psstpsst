@@ -1,9 +1,11 @@
+import Search from 'lucide-react-native/icons/search';
 import { View } from 'react-native';
 
 import { AppText } from '@/components/common/AppText';
 import {
   iconSize,
   iconStrokeWidth,
+  lightPalette,
   radius,
   spacing,
   typography,
@@ -66,6 +68,10 @@ const measures = {
     headerActionSize: uiDensity.headerActionSize,
     headerActionIconSize: uiDensity.headerActionIconSize,
     inputHeight: uiDensity.inputHeight,
+    searchBarHeight: uiDensity.searchBarHeight,
+    segmentedControlHeight: uiDensity.segmentedControlHeight,
+    listRowHeight: uiDensity.listRowHeight,
+    contactAvatarSize: uiDensity.contactAvatarSize,
   },
 };
 
@@ -75,6 +81,15 @@ function Measures({ name }: { name: keyof typeof measures }) {
     <>
       {Object.entries(measures[name]).map(([key, value]) => (
         <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          {name === 'iconSize' || name === 'iconStrokeWidth' ? (
+            <View style={{ width: iconSize.standard, alignItems: 'center' }}>
+              <Search
+                color={c.text}
+                size={name === 'iconSize' ? value : iconSize.standard}
+                strokeWidth={name === 'iconStrokeWidth' ? value : iconStrokeWidth.default}
+              />
+            </View>
+          ) : null}
           {name === 'spacing' ? (
             <View style={{ width: value, height: spacing.sm, backgroundColor: c.accent }} />
           ) : null}
@@ -90,7 +105,11 @@ function Measures({ name }: { name: keyof typeof measures }) {
               }}
             />
           ) : null}
-          <AppText variant="code" selectable>{`${key}  ${value}`}</AppText>
+          <AppText
+            variant="code"
+            style={{ flexShrink: 1 }}
+            selectable
+          >{`${key}  ${value}`}</AppText>
         </View>
       ))}
     </>
@@ -98,8 +117,18 @@ function Measures({ name }: { name: keyof typeof measures }) {
 }
 
 export const tokenExamples: readonly GalleryExample[] = [
-  { title: 'design_gallery.colors', names: ['useThemeColors'], Example: Colours },
-  { title: 'design_gallery.typography', names: ['typography', 'AppText'], Example: Typography },
+  {
+    title: 'design_gallery.colors',
+    names: ['useThemeColors'],
+    keywords: Object.keys(lightPalette),
+    Example: Colours,
+  },
+  {
+    title: 'design_gallery.typography',
+    names: ['typography', 'AppText'],
+    keywords: Object.keys(typography),
+    Example: Typography,
+  },
   {
     title: 'design_gallery.spacing',
     names: ['spacing'],
@@ -119,6 +148,7 @@ export const tokenExamples: readonly GalleryExample[] = [
   {
     title: 'design_gallery.dimensions',
     names: ['uiDensity'],
+    keywords: Object.keys(measures.uiDensity),
     Example: () => <Measures name="uiDensity" />,
   },
 ];

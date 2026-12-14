@@ -4,10 +4,17 @@ import { Scanner } from '@solar-icons/react-native/category/security/Linear/Scan
 import { type ComponentType, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
 
+import {
+  ATTACHMENT_SIDE_ACTION_SIZE,
+  ATTACHMENT_FAILURE_TARGET_SIZE,
+  ATTACHMENT_SIDE_ACTION_HIT_SLOP,
+} from '@/components/chat/attachment-layout';
 import { ChatContactPrompt } from '@/components/chat/ChatContactPrompt';
 import { MessageAppearancePreview } from '@/components/chat/MessageAppearancePreview';
 import { ActionRow } from '@/components/common/ActionRow';
+import { AppBrandMark } from '@/components/common/AppBrandMark';
 import { AppButton } from '@/components/common/AppButton';
 import { AppCard } from '@/components/common/AppCard';
 import { AppInput } from '@/components/common/AppInput';
@@ -15,9 +22,11 @@ import { AppProgressBar } from '@/components/common/AppProgressBar';
 import { AppText } from '@/components/common/AppText';
 import { Avatar } from '@/components/common/Avatar';
 import { BottomSheet } from '@/components/common/BottomSheet';
+import { CloseIcon } from '@/components/common/CloseIcon';
 import { ColorPickerSheet } from '@/components/common/ColorPickerSheet';
 import { CountBadge } from '@/components/common/CountBadge';
 import { DirectionalChevron } from '@/components/common/DirectionalChevron';
+import { ExclamationIcon } from '@/components/common/ExclamationIcon';
 import { FloatingIconButton } from '@/components/common/FloatingIconButton';
 import { GroupAvatar } from '@/components/common/GroupAvatar';
 import { HeaderActionGroup } from '@/components/common/HeaderActionGroup';
@@ -31,35 +40,39 @@ import { ListGroup } from '@/components/common/ListGroup';
 import { ListRow } from '@/components/common/ListRow';
 import { MiddleEllipsizedText } from '@/components/common/MiddleEllipsizedText';
 import { NearbyBadge } from '@/components/common/NearbyBadge';
+import { NoteToSelfAvatar } from '@/components/common/NoteToSelfAvatar';
 import { NotificationDot } from '@/components/common/NotificationDot';
 import { OptionGroup } from '@/components/common/OptionGroup';
+import { OrDivider } from '@/components/common/OrDivider';
 import { QrCode } from '@/components/common/QrCode';
 import { RoundOverlayAction } from '@/components/common/RoundOverlayAction';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
-import { SelectionDot } from '@/components/common/SelectionDot';
 import { SelfBadge } from '@/components/common/SelfBadge';
 import { SortableUrlList } from '@/components/common/SortableUrlList';
-import { TimeOfDayPicker } from '@/components/common/TimeOfDayPicker';
+import { formatMinutes, TimeOfDayPicker } from '@/components/common/TimeOfDayPicker';
 import { Toggle } from '@/components/common/Toggle';
 import { HeaderSearchButton } from '@/components/search/HeaderSearchButton';
 import { SearchBar } from '@/components/search/SearchBar';
 import { platform } from '@/platform';
+import { useDateTimePreferences } from '@/stores/date-time.store';
 import { showToast } from '@/stores/toast.store';
-import { iconSize, radius, spacing, uiDensity, useThemeColors } from '@/theme';
+import { iconSize, iconStrokeWidth, radius, spacing, uiDensity, useThemeColors } from '@/theme';
 import { resolveAccentPair } from '@/theme/accents';
 import { useEffectiveColorScheme } from '@/theme/effective-color-scheme';
 
 export type GalleryExample = {
   title: string;
   names: readonly string[];
+  keywords?: readonly string[];
+  labelKeys?: readonly string[];
   Example: ComponentType;
 };
 
-const demoKey = 'a'.repeat(64);
+const demoKey = '18bcef730dae4926'.repeat(4);
 const members = ['Avery', 'Maya', 'Jamie'].map((name, index) => ({
   name,
-  pubkey: String(index + 1).repeat(64),
+  pubkey: demoKey.slice(index * 4) + demoKey.slice(0, index * 4),
 }));
 
 function Row({ children }: { children: ReactNode }) {
@@ -70,25 +83,32 @@ function Row({ children }: { children: ReactNode }) {
   );
 }
 
+const buttonVariants = [
+  'primary',
+  'secondary',
+  'floating',
+  'danger',
+  'ghost',
+  'text',
+  'accentText',
+] as const;
+
 function ButtonExamples() {
   const { t } = useTranslation();
-  const c = useThemeColors();
   const showFeedback = () => showToast(t('design_gallery.local_feedback'));
   return (
     <>
       <Row>
-        {(['primary', 'floating', 'ghost', 'text', 'accentText', 'danger'] as const).map(
-          (variant) => (
-            <AppButton
-              key={variant}
-              label={variant}
-              variant={variant}
-              tintedGlass={variant === 'primary' || variant === 'danger'}
-              fullWidth={false}
-              onPress={showFeedback}
-            />
-          ),
-        )}
+        {buttonVariants.map((variant) => (
+          <AppButton
+            key={variant}
+            label={variant}
+            variant={variant}
+            tintedGlass={variant === 'primary' || variant === 'danger'}
+            fullWidth={false}
+            onPress={showFeedback}
+          />
+        ))}
       </Row>
       <Row>
         <AppButton
@@ -99,21 +119,6 @@ function ButtonExamples() {
         />
         <AppButton label={t('design_gallery.busy')} variant="floating" loading fullWidth={false} />
       </Row>
-      <Row>
-        <IconButton
-          variant="accent"
-          tintedGlass
-          icon={<Plus size={iconSize.row} color={c.accentForeground} />}
-          accessibilityLabel={t('design_gallery.button_examples')}
-          onPress={showFeedback}
-        />
-        <FloatingIconButton
-          size={uiDensity.headerActionSize}
-          icon={<Check size={iconSize.row} color={c.text} />}
-          accessibilityLabel={t('common.ok')}
-          onPress={showFeedback}
-        />
-      </Row>
       <ActionRow
         layout="horizontal"
         dismiss={{ label: t('common.cancel'), onPress: showFeedback }}
@@ -123,13 +128,74 @@ function ButtonExamples() {
   );
 }
 
+function IconButtonExamples() {
+  const { t } = useTranslation();
+  const c = useThemeColors();
+  const feedback = () => showToast(t('design_gallery.local_feedback'));
+  return (
+    <Row>
+      <FloatingIconButton
+        size={uiDensity.headerActionSize}
+        icon={<Check size={iconSize.row} strokeWidth={iconStrokeWidth.default} color={c.text} />}
+        accessibilityLabel={t('common.ok')}
+        onPress={feedback}
+      />
+      <IconButton
+        variant="secondary"
+        shape="square"
+        size={uiDensity.profileActionSize}
+        icon={<Scanner size={iconSize.row} color={c.text} />}
+        accessibilityLabel={t('scan.title')}
+        onPress={feedback}
+      />
+      <IconButton
+        variant="accent"
+        tintedGlass
+        icon={(color) => (
+          <Plus size={iconSize.row} strokeWidth={iconStrokeWidth.default} color={color} />
+        )}
+        accessibilityLabel={t('design_gallery.icon_buttons')}
+        onPress={feedback}
+      />
+      {(['warningSoft', 'dangerSoft'] as const).map((variant) => (
+        <View
+          key={variant}
+          style={{
+            width: ATTACHMENT_FAILURE_TARGET_SIZE,
+            height: ATTACHMENT_FAILURE_TARGET_SIZE,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <IconButton
+            variant={variant}
+            size={ATTACHMENT_SIDE_ACTION_SIZE}
+            hitSlop={ATTACHMENT_SIDE_ACTION_HIT_SLOP}
+            icon={(color) =>
+              variant === 'warningSoft' ? (
+                <ExclamationIcon size={spacing.lg} color={color} />
+              ) : (
+                <CloseIcon size={spacing.md} color={color} />
+              )
+            }
+            accessibilityLabel={t(
+              variant === 'warningSoft' ? 'attach.upload_failure_title' : 'attach.discard_upload',
+            )}
+            onPress={feedback}
+          />
+        </View>
+      ))}
+    </Row>
+  );
+}
+
 function FieldExamples() {
   const { t } = useTranslation();
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState('Avery Chen');
   return (
     <>
       <AppInput
-        label={t('design_gallery.fields')}
+        label={t('profile.petname_placeholder')}
         placeholder={t('design_gallery.enter_text')}
         value={value}
         onChangeText={setValue}
@@ -149,44 +215,45 @@ function FieldExamples() {
         placeholder={t('design_gallery.multiline')}
         multiline
       />
-      <SearchBar value={value} onChangeText={setValue} />
     </>
   );
 }
 
 function SelectionExamples() {
   const { t } = useTranslation();
-  const [visible, setVisible] = useState(true);
-  const [mode, setMode] = useState<'light' | 'dark'>('light');
-  const options = [
-    { value: 'light', label: t('appearance.light') },
-    { value: 'dark', label: t('appearance.dark') },
-  ] as const;
+  const [compact, setCompact] = useState(false);
+  const [section, setSection] = useState<'my-apps' | 'discover'>('my-apps');
+  const [format, setFormat] = useState<'12h' | '24h'>('24h');
   return (
     <>
-      <SegmentedControl compact value={mode} options={[...options]} onChange={setMode} />
-      <SegmentedControl value={mode} options={[...options]} onChange={setMode} />
-      <OptionGroup
-        label={t('settings.appearance')}
-        value={mode}
-        onChange={setMode}
-        options={[...options]}
+      <SegmentedControl
+        compact={compact}
+        value={section}
+        options={[
+          { value: 'my-apps', label: t('applications.my_apps') },
+          { value: 'discover', label: t('applications.discover') },
+        ]}
+        onChange={setSection}
       />
       <Row>
         <Toggle
-          value={visible}
-          onValueChange={setVisible}
-          accessibilityLabel={t('design_gallery.toggle')}
+          value={compact}
+          onValueChange={setCompact}
+          accessibilityLabel={t('design_gallery.compact')}
         />
-        <Toggle
-          value={!visible}
-          disabled
-          onValueChange={setVisible}
-          accessibilityLabel={t('design_gallery.disabled')}
-        />
-        <SelectionDot selected={visible} />
-        <SelectionDot selected={!visible} />
+        <AppText variant="caption" tone="muted">
+          {t('design_gallery.compact')}
+        </AppText>
       </Row>
+      <OptionGroup
+        label={t('date_time.time_format')}
+        value={format}
+        onChange={setFormat}
+        options={[
+          { value: '12h', label: t('date_time.12h'), detail: '1:05 PM' },
+          { value: '24h', label: t('date_time.24h'), detail: '13:05' },
+        ]}
+      />
     </>
   );
 }
@@ -196,18 +263,22 @@ function ToolbarExamples() {
   const c = useThemeColors();
   const [active, setActive] = useState(false);
   const toggle = () => setActive((previous) => !previous);
+  const [search, setSearch] = useState<string | null>(null);
   return (
     <>
       <Row>
         <HeaderBackButton onBack={toggle} unreadCount={active ? 0 : 18} />
         <HeaderActionGroup>
-          <HeaderSearchButton variant="plain" onPress={toggle} />
+          <HeaderSearchButton
+            variant="plain"
+            onPress={() => setSearch(search === null ? '' : null)}
+          />
           <FloatingIconButton
             variant="plain"
             size={uiDensity.headerActionSize}
             icon={<Scanner size={uiDensity.headerActionIconSize} color={c.text} />}
             accessibilityLabel={t('scan.title')}
-            onPress={toggle}
+            onPress={() => showToast(t('design_gallery.local_feedback'))}
           />
         </HeaderActionGroup>
         <HeaderActionMenuButton
@@ -224,6 +295,7 @@ function ToolbarExamples() {
           ]}
         />
       </Row>
+      {search !== null ? <SearchBar value={search} onChangeText={setSearch} /> : null}
     </>
   );
 }
@@ -233,9 +305,11 @@ function ListExamples() {
   const c = useThemeColors();
   const [active, setActive] = useState(false);
   const toggle = () => setActive((value) => !value);
+  const [selected, setSelected] = useState(true);
+  const selectProgress = useSharedValue(1);
   return (
     <>
-      <ListGroup>
+      <ListGroup separatorInset={uiDensity.listRowHorizontalPadding}>
         <ListRow
           title={t('settings.appearance')}
           value={t('appearance.dark')}
@@ -245,22 +319,18 @@ function ListExamples() {
         />
         <ListRow
           title={t('settings.notifications')}
-          trailing={
-            <Toggle
-              value={active}
-              onValueChange={setActive}
-              accessibilityLabel={t('settings.notifications')}
-            />
-          }
+          value={t('design_gallery.disabled')}
+          disabled
+          trailing={<Toggle value={false} disabled />}
         />
-        <ListRow title={t('design_gallery.disabled')} disabled onPress={toggle} />
       </ListGroup>
       <SectionLabel>A</SectionLabel>
       <IdentityListItem
         title="Avery Chen"
-        leading={<Avatar pubkey={demoKey} />}
-        active={active}
-        onPress={toggle}
+        leading={<Avatar pubkey={demoKey} size={uiDensity.contactAvatarSize} />}
+        selected={selected}
+        selectProgress={selectProgress}
+        onPress={() => setSelected(!selected)}
       />
     </>
   );
@@ -269,18 +339,27 @@ function ListExamples() {
 function SurfaceExamples() {
   const { t } = useTranslation();
   return (
-    <Row>
-      {(['plain', 'muted'] as const).map((variant) => (
-        <AppCard key={variant} variant={variant} style={{ flexGrow: 1, padding: spacing.lg }}>
-          <AppText variant="body">{variant}</AppText>
-          <AppText variant="caption" tone="muted">
-            {t(
-              variant === 'plain' ? 'design_gallery.surface_plain' : 'design_gallery.surface_muted',
-            )}
-          </AppText>
-        </AppCard>
-      ))}
-    </Row>
+    <>
+      <Row>
+        {(['plain', 'muted'] as const).map((variant) => (
+          <AppCard
+            key={variant}
+            variant={variant}
+            style={{ flexGrow: 1, flexBasis: uiDensity.headerActionSize * 3 }}
+          >
+            <AppText variant="body">{variant}</AppText>
+            <AppText variant="caption" tone="muted">
+              {t(
+                variant === 'plain'
+                  ? 'design_gallery.surface_plain'
+                  : 'design_gallery.surface_muted',
+              )}
+            </AppText>
+          </AppCard>
+        ))}
+      </Row>
+      <OrDivider label={t('common.or')} />
+    </>
   );
 }
 
@@ -291,6 +370,10 @@ function IdentityExamples() {
       <Row>
         <Avatar pubkey={demoKey} size={uiDensity.headerActionSize} />
         <GroupAvatar members={members} size={uiDensity.headerActionSize} />
+        <NoteToSelfAvatar size={uiDensity.headerActionSize} />
+        <AppBrandMark size={uiDensity.headerActionSize} />
+      </Row>
+      <Row>
         <SelfBadge />
         <CountBadge count={1} />
         <CountBadge count={102} tone="neutral" size="sm" />
@@ -328,6 +411,7 @@ function StatusExamples() {
 function OverlayExamples() {
   const { t } = useTranslation();
   const mode = useEffectiveColorScheme();
+  const preferences = useDateTimePreferences();
   const [overlay, setOverlay] = useState<'sheet' | 'dialog' | 'time' | null>(null);
   const [text, setText] = useState('');
   const [minutes, setMinutes] = useState(540);
@@ -348,38 +432,34 @@ function OverlayExamples() {
   );
   return (
     <>
-      <Row>
-        <AppButton
-          label={t('design_gallery.sheet')}
-          variant="floating"
-          fullWidth={false}
-          onPress={() => setOverlay('sheet')}
-        />
-        <AppButton
-          label={title}
-          variant="floating"
-          fullWidth={false}
-          onPress={() => setOverlay('dialog')}
-        />
-        <AppButton
-          label={t('date_time.title')}
-          variant="floating"
-          fullWidth={false}
+      <ListGroup separatorInset={uiDensity.listRowHorizontalPadding}>
+        <ListRow title={t('design_gallery.sheet')} onPress={() => setOverlay('sheet')} />
+        <ListRow title={title} onPress={() => setOverlay('dialog')} />
+        <ListRow
+          title={t('date_time.title')}
+          value={formatMinutes(minutes, preferences)}
           onPress={() => setOverlay('time')}
         />
-        <AppButton
-          label={t('design_gallery.color_picker')}
-          variant="floating"
-          fullWidth={false}
+        <ListRow
+          title={t('design_gallery.color_picker')}
+          value={colors[mode].color}
+          valueLeading={
+            <View
+              style={{
+                width: iconSize.compact,
+                height: iconSize.compact,
+                borderRadius: radius.full,
+                backgroundColor: colors[mode].color,
+              }}
+            />
+          }
           onPress={() => {
             setColorMounted(true);
             setColorOpen(true);
           }}
         />
-        <AppButton
-          label={t('design_gallery.confirmation')}
-          variant="floating"
-          fullWidth={false}
+        <ListRow
+          title={t('design_gallery.confirmation')}
           onPress={() => {
             void platform.confirmationDialog.confirm({
               title: t('design_gallery.confirmation'),
@@ -390,7 +470,7 @@ function OverlayExamples() {
             });
           }}
         />
-      </Row>
+      </ListGroup>
       <BottomSheet
         visible={overlay === 'sheet'}
         title={t('design_gallery.sheet')}
@@ -489,11 +569,28 @@ function MediaExamples() {
         <QrCode data="PsstPsst Design Gallery" size={96} />
       </View>
       <View
-        style={{ padding: spacing.sm, backgroundColor: c.overlayStrong, borderRadius: radius.lg }}
+        style={{
+          padding: spacing.sm,
+          backgroundColor: c.overlayStrong,
+          borderRadius: radius.lg,
+          gap: spacing.sm,
+          alignItems: 'center',
+        }}
       >
+        <AppButton
+          variant="overlay"
+          label={t('media.speed_value', { speed: 1 })}
+          accessibilityLabel={t('media.playback_speed', { speed: 1 })}
+          labelVariant="caption"
+          size="sm"
+          compact
+          minimumSize={uiDensity.headerActionSize}
+          fullWidth={false}
+          onPress={() => showToast(t('design_gallery.local_feedback'))}
+        />
         <RoundOverlayAction
           label={t('common.close')}
-          icon={<Check size={iconSize.row} color={c.onOverlay} />}
+          icon={<CloseIcon size={iconSize.row} color={c.onOverlay} />}
           onPress={() => showToast(t('design_gallery.local_feedback'))}
         />
       </View>
@@ -504,14 +601,23 @@ function MediaExamples() {
 export const componentExamples: readonly GalleryExample[] = [
   {
     title: 'design_gallery.button_examples',
-    names: ['AppButton', 'IconButton', 'FloatingIconButton', 'ActionRow'],
+    names: ['AppButton', 'ActionRow'],
+    keywords: buttonVariants,
+    labelKeys: ['design_gallery.disabled', 'design_gallery.busy'],
     Example: ButtonExamples,
+  },
+  {
+    title: 'design_gallery.icon_buttons',
+    names: ['IconButton', 'FloatingIconButton', 'ExclamationIcon', 'CloseIcon'],
+    keywords: ['accent', 'secondary', 'warningSoft', 'dangerSoft'],
+    Example: IconButtonExamples,
   },
   {
     title: 'design_gallery.toolbar',
     names: [
       'HeaderBackButton',
       'HeaderSearchButton',
+      'SearchBar',
       'HeaderActionGroup',
       'HeaderActionMenuButton',
       'FloatingMaterial',
@@ -520,25 +626,49 @@ export const componentExamples: readonly GalleryExample[] = [
   },
   {
     title: 'design_gallery.fields',
-    names: ['AppInput', 'InputClearButton', 'SearchBar'],
+    names: ['AppInput', 'InputClearButton'],
+    labelKeys: [
+      'design_gallery.disabled',
+      'design_gallery.multiline',
+      'design_gallery.invalid_value',
+    ],
     Example: FieldExamples,
   },
   {
     title: 'design_gallery.selection',
-    names: ['SegmentedControl', 'OptionGroup', 'Toggle', 'SelectionDot'],
+    names: ['SegmentedControl', 'Toggle', 'OptionGroup', 'RadioIndicator'],
+    keywords: ['compact', 'tabs', 'SelectionDot'],
+    labelKeys: ['design_gallery.compact', 'date_time.time_format'],
     Example: SelectionExamples,
   },
   {
     title: 'design_gallery.list',
-    names: ['ListGroup', 'ListRow', 'SectionLabel', 'IdentityListItem', 'DirectionalChevron'],
+    names: [
+      'ListGroup',
+      'ListRow',
+      'SectionLabel',
+      'IdentityListItem',
+      'SelectionDot',
+      'DirectionalChevron',
+    ],
+    keywords: ['Toggle', 'RadioIndicator'],
+    labelKeys: ['design_gallery.disabled'],
     Example: ListExamples,
   },
-  { title: 'design_gallery.surfaces', names: ['AppCard'], Example: SurfaceExamples },
+  { title: 'design_gallery.sortable', names: ['SortableUrlList'], Example: SortableExamples },
+  {
+    title: 'design_gallery.surfaces',
+    names: ['AppCard', 'OrDivider'],
+    keywords: ['plain', 'muted'],
+    Example: SurfaceExamples,
+  },
   {
     title: 'design_gallery.identity',
     names: [
       'Avatar',
       'GroupAvatar',
+      'NoteToSelfAvatar',
+      'AppBrandMark',
       'SelfBadge',
       'CountBadge',
       'NotificationDot',
@@ -549,6 +679,7 @@ export const componentExamples: readonly GalleryExample[] = [
   {
     title: 'design_gallery.status',
     names: ['AppProgressBar', 'NearbyBadge', 'Toast'],
+    labelKeys: ['design_gallery.toast'],
     Example: StatusExamples,
   },
   {
@@ -561,6 +692,13 @@ export const componentExamples: readonly GalleryExample[] = [
       'TimeOfDayPicker',
       'ColorPickerSheet',
     ],
+    labelKeys: [
+      'design_gallery.sheet',
+      'design_gallery.dialog',
+      'design_gallery.confirmation',
+      'design_gallery.color_picker',
+      'date_time.title',
+    ],
     Example: OverlayExamples,
   },
   {
@@ -568,10 +706,10 @@ export const componentExamples: readonly GalleryExample[] = [
     names: ['MessageAppearancePreview', 'ChatContactPrompt'],
     Example: ChatExamples,
   },
-  { title: 'design_gallery.sortable', names: ['SortableUrlList'], Example: SortableExamples },
   {
     title: 'design_gallery.media',
     names: ['QrCode', 'RoundOverlayAction'],
+    keywords: ['overlay'],
     Example: MediaExamples,
   },
 ];

@@ -19,9 +19,8 @@ type Props = {
   liveDataEnabled?: boolean;
   trailing?: React.ReactNode;
   onPress: () => void;
-  /** Multi-select: `undefined` = no checkbox; `true`/`false` = show a leading
-   * selection dot (filled accent ✓ when selected, hollow ring otherwise). In
-   * this mode `onPress` toggles selection rather than navigating. */
+  /** A boolean shows the leading selection marker and makes the row toggle
+   * selection. Leave undefined for ordinary navigation. */
   selected?: boolean;
   /** 0→1 progress of the list's multi-select mode, shared across all rows so they
    * slide together on the toggle — and a row scrolled in *after* the toggle reads

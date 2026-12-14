@@ -203,17 +203,27 @@ export function defaultAccentForeground(color: string): AccentForeground {
   return relativeLuminance(rgb(color)) >= 0.3 ? 'black' : 'white';
 }
 
-/** Keep accent text readable on a neutral surface while retaining its hue. */
-export function accentTextOnSurface(accent: string, surface: string): string {
+/** Keep the accent hue while increasing contrast only as needed. */
+function accentOnSurface(accent: string, surface: string, minimumContrast: number): string {
   const foreground = rgb(accent);
   const backdrop = relativeLuminance(rgb(surface)) + 0.05;
   const target: RGB = backdrop / 0.05 >= 1.05 / backdrop ? [0, 0, 0] : [255, 255, 255];
   for (let step = 0; step < 20; step += 1) {
     const candidate = mix(foreground, target, step / 20);
     const luminance = relativeLuminance(candidate) + 0.05;
-    if (Math.max(luminance / backdrop, backdrop / luminance) >= 4.5) return hex(candidate);
+    if (Math.max(luminance / backdrop, backdrop / luminance) >= minimumContrast)
+      return hex(candidate);
   }
   return hex(target);
+}
+
+export function accentTextOnSurface(accent: string, surface: string): string {
+  return accentOnSurface(accent, surface, 4.5);
+}
+
+/** Leave enough contrast for the active row's overlay to keep the marker at 3:1. */
+export function selectionMarkerColor(accent: string, surfaceElevated: string): string {
+  return accentOnSurface(accent, surfaceElevated, 3.8);
 }
 
 /** Foreground tones share the same explicit or automatically chosen base. */

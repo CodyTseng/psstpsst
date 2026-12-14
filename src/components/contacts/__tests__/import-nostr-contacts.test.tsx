@@ -8,6 +8,7 @@ import { AppButton } from '@/components/common/AppButton';
 import { AppScreenHorizontalSafeArea } from '@/components/common/AppScreen';
 import { ChromeBackdrop } from '@/components/common/ChromeBackdrop';
 import { InteractivePressable } from '@/components/common/InteractivePressable';
+import { SelectionDot } from '@/components/common/SelectionDot';
 import { spacing, uiDensity } from '@/theme';
 
 let mockPreference: 'light' | 'dark' = 'light';
@@ -37,7 +38,6 @@ jest.mock('@/components/common/ScreenHeader', () => ({
 jest.mock('@/components/common/AppButton', () => ({ AppButton: () => null }));
 jest.mock('@/components/common/Avatar', () => ({ Avatar: () => null }));
 jest.mock('@/components/common/AppText', () => ({ AppText: () => null }));
-jest.mock('@/components/common/SelectionDot', () => ({ SelectionDot: () => null }));
 jest.mock(
   '@solar-icons/react-native/category/users/Linear/UsersGroupTwoRounded',
   () => ({ UsersGroupTwoRounded: () => null }),
@@ -107,9 +107,11 @@ it.each([
       });
       expect(list.props.contentContainerStyle.paddingBottom).toBe(height);
       expect(button.props).toMatchObject({ variant: 'primary', tintedGlass: true, disabled: true });
+      expect(list.findByType(SelectionDot).props.selected).toBe(false);
       act(() => {
         list.findByType(InteractivePressable).props.onPress();
       });
+      expect(list.findByType(SelectionDot).props.selected).toBe(true);
       expect(button.props).toMatchObject({
         variant: 'primary',
         tintedGlass: true,

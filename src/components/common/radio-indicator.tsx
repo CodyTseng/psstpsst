@@ -1,39 +1,43 @@
-import { View } from 'react-native';
+import { Platform } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 
-import { radius, useThemeColors } from '@/theme';
+import { useThemeColors } from '@/theme';
+import { selectionMarkerColor } from '@/theme/accents';
 
 const RADIO_SIZE = 22;
-const RADIO_DOT_SIZE = 10;
-const RADIO_STROKE_WIDTH = 2;
+const CENTER = RADIO_SIZE / 2;
+const STROKE_WIDTH = 2;
+const decorativeProps =
+  Platform.OS === 'web'
+    ? ({ 'aria-hidden': true, style: { pointerEvents: 'none' } } as const)
+    : ({
+        accessibilityElementsHidden: true,
+        importantForAccessibility: 'no-hide-descendants',
+        pointerEvents: 'none',
+      } as const);
 
-/** Visual indicator for one choice in a radio list; the owning row carries semantics. */
+/** Shared selection marker. The owning row determines how selection works. */
 export function RadioIndicator({ selected }: { selected: boolean }) {
   const c = useThemeColors();
+  const color = selected ? selectionMarkerColor(c.accent, c.surfaceElevated) : c.textMuted;
 
+  // A single viewport keeps both centres aligned at fractional pixel densities.
   return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{
-        width: RADIO_SIZE,
-        height: RADIO_SIZE,
-        borderRadius: radius.full,
-        borderWidth: RADIO_STROKE_WIDTH,
-        borderColor: selected ? c.accent : c.textMuted,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
+    <Svg
+      width={RADIO_SIZE}
+      height={RADIO_SIZE}
+      viewBox={`0 0 ${RADIO_SIZE} ${RADIO_SIZE}`}
+      {...decorativeProps}
     >
-      {selected ? (
-        <View
-          style={{
-            width: RADIO_DOT_SIZE,
-            height: RADIO_DOT_SIZE,
-            borderRadius: radius.full,
-            backgroundColor: c.accent,
-          }}
-        />
-      ) : null}
-    </View>
+      <Circle
+        cx={CENTER}
+        cy={CENTER}
+        r={CENTER - STROKE_WIDTH / 2}
+        fill="none"
+        stroke={color}
+        strokeWidth={STROKE_WIDTH}
+      />
+      {selected ? <Circle cx={CENTER} cy={CENTER} r={5} fill={color} /> : null}
+    </Svg>
   );
 }

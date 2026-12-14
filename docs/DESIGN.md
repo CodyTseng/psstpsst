@@ -6,9 +6,11 @@ and Electron. Read this charter before changing UI. Theme values live in
 [`src/components/common/`](../src/components/common/).
 
 In development builds, open **Me → Design gallery** to try shared components,
-inspect theme tokens, and read this charter. Use local sample data to
-demonstrate the variants and combinations used in app screens. Add a
-component style when a screen needs it.
+inspect theme tokens, and read this charter. Use the header menu to switch
+sections or preview a theme without changing app settings. Keep each shared
+component in one searchable group and show its real variants together.
+Use local sample data for screen combinations. Add a component style when a
+screen needs it.
 
 ## 1. Visual character
 
@@ -368,8 +370,12 @@ Use the page tint where blur is unavailable or transparency is reduced.
   hover and press feedback. Centre the title and app buttons vertically in
   the title-bar layout. Use the shared host position for system controls.
 - Use `OptionGroup` for persistent exclusive choices. Use a stable indicator
-  slot and radio semantics, including when a choice opens an editor. Use
-  `SegmentedControl` for short sibling views or modes. On supported iOS
+  slot and radio semantics, including when a choice opens an editor.
+  Single-choice and multi-select rows share the same circular marker.
+  Use a muted ring when unselected and an accent ring with a matching
+  centre dot when selected. Adjust both together when the accent has low
+  contrast against the row. Keep selection behaviour on the owning row.
+- Use `SegmentedControl` for short sibling views or modes. On supported iOS
   builds, let UIKit draw the segmented track, selected capsule, and
   refracting lens on hold and drag. Keep the standard control height and
   content-sized compact layout. Use the system segmented picker when glass

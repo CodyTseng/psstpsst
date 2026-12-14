@@ -9,16 +9,50 @@ import {
   parseAccent,
   presetAccentTones,
   resolveAccentPair,
+  selectionMarkerColor,
   serializeAccent,
 } from '../accents';
+import { defaultThemePalettes } from '../palette';
+
+const luminance = (color: string) =>
+  [1, 3, 5].reduce((sum, offset, index) => {
+    const channel = parseInt(color.slice(offset, offset + 2), 16) / 255;
+    const linear = channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    return sum + linear * [0.2126, 0.7152, 0.0722][index];
+  }, 0);
+
+it('keeps selection markers visible on the page and highlighted rows', () => {
+  for (const mode of ['light', 'dark'] as const) {
+    const { background, surfaceElevated, interactionOverlay } = defaultThemePalettes[mode];
+    const [r, g, b, alpha] = interactionOverlay.slice(5, -1).split(',').map(Number);
+    const activeRow =
+      '#' +
+      [r, g, b]
+        .map((channel, index) => {
+          const start = 1 + index * 2;
+          const base = parseInt(surfaceElevated.slice(start, start + 2), 16);
+          return Math.round(base * (1 - alpha) + channel * alpha)
+            .toString(16)
+            .padStart(2, '0');
+        })
+        .join('');
+    for (const accent of [
+      ...ACCENT_KEYS.map((key) => ACCENTS[key][mode].accent),
+      background,
+      surfaceElevated,
+      '#000000',
+      '#FFFFFF',
+    ]) {
+      const marker = luminance(selectionMarkerColor(accent, surfaceElevated)) + 0.05;
+      for (const surface of [background, surfaceElevated, activeRow]) {
+        const backdrop = luminance(surface) + 0.05;
+        expect(Math.max(marker / backdrop, backdrop / marker)).toBeGreaterThanOrEqual(3);
+      }
+    }
+  }
+});
 
 it('adjusts low-contrast undo accents on light and dark floating surfaces', () => {
-  const luminance = (color: string) =>
-    [1, 3, 5].reduce((sum, offset, index) => {
-      const channel = parseInt(color.slice(offset, offset + 2), 16) / 255;
-      const linear = channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-      return sum + linear * [0.2126, 0.7152, 0.0722][index];
-    }, 0);
   for (const [mode, surface] of [
     ['light', '#FAFAFB'],
     ['dark', '#202022'],
