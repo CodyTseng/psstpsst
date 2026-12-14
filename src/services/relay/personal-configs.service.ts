@@ -85,7 +85,7 @@ async function syncPinnedUsers(
 /**
  * One-shot sync of the account's personal configuration lists: preferred emojis
  * (kind 10030), Blossom media servers (kind 10063), the private NIP-51
- * account lists (kind 30000, including saved groups and pinned users). Local legacy
+ * account lists (kind 30000, including saved groups and pinned conversations). Local legacy
  * saved-group rows are migrated without fetching their old coordinate. All keys
  * share one relay set, so a stale batch goes out as a single multi-filter REQ
  * and a fully fresh cache costs zero network. After the freshness pass the

@@ -2,6 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { Event, EventTemplate } from 'nostr-tools';
 import type { NetworkStateSnapshot } from '@/platform/ports/network-state';
 import type { AppStateStatus } from '@/platform/ports/app-state';
+import { groupConversationKey } from '@/lib/nostr/group-messaging';
 import { normalizeRelayUrl } from '@/lib/nostr/relay-url';
 
 const SELF = 'a'.repeat(64);
@@ -1786,14 +1787,14 @@ it.each(['muted', 'blocked', 'pinned'] as const)(
   },
 );
 
-it('publishes legacy user pins after discovery and keeps group and Nearby pins local', async () => {
+it('publishes group and Nearby edits alongside legacy Relay pins without exposing identifiers', async () => {
   const prefs = jest.requireActual(
     '../../conversation/conversation-prefs.service',
   ) as typeof import('../../conversation/conversation-prefs.service');
   const { dTag } = privateList('pinned');
   const peer = 'b'.repeat(64);
   const nearby = 'c'.repeat(64);
-  const group = 'd'.repeat(64);
+  const group = groupConversationKey('room');
   const insert = sqlite.prepare(
     'INSERT INTO conversations (account_pubkey, conversation_key, delivery_kind, group_id, pinned) VALUES (?, ?, ?, ?, ?)',
   );
@@ -1803,16 +1804,227 @@ it('publishes legacy user pins after discovery and keeps group and Nearby pins l
   await prefs.setConversationPinned(SELF, nearby, true);
   await prefs.setConversationPinned(SELF, group, true);
   await jest.runAllTimersAsync();
-  expect(await pending(30000, dTag)).toBeNull();
-
-  prefs.queuePinnedSet(SELF, mockSigner, true);
-  await jest.runAllTimersAsync();
   const published = (await pending(30000, dTag))!.event;
   expect(published.tags).toEqual([
     ['d', dTag],
     ['title', 'PsstPsst Pinned'],
   ]);
-  expect(published.content).toBe(`encrypted:${JSON.stringify([['p', peer]])}`);
+  const tags = [
+    ['p', peer],
+    ['nearby', nearby],
+    ['h', 'room'],
+  ];
+  expect(mockSigner.nip44Encrypt).toHaveBeenCalledWith(SELF, JSON.stringify(tags));
+  expect(published.content).toBe(`encrypted:${JSON.stringify(tags)}`);
+  await prefs.setConversationPinned(SELF, group, false);
+  await jest.runAllTimersAsync();
+  expect((await pending(30000, dTag))!.event.content).toBe(
+    `encrypted:${JSON.stringify(tags.slice(0, 2))}`,
+  );
+  await prefs.setConversationPinned(SELF, nearby, false);
+  await jest.runAllTimersAsync();
+  expect((await pending(30000, dTag))!.event.content).toBe(
+    `encrypted:${JSON.stringify([['p', peer]])}`,
+  );
+});
+
+function pinSync() {
+  const prefs = jest.requireActual(
+    '../../conversation/conversation-prefs.service',
+  ) as typeof import('../../conversation/conversation-prefs.service');
+  const { storeReplaceableEvent } = jest.requireActual(
+    '../replaceable-events.service',
+  ) as typeof import('../replaceable-events.service');
+  const list = privateList('pinned');
+  const peer = 'b'.repeat(64);
+  const nearby = 'c'.repeat(64);
+  const room = groupConversationKey('room');
+  const insert = sqlite.prepare(
+    'INSERT INTO conversations (account_pubkey, conversation_key, delivery_kind, group_id, pinned) VALUES (?, ?, ?, ?, ?)',
+  );
+  insert.run(SELF, nearby, 'proximity', null, 1);
+  insert.run(SELF, room, 'relay', 'room', 1);
+  function pins(tags: string[][], time = 100) {
+    return { ...event(30000, list.dTag, time), content: `encrypted:${JSON.stringify(tags)}` };
+  }
+  async function receive(remote: Event) {
+    await storeReplaceableEvent(remote);
+    await list.apply(remote);
+  }
+  return { prefs, list, peer, nearby, room, pins, receive, storeReplaceableEvent };
+}
+
+it.each(['empty', 'direct'] as const)(
+  'respects the first %s snapshot without restoring device-only pins',
+  async (kind) => {
+    const { prefs, list, peer, pins, receive } = pinSync();
+    expect(await prefs.hasLegacyPinnedUsers(SELF)).toBe(true);
+    await receive(pins(kind === 'empty' ? [] : [['p', peer]]));
+    prefs.queuePinnedSet(SELF, mockSigner);
+    await jest.runAllTimersAsync();
+    expect(await list.members()).toEqual(kind === 'empty' ? [] : [{ pubkey: peer }]);
+    expect(await pending(30000, list.dTag)).toBeNull();
+    expect(mockSigner.signEvent).not.toHaveBeenCalled();
+  },
+);
+
+it('seeds all device-only pins when discovery confirms no remote list', async () => {
+  const { prefs, list, nearby, pins } = pinSync();
+  prefs.queuePinnedSet(SELF, mockSigner, true);
+  await jest.runAllTimersAsync();
+  expect((await pending(30000, list.dTag))?.event.content).toBe(
+    pins([
+      ['nearby', nearby],
+      ['h', 'room'],
+    ]).content,
+  );
+});
+
+it.each(['cached', 'live', 'signing', 'restart'] as const)(
+  'merges local pin and unpin edits with an independent remote update (%s)',
+  async (scenario) => {
+    const { prefs, list, peer, nearby, room, pins, receive, storeReplaceableEvent } = pinSync();
+    await receive(
+      pins([
+        ['nearby', nearby],
+        ['h', 'room'],
+      ]),
+    );
+    const incoming = pins(
+      [
+        ['h', 'room'],
+        ['h', 'second'],
+      ],
+      101,
+    );
+    let release!: () => void;
+    if (scenario === 'signing') {
+      mockSigner.nip44Encrypt.mockImplementationOnce(
+        (_pubkey, content) =>
+          new Promise((resolve) => {
+            release = () => resolve(`encrypted:${content}`);
+          }),
+      );
+    }
+    if (scenario === 'cached') await storeReplaceableEvent(incoming);
+    await list.set(peer, true);
+    await list.set(room, false);
+    if (scenario === 'live') await receive(incoming);
+    if (scenario === 'signing') {
+      await jest.advanceTimersByTimeAsync(1);
+      await prefs.cachePinnedEvent(incoming);
+      release();
+    }
+    if (scenario === 'restart') {
+      mockSigner.nip44Encrypt.mockRejectedValueOnce(new Error('offline signer'));
+      await jest.runAllTimersAsync();
+      await storeReplaceableEvent(incoming);
+      jest.resetModules();
+      const restored = jest.requireActual(
+        '../../conversation/conversation-prefs.service',
+      ) as typeof import('../../conversation/conversation-prefs.service');
+      restored.queuePinnedSet(SELF, mockSigner);
+    }
+    await jest.runAllTimersAsync();
+    const published = await pending(30000, list.dTag);
+    expect(published?.event.content).toBe(
+      pins([
+        ['p', peer],
+        ['h', 'second'],
+      ]).content,
+    );
+    expect(await list.members()).toEqual([{ pubkey: peer }]);
+  },
+);
+
+it('keeps only explicit edits when a first snapshot arrives before initial signing', async () => {
+  const { list, peer, nearby, room, pins, storeReplaceableEvent } = pinSync();
+  await list.set(room, false);
+  await list.set(peer, true);
+  await storeReplaceableEvent(
+    pins([
+      ['h', 'room'],
+      ['h', 'second'],
+    ]),
+  );
+  await jest.runAllTimersAsync();
+  expect((await pending(30000, list.dTag))?.event.content).toBe(
+    pins([
+      ['p', peer],
+      ['h', 'second'],
+    ]).content,
+  );
+  expect(await list.members()).not.toContainEqual({ pubkey: nearby });
+});
+
+it('holds the draft when an unapplied snapshot cannot be decrypted and merges on retry', async () => {
+  const { prefs, list, peer, pins, storeReplaceableEvent } = pinSync();
+  await storeReplaceableEvent(pins([['h', 'second']]));
+  await list.set(peer, true);
+  mockSigner.nip44Decrypt.mockRejectedValueOnce(new Error('unavailable'));
+  await jest.runAllTimersAsync();
+  expect(await pending(30000, list.dTag)).toBeNull();
+  expect(mockSigner.signEvent).not.toHaveBeenCalled();
+  prefs.queuePinnedSet(SELF, mockSigner);
+  await jest.runAllTimersAsync();
+  expect((await pending(30000, list.dTag))?.event.content).toBe(
+    pins([
+      ['p', peer],
+      ['h', 'second'],
+    ]).content,
+  );
+});
+
+it('skips publication when the remote snapshot already includes the local changes', async () => {
+  const { list, peer, room, pins, receive } = pinSync();
+  await list.set(room, false);
+  await list.set(peer, true);
+  await receive(pins([['p', peer]]));
+  await jest.runAllTimersAsync();
+  expect(await list.members()).toEqual([{ pubkey: peer }]);
+  expect(await pending(30000, list.dTag)).toBeNull();
+  expect(mockSigner.signEvent).not.toHaveBeenCalled();
+  expect(
+    sqlite
+      .prepare('SELECT dirty, draft FROM private_list_sync_state WHERE d_tag = ?')
+      .get(list.dTag),
+  ).toEqual({ dirty: 0, draft: null });
+});
+
+it('retains pins for unseen conversations on local edits without creating or accepting them', async () => {
+  const list = privateList('pinned');
+  const nearby = 'c'.repeat(64);
+  const peer = 'b'.repeat(64);
+  const tags = [
+    ['nearby', nearby],
+    ['h', 'room'],
+  ];
+  await list.apply({ ...event(30000, list.dTag), content: `encrypted:${JSON.stringify(tags)}` });
+  expect(sqlite.prepare('SELECT * FROM conversations').all()).toEqual([]);
+  await list.set(peer, true);
+  await jest.runAllTimersAsync();
+  await list.set(peer, false);
+  await jest.runAllTimersAsync();
+  expect((await pending(30000, list.dTag))!.event.content).toBe(
+    `encrypted:${JSON.stringify(tags)}`,
+  );
+});
+
+it('keeps Relay and Nearby pin identities separate even with matching hex values', async () => {
+  const list = privateList('pinned');
+  const nearby = 'c'.repeat(64);
+  const peer = 'b'.repeat(64);
+  const insert = sqlite.prepare(
+    'INSERT INTO conversations (account_pubkey, conversation_key, delivery_kind) VALUES (?, ?, ?)',
+  );
+  insert.run(SELF, nearby, 'proximity');
+  insert.run(SELF, peer, 'relay');
+  const tags = [
+    ['nearby', peer],
+    ['p', nearby],
+  ];
+  await list.apply({ ...event(30000, list.dTag), content: `encrypted:${JSON.stringify(tags)}` });
+  expect(await list.members()).toEqual([]);
 });
 
 it('applies pin and unpin on a receiving device without changing visibility or unrelated conversations', async () => {
@@ -1825,13 +2037,14 @@ it('applies pin and unpin on a receiving device without changing visibility or u
   const list = privateList('pinned');
   const peer = 'b'.repeat(64);
   const nearby = 'c'.repeat(64);
-  const group = 'd'.repeat(64);
+  const group = groupConversationKey('room');
   const legacy = 'e'.repeat(64);
   const insert = sqlite.prepare(
     'INSERT INTO conversations (account_pubkey, conversation_key, delivery_kind, group_id, pinned, updated_order_at) VALUES (?, ?, ?, ?, 1, 123)',
   );
   insert.run(SELF, nearby, 'proximity', null);
   insert.run(SELF, group, 'relay', 'room');
+  sqlite.exec('UPDATE conversations SET pinned = 0');
   insert.run(SELF, legacy, 'relay', null);
   insert.run('other', legacy, 'relay', null);
   const pin = {
@@ -1839,6 +2052,8 @@ it('applies pin and unpin on a receiving device without changing visibility or u
     content: `encrypted:${JSON.stringify([
       ['p', peer],
       ['p', peer],
+      ['nearby', nearby],
+      ['h', 'room'],
     ])}`,
   };
   await storeReplaceableEvent(pin);
@@ -1858,16 +2073,33 @@ it('applies pin and unpin on a receiving device without changing visibility or u
   });
   expect(row.get('other', legacy)).toMatchObject({ pinned: 1 });
 
-  const malformed = { ...event(30000, list.dTag, 101), content: 'encrypted:[["p","invalid"]]' };
-  await list.apply(malformed);
-  expect(row.get(SELF, peer)).toMatchObject({ pinned: 1 });
+  for (const key of [group, nearby]) {
+    expect(row.get(SELF, key)).toEqual({
+      pinned: 1,
+      deleted: 0,
+      has_replied: 0,
+      updated_order_at: 123,
+    });
+  }
+  for (const tag of [
+    ['p', 'invalid'],
+    ['nearby', 'invalid'],
+    ['h', ''],
+    ['h', 'a'.repeat(257)],
+  ]) {
+    await list.apply({
+      ...event(30000, list.dTag, 101),
+      content: `encrypted:${JSON.stringify([tag])}`,
+    });
+    expect(row.get(SELF, peer)).toMatchObject({ pinned: 1 });
+  }
   const unpin = { ...event(30000, list.dTag, 102), content: 'encrypted:[]' };
   await storeReplaceableEvent(unpin);
   await list.apply(unpin);
   await list.apply(pin);
   expect(row.get(SELF, peer)).toMatchObject({ pinned: 0, deleted: 1 });
-  expect(row.get(SELF, nearby)).toMatchObject({ pinned: 1, updated_order_at: 123 });
-  expect(row.get(SELF, group)).toMatchObject({ pinned: 1, updated_order_at: 123 });
+  expect(row.get(SELF, nearby)).toMatchObject({ pinned: 0, updated_order_at: 123 });
+  expect(row.get(SELF, group)).toMatchObject({ pinned: 0, updated_order_at: 123 });
 });
 
 it('lets a first remote pin snapshot supersede legacy seeding while it is being signed', async () => {

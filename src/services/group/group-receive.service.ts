@@ -1,3 +1,4 @@
+import { pinnedOnArrival } from '@/services/conversation/pin-preference';
 import { recordNotificationEvent } from '@/services/notifications/notification-events.service';
 import { and, asc, desc, eq, inArray, lt, notInArray, or, sql } from 'drizzle-orm';
 
@@ -936,6 +937,7 @@ class GroupReceiveService {
             accountPubkey,
             conversationKey,
             groupId,
+            pinned: await pinnedOnArrival(tx, accountPubkey, 'h', groupId),
             memberPubkeys: members,
             membersBootstrapOrderAt: orderAt,
             membersBootstrapEventId: rumor.id!,

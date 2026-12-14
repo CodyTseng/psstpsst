@@ -1,15 +1,16 @@
-import { and, eq, inArray, isNull, notInArray } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, notInArray } from 'drizzle-orm';
 import type { Event } from 'nostr-tools';
 
 import { db, type Database } from '@/db/client';
-import { conversations } from '@/db/schema';
-import { PINNED_D } from '@/lib/nostr/pinned-users';
+import { conversations, privateListSyncState } from '@/db/schema';
+import { decodePins, pinId, pinTag, PINNED_D, type PinTag } from '@/lib/nostr/pinned-users';
 import { groupConversationKey, isValidGroupId } from '@/lib/nostr/group-messaging';
 import {
   canApplyConfigurationEvent,
   retireSupersededPinnedSet,
 } from '../relay/configuration-publish.service';
 import {
+  createPrivateListCacheWriter,
   markPrivateListDirty,
   queuePrivateListPublication,
   readPrivateListState,
@@ -22,8 +23,7 @@ import type { Signer } from '../signer/signer.interface';
  * - **`muted`** is synced across the user's own devices as a private kind-30000
  *   set. Its NIP-44-encrypted content uses `p` for direct counterparties and
  *   `h` for raw group ids, so mute membership is never public.
- * - **`pinned`** is synced in a separate private set for direct Relay chats.
- *   Group and Nearby pins remain device-local.
+ * - **`pinned`** uses a separate private set with distinct Relay, Nearby and group tags.
  *
  * Both columns stay the local read model (they drive list sorting, the muted
  * unread filter, the row fill).
@@ -105,34 +105,41 @@ export async function setConversationMuted(
   queueMutedSet(accountPubkey, opts.signer);
 }
 
-function directRelayConversations(accountPubkey: string) {
-  return and(
-    eq(conversations.accountPubkey, accountPubkey),
-    eq(conversations.deliveryKind, 'relay'),
-    isNull(conversations.groupId),
-  );
-}
+const pinColumns = {
+  conversationKey: conversations.conversationKey,
+  deliveryKind: conversations.deliveryKind,
+  groupId: conversations.groupId,
+};
 
-function isPinnedPubkey(key: string) {
-  return /^[0-9a-f]{64}$/.test(key);
-}
-
-async function readPinnedKeys(accountPubkey: string, tx: Database): Promise<string[]> {
+async function readPinnedRows(accountPubkey: string, tx: Database) {
   const rows = await tx
-    .select({ key: conversations.conversationKey })
+    .select(pinColumns)
     .from(conversations)
-    .where(and(directRelayConversations(accountPubkey), eq(conversations.pinned, true)))
+    .where(and(eq(conversations.accountPubkey, accountPubkey), eq(conversations.pinned, true)))
     .orderBy(conversations.conversationKey);
-  return rows.map(({ key }) => key).filter(isPinnedPubkey);
+  return rows.flatMap((row) => {
+    const tag = pinTag(row);
+    return tag ? [{ key: row.conversationKey, tag }] : [];
+  });
+}
+
+async function readPinnedTags(accountPubkey: string, tx: Database) {
+  return (await readPinnedRows(accountPubkey, tx)).map(({ tag }) => tag);
 }
 
 export async function hasLegacyPinnedUsers(accountPubkey: string): Promise<boolean> {
   return db.transaction(
     async (tx) =>
       !(await readPrivateListState(accountPubkey, PINNED_D, tx)) &&
-      (await readPinnedKeys(accountPubkey, tx)).length > 0,
+      (await readPinnedTags(accountPubkey, tx)).length > 0,
   );
 }
+
+const incomingPins = createPrivateListCacheWriter(async (accountPubkey) => {
+  const state = await readPrivateListState(accountPubkey, PINNED_D, db);
+  if (state?.dirty) queuePinnedSet(accountPubkey);
+});
+export const cachePinnedEvent = incomingPins.cache;
 
 export function queuePinnedSet(
   accountPubkey: string,
@@ -145,7 +152,18 @@ export function queuePinnedSet(
     title: PINNED_TITLE,
     signer,
     seedWhenAbsent,
-    readTags: async (tx) => (await readPinnedKeys(accountPubkey, tx)).map((key) => ['p', key]),
+    retainSnapshot: true,
+    pendingCacheWrite: () => incomingPins.pending(accountPubkey),
+    reconcileCachedEvent: (event, signer) => reconcilePins(accountPubkey, event, signer),
+    validateTags: (tags) => {
+      const pins = decodePins(tags);
+      if (!pins) throw new Error('Invalid pinned conversation snapshot');
+      return [...pins.values()].sort(([a, x], [b, y]) => {
+        if (a !== b) return a < b ? 1 : -1;
+        return x < y ? -1 : x > y ? 1 : 0;
+      });
+    },
+    readTags: (tx) => readPinnedTags(accountPubkey, tx),
   });
 }
 
@@ -156,6 +174,10 @@ export async function setConversationPinned(
   pinned: boolean,
 ): Promise<void> {
   const shouldPublish = await db.transaction(async (tx) => {
+    const state = await readPrivateListState(accountPubkey, PINNED_D, tx);
+    // Keep the pre-edit membership so even an initial unpin can be replayed
+    // without reviving other device-only pins when a remote list arrives.
+    const initialTags = !state ? await readPinnedTags(accountPubkey, tx) : undefined;
     const [row] = await tx
       .update(conversations)
       .set({ pinned })
@@ -166,10 +188,23 @@ export async function setConversationPinned(
           eq(conversations.pinned, !pinned),
         ),
       )
-      .returning({ deliveryKind: conversations.deliveryKind, groupId: conversations.groupId });
-    if (row?.deliveryKind !== 'relay' || row.groupId !== null || !isPinnedPubkey(conversationKey))
-      return false;
-    await markPrivateListDirty(accountPubkey, PINNED_D, tx);
+      .returning(pinColumns);
+    const tag = row && pinTag(row);
+    if (!tag) return false;
+
+    // Preserve remote pins for conversations that have not arrived on this device.
+    const pins = decodePins(state?.draft ?? state?.snapshot?.tags ?? initialTags);
+    if (!pins) throw new Error('Invalid pinned conversation snapshot');
+    if (pinned) pins.set(pinId(tag), tag);
+    else pins.delete(pinId(tag));
+    await markPrivateListDirty(
+      accountPubkey,
+      PINNED_D,
+      tx,
+      KIND_FOLLOW_SET,
+      [...pins.values()],
+      initialTags,
+    );
     return true;
   });
   if (shouldPublish) queuePinnedSet(accountPubkey);
@@ -179,6 +214,15 @@ export async function applyPinnedEvent(
   accountPubkey: string,
   event: Event | null,
   signer: Signer,
+): Promise<void> {
+  await reconcilePins(accountPubkey, event, signer, true);
+}
+
+async function reconcilePins(
+  accountPubkey: string,
+  event: Event | null,
+  signer: Signer,
+  resumePublication = false,
 ): Promise<void> {
   if (
     !event ||
@@ -190,45 +234,81 @@ export async function applyPinnedEvent(
     return;
   if (!(await canApplyConfigurationEvent(accountPubkey, KIND_FOLLOW_SET, PINNED_D, event))) return;
 
-  let keys: string[];
+  let remote: Map<string, PinTag> | null;
   try {
-    const tags: unknown = JSON.parse(await signer.nip44Decrypt(accountPubkey, event.content));
-    if (
-      !Array.isArray(tags) ||
-      !tags.every((tag) => Array.isArray(tag) && tag.every((part) => typeof part === 'string'))
-    )
-      return;
-    if (tags.some(([name, key]) => name === 'p' && !isPinnedPubkey(key))) return;
-    keys = [...new Set<string>(tags.filter(([name]) => name === 'p').map(([, key]) => key))];
+    remote = decodePins(JSON.parse(await signer.nip44Decrypt(accountPubkey, event.content)));
   } catch {
     return;
   }
+  if (!remote) return;
 
-  const remote = new Set(keys);
-  const now = Math.floor(Date.now() / 1000);
-  await db.transaction(async (tx) => {
+  const dirty = await db.transaction(async (tx) => {
     if (!(await canApplyConfigurationEvent(accountPubkey, KIND_FOLLOW_SET, PINNED_D, event, tx)))
-      return;
+      return false;
     await retireSupersededPinnedSet(accountPubkey, event, tx);
-    const local = new Set(await readPinnedKeys(accountPubkey, tx));
-    const toClear = [...local].filter((key) => !remote.has(key));
-    const toPin = keys.filter((key) => !local.has(key));
-    for (let offset = 0; offset < toClear.length; offset += 100) {
-      await tx
-        .update(conversations)
-        .set({ pinned: false })
-        .where(
-          and(
-            directRelayConversations(accountPubkey),
-            inArray(conversations.conversationKey, toClear.slice(offset, offset + 100)),
-          ),
-        );
+    const state = await readPrivateListState(accountPubkey, PINNED_D, tx);
+    if (state?.snapshot?.eventId === event.id) return false;
+    const local = await readPinnedRows(accountPubkey, tx);
+    const snapshot = { eventId: event.id, tags: [...remote.values()] };
+    let draft: PinTag[] | null = null;
+    if (state?.dirty) {
+      const base = decodePins(state.snapshot?.tags);
+      const edited = decodePins(state.draft);
+      if (!base || !edited) throw new Error('Invalid pinned conversation draft');
+      // Replay only local changes. Unchanged entries take their remote value.
+      let changed = false;
+      for (const id of base.keys()) {
+        if (!edited.has(id) && remote.delete(id)) changed = true;
+      }
+      for (const [id, tag] of edited) {
+        if (!base.has(id) && !remote.has(id)) {
+          remote.set(id, tag);
+          changed = true;
+        }
+      }
+      if (changed) draft = [...remote.values()];
     }
-    for (let offset = 0; offset < toPin.length; offset += 100) {
+    const next = {
+      eventId: event.id,
+      snapshot,
+      revision: (state?.revision ?? 0) + 1,
+      dirty: draft !== null,
+      draft,
+    };
+    await tx
+      .insert(privateListSyncState)
+      .values({ accountPubkey, kind: KIND_FOLLOW_SET, dTag: PINNED_D, ...next })
+      .onConflictDoUpdate({
+        target: [
+          privateListSyncState.accountPubkey,
+          privateListSyncState.kind,
+          privateListSyncState.dTag,
+        ],
+        set: next,
+      });
+
+    const toClear: string[] = [];
+    for (const { key, tag } of local) {
+      if (!remote.delete(pinId(tag))) toClear.push(key);
+    }
+    await updatePins(tx, accountPubkey, toClear, false);
+    const direct: string[] = [];
+    const nearby: string[] = [];
+    const groups: string[] = [];
+    for (const [type, value] of remote.values()) {
+      if (type === 'h') groups.push(groupConversationKey(value));
+      else if (type === 'nearby') nearby.push(value);
+      else direct.push(value);
+    }
+    await updatePins(tx, accountPubkey, nearby, true, 'nearby');
+    await updatePins(tx, accountPubkey, groups, true, 'h');
+
+    const now = Math.floor(Date.now() / 1000);
+    for (let offset = 0; offset < direct.length; offset += 100) {
       await tx
         .insert(conversations)
         .values(
-          toPin.slice(offset, offset + 100).map((conversationKey) => ({
+          direct.slice(offset, offset + 100).map((conversationKey) => ({
             accountPubkey,
             conversationKey,
             pinned: true,
@@ -242,10 +322,38 @@ export async function applyPinnedEvent(
         .onConflictDoUpdate({
           target: [conversations.accountPubkey, conversations.conversationKey],
           set: { pinned: true },
-          setWhere: directRelayConversations(accountPubkey),
+          setWhere: and(eq(conversations.deliveryKind, 'relay'), isNull(conversations.groupId)),
         });
     }
+    return next.dirty;
   });
+  if (dirty && resumePublication) queuePinnedSet(accountPubkey, signer);
+}
+
+async function updatePins(
+  tx: Database,
+  accountPubkey: string,
+  keys: string[],
+  pinned: boolean,
+  type?: 'nearby' | 'h',
+) {
+  for (let offset = 0; offset < keys.length; offset += 100) {
+    await tx
+      .update(conversations)
+      .set({ pinned })
+      .where(
+        and(
+          eq(conversations.accountPubkey, accountPubkey),
+          inArray(conversations.conversationKey, keys.slice(offset, offset + 100)),
+          type && eq(conversations.deliveryKind, type === 'nearby' ? 'proximity' : 'relay'),
+          type === 'nearby'
+            ? isNull(conversations.groupId)
+            : type === 'h'
+              ? isNotNull(conversations.groupId)
+              : undefined,
+        ),
+      );
+  }
 }
 
 /** Resolve legacy hashes only against this account's known raw group ids.

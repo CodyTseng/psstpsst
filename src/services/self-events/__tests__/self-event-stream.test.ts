@@ -167,6 +167,8 @@ jest.mock('../../conversation/conversation-prefs.service', () => ({
   MUTED_D: 'psstpsst-muted',
   applyMutedEvent: jest.fn((...args: unknown[]) => mockApplyMutedEvent(...args)),
   applyPinnedEvent: jest.fn(async () => {}),
+  cachePinnedEvent: (event: Event) =>
+    jest.requireActual('../../relay/replaceable-events.service').storeReplaceableEvent(event),
 }));
 
 jest.mock('../../contact/contact.service', () => ({

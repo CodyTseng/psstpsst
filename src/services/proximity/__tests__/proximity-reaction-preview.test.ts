@@ -153,6 +153,32 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
+it('applies a pending Nearby pin to a new conversation with the current local owner', async () => {
+  sqlite.exec('DELETE FROM messages; DELETE FROM conversations;');
+  sqlite
+    .prepare(
+      "INSERT OR IGNORE INTO accounts (pubkey, signer_type, added_at, sort_order) VALUES (?, 'nsec', 1, 0)",
+    )
+    .run(account);
+  sqlite
+    .prepare(
+      'INSERT INTO private_list_sync_state (account_pubkey, kind, d_tag, draft) VALUES (?, 30000, ?, ?)',
+    )
+    .run(account, 'psstpsst-pinned', JSON.stringify([['nearby', peer]]));
+  const chat = buildRumor(
+    { kind: 14, content: 'Hello', created_at: 200, tags: [['p', localIdentity]] },
+    peer,
+  );
+  await runtime.handleMessage(endpoint, encodeRumor(chat));
+  expect(
+    sqlite
+      .prepare(
+        'SELECT pinned, delivery_kind, proximity_account_pubkey FROM conversations WHERE account_pubkey = ? AND conversation_key = ?',
+      )
+      .get(account, peer),
+  ).toEqual({ pinned: 1, delivery_kind: 'proximity', proximity_account_pubkey: localIdentity });
+});
+
 it('ignores earlier Nearby messages both before and after a deleted conversation reopens', async () => {
   sqlite
     .prepare(

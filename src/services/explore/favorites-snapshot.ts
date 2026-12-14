@@ -34,13 +34,7 @@ export const favoriteStateWhere = (account: string) =>
     eq(privateListSyncState.dTag, MY_APPS_D),
   );
 export function knownFavoriteSnapshot(
-  state:
-    | {
-        dirty: boolean;
-        draft: string[][] | null;
-        snapshot: { eventId: string; tags: string[][] } | null;
-      }
-    | undefined,
+  state: Pick<typeof privateListSyncState.$inferSelect, 'dirty' | 'draft' | 'snapshot'> | undefined,
 ): FavoriteReference[] {
   return state?.dirty && state.draft
     ? parseTags(state.draft)

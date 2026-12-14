@@ -17,6 +17,7 @@ import { applyContactsEvent, CONTACTS_D } from '../contact/contact.service';
 import {
   applyMutedEvent,
   applyPinnedEvent,
+  cachePinnedEvent,
   MUTED_D,
 } from '../conversation/conversation-prefs.service';
 import {
@@ -388,7 +389,7 @@ class SelfEventStream {
     const dTag = dTagOf(event);
     if (dTag === PINNED_D) {
       if (event.pubkey !== config.accountPubkey || !this.isNewerReplaceable(event)) return;
-      const cached = storeReplaceableEvent(event).then(
+      const cached = cachePinnedEvent(event).then(
         () => true,
         () => false,
       );

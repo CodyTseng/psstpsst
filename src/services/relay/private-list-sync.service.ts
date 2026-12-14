@@ -1,11 +1,12 @@
 import { and, eq, sql } from 'drizzle-orm';
+import type { Event } from 'nostr-tools';
 
 import { db, type Database } from '@/db/client';
 import { privateListSyncState } from '@/db/schema';
 
 import type { Signer } from '../signer/signer.interface';
 import { enqueueConfigurationEvent } from './configuration-publish.service';
-import { getReplaceableEvent } from './replaceable-events.service';
+import { getReplaceableEvent, storeReplaceableEvent } from './replaceable-events.service';
 
 export async function readPrivateListState(
   accountPubkey: string,
@@ -35,10 +36,19 @@ export async function markPrivateListDirty(
   tx: Database,
   kind = 30000,
   draft?: string[][],
+  initialTags?: string[][],
 ): Promise<void> {
   await tx
     .insert(privateListSyncState)
-    .values({ accountPubkey, kind, dTag, revision: 1, dirty: true, draft })
+    .values({
+      accountPubkey,
+      kind,
+      dTag,
+      revision: 1,
+      dirty: true,
+      draft,
+      snapshot: initialTags ? { eventId: null, tags: initialTags } : undefined,
+    })
     .onConflictDoUpdate({
       target: [
         privateListSyncState.accountPubkey,
@@ -53,6 +63,35 @@ export async function markPrivateListDirty(
     });
 }
 
+/**
+ * Register live cache writes before waiting for a signer. Each list owns its
+ * own queue, so unrelated accounts and coordinates never wait on each other.
+ */
+export function createPrivateListCacheWriter(resume: (accountPubkey: string) => Promise<void>) {
+  const pending = new Map<string, Promise<void>>();
+  function cache(event: Event): Promise<void> {
+    const account = event.pubkey;
+    const prior = pending.get(account) ?? Promise.resolve();
+    const write = prior
+      .catch(() => {})
+      .then(async () => {
+        await storeReplaceableEvent(event);
+      });
+    pending.set(account, write);
+    const clear = () => {
+      if (pending.get(account) === write) pending.delete(account);
+    };
+    void write
+      .then(() => {
+        clear();
+        return resume(account);
+      }, clear)
+      .catch(() => {});
+    return write;
+  }
+  return { cache, pending: (account: string) => pending.get(account) };
+}
+
 type Publication = {
   accountPubkey: string;
   kind?: number;
@@ -61,13 +100,15 @@ type Publication = {
   readTags?: (tx: Database) => Promise<string[][]>;
   validateTags?: (tags: string[][]) => string[][];
   pendingCacheWrite?: () => Promise<void> | undefined;
-  reconcileCachedEvent?: (event: import('nostr-tools').Event, signer: Signer) => Promise<void>;
-  onCommitted?: (event: import('nostr-tools').Event) => void;
+  reconcileCachedEvent?: (event: Event, signer: Signer) => Promise<void>;
+  onCommitted?: (event: Event) => void;
   signer?: Signer;
   eventTags?: string[][];
   sourceEventId?: string;
   /** Seed legacy local entries only while both sync state and the cached event are absent. */
   seedWhenAbsent?: boolean;
+  /** Retain a complete base even when seeding from rows without a draft. */
+  retainSnapshot?: boolean;
 };
 type Job = { requested: boolean; publication: Publication };
 const jobs = new Map<string, Job>();
@@ -142,7 +183,8 @@ async function publish(publication: Publication): Promise<void> {
     // Startup can cache a remote event before applying its plaintext.
     await publication.reconcileCachedEvent(previous, signer);
     snapshot = await readSnapshot();
-    if (!snapshot) return;
+    // A rejected, malformed or undecryptable event is not a safe base for signing.
+    if (snapshot?.state?.eventId !== previous.id) return;
   }
   const { state, tags } = snapshot;
   const content = await signer.nip44Encrypt(accountPubkey, JSON.stringify(tags));
@@ -169,7 +211,9 @@ async function publish(publication: Publication): Promise<void> {
         dirty: false,
         eventId: event.id,
         draft: null,
-        ...(state?.draft ? { snapshot: { eventId: event.id, tags } } : {}),
+        ...(state?.draft || publication.retainSnapshot
+          ? { snapshot: { eventId: event.id, tags } }
+          : {}),
       };
       await tx
         .insert(privateListSyncState)

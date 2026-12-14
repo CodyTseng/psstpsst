@@ -304,7 +304,9 @@ export async function canApplyConfigurationEvent(
   event: Event,
   tx: Database = db,
 ): Promise<boolean> {
-  if (kind >= 30000 && kind < 40000) {
+  // Pin reconciliation replays the dirty draft's edits over the remote snapshot.
+  const pins = kind === 30000 && dTag === PINNED_D;
+  if (kind >= 30000 && kind < 40000 && !pins) {
     const [state] = await tx
       .select({ dirty: privateListSyncState.dirty })
       .from(privateListSyncState)
@@ -323,7 +325,7 @@ export async function canApplyConfigurationEvent(
   if (isRoutingSettingsKind(kind) && (await readRoutingSettingsEdit(accountPubkey, kind, tx)))
     return false;
   const pending = await readPending(key, tx);
-  const canSupersedeSigned = isRoutingSettingsKind(kind) || (kind === 30000 && dTag === PINNED_D);
+  const canSupersedeSigned = isRoutingSettingsKind(kind) || pins;
   if (pending && (!canSupersedeSigned || !newer(event, pending.event))) return false;
   const cached = await readCached(key, tx);
   return !cached || !newer(cached, event);

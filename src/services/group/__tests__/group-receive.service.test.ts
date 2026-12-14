@@ -719,6 +719,27 @@ it('keeps a stranger-created group in requests until local activity accepts it',
   expect(row.has_replied).toBe(0);
 });
 
+it('applies a pin on group bootstrap without accepting the request', async () => {
+  const h = 'pinned-before-arrival';
+  const sqlite = mockDatabase!.sqlite;
+  sqlite
+    .prepare(
+      'INSERT INTO private_list_sync_state (account_pubkey, kind, d_tag, snapshot) VALUES (?, 30000, ?, ?)',
+    )
+    .run(ACCOUNT, 'psstpsst-pinned', JSON.stringify({ eventId: 'pins', tags: [['h', h]] }));
+  await groupReceiveService.receive({
+    accountPubkey: ACCOUNT,
+    rumor: recoveryRumor(h),
+    intake: 'history',
+    active: false,
+    senderBlocked: false,
+    syncCursor: null,
+  });
+  expect(
+    sqlite.prepare('SELECT pinned, has_replied FROM conversations WHERE group_id = ?').get(h),
+  ).toEqual({ pinned: 1, has_replied: 0 });
+});
+
 it('accepts a saved group and restores it to the main conversation list', async () => {
   const h = 'saved-group-request-test';
   mockDatabase!.sqlite

@@ -9,6 +9,7 @@ import {
   isExpiredMessage,
   messageExpiryFields,
 } from '@/lib/nostr/disappearing-message';
+import { pinnedOnArrival } from '@/services/conversation/pin-preference';
 import { recordNotificationEvent } from '@/services/notifications/notification-events.service';
 import { and, asc, desc, eq, inArray, isNotNull, like, lte, ne, or, sql } from 'drizzle-orm';
 import { getEventHash, type Event, type EventTemplate } from 'nostr-tools';
@@ -2684,6 +2685,7 @@ class ProximityService {
           conversationKey: peerPubkey,
           deliveryKind: 'proximity',
           proximityAccountPubkey: identity.proximityPubkey,
+          pinned: await pinnedOnArrival(tx, this.accountPubkey!, 'nearby', peerPubkey),
           name: displayName,
           createdAt: now,
           createdOrderAt: now * 1000,
@@ -3617,6 +3619,7 @@ class ProximityService {
           conversationKey: peerPubkey,
           deliveryKind: 'proximity',
           proximityAccountPubkey: localPubkey,
+          pinned: await pinnedOnArrival(tx, accountPubkey, 'nearby', peerPubkey),
           name: peerName,
           createdAt: rumor.created_at,
           createdOrderAt: orderAt,

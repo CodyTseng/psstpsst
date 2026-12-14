@@ -15,7 +15,11 @@ export const privateListSyncState = sqliteTable(
     dirty: integer('dirty', { mode: 'boolean' }).notNull().default(false),
     eventId: text('event_id'),
     draft: text('draft', { mode: 'json' }).$type<string[][]>(),
-    snapshot: text('snapshot', { mode: 'json' }).$type<{ eventId: string; tags: string[][] }>(),
+    /** A null event ID marks the local baseline before the first synchronized edit. */
+    snapshot: text('snapshot', { mode: 'json' }).$type<{
+      eventId: string | null;
+      tags: string[][];
+    }>(),
   },
   (t) => [primaryKey({ columns: [t.accountPubkey, t.kind, t.dTag] })],
 );
