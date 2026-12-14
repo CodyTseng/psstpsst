@@ -1,6 +1,6 @@
 {
-  "reviewed": "2026-12-13",
-  "lockfileSha256": "be93f485b801b417430c726832cce5e8fc3614c38ed5fe403e418f43ef31b7db",
+  "reviewed": "2026-12-14",
+  "lockfileSha256": "f970b9c45b7c4dd6ef36321aed6e24c8f562111517d6fe9d18aa29b447053201",
   "scope": "All locked non-development npm packages on all platforms, plus the shipped Electron runtime. Includes build utilities; not an exact binary inventory.",
   "packages": [
     {
@@ -4186,19 +4186,6 @@
     },
     {
       "name": "balanced-match",
-      "version": "1.0.2",
-      "license": "MIT",
-      "integrity": "sha512-3oSeUO0TMV67hN1AmbXsK4yaqU7tjiHlbxRDZOpH0KW9+CeX4bRAaX0Anxt0tx2MrpRpWwQaPwIlISEJhYU5Pw==",
-      "repository": "git://github.com/juliangruber/balanced-match.git",
-      "licenseFiles": [
-        {
-          "source": "LICENSE.md",
-          "sha256": "a1bd5deadb6a06dd74efa852c1b8b23f63b67f2214fbe9c8bd591da51da69268"
-        }
-      ]
-    },
-    {
-      "name": "balanced-match",
       "version": "4.0.4",
       "license": "MIT",
       "integrity": "sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA==",
@@ -4393,20 +4380,6 @@
         {
           "source": "README.md",
           "sha256": "4a09c55c64d57abe284e09318763dcd69795ed7a201a84edf1bf8774c3b91a8e"
-        }
-      ]
-    },
-    {
-      "name": "brace-expansion",
-      "version": "1.1.22",
-      "license": "MIT",
-      "integrity": "sha512-CKLDTuSsN0+r1ThM0WkzzBI7dnPI6xEGfa/JnVYIK9JNBA1N1NyPwXVHor//NKD/y3sDxp764sZdLhFK7pH8XQ==",
-      "repository": "git://github.com/juliangruber/brace-expansion.git",
-      "homepage": "https://github.com/juliangruber/brace-expansion",
-      "licenseFiles": [
-        {
-          "source": "LICENSE",
-          "sha256": "68f12f6e2c33688699249c01d8f9623c534da20aa71989c57b061b7bc1676d14"
         }
       ]
     },
@@ -4891,19 +4864,6 @@
       ]
     },
     {
-      "name": "concat-map",
-      "version": "0.0.1",
-      "license": "MIT",
-      "integrity": "sha512-/Srv4dswyQNBfohGpz9o6Yb3Gz3SrUDqBH5rTuhGR7ahtlbYKnVxw2bCFMRljaA7EXHaXZ8wsHdodFvbkhKmqg==",
-      "repository": "git://github.com/substack/node-concat-map.git",
-      "licenseFiles": [
-        {
-          "source": "LICENSE",
-          "sha256": "435a6722c786b0a56fbe7387028f1d9d3f3a2d0fb615bb8fee118727c3f59b7b"
-        }
-      ]
-    },
-    {
       "name": "connect",
       "version": "3.7.0",
       "license": "MIT",
@@ -5062,9 +5022,9 @@
     },
     {
       "name": "css-what",
-      "version": "6.2.2",
+      "version": "8.1.0",
       "license": "BSD-2-Clause",
-      "integrity": "sha512-u/O3vwbptzhMs3L1fQE82ZSLHQQfto5gyZzwteVIEyeaY5Fc7R4dapF/BvRoSYFeqfBk4m0V1Vafq5Pjv25wvA==",
+      "integrity": "sha512-P7VMq265N8+Qgb8o6dPpyGgq4oPa8kLaLKOadQva5Tk+JwPALXRh9TIqN3U4moxXJIUFrMFbgqg9D54FuWpGgQ==",
       "repository": "https://github.com/fb55/css-what",
       "licenseFiles": [
         {
@@ -6499,19 +6459,6 @@
       ]
     },
     {
-      "name": "fs.realpath",
-      "version": "1.0.0",
-      "license": "ISC",
-      "integrity": "sha512-OO0pH2lK6a0hZnAdau5ItzHPI6pUlvI7jMVnxUQRtw4owF2wk8lOSabtGDCTP4Ggrg2MbGnWO9X8K1t4+fGMDw==",
-      "repository": "git+https://github.com/isaacs/fs.realpath.git",
-      "licenseFiles": [
-        {
-          "source": "LICENSE",
-          "sha256": "8465b04b67f473341171b5c9c8b2c741a4a395b3f6ed58339b3a4f4db3db7472"
-        }
-      ]
-    },
-    {
       "name": "fsevents",
       "version": "2.3.3",
       "license": "MIT",
@@ -6605,19 +6552,6 @@
     },
     {
       "name": "glob",
-      "version": "13.0.6",
-      "license": "BlueOak-1.0.0",
-      "integrity": "sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==",
-      "repository": "git@github.com:isaacs/node-glob.git",
-      "licenseFiles": [
-        {
-          "source": "LICENSE.md",
-          "sha256": "a49c9ba464796f65b59fca3f1e6ca40912df1e859f575383223f7ec6c5baae09"
-        }
-      ]
-    },
-    {
-      "name": "glob",
       "version": "14.0.9",
       "license": "BlueOak-1.0.0",
       "integrity": "sha512-b/6Wnp44YaDWEjgsUduPeOq2X/1/ZvhRpSOwKI5+QpCtLKGpCydMXuQDcmiqFOVosTOoI+g7vXwZrmpz9bU9Lw==",
@@ -6626,19 +6560,6 @@
         {
           "source": "LICENSE.md",
           "sha256": "a49c9ba464796f65b59fca3f1e6ca40912df1e859f575383223f7ec6c5baae09"
-        }
-      ]
-    },
-    {
-      "name": "glob",
-      "version": "7.2.3",
-      "license": "ISC",
-      "integrity": "sha512-nFR0zLpU2YCaRxwoCJvL6UvCH2JFyFVIvwTLsIf21AuHlMskA1hhTdk+LlYJtOlYt9v6dvszD2BGRqBL+iQK9Q==",
-      "repository": "git://github.com/isaacs/node-glob.git",
-      "licenseFiles": [
-        {
-          "source": "LICENSE",
-          "sha256": "6236fa0b88a4a0cce3dda0367979491b2052b3c8d6b1c10b3668de083e86a7f0"
         }
       ]
     },
@@ -6938,19 +6859,6 @@
         {
           "source": "README.md",
           "sha256": "4491517f7deb68d0b2a3bb590e785e276a60f12448447a9650d0bd50161a101c"
-        }
-      ]
-    },
-    {
-      "name": "inflight",
-      "version": "1.0.6",
-      "license": "ISC",
-      "integrity": "sha512-k92I/b08q4wvFscXCLvqfsHCrjrF7yiXsQuIVvVE7N82W3+aqpzuUdBbfhWcy/FZR3/4IgflMgKLOsvPDrGCJA==",
-      "repository": "https://github.com/npm/inflight.git",
-      "licenseFiles": [
-        {
-          "source": "LICENSE",
-          "sha256": "05dc4d785ac3a488676d3ed10e901b75ad89dafcc63f8e66610fd4a39cc5c7e8"
         }
       ]
     },
@@ -8212,19 +8120,6 @@
     },
     {
       "name": "lru-cache",
-      "version": "11.5.2",
-      "license": "BlueOak-1.0.0",
-      "integrity": "sha512-4pfM1Ff0x50o0tQwb5ucw/RzNyD0/YJME6IVcStalZuMWxdt3sR3huStTtxz4PUmvZfRguvDejasvQ2kifR11g==",
-      "repository": "git+ssh://git@github.com/isaacs/node-lru-cache.git",
-      "licenseFiles": [
-        {
-          "source": "LICENSE.md",
-          "sha256": "8a1af140fdfbf5afd3df27f7e662f989c5b963a300020dfafce42033cae9e004"
-        }
-      ]
-    },
-    {
-      "name": "lru-cache",
       "version": "11.6.0",
       "license": "BlueOak-1.0.0",
       "integrity": "sha512-YkzBl7mf6lJnQyG73hQg/cP4ScPVne3glI5MWlBRdHawpugolNHSQE6hQQ98JhSLldiMpC0JC38DUgZsKqXrDQ==",
@@ -8813,19 +8708,6 @@
     },
     {
       "name": "minimatch",
-      "version": "10.2.5",
-      "license": "BlueOak-1.0.0",
-      "integrity": "sha512-MULkVLfKGYDFYejP07QOurDLLQpcjk7Fw+7jXS2R2czRQzR56yHRveU5NDJEOviH+hETZKSkIk5c+T23GjFUMg==",
-      "repository": "git@github.com:isaacs/minimatch",
-      "licenseFiles": [
-        {
-          "source": "LICENSE.md",
-          "sha256": "2c7c5d22ed5a8ee968c64757710979afcd77438c48b4a265b94e615babd8a901"
-        }
-      ]
-    },
-    {
-      "name": "minimatch",
       "version": "11.0.13",
       "license": "BlueOak-1.0.0",
       "integrity": "sha512-TWcAlkmh2ownNpGJH476QHAIPg4OOf/tp1RsGS6xsvdc9xmrhRvImOZamqTrcW6z22e/DAuMnGwGPS0loIE88w==",
@@ -8834,19 +8716,6 @@
         {
           "source": "LICENSE.md",
           "sha256": "2c7c5d22ed5a8ee968c64757710979afcd77438c48b4a265b94e615babd8a901"
-        }
-      ]
-    },
-    {
-      "name": "minimatch",
-      "version": "3.1.5",
-      "license": "ISC",
-      "integrity": "sha512-VgjWUsnnT6n+NUk6eZq77zeFdpW2LWDzP6zFGrCbHXiYNul5Dzqk2HHQ5uFH2DNW5Xbp8+jVzaeNt94ssEEl4w==",
-      "repository": "git://github.com/isaacs/minimatch.git",
-      "licenseFiles": [
-        {
-          "source": "LICENSE",
-          "sha256": "4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b"
         }
       ]
     },
@@ -9240,19 +9109,6 @@
       ]
     },
     {
-      "name": "once",
-      "version": "1.4.0",
-      "license": "ISC",
-      "integrity": "sha512-lNaJgI+2Q5URQBkccEKHTQOPaXdUxnZZElQTZY0MFUAuaEqe1E+Nyvgdz/aIyNi6Z9MzO5dv1H8n58/GELp3+w==",
-      "repository": "git://github.com/isaacs/once",
-      "licenseFiles": [
-        {
-          "source": "LICENSE",
-          "sha256": "4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b"
-        }
-      ]
-    },
-    {
       "name": "onetime",
       "version": "2.0.1",
       "license": "MIT",
@@ -9422,19 +9278,6 @@
       ]
     },
     {
-      "name": "path-is-absolute",
-      "version": "1.0.1",
-      "license": "MIT",
-      "integrity": "sha512-AVbw3UJ2e9bq64vSaS9Am0fje1Pa8pbGqTTsmXfaIiMpnr5DlDhfJOuLj9Sf95ZPVDAUerDfEk88MPmPe7UCQg==",
-      "repository": "sindresorhus/path-is-absolute",
-      "licenseFiles": [
-        {
-          "source": "license",
-          "sha256": "6fb9754611c20f6649f68805e8c990e83261f29316e29de9e6cedae607b8634c"
-        }
-      ]
-    },
-    {
       "name": "path-key",
       "version": "3.1.1",
       "license": "MIT",
@@ -9457,19 +9300,6 @@
         {
           "source": "LICENSE",
           "sha256": "3f4609137f65070541b9214300ea0d640af8192857de0eeb2b03403003d9228a"
-        }
-      ]
-    },
-    {
-      "name": "path-scurry",
-      "version": "2.0.2",
-      "license": "BlueOak-1.0.0",
-      "integrity": "sha512-3O/iVVsJAPsOnpwWIeD+d6z/7PmqApyQePUtCndjatj/9I5LylHvt5qluFaBT3I5h3r1ejfR056c+FCv+NnNXg==",
-      "repository": "git+https://github.com/isaacs/path-scurry",
-      "licenseFiles": [
-        {
-          "source": "LICENSE.md",
-          "sha256": "8a1af140fdfbf5afd3df27f7e662f989c5b963a300020dfafce42033cae9e004"
         }
       ]
     },
@@ -11281,10 +11111,11 @@
     },
     {
       "name": "terser",
-      "version": "5.48.0",
+      "version": "5.51.4",
       "license": "BSD-2-Clause",
-      "integrity": "sha512-J/9An6vs9Us6wKRriSFXBWdRZapREHqFzdNUKk0pmu804EMR6dr6winwo7e5JDxN4xahxQsuysyYFwlwj4XN/Q==",
+      "integrity": "sha512-VPi1CkDvCWLGUVIToctNBG+NdHbSXwOPjHJnQ3pdB0XknaldnI76wSkAFOGxV2ZdkzOP5d6gpQ5c58XvDghRvw==",
       "repository": "https://github.com/terser/terser",
+      "homepage": "https://terser.org",
       "licenseFiles": [
         {
           "source": "LICENSE",
@@ -11294,10 +11125,11 @@
     },
     {
       "name": "test-exclude",
-      "version": "6.0.0",
+      "version": "8.0.0",
       "license": "ISC",
-      "integrity": "sha512-cAGWPIyOHU6zlmg88jwm7VRyXnMN7iV68OGAbYDk/Mh/xC/pzVPlQtY6ngoIH/5/tciuhGfvESU8GrHrcxD56w==",
+      "integrity": "sha512-ZOffsNrXYggvU1mDGHk54I96r26P8SyMjO5slMKSc7+IWmtB/MQKnEC2fP51imB3/pT6YK5cT5E8f+Dd9KdyOQ==",
       "repository": "git+https://github.com/istanbuljs/test-exclude.git",
+      "homepage": "https://istanbul.js.org/",
       "licenseFiles": [
         {
           "source": "LICENSE.txt",
@@ -12150,19 +11982,6 @@
         {
           "source": "license",
           "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
-        }
-      ]
-    },
-    {
-      "name": "wrappy",
-      "version": "1.0.2",
-      "license": "ISC",
-      "integrity": "sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==",
-      "repository": "https://github.com/npm/wrappy",
-      "licenseFiles": [
-        {
-          "source": "LICENSE",
-          "sha256": "4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b"
         }
       ]
     },

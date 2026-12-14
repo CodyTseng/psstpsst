@@ -9,6 +9,26 @@ const require = createRequire(import.meta.url);
 const queryString = require('query-string');
 const root = fileURLToPath(new URL('../', import.meta.url));
 
+test('the SVG selector compiler can load the ESM parser and match attributes', () => {
+  const svgRequire = createRequire(require.resolve('react-native-svg'));
+  const { compile } = svgRequire('css-select');
+  const matches = compile('circle[fill].active');
+  const circle = { type: 'tag', name: 'circle', attribs: { fill: 'blue', class: 'active' } };
+  assert.equal(matches(circle), true);
+  assert.equal(matches({ ...circle, name: 'rect' }), false);
+});
+
+test('the Drizzle TypeScript loader transforms modules with the root esbuild', async () => {
+  const drizzleRequire = createRequire(require.resolve('drizzle-kit'));
+  const loaderRequire = createRequire(drizzleRequire.resolve('@esbuild-kit/esm-loader'));
+  const utilsRequire = createRequire(loaderRequire.resolve('@esbuild-kit/core-utils'));
+  assert.equal(utilsRequire.resolve('esbuild'), require.resolve('esbuild'));
+  const { transform } = loaderRequire('@esbuild-kit/core-utils');
+  const { code } = await transform('export const value: number = 42;', 'sample.ts');
+  const result = await import(`data:text/javascript,${encodeURIComponent(code)}`);
+  assert.equal(result.value, 42);
+});
+
 // A missing patch must fail the test rather than hang the test runner or CI.
 function bounded(source) {
   const result = spawnSync(process.execPath, ['--max-old-space-size=128', '-e', source], { cwd: root, timeout: 3000, encoding: 'utf8' });

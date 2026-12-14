@@ -199,6 +199,22 @@
     },
     "app-builder-lib": {
       "tar@7": "^8.1.8"
+    },
+    "css-select@5": {
+      "css-what": "8.1.0"
+    },
+    "@esbuild-kit/core-utils": {
+      "esbuild": "$esbuild"
+    },
+    "glob@13": "^14.0.9",
+    "minimatch@9 || 10": "^11.0.13",
+    "test-exclude": {
+      ".": "8.0.0",
+      "glob": "^14.0.9",
+      "minimatch": "^11.0.13"
+    },
+    "readdir-glob@3": {
+      "minimatch": "^11.0.13"
     }
   }
 }

@@ -2222,13 +2222,6 @@ LICENSE
   Text: da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93
 ========================================
 
-balanced-match@1.0.2
-License: MIT
-Source: git://github.com/juliangruber/balanced-match.git
-LICENSE.md
-  Text: a1bd5deadb6a06dd74efa852c1b8b23f63b67f2214fbe9c8bd591da51da69268
-========================================
-
 balanced-match@4.0.4
 License: MIT
 Source: git://github.com/juliangruber/balanced-match.git
@@ -2334,13 +2327,6 @@ License: MIT
 Source: https://github.com/nearinfinity/node-bplist-parser.git
 README.md
   Text: 4a09c55c64d57abe284e09318763dcd69795ed7a201a84edf1bf8774c3b91a8e
-========================================
-
-brace-expansion@1.1.22
-License: MIT
-Source: git://github.com/juliangruber/brace-expansion.git
-LICENSE
-  Text: 68f12f6e2c33688699249c01d8f9623c534da20aa71989c57b061b7bc1676d14
 ========================================
 
 brace-expansion@5.1.4
@@ -2601,13 +2587,6 @@ LICENSE
   Text: 23d466b1b134b415b66fa50c6526b4cf3e7b9258554da88d3abb371721e7ce68
 ========================================
 
-concat-map@0.0.1
-License: MIT
-Source: git://github.com/substack/node-concat-map.git
-LICENSE
-  Text: 435a6722c786b0a56fbe7387028f1d9d3f3a2d0fb615bb8fee118727c3f59b7b
-========================================
-
 connect@3.7.0
 License: MIT
 Source: senchalabs/connect
@@ -2692,7 +2671,7 @@ LICENSE
   Text: d34ff47ca7a39e9ee3987a03a42cce0af4f77ec280f06f3969e2c33ca350a899
 ========================================
 
-css-what@6.2.2
+css-what@8.1.0
 License: BSD-2-Clause
 Source: https://github.com/fb55/css-what
 LICENSE
@@ -3443,13 +3422,6 @@ LICENSE
   Text: 1e76029602ae9b21cc4e612db2496d92febed882ba13ba745f8b3309e85f9d39
 ========================================
 
-fs.realpath@1.0.0
-License: ISC
-Source: git+https://github.com/isaacs/fs.realpath.git
-LICENSE
-  Text: 8465b04b67f473341171b5c9c8b2c741a4a395b3f6ed58339b3a4f4db3db7472
-========================================
-
 fsevents@2.3.3
 License: MIT
 Source: https://github.com/fsevents/fsevents.git
@@ -3499,25 +3471,11 @@ LICENSE.md
   Text: df408d2e27f1df207f97556db32aba3921883ebce365ada1c354d89ad3114a96
 ========================================
 
-glob@13.0.6
-License: BlueOak-1.0.0
-Source: git@github.com:isaacs/node-glob.git
-LICENSE.md
-  Text: a49c9ba464796f65b59fca3f1e6ca40912df1e859f575383223f7ec6c5baae09
-========================================
-
 glob@14.0.9
 License: BlueOak-1.0.0
 Source: git@github.com:isaacs/node-glob.git
 LICENSE.md
   Text: a49c9ba464796f65b59fca3f1e6ca40912df1e859f575383223f7ec6c5baae09
-========================================
-
-glob@7.2.3
-License: ISC
-Source: git://github.com/isaacs/node-glob.git
-LICENSE
-  Text: 6236fa0b88a4a0cce3dda0367979491b2052b3c8d6b1c10b3668de083e86a7f0
 ========================================
 
 graceful-fs@4.2.11
@@ -3678,13 +3636,6 @@ License: MIT
 Source: https://github.com/jensyt/imurmurhash-js
 README.md
   Text: 4491517f7deb68d0b2a3bb590e785e276a60f12448447a9650d0bd50161a101c
-========================================
-
-inflight@1.0.6
-License: ISC
-Source: https://github.com/npm/inflight.git
-LICENSE
-  Text: 05dc4d785ac3a488676d3ed10e901b75ad89dafcc63f8e66610fd4a39cc5c7e8
 ========================================
 
 inherits@2.0.4
@@ -4361,13 +4312,6 @@ LICENSE
   Text: 451ec07eeb9c4e1b86de9abdaa426462a8be48f887ec7421cf0bbb9c769555ab
 ========================================
 
-lru-cache@11.5.2
-License: BlueOak-1.0.0
-Source: git+ssh://git@github.com/isaacs/node-lru-cache.git
-LICENSE.md
-  Text: 8a1af140fdfbf5afd3df27f7e662f989c5b963a300020dfafce42033cae9e004
-========================================
-
 lru-cache@11.6.0
 License: BlueOak-1.0.0
 Source: git+ssh://git@github.com/isaacs/node-lru-cache.git
@@ -4678,25 +4622,11 @@ license
   Text: 48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0
 ========================================
 
-minimatch@10.2.5
-License: BlueOak-1.0.0
-Source: git@github.com:isaacs/minimatch
-LICENSE.md
-  Text: 2c7c5d22ed5a8ee968c64757710979afcd77438c48b4a265b94e615babd8a901
-========================================
-
 minimatch@11.0.13
 License: BlueOak-1.0.0
 Source: git+ssh://git@github.com/isaacs/minimatch.git
 LICENSE.md
   Text: 2c7c5d22ed5a8ee968c64757710979afcd77438c48b4a265b94e615babd8a901
-========================================
-
-minimatch@3.1.5
-License: ISC
-Source: git://github.com/isaacs/minimatch.git
-LICENSE
-  Text: 4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b
 ========================================
 
 minipass@7.1.3
@@ -4907,13 +4837,6 @@ LICENSE
   Text: 74d8054d56d522bdaa340d3d71130cb204997d523a5292c85ac1264dd77c8d06
 ========================================
 
-once@1.4.0
-License: ISC
-Source: git://github.com/isaacs/once
-LICENSE
-  Text: 4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b
-========================================
-
 onetime@2.0.1
 License: MIT
 Source: sindresorhus/onetime
@@ -5005,13 +4928,6 @@ license
   Text: 48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0
 ========================================
 
-path-is-absolute@1.0.1
-License: MIT
-Source: sindresorhus/path-is-absolute
-license
-  Text: 6fb9754611c20f6649f68805e8c990e83261f29316e29de9e6cedae607b8634c
-========================================
-
 path-key@3.1.1
 License: MIT
 Source: sindresorhus/path-key
@@ -5024,13 +4940,6 @@ License: MIT
 Source: https://github.com/jbgutierrez/path-parse.git
 LICENSE
   Text: 3f4609137f65070541b9214300ea0d640af8192857de0eeb2b03403003d9228a
-========================================
-
-path-scurry@2.0.2
-License: BlueOak-1.0.0
-Source: git+https://github.com/isaacs/path-scurry
-LICENSE.md
-  Text: 8a1af140fdfbf5afd3df27f7e662f989c5b963a300020dfafce42033cae9e004
 ========================================
 
 path-scurry@3.0.3
@@ -5999,14 +5908,14 @@ license
   Text: 48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0
 ========================================
 
-terser@5.48.0
+terser@5.51.4
 License: BSD-2-Clause
 Source: https://github.com/terser/terser
 LICENSE
   Text: 901d0a7fcaccaae9917d165039c0473c354e5da2e0e94140dde67aad9ffb19da
 ========================================
 
-test-exclude@6.0.0
+test-exclude@8.0.0
 License: ISC
 Source: git+https://github.com/istanbuljs/test-exclude.git
 LICENSE.txt
@@ -6466,13 +6375,6 @@ License: MIT
 Source: chalk/wrap-ansi
 license
   Text: 5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3
-========================================
-
-wrappy@1.0.2
-License: ISC
-Source: https://github.com/npm/wrappy
-LICENSE
-  Text: 4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b
 ========================================
 
 write-file-atomic@4.0.2
@@ -23029,32 +22931,6 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ========================================
 
-TEXT a1bd5deadb6a06dd74efa852c1b8b23f63b67f2214fbe9c8bd591da51da69268
-
-(MIT)
-
-Copyright (c) 2013 Julian Gruber &lt;julian@juliangruber.com&gt;
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated documentation files (the "Software"), to deal in
-the Software without restriction, including without limitation the rights to
-use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
-of the Software, and to permit persons to whom the Software is furnished to do
-so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-========================================
-
 TEXT d408f38ffa3355c5faec517153295338892eb0f1ea43f57874bb23c6075979b5
 
 (MIT)
@@ -23376,32 +23252,6 @@ NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
 LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-========================================
-
-TEXT 68f12f6e2c33688699249c01d8f9623c534da20aa71989c57b061b7bc1676d14
-
-MIT License
-
-Copyright (c) 2013 Julian Gruber <julian@juliangruber.com>
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 
 ========================================
 
@@ -24939,29 +24789,6 @@ IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
 CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-========================================
-
-TEXT 435a6722c786b0a56fbe7387028f1d9d3f3a2d0fb615bb8fee118727c3f59b7b
-
-This software is released under the MIT license:
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated documentation files (the "Software"), to deal in
-the Software without restriction, including without limitation the rights to
-use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software is furnished to do so,
-subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
-FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
-COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
-IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
-CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ========================================
 
@@ -33089,54 +32916,6 @@ OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHE
 
 ========================================
 
-TEXT 8465b04b67f473341171b5c9c8b2c741a4a395b3f6ed58339b3a4f4db3db7472
-
-The ISC License
-
-Copyright (c) Isaac Z. Schlueter and Contributors
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted, provided that the above
-copyright notice and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
-WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
-MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
-ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
-WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
-ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
-IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
-
-----
-
-This library bundles a version of the `fs.realpath` and `fs.realpathSync`
-methods from Node.js v0.10 under the terms of the Node.js MIT license.
-
-Node's license follows, also included at the header of `old.js` which contains
-the licensed code:
-
-  Copyright Joyent, Inc. and other Node contributors.
-
-  Permission is hereby granted, free of charge, to any person obtaining a
-  copy of this software and associated documentation files (the "Software"),
-  to deal in the Software without restriction, including without limitation
-  the rights to use, copy, modify, merge, publish, distribute, sublicense,
-  and/or sell copies of the Software, and to permit persons to whom the
-  Software is furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-  DEALINGS IN THE SOFTWARE.
-
-========================================
-
 TEXT 2a8a5d6197bb97a018b8a190dd3ed853d750ca87c8e80c17aad41d6c6ff448e1
 
 MIT License
@@ -33354,32 +33133,6 @@ No contributor can revoke this license.
 without any warranty or condition, and no contributor
 will be liable to anyone for any damages related to this
 software or this license, under any kind of legal claim.***
-
-========================================
-
-TEXT 6236fa0b88a4a0cce3dda0367979491b2052b3c8d6b1c10b3668de083e86a7f0
-
-The ISC License
-
-Copyright (c) Isaac Z. Schlueter and Contributors
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted, provided that the above
-copyright notice and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
-WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
-MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
-ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
-WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
-ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
-IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
-
-## Glob Logo
-
-Glob's logo created by Tanya Brassie <http://tanyabrassie.com/>, licensed
-under a Creative Commons Attribution-ShareAlike 4.0 International License
-https://creativecommons.org/licenses/by-sa/4.0/
 
 ========================================
 
@@ -34023,26 +33776,6 @@ FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
 COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-========================================
-
-TEXT 05dc4d785ac3a488676d3ed10e901b75ad89dafcc63f8e66610fd4a39cc5c7e8
-
-The ISC License
-
-Copyright (c) Isaac Z. Schlueter
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted, provided that the above
-copyright notice and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
-WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
-MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
-ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
-WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
-ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
-IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ========================================
 

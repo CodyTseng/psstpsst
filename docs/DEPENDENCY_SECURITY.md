@@ -1,6 +1,6 @@
 # Dependency security
 
-Reviewed on 2026-12-13 for Expo SDK 57. Install with `npm ci` so the
+Reviewed on 2026-12-14 for Expo SDK 57. Install with `npm ci` so the
 version-specific patches in `patches/` are applied. Run `npm run test:dependencies`
 and audit the whole workspace, including development dependencies. Electron
 ships in desktop releases even though it is a development dependency.
@@ -31,14 +31,23 @@ ships in desktop releases even though it is a development dependency.
 - Keep sharp and its native libraries in sync with the
   [reviewed notice snapshots](OPEN_SOURCE_NOTICES.md). Check the actual
   librsvg version as well as the [sharp advisory](https://github.com/advisories/GHSA-wq5f-xc86-pv6w).
+- The SVG selector compiler uses [css-what 8.1](https://github.com/advisories/GHSA-2xp8-p559-r942).
+  Keep the override scoped to css-select 5 and test SVG rendering after upgrades.
+- Drizzle Kit's legacy TypeScript loader uses the root esbuild for transforms.
+  Retire the override and its compatibility test when Drizzle Kit drops
+  `@esbuild-kit`.
+- Expo fingerprinting and test-exclude 8 use glob 14. Keep the explicit
+  test-exclude and readdir-glob overrides alongside the version ranges.
+  npm 10 can otherwise resolve older nested dependencies or report an
+  invalid desktop workspace tree. Check `npm ci` and `npm ls --all` with
+  the CI and release toolchains after changing them.
 
 ## Remaining toolchain findings
 
-- `drizzle-kit@0.31.10` loads `@esbuild-kit/core-utils@3.3.2`, which uses
-  `esbuild@0.18.20` for transforms. The
-  [esbuild advisory](https://github.com/advisories/GHSA-67mh-4wv8-2f99) concerns
-  esbuild's HTTP development server. That server is not invoked by this loader;
-  the application's build commands use the separate, newer root esbuild.
-  Track the upstream loader replacement instead of downgrading Drizzle Kit or
-  forcing a different esbuild API into its dependency tree. Reassess if this
-  toolchain starts using esbuild's `serve` API.
+- Jest 29 and the Electron packaging tools still pull in `glob@7.2.3`.
+  The [absolute ignore advisory](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g)
+  concerns file exclusions. Keep build inputs trusted and avoid relying on
+  absolute ignore patterns to exclude sensitive files. A global glob 14
+  override breaks the callback API used by asar and rimraf and the default
+  import used by Jest. Recheck when upgrading these tools and inspect the
+  packaged desktop archive before release.
