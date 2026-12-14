@@ -1619,12 +1619,13 @@ export function MessageList({
         ? t('common.you')
         : peerDisplayName || resolveDisplayName(senderPubkey);
     }
+    if (!liveDataEnabled && senderPubkey === conversationKey && peerDisplayName) return peerDisplayName;
     return resolveDisplayName(senderPubkey, {
       petname: petnameByPubkey[senderPubkey],
       displayName: profile?.displayName,
       name: profile?.name,
     });
-  }, [conversationKey, peerDisplayName, petnameByPubkey, proximity, t]);
+  }, [conversationKey, liveDataEnabled, peerDisplayName, petnameByPubkey, proximity, t]);
   // Bubble memo comparators intentionally ignore callback identities. Every
   // retained row handler must dispatch through this committed action snapshot,
   // including navigation, so it never closes over an obsolete message window.

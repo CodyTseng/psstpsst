@@ -15,9 +15,10 @@ large Dynamic Island display slot. App Store Connect scales it for smaller
 iPhone displays.
 
 In a development build, open **Me → Screenshot preview** to view the sample
-conversations. Maya shows private chat, Sophie has replies and reactions, and
-Daniel has a photo and a file card. The Nearby button and Contacts tab show
-fictional people using the same [preview avatars](../../assets/images/marketing/avatars/).
+conversations. Capture the full preview history, including messages scrolling
+behind the floating header. Maya shows private chat, Sophie has replies and
+reactions, and Daniel has a photo and a file card. The Nearby button and
+Contacts tab show fictional people using the same [preview avatars](../../assets/images/marketing/avatars/).
 
 F-Droid and Zapstore read the Android screenshots from Fastlane metadata. Use
 the same files for the phone screenshots in Google Play Console, together with

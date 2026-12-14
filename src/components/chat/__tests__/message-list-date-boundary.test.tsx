@@ -1061,6 +1061,20 @@ describe('MessageList boundaries and reply navigation', () => {
     });
   }
 
+  it('uses the supplied sender name for replies with live profiles disabled', () => {
+    const target = { ...message, id: 'quoted', senderPubkey: 'peer' };
+    act(() => {
+      list = create(<MessageList {...props({
+        messages: [{ ...message, replyToId: target.id }],
+        referencedById: { [target.id]: target },
+        liveDataEnabled: false,
+        peerDisplayName: 'Sophie',
+      })} />);
+    });
+    renderOldestRow();
+    expect(row.root.findByType(MessageBubble).props.replyTo.senderDisplayName).toBe('Sophie');
+  });
+
   it.each(['light', 'dark'])('jumps to an unloaded reply without requesting history in %s mode', (preference) => {
     mockPreference = preference;
     const target = { ...message, id: 'old-target', orderAt: 1 };

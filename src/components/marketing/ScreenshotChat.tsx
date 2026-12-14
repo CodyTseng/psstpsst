@@ -25,6 +25,7 @@ import { bottomBarHeight, headerHeight } from '@/theme';
 import { ScreenshotAttachmentContext } from './screenshot-attachment-context';
 import {
   getScreenshotConversation,
+  screenshotMinute,
   SCREENSHOT_DOCUMENT_URL,
   SCREENSHOT_PHOTO_URL,
   SCREENSHOT_UNREAD_COUNT,
@@ -57,20 +58,15 @@ const attachmentFixtures = new Map([
   [SCREENSHOT_DOCUMENT_URL, { name: 'Weekend itinerary.txt', mime: 'text/plain', dim: undefined, plainSize: 168, suffix: 'c' }],
 ]);
 
-function clockMinutes(time: string): number {
-  const [hour, minute] = time.split(':').map(Number);
-  return hour * 60 + minute;
-}
-
 function buildMessages(
   accountPubkey: string,
   conversation: ScreenshotConversation,
 ): MessageRow[] {
   const newest = conversation.messages[conversation.messages.length - 1];
-  const newestClockMinutes = clockMinutes(newest.time);
+  const newestClockMinutes = screenshotMinute(newest);
   return conversation.messages.map((message, index) => {
     const createdAt =
-      conversation.lastMessageAt - (newestClockMinutes - clockMinutes(message.time)) * 60;
+      conversation.lastMessageAt - (newestClockMinutes - screenshotMinute(message)) * 60;
     const senderPubkey = message.own ? accountPubkey : conversation.pubkey;
     const id = `${conversation.id}:${message.id}`;
     const attachment = attachmentFixtures.get(message.body);
