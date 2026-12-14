@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { IS_ELECTRON } from '@/lib/platform';
+import { IS_ELECTRON, IS_IOS } from '@/lib/platform';
 import { spacing, useThemeColors } from '@/theme';
 
 import { FrostedBackdrop } from './FrostedBackdrop';
@@ -14,19 +14,26 @@ type Props = {
   scrollbarOcclusion?: 'top' | 'bottom';
   /** Distance over which a floating row blends into its scrolling content. */
   floatingFadeHeight?: number;
+  /** Extra fade below a blurred header. Set to zero if already included in its height. */
+  topBlurExtension?: number;
 };
 
 /**
  * The shared backdrop for persistent app chrome. Floating rows blur the
  * content progressively, with a separate tint for control legibility.
  */
-export function ChromeBackdrop({ frosted = true, scrollbarOcclusion, floatingFadeHeight }: Props) {
+export function ChromeBackdrop({
+  frosted = true,
+  scrollbarOcclusion,
+  floatingFadeHeight,
+  topBlurExtension = IS_IOS ? spacing.lg : spacing.sm,
+}: Props) {
   const c = useThemeColors();
   const blurAvailable = useChromeEdgeBlurAvailable();
   const canBlur = frosted && blurAvailable;
   const edge = scrollbarOcclusion;
   const headerFallback = edge === 'top' && !canBlur;
-  const extension = edge === 'top' && canBlur ? spacing.sm : 0;
+  const extension = edge === 'top' && canBlur ? topBlurExtension : 0;
   const fadeHeight = (floatingFadeHeight ?? 0) + extension;
   const electronOcclusionProps =
     IS_ELECTRON && scrollbarOcclusion

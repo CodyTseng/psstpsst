@@ -23,7 +23,7 @@ jest.mock('../ChromeEdgeBlur', () => ({
 jest.mock('expo-blur', () => ({ BlurView: () => null }));
 
 jest.mock('@/theme', () => ({
-  spacing: { sm: 8 },
+  spacing: { sm: 8, lg: 16 },
   useThemeColors: () => ({ background: '#09090b' }),
   useEffectiveColorScheme: () => mockScheme,
 }));
@@ -118,7 +118,7 @@ describe('EdgeFade logical positioning', () => {
       renderer = create(rows);
     });
     const [top, bottom] = renderer!.root.findAllByType(EdgeFade);
-    expect(top.props.height).toBe(110 + spacing.sm);
+    expect(top.props.height).toBe(110 + (runtime === 'iOS' ? spacing.lg : spacing.sm));
     expect(bottom.props).toMatchObject({
       height: 52,
       profile: top.props.profile,
@@ -166,7 +166,7 @@ describe('EdgeFade logical positioning', () => {
       expect(layers.at(-1)).toMatchObject({
         position: 'absolute',
         top: 0,
-        height: canBlur ? 100 + spacing.sm : 100,
+        height: canBlur ? 100 + (platform.IS_IOS ? spacing.lg : spacing.sm) : 100,
       });
     },
   );

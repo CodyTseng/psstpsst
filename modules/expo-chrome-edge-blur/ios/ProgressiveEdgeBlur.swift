@@ -59,7 +59,7 @@ final class ProgressiveEdgeBlur: UIView {
     let animator = UIViewPropertyAnimator(duration: 1, curve: .linear) { [weak material] in
       material?.effect = effect
     }
-    animator.fractionComplete = 0.10
+    animator.fractionComplete = 0.20
     self.animator = animator
     material.contentView.backgroundColor =
       usesDarkMaterial
@@ -81,8 +81,11 @@ final class ProgressiveEdgeBlur: UIView {
 
     func configure(bottom: Bool) {
       let gradient = layer as! CAGradientLayer
-      // Mirror the full-height mask in chrome-edge-blur.ts.
-      gradient.startPoint = CGPoint(x: 0.5, y: bottom ? 1 : 0)
+      // Fade from the content side so a taller safe area doesn't weaken the blur
+      // behind the controls. The header also extends below the title row.
+      let fadeLength: CGFloat = bottom ? 36 : 72
+      let fraction = min(1, fadeLength / max(1, bounds.height))
+      gradient.startPoint = CGPoint(x: 0.5, y: bottom ? fraction : 1 - fraction)
       gradient.endPoint = CGPoint(x: 0.5, y: bottom ? 0 : 1)
       guard gradient.colors == nil else { return }
       gradient.colors = [1, 0.99, 0.97, 0.94, 0.89, 0.82, 0.70, 0.52, 0.28, 0.08, 0].map {

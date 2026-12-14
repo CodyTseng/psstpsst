@@ -10,6 +10,8 @@ import { AppButton } from '@/components/common/AppButton';
 import { AppScreen } from '@/components/common/AppScreen';
 import { AppFormScrollView } from '@/components/common/AppFormScrollView';
 import { ChromeBackdrop } from '@/components/common/ChromeBackdrop';
+import { EdgeFade } from '@/components/common/EdgeFade';
+import * as platformFlags from '@/lib/platform';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { SortableUrlList } from '@/components/common/SortableUrlList';
@@ -28,6 +30,12 @@ jest.mock('@/services/explore/discovery-relays', () => ({
     napp: ['wss://relay.nostrapps.com/'],
     napplet: ['wss://relay.napplet.soy/'],
   },
+}));
+
+let mockBlurAvailable = false;
+jest.mock('@/components/common/ChromeEdgeBlur', () => ({
+  ChromeEdgeBlur: () => null,
+  useChromeEdgeBlurAvailable: () => mockBlurAvailable,
 }));
 
 let mockScheme: 'light' | 'dark' = 'light';
@@ -116,6 +124,20 @@ beforeEach(() => {
 afterEach(() => {
   act(() => renderer?.unmount());
   jest.clearAllMocks();
+  jest.restoreAllMocks();
+  mockBlurAvailable = false;
+});
+
+it.each([true, false])('counts the iOS tab fade only once (blur: %s)', async (canBlur) => {
+  jest.replaceProperty(platformFlags, 'IS_IOS', true);
+  mockBlurAvailable = canBlur;
+  await renderSettings('dm');
+  const tabsHeight = uiDensity.segmentedControlHeight + 2 * spacing.sm;
+  const backdrop = renderer.root.findByType(ChromeBackdrop);
+  expect(backdrop.findByType(EdgeFade).props).toMatchObject({
+    height: tabsHeight + spacing.lg,
+    profile: canBlur ? 'blurTint' : 'headerFallback',
+  });
 });
 
 it('keeps the title opaque and lets both relay panels scroll under the tab backdrop', async () => {

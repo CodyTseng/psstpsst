@@ -15,6 +15,7 @@ import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/Scre
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { SortableUrlList } from '@/components/common/SortableUrlList';
 import { normalizeRelayUrl } from '@/lib/nostr/relay-url';
+import { IS_IOS } from '@/lib/platform';
 import { dmService } from '@/services/dm/dm.service';
 import {
   loadAccountDmRelays,
@@ -129,7 +130,11 @@ export function RelaySettingsLayout({
           <ScreenHeader inFlow title={title} />
           <View style={styles.tabs}>
             <View style={styles.tabsBackdrop}>
-              <ChromeBackdrop scrollbarOcclusion="top" floatingFadeHeight={tabsBackdropHeight} />
+              <ChromeBackdrop
+                scrollbarOcclusion="top"
+                floatingFadeHeight={tabsBackdropHeight}
+                topBlurExtension={IS_IOS ? 0 : undefined}
+              />
             </View>
             {tabs}
           </View>
