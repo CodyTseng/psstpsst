@@ -13,39 +13,21 @@ await fs.mkdir(outputDirectory, { recursive: true });
 execFileSync(
   process.execPath,
   [expoCli, 'export', '--platform', 'web', '--output-dir', outputDirectory],
-  { cwd: projectRoot, stdio: 'inherit' },
+  {
+    cwd: projectRoot,
+    stdio: 'inherit',
+    env: { ...process.env, EXPO_NO_BUNDLE_SPLITTING: '1' },
+  },
 );
 
-execFileSync(
-  process.execPath,
-  [
-    expoCli,
-    'export:embed',
-    '--entry-file',
-    'desktop/renderer.ts',
-    '--platform',
-    'web',
-    '--bundle-output',
-    path.join(outputDirectory, 'renderer.js'),
-    '--assets-dest',
-    outputDirectory,
-    '--dev',
-    'false',
-    '--minify',
-    'true',
-  ],
-  { cwd: projectRoot, stdio: 'inherit' },
-);
-
+// Keep the desktop entry and its hashed workers from the same Metro export.
+// A second export:embed pass generates different worker URLs.
 const htmlPath = path.join(outputDirectory, 'index.html');
 const html = await fs.readFile(htmlPath, 'utf8');
-const desktopHtml = html.replace(
-  /<script src="\/_expo\/static\/js\/web\/[^\"]+" defer><\/script>/,
-  '<script src="/renderer.js" defer></script>',
-);
-if (desktopHtml === html) throw new Error('Unable to replace the Expo renderer entry');
-await fs.writeFile(htmlPath, desktopHtml);
-await fs.rm(path.join(outputDirectory, '_expo', 'static', 'js'), {
-  recursive: true,
-  force: true,
-});
+const entries = [
+  ...html.matchAll(/<script src="(\/_expo\/static\/js\/web\/[^"]+)" defer><\/script>/g),
+];
+if (entries.length !== 1) throw new Error('Expected one Expo renderer entry');
+const entry = entries[0][1];
+await fs.rename(path.join(outputDirectory, entry), path.join(outputDirectory, 'renderer.js'));
+await fs.writeFile(htmlPath, html.replace(entry, '/renderer.js'));
