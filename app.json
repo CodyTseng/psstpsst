@@ -166,7 +166,8 @@
         {
           "android": {
             "enableMinifyInReleaseBuilds": true,
-            "enableShrinkResourcesInReleaseBuilds": true
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "extraProguardRules": "-keep class androidx.work.impl.WorkDatabase_Impl { public <init>(); }"
           },
           "ios": {
             "usePrecompiledModules": false

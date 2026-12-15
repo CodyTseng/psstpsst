@@ -41,6 +41,12 @@ test('release prebuild keeps optimized R8 rules and ABI configuration without du
   );
   assert.equal(properties.android.enableMinifyInReleaseBuilds, true);
   assert.equal(properties.android.enableShrinkResourcesInReleaseBuilds, true);
+  // Room creates WorkManager's database reflectively before React Native starts.
+  assert.ok(
+    properties.android.extraProguardRules.includes(
+      '-keep class androidx.work.impl.WorkDatabase_Impl { public <init>(); }',
+    ),
+  );
 });
 
 test('development prebuild leaves Metro host discovery available', async () => {
