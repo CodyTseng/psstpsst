@@ -3,8 +3,6 @@ import Svg, { Defs, LinearGradient as SvgGradient, Rect, Stop } from 'react-nati
 
 import { useIsRTL } from '@/i18n/direction';
 
-import { blurMaskStops } from './chrome-edge-blur';
-
 type VerticalProps = {
   /** The colour to fade **from** — opaque at the edge, transparent inward. Match
    * the surface the scrolling content sits on (e.g. `c.background` on a screen,
@@ -56,7 +54,18 @@ const profileStops = {
     [0.9, 0.05],
     [0.95, 0.01],
   ],
-  blurMask: blurMaskStops,
+  // Hold the blur behind the title so sharp text only reappears below it.
+  androidBlurMask: [
+    [0.4, 0.99],
+    [0.55, 0.97],
+    [0.65, 0.92],
+    [0.7, 0.85],
+    [0.75, 0.73],
+    [0.8, 0.55],
+    [0.85, 0.35],
+    [0.9, 0.16],
+    [0.95, 0.04],
+  ],
 } as const;
 
 /**

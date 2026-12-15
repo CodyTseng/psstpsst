@@ -5,7 +5,6 @@ import Svg, { LinearGradient, Stop } from 'react-native-svg';
 
 import { ChromeBackdrop } from '../ChromeBackdrop';
 import { ChromeBlurTarget } from '../ChromeBlurTarget';
-import { ChromeEdgeBlur as AndroidChromeEdgeBlur } from '../ChromeEdgeBlur.android';
 import { EdgeFade } from '../EdgeFade';
 import * as platform from '@/lib/platform';
 import { spacing } from '@/theme';
@@ -19,6 +18,11 @@ jest.mock('../ChromeEdgeBlur', () => ({
   ChromeEdgeBlur: () => null,
   useChromeEdgeBlurAvailable: () => mockCanBlur,
 }));
+
+// The Android preset resolves the mock above to the platform file itself.
+const { ChromeEdgeBlur: AndroidChromeEdgeBlur } = jest.requireActual<
+  typeof import('../ChromeEdgeBlur.android')
+>('../ChromeEdgeBlur.android');
 
 jest.mock('expo-blur', () => ({ BlurView: () => null }));
 
@@ -80,14 +84,18 @@ describe('EdgeFade logical positioning', () => {
   );
 
   it.each(['top', 'bottom'] as const)(
-    'eases the shared blur mask inward from the %s edge',
+    'keeps Android blur strong behind the controls before fading from the %s edge',
     (edge) => {
       act(() => {
-        renderer = create(<EdgeFade edge={edge} color="#000" height={60} profile="blurMask" />);
+        renderer = create(
+          <EdgeFade edge={edge} color="#000" height={60} profile="androidBlurMask" />,
+        );
       });
       const stops = renderer!.root.findAllByType(Stop);
       const opacities = stops.map((stop) => stop.props.stopOpacity as number);
       expect(opacities[0]).toBe(1);
+      const titleStop = stops.find((stop) => stop.props.offset === 0.7);
+      expect(titleStop?.props.stopOpacity).toBe(0.85);
       expect(opacities.at(-1)).toBe(0);
       expect(
         opacities.every((opacity, index) => index === 0 || opacity <= opacities[index - 1]),
@@ -133,7 +141,7 @@ describe('EdgeFade logical positioning', () => {
     });
     for (const fade of [top, bottom]) {
       const opacity = fade.findAllByType(Stop).map((stop) => stop.props.stopOpacity as number);
-      expect(opacity[0]).toBeLessThan(0.7);
+      expect(opacity[0]).toBe(0.64);
       expect(opacity.at(-3)).toBeLessThan(0.05);
       expect(opacity.every((value, i) => !i || opacity[i - 1] - value < 0.13)).toBe(true);
       expect(opacity.every((value, i) => !i || value < opacity[i - 1])).toBe(true);
@@ -240,6 +248,7 @@ describe('EdgeFade logical positioning', () => {
     });
     expect(renderer!.root.findByType(BlurView).props).toMatchObject({
       intensity: 24,
+      blurReductionFactor: 3,
       tint: 'systemChromeMaterialDark',
     });
   });
@@ -260,6 +269,7 @@ describe('EdgeFade logical positioning', () => {
     expect(renderer!.root.findByType(BlurView).props).toMatchObject({
       blurTarget: target,
       intensity: 24,
+      blurReductionFactor: 3,
       tint: 'default',
     });
   });

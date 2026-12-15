@@ -23,7 +23,7 @@ export function ChromeEdgeBlur({ edge, height }: ChromeEdgeBlurProps) {
       style={{ position: 'absolute', left: 0, right: 0, [edge]: 0, height }}
       maskElement={
         <View style={StyleSheet.absoluteFill}>
-          <EdgeFade edge={edge} color="#000" height={height} profile="blurMask" />
+          <EdgeFade edge={edge} color="#000" height={height} profile="androidBlurMask" />
         </View>
       }
     >
@@ -31,6 +31,8 @@ export function ChromeEdgeBlur({ edge, height }: ChromeEdgeBlurProps) {
         blurTarget={target}
         blurMethod="dimezisBlurViewSdk31Plus"
         intensity={24}
+        // Increase the radius without changing Expo's intensity-based tint.
+        blurReductionFactor={3}
         // Expo's dark tint adds gray to content darker than RGB 25.
         tint={scheme === 'dark' ? 'systemChromeMaterialDark' : 'default'}
         style={StyleSheet.absoluteFill}
