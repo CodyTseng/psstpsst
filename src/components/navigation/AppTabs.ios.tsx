@@ -1,4 +1,4 @@
-import { NativeTabs } from 'expo-router/unstable-native-tabs';
+import { NativeTabs } from 'expo-router/native-tabs';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ImageURISource } from 'react-native';

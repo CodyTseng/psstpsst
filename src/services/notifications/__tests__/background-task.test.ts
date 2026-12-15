@@ -61,6 +61,19 @@ function rumor(id: string): Rumor {
 type BackgroundTaskModule = typeof import('../background-task');
 let backgroundTaskModule: BackgroundTaskModule;
 
+jest.mock('@/lib/platform', () => ({ IS_ANDROID: true, IS_ELECTRON: false }));
+jest.mock('@/platform/registry', () => ({}));
+jest.mock('expo-router/entry', () => ({}));
+
+it('defines the Android poll at startup without mounting any routes', () => {
+  jest.isolateModules(() => {
+    mockRun = null;
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require('../../../../index');
+    expect(mockRun).toEqual(expect.any(Function));
+  });
+});
+
 describe('background notification task', () => {
   beforeAll(() => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- load after mock state exists

@@ -703,7 +703,7 @@ verification are intentionally manual.
 
 ## iOS: compile, archive, and distribute
 
-Use a Mac with Xcode 26.4 or newer compatible with Expo SDK 57, the iOS SDK and
+Use a Mac with Xcode 27.1 or newer compatible with Expo SDK 58, the iOS SDK and
 simulator runtime, CocoaPods, and Node.js 22. Select the full Xcode installation:
 
 ```bash
@@ -714,16 +714,13 @@ npm ci
 ```
 
 Complete Xcode's first-launch setup and license prompts before building. See the
-[Expo SDK 57 requirements](https://docs.expo.dev/versions/v57.0.0/).
+[Expo SDK 58 requirements](https://docs.expo.dev/versions/v58.0.0/).
 
 Starting in April 2027, App Store Connect requires the iOS 27 SDK or newer.
-Use Xcode 27 or newer for these archives and regenerate the iOS project with
-`npm run ios:prebuild`. Expo SDK 57 uses `ios.enableSceneSupport` in
-`expo-build-properties` to start the app through UIKit's scene lifecycle, as
-required for builds using the iOS 27 SDK. Verify the archive SDK and test a cold
-launch, deep links, notification opens, and sharing on an iOS 27 device before
-uploading. See the [Apple submission requirements](https://developer.apple.com/app-store/submitting/)
-and [Expo scene lifecycle guide](https://github.com/expo/fyi/blob/main/ios-scene-lifecycle.md#staying-on-sdk-57-with-xcode-27).
+Regenerate the iOS project with `npm run ios:prebuild`. The SDK 58 template
+starts the app through UIKit's scene lifecycle. Verify the archive SDK and
+test a cold launch, deep links, notification opens, and sharing on iOS 27
+before uploading. See the [Apple submission requirements](https://developer.apple.com/app-store/submitting/).
 
 After changing native dependencies or their patches, run
 `node --test scripts/ios-dependency-fixes.test.mjs` on macOS. These native probes

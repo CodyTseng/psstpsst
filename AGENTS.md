@@ -1,6 +1,6 @@
 # Repository instructions
 
-- Read the [Expo SDK 57 reference](https://docs.expo.dev/versions/v57.0.0/) before writing code.
+- Read the [Expo SDK 58 reference](https://docs.expo.dev/versions/v58.0.0/) before writing code.
 - Group toolbar actions by user task. Follow the toolbar rules in [Design](docs/DESIGN.md#8-shared-primitives).
 - Write documentation and code comments in English. Localize user-facing UI strings in `src/i18n/`.
 - Confirm priorities with the maintainer before starting a major feature.

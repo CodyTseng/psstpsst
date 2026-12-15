@@ -10,6 +10,9 @@ import { NearbyChatRequestSheet } from '@/components/proximity/nearby-chat-reque
 import { useActiveAccount } from '@/stores/active-account.store';
 import { useThemeColors } from '@/theme';
 
+// Seed the persistent pane even when a deep link opens a detail directly.
+export const unstable_settings = { anchor: '(tabs)' };
+
 export default function AppLayout() {
   const activePubkey = useActiveAccount((s) => s.activePubkey);
   const c = useThemeColors();

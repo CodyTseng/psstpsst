@@ -34,9 +34,12 @@ async function collectArchive(pkg, directory) {
         encoding: 'utf8',
         maxBuffer: 32 * 1024 * 1024,
       });
+    // Some DefinitelyTyped archives use the package name as their root directory.
+    const manifest = files.find((file) => /^[^/]+\/package\.json$/.test(file));
+    if (!manifest) throw new Error(`Missing package metadata in ${packageKey(pkg)}.`);
     let metadata;
     try {
-      metadata = JSON.parse(read('package/package.json'));
+      metadata = JSON.parse(read(manifest));
     } catch (error) {
       throw new Error(`Cannot read package metadata from ${packageKey(pkg)}.`, { cause: error });
     }
@@ -55,7 +58,7 @@ async function collectArchive(pkg, directory) {
       metadata,
       files: notices
         .sort(compare)
-        .map((file) => ({ source: file.replace(/^package\//, ''), text: read(file) })),
+        .map((file) => ({ source: file.replace(/^[^/]+\//, ''), text: read(file) })),
     };
   } finally {
     await fs.rm(archive, { force: true });

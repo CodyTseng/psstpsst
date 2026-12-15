@@ -48,6 +48,10 @@ if (IS_ELECTRON) {
 }
 
 if (IS_ANDROID) {
+  // A headless WorkManager launch never mounts the router's root layout.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('./src/services/notifications/background-task');
+
   // Register the independent task surface on the same trusted ReactHost.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { AppRegistry } = require('react-native') as typeof import('react-native');

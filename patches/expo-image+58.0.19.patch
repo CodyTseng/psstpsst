@@ -1,0 +1,81 @@
+diff --git a/node_modules/expo-image/android/build.gradle b/node_modules/expo-image/android/build.gradle
+index d0e4b905..696312f8 100644
+--- a/node_modules/expo-image/android/build.gradle
++++ b/node_modules/expo-image/android/build.gradle
+@@ -41,6 +41,8 @@ android {
+ 
+ dependencies {
+   def GLIDE_VERSION = "5.0.5"
++  // Glide KSP 5.0.8+ sorts generated modules for reproducible builds.
++  def GLIDE_KSP_VERSION = "5.0.9"
+ 
+   testImplementation 'junit:junit:4.13.2'
+   testImplementation 'org.robolectric:robolectric:4.16'
+@@ -48,7 +50,7 @@ dependencies {
+   implementation 'com.facebook.react:react-android'
+ 
+   api "com.github.bumptech.glide:glide:${GLIDE_VERSION}"
+-  ksp "com.github.bumptech.glide:ksp:${GLIDE_VERSION}"
++  ksp "com.github.bumptech.glide:ksp:${GLIDE_KSP_VERSION}"
+   api 'com.caverock:androidsvg-aar:1.4'
+ 
+   implementation "com.github.penfeizhou.android.animation:glide-plugin:3.0.5"
+diff --git a/node_modules/expo-image/ios/ExpoImage.podspec b/node_modules/expo-image/ios/ExpoImage.podspec
+index ea72ce82..34e4f168 100644
+--- a/node_modules/expo-image/ios/ExpoImage.podspec
++++ b/node_modules/expo-image/ios/ExpoImage.podspec
+@@ -29,7 +29,6 @@ Pod::Spec.new do |s|
+ 
+   s.dependency 'ExpoModulesCore'
+   s.dependency 'SDWebImage', '~> 5.21.0'
+-  s.dependency 'SDWebImageAVIFCoder', '~> 0.11.0'
+   s.dependency 'SDWebImageSVGCoder', '~> 1.7.0'
+   s.dependency 'SDWebImageWebPCoder', '~> 0.14.6'
+   s.dependency 'libavif/libdav1d' unless disable_libdav1d
+diff --git a/node_modules/expo-image/ios/ImageModule.swift b/node_modules/expo-image/ios/ImageModule.swift
+index c480af35..c3d7a302 100644
+--- a/node_modules/expo-image/ios/ImageModule.swift
++++ b/node_modules/expo-image/ios/ImageModule.swift
+@@ -2,7 +2,6 @@
+ 
+ import ExpoModulesCore
+ internal import SDWebImage
+-internal import SDWebImageAVIFCoder
+ internal import SDWebImageSVGCoder
+ 
+ public final class ImageModule: Module {
+@@ -370,7 +369,7 @@ public final class ImageModule: Module {
+   static func registerCoders() {
+     SDImageCodersManager.shared.addCoder(WebPCoder.shared)
+     SDImageCodersManager.shared.addCoder(PSDCoder.shared)
+-    SDImageCodersManager.shared.addCoder(SDImageAVIFCoder.shared)
++    SDImageCodersManager.shared.addCoder(AnimatedAVIFCoder())
+     SDImageCodersManager.shared.addCoder(SVGCoder.shared)
+     SDImageCodersManager.shared.addCoder(SDImageHEICCoder.shared)
+   }
+diff --git a/node_modules/expo-image/ios/Coders/AnimatedAVIFCoder.swift b/node_modules/expo-image/ios/Coders/AnimatedAVIFCoder.swift
+new file mode 100644
+index 00000000..d36d2a35
+--- /dev/null
++++ b/node_modules/expo-image/ios/Coders/AnimatedAVIFCoder.swift
+@@ -0,0 +1,20 @@
++import ImageIO
++internal import SDWebImage
++
++// ImageIO exposes AVIF sequences as public.avis. The default still-image coder only reads frame 0.
++internal final class AnimatedAVIFCoder: SDImageIOAnimatedCoder {
++  override class var imageFormat: SDImageFormat { SDImageFormat(rawValue: 15) } // SDImageFormatAVIF
++  override class var imageUTType: String { "public.avis" }
++  override class var dictionaryProperty: String { kCGImagePropertyAVISDictionary as String }
++  override class var delayTimeProperty: String { "DelayTime" }
++  override class var unclampedDelayTimeProperty: String { "UnclampedDelayTime" }
++  override class var loopCountProperty: String { "LoopCount" }
++  override class var defaultLoopCount: UInt { 0 }
++
++  override func canDecode(from data: Data?) -> Bool {
++    guard let data else { return false }
++    return data.dropFirst(4).starts(with: "ftypavis".utf8)
++  }
++
++  override func canEncode(to format: SDImageFormat) -> Bool { false }
++}

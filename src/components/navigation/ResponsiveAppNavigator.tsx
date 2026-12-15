@@ -39,7 +39,6 @@ export function ResponsiveAppNavigator({ backgroundColor }: Props) {
 
   return (
     <Navigator
-      initialRouteName={PRIMARY_ROUTE_NAME}
       router={responsiveStackRouter}
       screenOptions={({ route }) => {
         const opensScanner =

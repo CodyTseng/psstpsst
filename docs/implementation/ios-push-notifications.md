@@ -21,7 +21,7 @@ processor; an older native binary cannot enable the new push integration through
 an OTA JavaScript update alone.
 
 The adapter reads the signed APNs environment using
-[`expo-application`](https://docs.expo.dev/versions/v57.0.0/sdk/application/).
+[`expo-application`](https://docs.expo.dev/versions/v58.0.0/sdk/application/).
 Store installations without an embedded profile use production APNs; unknown
 or unconfigured topic/environment combinations fail before token acquisition.
 Development `chat.psstpsst.app.dev` uses sandbox and production

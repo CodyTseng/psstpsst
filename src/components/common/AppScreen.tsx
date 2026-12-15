@@ -78,13 +78,7 @@ export function AppScreen({
   const backgroundColor = transparent ? 'transparent' : (appearance?.background ?? c.background);
   return (
     <View style={{ flex: 1, backgroundColor }}>
-      {statusBarActive ? (
-        <StatusBar
-          barStyle={dark ? 'light-content' : 'dark-content'}
-          translucent
-          backgroundColor="transparent"
-        />
-      ) : null}
+      {statusBarActive ? <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} /> : null}
       <SafeAreaView style={{ flex: 1 }} edges={[...horizontalEdges, ...edges]}>
         {useBlurTarget ? (
           <BlurTargetView ref={blurTarget} style={{ flex: 1 }}>

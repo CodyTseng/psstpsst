@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useIsFocused, usePreventRemove } from 'expo-router/react-navigation';
 import { useFocusedOverlayDismiss } from '@/components/common/use-focused-overlay-dismiss';
 import { isPrimaryPaneResetAction } from '@/components/navigation/responsive-stack-router';
@@ -22,7 +22,6 @@ export default function ExploreRunScreen() {
   const [panel, setPanel] = useState<'about' | 'settings' | null>(null);
   const state = useExplore();
   const focused = useIsFocused();
-  const navigation = useNavigation();
   const { runId } = useLocalSearchParams<{
     runId: string;
   }>();
@@ -39,8 +38,8 @@ export default function ExploreRunScreen() {
     owns && !!state.entry && !panel && !prompt && !configuration && !overlayActive,
     back,
   );
-  usePreventRemove(focused && owns && !!state.entry, ({ data }) => {
-    if (isPrimaryPaneResetAction(data.action)) navigation.dispatch(data.action);
+  usePreventRemove(focused && owns && !!state.entry, ({ data, repeat }) => {
+    if (isPrimaryPaneResetAction(data.action)) repeat();
     else back();
   });
   useFocusEffect(useCallback(() => () => exploreService.stop(id), [id]));

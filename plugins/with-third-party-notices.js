@@ -66,7 +66,7 @@ def thirdPartyNotices = tasks.register("copyPsstPsstThirdPartyNotices", Sync) {
     }
     into(layout.buildDirectory.dir("generated/thirdPartyNotices"))
 }
-android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir("generated/thirdPartyNotices"))
+android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir("generated/thirdPartyNotices").get().asFile)
 tasks.named("preBuild").configure { dependsOn(thirdPartyNotices) }
 `;
     }

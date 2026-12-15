@@ -3,8 +3,8 @@ import { Archive } from '@solar-icons/react-native/category/notes/Linear/Archive
 import { TrashBinTrash as Trash2 } from '@solar-icons/react-native/category/ui/Linear/TrashBinTrash';
 import { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, View } from 'react-native';
-import { Swipeable } from 'react-native-gesture-handler';
+import { View } from 'react-native';
+import Swipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 
 import { IconButton } from '@/components/common/IconButton';
 import { ListRow } from '@/components/common/ListRow';
@@ -42,7 +42,7 @@ export function ArchiveListItem({
   const { t } = useTranslation();
   const c = useThemeColors();
   const isRTL = useIsRTL();
-  const swipeableRef = useRef<Swipeable>(null);
+  const swipeableRef = useRef<SwipeableMethods>(null);
   const closeSwipe = useCallback(() => swipeableRef.current?.close(), []);
 
   useEffect(
@@ -87,9 +87,6 @@ export function ArchiveListItem({
       <Swipeable
         ref={swipeableRef}
         enabled={!disabled}
-        // RN Web has no native animated module; run the swipe on the JS
-        // driver there so Animated stops warning about `useNativeDriver`.
-        useNativeAnimations={Platform.OS !== 'web'}
         renderLeftActions={isRTL ? renderRightActions : undefined}
         renderRightActions={isRTL ? undefined : renderRightActions}
         leftThreshold={40}

@@ -15,7 +15,7 @@ issue with technical details.
 ## Development setup
 
 - Node.js 22 and npm (matching CI)
-- For iOS: macOS, Xcode 26.4 or newer, CocoaPods, and an Apple development
+- For iOS: macOS, Xcode 27.1 or newer, CocoaPods, and an Apple development
   team for device signing
 - For Android: Android Studio, the Android SDK and NDK, and JDK 21 (matching CI)
 - For Electron Nearby support: Xcode command-line tools on macOS, or stable
@@ -23,9 +23,9 @@ issue with technical details.
   needs a C/C++ toolchain and pkg-config. The helper builds its vendored D-Bus
   library; Nearby at runtime requires BlueZ and a compatible Bluetooth adapter.
 
-Use the [Expo SDK 57 documentation](https://docs.expo.dev/versions/v57.0.0/)
-when changing native configuration or Expo APIs. SDK 57 targets React Native
-0.86. Native development requires a development build because PsstPsst includes
+Use the [Expo SDK 58 documentation](https://docs.expo.dev/versions/v58.0.0/)
+when changing native configuration or Expo APIs. SDK 58 targets React Native
+0.88. Native development requires a development build because PsstPsst includes
 local native modules; Expo Go is not sufficient for the complete application.
 
 ### Install
@@ -82,6 +82,10 @@ npm run ios:dev
 
 The script prompts for a simulator or connected device. Use a physical device
 for Bluetooth, notification, background-task, camera, and biometric testing.
+For iPhone Duo, select the Duo simulator with an iOS 27.1 or newer runtime.
+Check both displays and verify that the active conversation and draft survive
+a change of display. See [Expo's iPhone Duo guide](https://expo.dev/blog/supporting-iphone-duo).
+
 Native changes require rebuilding with `npm run ios:dev`; JavaScript and styling
 changes use Fast Refresh through the running Metro server.
 

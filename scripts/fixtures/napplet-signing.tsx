@@ -6,11 +6,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { initPlatformAdapters } from '../../src/platform/registry';
 import type { PlatformAdapters } from '../../src/platform/ports';
-import {
-  NavigationContext,
-  NavigationRouteContext,
-  PreventRemoveContext,
-} from 'expo-router/react-navigation';
+import { NavigationContext, NavigationRouteContext } from 'expo-router/react-navigation';
+import { ScreenRemovalPreventionSetterContext } from 'expo-router/build/global-state/removalPrevention';
 import { LocalRouteParamsContext } from 'expo-router/build/Route';
 import type { NappletRelease } from '../../src/services/napplet/protocol';
 import type { SigningRule } from '../../src/services/signing/model';
@@ -921,9 +918,7 @@ function Fixture() {
         value={{ isFocused: () => true, addListener: () => () => {} } as never}
       >
         <NavigationRouteContext.Provider value={{ key: 'fixture', name: 'fixture' }}>
-          <PreventRemoveContext.Provider
-            value={{ preventedRoutes: {}, setPreventRemove: () => {} }}
-          >
+          <ScreenRemovalPreventionSetterContext.Provider value={() => {}}>
             <WindowFrame {...(standalone ? { applicationWindow: true } : {})}>
               <GestureHandlerRootView style={{ flex: 1 }}>
                 <LocalRouteParamsContext.Provider
@@ -947,7 +942,7 @@ function Fixture() {
                 <NappletOverlays />
               </GestureHandlerRootView>
             </WindowFrame>
-          </PreventRemoveContext.Provider>
+          </ScreenRemovalPreventionSetterContext.Provider>
         </NavigationRouteContext.Provider>
       </NavigationContext.Provider>
     </SafeAreaProvider>

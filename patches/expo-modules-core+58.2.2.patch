@@ -1,0 +1,26 @@
+diff --git a/node_modules/expo-modules-core/android/ExpoModulesCorePlugin.gradle b/node_modules/expo-modules-core/android/ExpoModulesCorePlugin.gradle
+index 7910c772..318db66e 100644
+--- a/node_modules/expo-modules-core/android/ExpoModulesCorePlugin.gradle
++++ b/node_modules/expo-modules-core/android/ExpoModulesCorePlugin.gradle
+@@ -55,7 +55,7 @@ ext.applyKotlinExpoModulesCorePlugin = {
+ // Apply JVM Toolchain version for KSP
+ ext.applyKspJvmToolchain = {
+   project.ksp {
+-    kotlin.jvmToolchain(17)
++    kotlin.jvmToolchain(21)
+   }
+ }
+ 
+diff --git a/node_modules/expo-modules-core/ios/Core/DynamicTypes/DynamicDataType.swift b/node_modules/expo-modules-core/ios/Core/DynamicTypes/DynamicDataType.swift
+index e49d4a27..124f4eeb 100644
+--- a/node_modules/expo-modules-core/ios/Core/DynamicTypes/DynamicDataType.swift
++++ b/node_modules/expo-modules-core/ios/Core/DynamicTypes/DynamicDataType.swift
+@@ -13,7 +13,7 @@ internal struct DynamicDataType: AnyDynamicType {
+   }
+ 
+   func equals(_ type: AnyDynamicType) -> Bool {
+-    return type is Data.Type
++    return type is Self
+   }
+ 
+   /**

@@ -39,7 +39,7 @@ internal object ApplicationTasks {
       activity.finishAndRemoveTask()
     } else {
       val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-      manager.appTasks.firstOrNull { it.taskInfo.baseIntent.getStringExtra("taskId") == id }?.finishAndRemoveTask()
+      manager.appTasks.firstOrNull { it.taskInfo?.baseIntent?.getStringExtra("taskId") == id }?.finishAndRemoveTask()
       admitted.remove(id)
     }
   }

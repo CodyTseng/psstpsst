@@ -1,17 +1,12 @@
 # Dependency security
 
-Reviewed on 2026-12-14 for Expo SDK 57. Install with `npm ci` so the
+Reviewed on 2026-12-15 for Expo SDK 58. Install with `npm ci` so the
 version-specific patches in `patches/` are applied. Run `npm run test:dependencies`
 and audit the whole workspace, including development dependencies. Electron
 ships in desktop releases even though it is a development dependency.
 
 ## Compatibility fixes
 
-- Expo Router still uses CommonJS `query-string@7.1.3`. Its scoped override
-  selects [decode-uri-component 0.5.1](https://github.com/advisories/GHSA-qr28-fpjm-wq7f)
-  and the one-line patch reads the ESM default export. Query-string handles
-  plus-to-space conversion before decoding. Run the bounded malformed-input
-  tests and verify both native and desktop bundles before removing the patch.
 - Keep the tar 8 override scoped to app-builder-lib. Electron rebuild uses
   node-gyp 13 because node-gyp 12 expects a writable stream from tar 7.
   With a cold header cache, that fails before the first native build. Use
@@ -36,18 +31,17 @@ ships in desktop releases even though it is a development dependency.
 - Drizzle Kit's legacy TypeScript loader uses the root esbuild for transforms.
   Retire the override and its compatibility test when Drizzle Kit drops
   `@esbuild-kit`.
-- Expo fingerprinting and test-exclude 8 use glob 14. Keep the explicit
-  test-exclude and readdir-glob overrides alongside the version ranges.
+- Jest 30 and test-exclude 8 use glob 14. Keep the explicit scoped glob and
+  minimatch overrides alongside the version ranges.
   npm 10 can otherwise resolve older nested dependencies or report an
   invalid desktop workspace tree. Check `npm ci` and `npm ls --all` with
   the CI and release toolchains after changing them.
 
 ## Remaining toolchain findings
 
-- Jest 29 and the Electron packaging tools still pull in `glob@7.2.3`.
+- The Electron packaging tools still pull in `glob@7.2.3`.
   The [absolute ignore advisory](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g)
   concerns file exclusions. Keep build inputs trusted and avoid relying on
   absolute ignore patterns to exclude sensitive files. A global glob 14
-  override breaks the callback API used by asar and rimraf and the default
-  import used by Jest. Recheck when upgrading these tools and inspect the
+  override breaks the callback API used by asar and rimraf. Recheck when upgrading these tools and inspect the
   packaged desktop archive before release.

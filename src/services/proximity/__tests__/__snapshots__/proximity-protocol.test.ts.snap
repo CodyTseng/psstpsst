@@ -1,4 +1,4 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`Nearby protocol v1 completes Noise XX and produces a stable byte fixture: noise-handshake-hash 1`] = `"9da560dc7d34b5fa6897a95eb8564125287f596d1c939044d1f7bb7ad28c7e67"`;
 

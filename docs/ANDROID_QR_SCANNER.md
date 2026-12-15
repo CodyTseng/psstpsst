@@ -1,17 +1,17 @@
 # Android QR scanning
 
 PsstPsst uses ZXing-C++ 3.0.2 through a versioned `patch-package` patch for
-`expo-camera` 57.0.5. The official Maven Android reader is Apache-2.0 and has
+`expo-camera` 58.0.15. The official Maven Android reader is Apache-2.0 and has
 barcode writers disabled. Version 3.0.2 uses Kotlin 2.2 metadata accepted by the
 current Kotlin compiler; 3.1.1 requires a newer Kotlin toolchain.
 
-`package.json` forces only Android's `expo-camera` to build from source. Without
-this override, Expo SDK 57 can select a prebuilt AAR containing ML Kit and ignore
+`package.json` builds Android Expo modules from source, including `expo-camera`. Without
+this override, Expo SDK 58 can select a prebuilt AAR containing ML Kit and ignore
 the patch. iOS and Electron continue to use their existing Expo implementations.
 
 The patch keeps `CameraView.onBarcodeScanned` and `scanFromURLAsync`, so the
 shared scanner and wallet payment screen keep their existing interfaces. It
-removes Google's standalone scanner activity (`launchScanner` is unavailable)
+removes Google's document scanner and standalone barcode scanner activity (`launchScanner` is unavailable)
 and ML Kit's structured `extra` metadata, neither of which the app uses. Raw
 decoded text, including Unicode and payment payloads, is preserved.
 

@@ -240,7 +240,7 @@ class ExpoNappletModule : Module() {
     AsyncFunction("focusTaskAsync") { id: String ->
       val context = appContext.reactContext ?: error("context-unavailable")
       val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
-      val task = manager.appTasks.firstOrNull { it.taskInfo.baseIntent.getStringExtra("taskId") == id }
+      val task = manager.appTasks.firstOrNull { it.taskInfo?.baseIntent?.getStringExtra("taskId") == id }
       if (task != null) {
         task.moveToFront()
       } else {

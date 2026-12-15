@@ -296,9 +296,9 @@ it('places explicit close at the start and sends system back to the app', async 
   expect(nappletService.goBack).toHaveBeenCalledTimes(1);
   expect(nappletService.stop).not.toHaveBeenCalled();
   expect(usePreventRemove).toHaveBeenLastCalledWith(true, expect.any(Function));
-  const preventedBack = jest.mocked(usePreventRemove).mock.calls.at(-1)![1];
+  const preventedBack = jest.mocked(usePreventRemove).mock.calls.at(-1)![1]!;
   await act(async () => {
-    preventedBack({ data: { action: { type: 'GO_BACK' } } });
+    preventedBack({ data: { action: { type: 'GO_BACK' } }, repeat: jest.fn() });
   });
   expect(nappletService.goBack).toHaveBeenCalledTimes(2);
   expect(mockDispatch).not.toHaveBeenCalled();
@@ -359,13 +359,13 @@ it('allows primary-pane selections to replace a running app instead of navigatin
   act(() => {
     renderer = create(<NappletRunScreen />);
   });
-  const handler = jest.mocked(usePreventRemove).mock.calls.at(-1)![1];
+  const handler = jest.mocked(usePreventRemove).mock.calls.at(-1)![1]!;
   const action = {
     type: 'PUSH',
     payload: { name: 'napplet-recent', singular: PRIMARY_PANE_RESET_MARKER },
   };
   act(() => {
-    handler({ data: { action } });
+    handler({ data: { action }, repeat: () => mockDispatch(action) });
   });
   expect(mockDispatch).toHaveBeenCalledWith(action);
   expect(nappletService.goBack).not.toHaveBeenCalled();

@@ -1,0 +1,1186 @@
+diff --git a/node_modules/expo-camera/android/build.gradle b/node_modules/expo-camera/android/build.gradle
+index 5af1eb35..dd2bd591 100644
+--- a/node_modules/expo-camera/android/build.gradle
++++ b/node_modules/expo-camera/android/build.gradle
+@@ -9,28 +9,25 @@ version = '58.0.15'
+ def barcodeScannerEnabled = findProperty('expo.camera.barcode-scanner-enabled')
+ def isBarcodeScannerEnabled = (barcodeScannerEnabled ?: "true").toString() != "false"
+ 
+-def documentScannerEnabled = findProperty('expo.camera.document-scanner-enabled')
+-def isDocumentScannerEnabled = (documentScannerEnabled ?: "true").toString() != "false"
+-
+ android {
+   namespace "expo.modules.camera"
++  buildFeatures { buildConfig true }
++  sourceSets.androidTest.java.srcDir "${rootProject.projectDir}/../tests/android/qr-scanner"
+   defaultConfig {
++    buildConfigField "boolean", "BARCODE_SCANNER_ENABLED", isBarcodeScannerEnabled.toString()
++    testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+     versionCode 32
+     versionName "58.0.15"
+-    consumerProguardFiles "proguard-rules.pro"
+   }
+ }
+ 
+-// CameraX 1.6.0 requires listenablefuture:1.0 at compile time, but the React Native
+-// Gradle plugin pulls in full Guava which forces listenablefuture to 9999.0-empty
+-// (an intentionally empty jar). Override this to restore the real ListenableFuture class.
+-configurations.configureEach {
+-  resolutionStrategy.force "com.google.guava:listenablefuture:1.0"
+-}
+-
+ dependencies {
+   def camerax_version = "1.6.0"
+ 
++  // React Native already supplies full Guava. Use it at compile time too,
++  // instead of forcing the duplicate standalone ListenableFuture into the APK.
++  implementation "com.google.guava:guava:33.3.1-android"
++
+   api "androidx.exifinterface:exifinterface:1.4.2"
+   api "androidx.appcompat:appcompat:1.7.1"
+ 
+@@ -43,15 +40,10 @@ dependencies {
+   implementation "androidx.camera:camera-extensions:${camerax_version}"
+   implementation "androidx.core:core-ktx:1.18.0"
+ 
+-  def barcodeDependencyConfiguration = isBarcodeScannerEnabled ? "implementation" : "compileOnly"
+-  add(barcodeDependencyConfiguration, "com.google.android.gms:play-services-code-scanner:16.1.0")
+-  add(barcodeDependencyConfiguration, "com.google.mlkit:barcode-scanning:17.3.0")
+-  add(barcodeDependencyConfiguration, "androidx.camera:camera-mlkit-vision:${camerax_version}")
+-
+-  def documentScannerDependencyConfiguration = isDocumentScannerEnabled ? "implementation" : "compileOnly"
+-  add(documentScannerDependencyConfiguration, "com.google.android.gms:play-services-mlkit-document-scanner:16.0.0-beta1")
++  // PsstPsst uses the offline ZXing-C++ reader instead of Google's barcode SDKs.
++  implementation "io.github.zxing-cpp:android:3.0.2"
+ 
+-  testImplementation "org.robolectric:robolectric:4.16"
+-  testImplementation 'junit:junit:4.13.2'
+-  testImplementation 'io.mockk:mockk:1.14.9'
++  androidTestImplementation "androidx.test:runner:1.6.2"
++  androidTestImplementation "androidx.test.ext:junit:1.2.1"
++  androidTestImplementation "com.google.zxing:core:3.5.3"
+ }
+diff --git a/node_modules/expo-camera/android/src/main/AndroidManifest.xml b/node_modules/expo-camera/android/src/main/AndroidManifest.xml
+index 35ffabe0..ffce440b 100644
+--- a/node_modules/expo-camera/android/src/main/AndroidManifest.xml
++++ b/node_modules/expo-camera/android/src/main/AndroidManifest.xml
+@@ -1,9 +1,3 @@
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+   <uses-permission android:name="android.permission.CAMERA" />
+-
+-  <application>
+-    <meta-data
+-      android:name="com.google.mlkit.vision.DEPENDENCIES"
+-      android:value="barcode_ui"/>
+-  </application>
+ </manifest>
+diff --git a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/CameraExceptions.kt b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/CameraExceptions.kt
+index 1c66c944..4332b5c6 100644
+--- a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/CameraExceptions.kt
++++ b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/CameraExceptions.kt
+@@ -16,11 +16,8 @@ class CameraExceptions {
+   class BarcodeScanningFailedException :
+     CodedException("Barcode scanning failed")
+ 
+-  class MLKitUnavailableException :
+-    CodedException("MLKit is not available on this device. Barcode scanning requires Google Play Services.")
+-
+-  class GooglePlayServicesUnavailableException :
+-    CodedException("Google Play Services is not available on this device. This feature requires Google Play Services.")
++  class BarcodeScannerUnavailableException :
++    CodedException("This barcode scanner is unavailable. Use CameraView with barcode scanning enabled.")
+ 
+   class WriteImageException(cause: String?) : CodedException("Writing image has failed: $cause")
+ 
+diff --git a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/CameraViewModule.kt b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/CameraViewModule.kt
+index 530daf1e..d678172f 100644
+--- a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/CameraViewModule.kt
++++ b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/CameraViewModule.kt
+@@ -1,27 +1,16 @@
+ package expo.modules.camera
+ 
+ import android.Manifest
+-import android.app.Activity
+-import android.content.IntentSender
+ import android.graphics.Bitmap
+ import android.net.Uri
+ import android.os.Bundle
+ import android.util.Base64
+ import android.util.Log
+-import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+-import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+-import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
+-import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
+ import expo.modules.camera.analyzers.BarCodeScannerResultSerializer
+-import expo.modules.camera.analyzers.MLKitBarCodeScanner
+-import expo.modules.camera.documentscanner.DocumentScannerActivityResult
+-import expo.modules.camera.documentscanner.DocumentScannerContract
+-import expo.modules.camera.documentscanner.DocumentScannerContractInput
+-import expo.modules.camera.documentscanner.DocumentScannerResultParser
++import expo.modules.camera.analyzers.ZXingBarcodeScanner
+ import expo.modules.camera.records.BarcodeSettings
+ import expo.modules.camera.records.BarcodeType
+ import expo.modules.camera.records.CameraMode
+-import expo.modules.camera.records.DocumentScannerOptions
+ import expo.modules.camera.records.CameraRatio
+ import expo.modules.camera.records.CameraType
+ import expo.modules.camera.records.FlashMode
+@@ -38,7 +27,6 @@ import expo.modules.core.utilities.VRUtilities
+ import expo.modules.interfaces.imageloader.ImageLoaderInterface
+ import expo.modules.interfaces.permissions.Permissions
+ import expo.modules.kotlin.Promise
+-import expo.modules.kotlin.activityresult.AppContextActivityResultLauncher
+ import expo.modules.kotlin.exception.CodedException
+ import expo.modules.kotlin.exception.Exceptions
+ import expo.modules.kotlin.functions.Queues
+@@ -48,7 +36,6 @@ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.cancel
+ import kotlinx.coroutines.launch
+-import kotlinx.coroutines.withContext
+ import java.io.ByteArrayOutputStream
+ import java.io.File
+ 
+@@ -75,20 +62,14 @@ val cameraPermissions = if (VRUtilities.isQuest()) {
+ class CameraViewModule : Module() {
+   private val moduleScope = CoroutineScope(Dispatchers.Main)
+ 
+-  private var pendingDocumentScanIntentSender: IntentSender? = null
+-  private var documentScanPromise: Promise? = null
+-  private lateinit var documentScannerLauncher:
+-    AppContextActivityResultLauncher<DocumentScannerContractInput, DocumentScannerActivityResult>
+-
+   override fun definition() = ModuleDefinition {
+     Name("ExpoCamera")
+ 
+     Events("onModernBarcodeScanned")
+ 
+-    // Aligned with iOS which has the same property. True when ML Kit is available.
+-    // False on Horizon OS (Quest devices) and devices without Google Play Services.
++    // The app uses its own CameraView scanner, not Google's standalone scanner activity.
+     Property("isModernBarcodeScannerAvailable") {
+-      !VRUtilities.isQuest() && CameraUtils.isMLKitAvailable(appContext.reactContext)
++      false
+     }
+ 
+     // Again, aligned with iOS.
+@@ -129,128 +110,45 @@ class CameraViewModule : Module() {
+     }
+ 
+     AsyncFunction("scanFromURLAsync") { url: String, barcodeTypes: List<BarcodeType>, promise: Promise ->
+-      if (!CameraUtils.isMLKitAvailable(appContext.reactContext)) {
+-        promise.reject(CameraExceptions.MLKitUnavailableException())
++      if (!CameraUtils.isBarcodeScannerAvailable()) {
++        promise.reject(CameraExceptions.BarcodeScannerUnavailableException())
+         return@AsyncFunction
+       }
+-
+-      appContext.service<ImageLoaderInterface>()?.loadImageForManipulationFromURL(
+-        url,
+-        object : ImageLoaderInterface.ResultListener {
+-          override fun onSuccess(bitmap: Bitmap) {
++      val loader = appContext.service<ImageLoaderInterface>()
++      if (loader == null) {
++        promise.reject(CameraExceptions.ImageRetrievalException(url))
++        return@AsyncFunction
++      }
++      loader.loadImageForManipulationFromURL(url, object : ImageLoaderInterface.ResultListener {
++        override fun onSuccess(bitmap: Bitmap) {
++          moduleScope.launch(Dispatchers.Default) {
+             try {
+-              val scanner = MLKitBarCodeScanner()
+-              val formats = barcodeTypes.map { it.mapToBarcode() }
+-              scanner.setSettings(formats)
+-
+-              moduleScope.launch {
+-                try {
+-                  val barcodes = scanner.scan(bitmap)
+-                    .filter { formats.contains(it.type) }
+-                    .map { BarCodeScannerResultSerializer.toBundle(it, 1.0f) }
+-                  promise.resolve(barcodes)
+-                } catch (e: Exception) {
+-                  Log.e(TAG, "ML Kit scanning failed: ${e.message}")
+-                  promise.reject(CameraExceptions.MLKitUnavailableException())
+-                }
+-              }
++              val barcodes = ZXingBarcodeScanner(barcodeTypes).scan(bitmap)
++                .map { BarCodeScannerResultSerializer.toBundle(it, 1.0f) }
++              promise.resolve(barcodes)
+             } catch (e: Exception) {
+-              promise.reject(CameraExceptions.MLKitUnavailableException())
++              promise.reject("ERR_BARCODE_SCANNING", "Could not decode the selected image", e)
+             }
+           }
++        }
+ 
+-          override fun onFailure(cause: Throwable?) {
+-            promise.reject(CameraExceptions.ImageRetrievalException(url))
+-          }
++        override fun onFailure(cause: Throwable?) {
++          promise.reject(CameraExceptions.ImageRetrievalException(url))
+         }
+-      )
++      })
+     }
+ 
+-    AsyncFunction("launchScanner") { settings: BarcodeSettings, promise: Promise ->
+-      if (!CameraUtils.isMLKitBarcodeScannerAvailable()) {
+-        promise.reject(CameraExceptions.MLKitUnavailableException())
+-        return@AsyncFunction
+-      }
+-
+-      if (!CameraUtils.hasGooglePlayServices(appContext.reactContext)) {
+-        promise.reject(CameraExceptions.GooglePlayServicesUnavailableException())
+-        return@AsyncFunction
+-      }
+-
+-      val reactContext = appContext.reactContext
+-
+-      if (reactContext == null) {
+-        promise.reject(Exceptions.ReactContextLost())
+-        return@AsyncFunction
+-      }
+-
+-      try {
+-        val options = GmsBarcodeScannerOptions.Builder().apply {
+-          if (settings.barcodeTypes.isNotEmpty()) {
+-            setBarcodeFormats(
+-              settings.barcodeTypes.first().mapToBarcode(),
+-              *settings.barcodeTypes.drop(1).map { it.mapToBarcode() }.toIntArray()
+-            )
+-          }
+-        }.build()
+-
+-        val scanner = GmsBarcodeScanning.getClient(reactContext, options)
+-        scanner.startScan()
+-          .addOnSuccessListener { barcode ->
+-            val result = BarCodeScannerResultSerializer.parseBarcodeScanningResult(barcode)
+-            sendEvent("onModernBarcodeScanned", BarCodeScannerResultSerializer.toBundle(result, 1.0f))
+-            promise.resolve()
+-          }
+-          .addOnCanceledListener {
+-            promise.reject(CameraExceptions.BarcodeScanningCancelledException())
+-          }
+-          .addOnFailureListener {
+-            promise.reject(CameraExceptions.BarcodeScanningFailedException())
+-          }
+-      } catch (_: Exception) {
+-        promise.reject(CameraExceptions.GooglePlayServicesUnavailableException())
+-      }
++    AsyncFunction("launchScanner") { _: BarcodeSettings, promise: Promise ->
++      promise.reject(CameraExceptions.BarcodeScannerUnavailableException())
+     }
+ 
+     AsyncFunction("dismissScanner") {
+       // Aligned with iOS, this function is a no-op on Android since the scanner is dismissed automatically
+     }
+ 
+-    Property("isDocumentScannerAvailable") {
+-      CameraUtils.isMLKitDocumentScannerAvailable() && CameraUtils.hasGooglePlayServices(appContext.reactContext)
+-    }
+-
+-    RegisterActivityContracts {
+-      documentScannerLauncher = registerForActivityResult(
+-        DocumentScannerContract { pendingDocumentScanIntentSender }
+-      ) { _, _ ->
+-        pendingDocumentScanIntentSender = null
+-        documentScanPromise?.reject(
+-          CameraExceptions.DocumentScanningFailedException("the document scan was interrupted because the screen was recreated")
+-        )
+-        documentScanPromise = null
+-      }
+-    }
+-
+-    AsyncFunction("scanDocumentAsync") { options: DocumentScannerOptions?, promise: Promise ->
+-      if (!CameraUtils.isMLKitDocumentScannerAvailable()) {
+-        promise.reject(CameraExceptions.DocumentScannerUnavailableException())
+-        return@AsyncFunction
+-      }
+-      if (!CameraUtils.hasGooglePlayServices(appContext.reactContext)) {
+-        promise.reject(CameraExceptions.GooglePlayServicesUnavailableException())
+-        return@AsyncFunction
+-      }
+-      val activity = appContext.currentActivity
+-      if (activity == null) {
+-        promise.reject(Exceptions.MissingActivity())
+-        return@AsyncFunction
+-      }
+-      if (documentScanPromise != null) {
+-        promise.reject(CameraExceptions.DocumentScanningFailedException("a document scan is already in progress"))
+-        return@AsyncFunction
+-      }
+-      launchDocumentScanner(activity, options, promise)
++    Property("isDocumentScannerAvailable") { false }
++    AsyncFunction("scanDocumentAsync") { _: expo.modules.camera.records.DocumentScannerOptions?, promise: Promise ->
++      promise.reject(CameraExceptions.DocumentScanningFailedException("Document scanning is unavailable"))
+     }
+ 
+     OnDestroy {
+@@ -401,7 +299,7 @@ class CameraViewModule : Module() {
+       }
+ 
+       Prop("barcodeScannerSettings") { view, settings: BarcodeSettings? ->
+-        if (!CameraUtils.isMLKitBarcodeScannerAvailable()) {
++        if (!CameraUtils.isBarcodeScannerAvailable()) {
+           appContext.jsLogger?.warn("Barcode scanning has been disabled")
+           return@Prop
+         }
+@@ -411,7 +309,7 @@ class CameraViewModule : Module() {
+       }
+ 
+       Prop("barcodeScannerEnabled") { view, enabled: Boolean? ->
+-        if (!CameraUtils.isMLKitBarcodeScannerAvailable()) {
++        if (!CameraUtils.isBarcodeScannerAvailable()) {
+           view.setShouldScanBarcodes(false)
+           return@Prop
+         }
+@@ -539,66 +437,6 @@ class CameraViewModule : Module() {
+   private val permissionsManager: Permissions
+     get() = appContext.permissions ?: throw Exceptions.PermissionsModuleNotFound()
+ 
+-  private fun launchDocumentScanner(activity: Activity, options: DocumentScannerOptions?, promise: Promise) {
+-    documentScanPromise = promise
+-    try {
+-      GmsDocumentScanning.getClient(buildDocumentScannerOptions(options))
+-        .getStartScanIntent(activity)
+-        .addOnSuccessListener { intentSender ->
+-          pendingDocumentScanIntentSender = intentSender
+-          documentScannerLauncher.launch(DocumentScannerContractInput()) { result ->
+-            handleDocumentScanResult(result)
+-          }
+-        }
+-        .addOnFailureListener { e ->
+-          documentScanPromise = null
+-          promise.reject(CameraExceptions.DocumentScanningFailedException(e.message))
+-        }
+-    } catch (e: Exception) {
+-      documentScanPromise = null
+-      promise.reject(CameraExceptions.DocumentScanningFailedException(e.message))
+-    }
+-  }
+-
+-  private fun buildDocumentScannerOptions(options: DocumentScannerOptions?): GmsDocumentScannerOptions {
+-    val builder = GmsDocumentScannerOptions.Builder()
+-      .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
+-    if (options?.requestPdf == true) {
+-      builder.setResultFormats(
+-        GmsDocumentScannerOptions.RESULT_FORMAT_JPEG,
+-        GmsDocumentScannerOptions.RESULT_FORMAT_PDF
+-      )
+-    } else {
+-      builder.setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
+-    }
+-    return builder.build()
+-  }
+-
+-  private fun handleDocumentScanResult(activityResult: DocumentScannerActivityResult) {
+-    pendingDocumentScanIntentSender = null
+-    val promise = documentScanPromise ?: return
+-    documentScanPromise = null
+-    if (activityResult.cancelled || activityResult.result == null) {
+-      promise.resolve(null)
+-      return
+-    }
+-    val reactContext = appContext.reactContext
+-    if (reactContext == null) {
+-      promise.reject(Exceptions.ReactContextLost())
+-      return
+-    }
+-    moduleScope.launch {
+-      try {
+-        val bundle = withContext(Dispatchers.IO) {
+-          DocumentScannerResultParser.parse(reactContext, activityResult.result, cacheDirectory)
+-        }
+-        promise.resolve(bundle)
+-      } catch (e: Exception) {
+-        promise.reject(CameraExceptions.DocumentScanningFailedException(e.message))
+-      }
+-    }
+-  }
+-
+   companion object {
+     internal val TAG = CameraViewModule::class.java.simpleName
+   }
+diff --git a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/ExpoCameraView.kt b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/ExpoCameraView.kt
+index a676d64e..fc74af09 100644
+--- a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/ExpoCameraView.kt
++++ b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/ExpoCameraView.kt
+@@ -85,6 +85,7 @@ import kotlinx.coroutines.SupervisorJob
+ import kotlinx.coroutines.cancel
+ import kotlinx.coroutines.launch
+ import java.io.File
++import java.util.concurrent.Executors
+ import java.lang.Float.max
+ import java.lang.Float.min
+ import kotlin.math.roundToInt
+@@ -99,6 +100,10 @@ class ExpoCameraView(
+   appContext: AppContext
+ ) : ExpoView(context, appContext),
+   CameraViewInterface {
++  private val barcodeExecutor = Executors.newSingleThreadExecutor()
++  private var barcodeSession = 0
++  private var cameraDisposed = false
++
+   private val currentActivity
+     get() = appContext.throwingActivity as AppCompatActivity
+ 
+@@ -128,7 +133,6 @@ class ExpoCameraView(
+   private var cameraProvider: ProcessCameraProvider? = null
+   private var imageCaptureUseCase: ImageCapture? = null
+   private var imageAnalysisUseCase: ImageAnalysis? = null
+-  private var barcodeAnalyzer: BarcodeAnalyzer? = null
+   private var recorder: Recorder? = null
+   private var barcodeFormats: List<BarcodeType> = emptyList()
+   private var glSurfaceTexture: SurfaceTexture? = null
+@@ -530,7 +534,7 @@ class ExpoCameraView(
+       .filter(cameraProvider.availableCameraInfos)
+       .firstOrNull()
+     val videoCapture = createVideoCapture(selectedCameraInfo)
+-    releaseBarcodeAnalyzer()
++    imageAnalysisUseCase?.clearAnalyzer()
+     imageAnalysisUseCase = if (shouldScanBarcodes) {
+       createImageAnalyzer()
+     } else {
+@@ -561,33 +565,35 @@ class ExpoCameraView(
+     this.cameraProvider = cameraProvider
+   }
+ 
+-  private fun createImageAnalyzer(): ImageAnalysis =
+-    ImageAnalysis.Builder()
++  private fun createImageAnalyzer(): ImageAnalysis {
++    val session = ++barcodeSession
++    return ImageAnalysis.Builder()
+       .setResolutionSelector(
+         ResolutionSelector.Builder()
+-          .setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY)
++          .setResolutionStrategy(ResolutionStrategy(Size(1280, 720), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
+           .build()
+       )
+       .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+       .build()
+       .also { analyzer ->
+-        if (shouldScanBarcodes && CameraUtils.isMLKitBarcodeScannerAvailable()) {
++        if (shouldScanBarcodes && CameraUtils.isBarcodeScannerAvailable()) {
+           try {
+-            barcodeAnalyzer = BarcodeAnalyzer(barcodeFormats) {
+-              onBarcodeScanned(it)
+-            }.also {
+-              analyzer.setAnalyzer(ContextCompat.getMainExecutor(context), it)
+-            }
++            analyzer.setAnalyzer(
++              barcodeExecutor,
++              BarcodeAnalyzer(barcodeFormats) { result ->
++                post {
++                  if (!cameraDisposed && session == barcodeSession && shouldScanBarcodes) {
++                    onBarcodeScanned(result)
++                  }
++                }
++              }
++            )
+           } catch (e: Exception) {
+             Log.e(CameraViewModule.TAG, "Failed to initialize BarcodeAnalyzer: ${e.message}")
+           }
+         }
+       }
+ 
+-  private fun releaseBarcodeAnalyzer() {
+-    imageAnalysisUseCase?.clearAnalyzer()
+-    barcodeAnalyzer?.close()
+-    barcodeAnalyzer = null
+   }
+ 
+   private fun buildResolutionSelector(): ResolutionSelector {
+@@ -895,10 +901,14 @@ class ExpoCameraView(
+   }
+ 
+   fun cleanupCamera() {
++    cameraDisposed = true
++    barcodeSession++
++    imageAnalysisUseCase?.clearAnalyzer()
++    barcodeExecutor.shutdown()
+     orientationEventListener.disable()
+     cancelCoroutineScope()
+     cameraProvider?.unbindAll()
+-    releaseBarcodeAnalyzer()
++    imageAnalysisUseCase?.clearAnalyzer()
+     glSurfaceTexture?.release()
+   }
+ }
+diff --git a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/analyzers/BarcodeAnalyzer.kt b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/analyzers/BarcodeAnalyzer.kt
+index bbe51c01..449a80e3 100644
+--- a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/analyzers/BarcodeAnalyzer.kt
++++ b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/analyzers/BarcodeAnalyzer.kt
+@@ -1,97 +1,41 @@
+ package expo.modules.camera.analyzers
+ 
++import android.os.SystemClock
+ import android.util.Log
+-import androidx.annotation.OptIn
+-import androidx.camera.core.ExperimentalGetImage
+ import androidx.camera.core.ImageAnalysis
+ import androidx.camera.core.ImageProxy
+-import com.google.mlkit.vision.barcode.BarcodeScanner
+-import com.google.mlkit.vision.barcode.BarcodeScannerOptions
+-import com.google.mlkit.vision.barcode.BarcodeScanning
+-import com.google.mlkit.vision.common.InputImage
+ import expo.modules.camera.records.BarcodeType
+ import expo.modules.camera.utils.BarCodeScannerResult
+-import java.io.Closeable
+ 
+-@OptIn(ExperimentalGetImage::class)
+-class BarcodeAnalyzer(
+-  private val barcodeScanner: BarcodeScanner,
+-  val onComplete: (BarCodeScannerResult) -> Unit
+-) : ImageAnalysis.Analyzer, Closeable {
+-  constructor(formats: List<BarcodeType>, onComplete: (BarCodeScannerResult) -> Unit) : this(
+-    BarcodeScanning.getClient(
+-      BarcodeScannerOptions.Builder()
+-        .setBarcodeFormats(barcodeFormats(formats))
+-        .build()
+-    ),
+-    onComplete
+-  )
++/** Runs on the camera's serial analysis executor, never on the UI thread. */
++class BarcodeAnalyzer(formats: List<BarcodeType>, val onComplete: (BarCodeScannerResult) -> Unit) : ImageAnalysis.Analyzer {
++  private val scanner by lazy { ZXingBarcodeScanner(formats, maxSymbols = 1) }
++  private var lastScanAt = -SCAN_INTERVAL_MS
+ 
+   override fun analyze(imageProxy: ImageProxy) {
+-    val mediaImage = imageProxy.image
+-
+-    if (mediaImage != null) {
+-      val rotationDegrees = imageProxy.imageInfo.rotationDegrees
+-      val image = InputImage.fromMediaImage(mediaImage, rotationDegrees)
+-
+-      // MLKit returns coordinates in the upright (rotated) coordinate space,
+-      // so we need the post-rotation dimensions for correct scaling.
+-      val isRotated = rotationDegrees == 90 || rotationDegrees == 270
+-      val effectiveWidth = if (isRotated) {
+-        imageProxy.height
+-      } else {
+-        imageProxy.width
+-      }
+-      val effectiveHeight = if (isRotated) {
+-        imageProxy.width
+-      } else {
+-        imageProxy.height
+-      }
+-
+-      barcodeScanner.process(image)
+-        .addOnSuccessListener { barcodes ->
+-          if (barcodes.isEmpty()) {
+-            return@addOnSuccessListener
+-          }
+-          val barcode = barcodes.first()
+-          val raw = barcode.rawValue ?: barcode.rawBytes?.let { String(it) }
+-
+-          val cornerPoints = barcode.cornerPoints?.let { points ->
+-            // Pre-allocate array
+-            IntArray(points.size * 2).apply {
+-              points.forEachIndexed { index, point ->
+-                this[index * 2] = point.x
+-                this[index * 2 + 1] = point.y
+-              }
+-            }.toMutableList()
+-          } ?: mutableListOf()
+-
+-          val extra = BarCodeScannerResultSerializer.parseExtraDate(barcode)
+-          onComplete(
+-            BarCodeScannerResult(
+-              barcode.format,
+-              barcode.displayValue,
+-              raw,
+-              extra,
+-              cornerPoints,
+-              effectiveHeight,
+-              effectiveWidth
+-            )
+-          )
+-        }
+-        .addOnFailureListener {
+-          Log.d("SCANNER", it.cause?.message ?: "Barcode scanning failed")
+-        }
+-        .addOnCompleteListener {
+-          imageProxy.close()
+-        }
+-    } else {
++    try {
++      val now = SystemClock.elapsedRealtime()
++      if (now - lastScanAt < SCAN_INTERVAL_MS) return
++      lastScanAt = now
++      // ZXing reads the Y plane directly with its row stride, without JPEG encoding or JS copies.
++      val result = scanner.reader.read(imageProxy).firstOrNull { it.error == null } ?: return
++      val rotated = imageProxy.imageInfo.rotationDegrees % 180 != 0
++      val crop = imageProxy.cropRect
++      onComplete(BarCodeScannerResultSerializer.parseBarcodeScanningResult(
++        result,
++        if (rotated) crop.height() else crop.width(),
++        if (rotated) crop.width() else crop.height()
++      ))
++    } catch (e: Exception) {
++      Log.w("ExpoCamera", "Barcode analysis failed", e)
++    } finally {
++      // Always release the frame, including skipped, empty and failed scans.
+       imageProxy.close()
+     }
+   }
+ 
+-  override fun close() {
+-    barcodeScanner.close()
++  companion object {
++    private const val SCAN_INTERVAL_MS = 150L
+   }
+ }
+ 
+@@ -109,12 +53,3 @@ fun Array<ImageProxy.PlaneProxy>.toByteArray(): ByteArray {
+ 
+   return result
+ }
+-
+-private fun barcodeFormats(formats: List<BarcodeType>): Int =
+-  if (formats.isEmpty()) {
+-    0
+-  } else {
+-    formats.map { it.mapToBarcode() }.reduce { acc, it ->
+-      acc or it
+-    }
+-  }
+diff --git a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/analyzers/BarcodeScannerResultSerializer.kt b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/analyzers/BarcodeScannerResultSerializer.kt
+index 119454d5..6222ffb6 100644
+--- a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/analyzers/BarcodeScannerResultSerializer.kt
++++ b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/analyzers/BarcodeScannerResultSerializer.kt
+@@ -2,8 +2,8 @@ package expo.modules.camera.analyzers
+ 
+ import android.os.Bundle
+ import android.util.Pair
+-import com.google.mlkit.vision.barcode.common.Barcode
+-import com.google.mlkit.vision.common.InputImage
++import zxingcpp.BarcodeReader
++import expo.modules.camera.records.BarcodeType
+ import expo.modules.camera.utils.BarCodeScannerResult
+ 
+ object BarCodeScannerResultSerializer {
+@@ -18,22 +18,17 @@ object BarCodeScannerResultSerializer {
+       putBundle("bounds", cornerPointsAndBoundingBox.second)
+     }
+ 
+-  fun parseBarcodeScanningResult(barcode: Barcode, inputImage: InputImage? = null): BarCodeScannerResult {
+-    val raw = barcode.rawValue ?: barcode.rawBytes?.let { String(it) }
+-    val value = if (barcode.valueType == Barcode.TYPE_CONTACT_INFO) {
+-      raw
+-    } else {
+-      barcode.displayValue
+-    }
+-    val cornerPoints = mutableListOf<Int>()
+-    barcode.cornerPoints?.let { points ->
+-      for (point in points) {
+-        cornerPoints.addAll(listOf(point.x, point.y))
+-      }
+-    }
+-
+-    val extra = parseExtraDate(barcode)
+-    return BarCodeScannerResult(barcode.format, value, raw, extra, cornerPoints, inputImage?.height ?: 0, inputImage?.width ?: 0)
++  fun parseBarcodeScanningResult(barcode: BarcodeReader.Result, width: Int, height: Int): BarCodeScannerResult {
++    // PLAIN text preserves payment inputs and ECI/UTF-8 text rather than formatting it for display.
++    val text = barcode.text ?: barcode.bytes?.toString(Charsets.UTF_8)
++    val position = barcode.position
++    val points = mutableListOf(
++      position.topLeft.x, position.topLeft.y,
++      position.topRight.x, position.topRight.y,
++      position.bottomRight.x, position.bottomRight.y,
++      position.bottomLeft.x, position.bottomLeft.y
++    )
++    return BarCodeScannerResult(BarcodeType.fromZXing(barcode.format).id, text, text, Bundle(), points, height, width)
+   }
+ 
+   private fun getCornerPointsAndBoundingBox(
+@@ -55,111 +50,6 @@ object BarCodeScannerResultSerializer {
+     return Pair(convertedCornerPoints, boundingBoxBundle)
+   }
+ 
+-  fun parseExtraDate(barcode: Barcode): Bundle {
+-    val result = Bundle()
+-
+-    when (barcode.valueType) {
+-      Barcode.TYPE_CONTACT_INFO -> {
+-        val info = barcode.contactInfo
+-        result.apply {
+-          putString("type", "contactInfo")
+-          putString("firstName", info?.name?.first)
+-          putString("middleName", info?.name?.middle)
+-          putString("lastName", info?.name?.last)
+-          putString("title", info?.title)
+-          putString("organization", info?.organization)
+-          putString("email", info?.emails?.firstOrNull()?.address)
+-          putString("phone", info?.phones?.firstOrNull()?.number)
+-          putString("url", info?.urls?.firstOrNull())
+-          putString("address", info?.addresses?.firstOrNull()?.addressLines?.firstOrNull())
+-        }
+-      }
+-
+-      Barcode.TYPE_GEO -> {
+-        val geo = barcode.geoPoint
+-        result.apply {
+-          putString("type", "geoPoint")
+-          putString("lat", geo?.lat.toString())
+-          putString("lng", geo?.lng.toString())
+-        }
+-      }
+-
+-      Barcode.TYPE_SMS -> {
+-        val sms = barcode.sms
+-        result.apply {
+-          putString("type", "sms")
+-          putString("phoneNumber", sms?.phoneNumber)
+-          putString("message", sms?.message)
+-        }
+-      }
+-
+-      Barcode.TYPE_URL -> {
+-        val url = barcode.url
+-        result.putString("type", "url")
+-        result.putString("url", url?.url)
+-      }
+-
+-      Barcode.TYPE_CALENDAR_EVENT -> {
+-        val event = barcode.calendarEvent
+-        result.apply {
+-          result.putString("type", "calendarEvent")
+-          putString("summary", event?.summary)
+-          putString("description", event?.description)
+-          putString("location", event?.location)
+-          putString("start", event?.start?.toString())
+-          putString("end", event?.end?.toString())
+-        }
+-      }
+-
+-      Barcode.TYPE_DRIVER_LICENSE -> {
+-        val license = barcode.driverLicense
+-        result.apply {
+-          result.putString("type", "driverLicense")
+-          putString("firstName", license?.firstName)
+-          putString("middleName", license?.middleName)
+-          putString("lastName", license?.lastName)
+-          putString("licenseNumber", license?.licenseNumber)
+-          putString("expiryDate", license?.expiryDate)
+-          putString("issueDate", license?.issueDate)
+-          putString("addressStreet", license?.addressStreet)
+-          putString("addressCity", license?.addressCity)
+-          putString("addressState", license?.addressState)
+-        }
+-      }
+-
+-      Barcode.TYPE_EMAIL -> {
+-        val email = barcode.email
+-        result.apply {
+-          result.putString("type", "email")
+-          putString("address", email?.address)
+-          putString("subject", email?.subject)
+-          putString("body", email?.body)
+-        }
+-      }
+-
+-      Barcode.TYPE_PHONE -> {
+-        val phone = barcode.phone
+-        result.apply {
+-          result.putString("type", "phone")
+-          putString("number", phone?.number)
+-          putString("phoneNumberType", phone?.type.toString())
+-        }
+-      }
+-
+-      Barcode.TYPE_WIFI -> {
+-        val wifi = barcode.wifi
+-        result.apply {
+-          result.putString("type", "wifi")
+-          putString("ssid", wifi?.ssid)
+-          putString("password", wifi?.password)
+-          putString("type", wifi?.encryptionType.toString())
+-        }
+-      }
+-    }
+-
+-    return result
+-  }
+-
+   private fun getSize(width: Float, height: Float) =
+     Bundle().apply {
+       putFloat("width", width)
+diff --git a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/analyzers/MLKitBarcodeAnalyzer.kt b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/analyzers/MLKitBarcodeAnalyzer.kt
+index 681995d2..e69de29b 100644
+--- a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/analyzers/MLKitBarcodeAnalyzer.kt
++++ b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/analyzers/MLKitBarcodeAnalyzer.kt
+@@ -1,77 +0,0 @@
+-package expo.modules.camera.analyzers
+-
+-import android.graphics.Bitmap
+-import android.util.Log
+-import com.google.android.gms.tasks.Task
+-import com.google.mlkit.vision.barcode.BarcodeScannerOptions
+-import com.google.mlkit.vision.barcode.BarcodeScanning
+-import com.google.mlkit.vision.barcode.common.Barcode
+-import com.google.mlkit.vision.common.InputImage
+-import expo.modules.camera.utils.BarCodeScannerResult
+-import kotlinx.coroutines.Dispatchers
+-import kotlinx.coroutines.suspendCancellableCoroutine
+-import kotlinx.coroutines.withContext
+-import kotlin.coroutines.resume
+-import kotlin.coroutines.resumeWithException
+-
+-class MLKitBarCodeScanner {
+-  private var barCodeTypes: List<Int>? = null
+-  private var barcodeScannerOptions =
+-    BarcodeScannerOptions.Builder()
+-      .setBarcodeFormats(Barcode.FORMAT_ALL_FORMATS)
+-      .build()
+-  private var barcodeScanner = BarcodeScanning.getClient(barcodeScannerOptions)
+-
+-  suspend fun scan(bitmap: Bitmap): List<BarCodeScannerResult> = withContext(Dispatchers.IO) {
+-    val inputImage = InputImage.fromBitmap(bitmap, 0)
+-    try {
+-      val result: List<Barcode> = barcodeScanner.process(inputImage).await()
+-      val results = mutableListOf<BarCodeScannerResult>()
+-      if (result.isEmpty()) {
+-        return@withContext results
+-      }
+-      for (barcode in result) {
+-        results.add(BarCodeScannerResultSerializer.parseBarcodeScanningResult(barcode, inputImage))
+-      }
+-      return@withContext results
+-    } catch (e: Exception) {
+-      Log.e(TAG, "Failed to detect barcode: " + e.message)
+-      return@withContext emptyList()
+-    }
+-  }
+-
+-  fun setSettings(formats: List<Int>) {
+-    if (areNewAndOldBarCodeTypesEqual(formats)) {
+-      return
+-    }
+-    val barcodeFormats = formats.reduce { acc, it ->
+-      acc or it
+-    }
+-
+-    barCodeTypes = formats
+-    barcodeScannerOptions = BarcodeScannerOptions.Builder()
+-      .setBarcodeFormats(barcodeFormats)
+-      .build()
+-    barcodeScanner = BarcodeScanning.getClient(barcodeScannerOptions)
+-  }
+-
+-  private fun areNewAndOldBarCodeTypesEqual(newBarCodeTypes: List<Int>): Boolean {
+-    return barCodeTypes?.toSet() == newBarCodeTypes.toSet()
+-  }
+-
+-  companion object {
+-    private val TAG = MLKitBarCodeScanner::class.java.simpleName
+-  }
+-}
+-
+-suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { continuation ->
+-  addOnSuccessListener { result ->
+-    continuation.resume(result)
+-  }
+-  addOnFailureListener { exception ->
+-    continuation.resumeWithException(exception)
+-  }
+-  addOnCanceledListener {
+-    continuation.cancel()
+-  }
+-}
+diff --git a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/analyzers/ZXingBarcodeScanner.kt b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/analyzers/ZXingBarcodeScanner.kt
+new file mode 100644
+index 00000000..84f9f659
+--- /dev/null
++++ b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/analyzers/ZXingBarcodeScanner.kt
+@@ -0,0 +1,39 @@
++package expo.modules.camera.analyzers
++
++import android.graphics.Bitmap
++import expo.modules.camera.records.BarcodeType
++import expo.modules.camera.utils.BarCodeScannerResult
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.withContext
++import zxingcpp.BarcodeReader
++
++/** Each scanner owns its reader; no mutable decoder state crosses sessions. */
++class ZXingBarcodeScanner(formats: List<BarcodeType>, maxSymbols: Int = 255) {
++  val reader = BarcodeReader(
++    BarcodeReader.Options(
++      formats = (formats.ifEmpty { BarcodeType.entries.filter { it != BarcodeType.UNKNOWN } }).map { it.format }.toSet(),
++      tryHarder = true,
++      tryRotate = true,
++      tryInvert = true,
++      tryDownscale = true,
++      maxNumberOfSymbols = maxSymbols,
++      textMode = BarcodeReader.TextMode.PLAIN
++    )
++  )
++
++  suspend fun scan(bitmap: Bitmap): List<BarCodeScannerResult> = withContext(Dispatchers.Default) {
++    // The native reader accepts software RGBA or grayscale bitmaps; hardware bitmaps cannot be locked.
++    val software = if (bitmap.config == Bitmap.Config.ARGB_8888 || bitmap.config == Bitmap.Config.ALPHA_8) {
++      bitmap
++    } else {
++      requireNotNull(bitmap.copy(Bitmap.Config.ARGB_8888, false))
++    }
++    try {
++      reader.read(software).filter { it.error == null }.map {
++        BarCodeScannerResultSerializer.parseBarcodeScanningResult(it, software.width, software.height)
++      }
++    } finally {
++      if (software !== bitmap) software.recycle()
++    }
++  }
++}
+diff --git a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/records/CameraRecords.kt b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/records/CameraRecords.kt
+index 9e56f53b..11c7fdca 100644
+--- a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/records/CameraRecords.kt
++++ b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/records/CameraRecords.kt
+@@ -4,7 +4,7 @@ import android.hardware.camera2.CameraMetadata
+ import androidx.camera.core.ImageCapture
+ import androidx.camera.core.resolutionselector.AspectRatioStrategy
+ import androidx.camera.video.Quality
+-import com.google.mlkit.vision.barcode.common.Barcode
++import zxingcpp.BarcodeReader
+ import expo.modules.kotlin.records.Field
+ import expo.modules.kotlin.records.Record
+ import expo.modules.kotlin.types.Enumerable
+@@ -86,6 +86,7 @@ data class BarcodeSettings(
+   @Field val barcodeTypes: List<BarcodeType>
+ ) : Record
+ 
++// Expo Enumerable requires exactly one backing field for JavaScript string conversion.
+ enum class BarcodeType(private val value: String) : Enumerable {
+   AZTEC("aztec"),
+   EAN13("ean13"),
+@@ -102,43 +103,44 @@ enum class BarcodeType(private val value: String) : Enumerable {
+   UPCA("upc_a"),
+   UNKNOWN("unknown");
+ 
+-  fun mapToBarcode() = when (this) {
+-    AZTEC -> Barcode.FORMAT_AZTEC
+-    EAN13 -> Barcode.FORMAT_EAN_13
+-    EAN8 -> Barcode.FORMAT_EAN_8
+-    QR -> Barcode.FORMAT_QR_CODE
+-    PDF417 -> Barcode.FORMAT_PDF417
+-    UPCE -> Barcode.FORMAT_UPC_E
+-    DATAMATRIX -> Barcode.FORMAT_DATA_MATRIX
+-    CODE39 -> Barcode.FORMAT_CODE_39
+-    CODE93 -> Barcode.FORMAT_CODE_93
+-    ITF14 -> Barcode.FORMAT_ITF
+-    CODABAR -> Barcode.FORMAT_CODABAR
+-    CODE128 -> Barcode.FORMAT_CODE_128
+-    UPCA -> Barcode.FORMAT_UPC_A
+-    UNKNOWN -> Barcode.FORMAT_UNKNOWN
+-  }
++  val format: BarcodeReader.Format
++    get() = when (this) {
++      AZTEC -> BarcodeReader.Format.AZTEC
++      EAN13 -> BarcodeReader.Format.EAN_13
++      EAN8 -> BarcodeReader.Format.EAN_8
++      QR -> BarcodeReader.Format.QR_CODE
++      PDF417 -> BarcodeReader.Format.PDF_417
++      UPCE -> BarcodeReader.Format.UPC_E
++      DATAMATRIX -> BarcodeReader.Format.DATA_MATRIX
++      CODE39 -> BarcodeReader.Format.CODE_39
++      CODE93 -> BarcodeReader.Format.CODE_93
++      ITF14 -> BarcodeReader.Format.ITF
++      CODABAR -> BarcodeReader.Format.CODABAR
++      CODE128 -> BarcodeReader.Format.CODE_128
++      UPCA -> BarcodeReader.Format.UPC_A
++      UNKNOWN -> BarcodeReader.Format.NONE
++    }
+ 
+-  companion object {
+-    fun mapFormatToString(format: Int): String {
+-      val result = when (format) {
+-        Barcode.FORMAT_AZTEC -> AZTEC
+-        Barcode.FORMAT_EAN_13 -> EAN13
+-        Barcode.FORMAT_EAN_8 -> EAN8
+-        Barcode.FORMAT_QR_CODE -> QR
+-        Barcode.FORMAT_PDF417 -> PDF417
+-        Barcode.FORMAT_UPC_E -> UPCE
+-        Barcode.FORMAT_DATA_MATRIX -> DATAMATRIX
+-        Barcode.FORMAT_CODE_39 -> CODE39
+-        Barcode.FORMAT_CODE_93 -> CODE93
+-        Barcode.FORMAT_ITF -> ITF14
+-        Barcode.FORMAT_CODABAR -> CODABAR
+-        Barcode.FORMAT_CODE_128 -> CODE128
+-        Barcode.FORMAT_UPC_A -> UPCA
+-        else -> UNKNOWN
+-      }
+-
+-      return result.value
++  val id: Int
++    get() = when (this) {
++      AZTEC -> 4096
++      EAN13 -> 32
++      EAN8 -> 64
++      QR -> 256
++      PDF417 -> 2048
++      UPCE -> 1024
++      DATAMATRIX -> 16
++      CODE39 -> 2
++      CODE93 -> 4
++      ITF14 -> 128
++      CODABAR -> 8
++      CODE128 -> 1
++      UPCA -> 512
++      UNKNOWN -> -1
+     }
++
++  companion object {
++    fun mapFormatToString(format: Int): String = entries.firstOrNull { it.id == format }?.value ?: UNKNOWN.value
++    fun fromZXing(format: BarcodeReader.Format): BarcodeType = entries.firstOrNull { it.format == format } ?: UNKNOWN
+   }
+ }
+diff --git a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/utils/CameraUtils.kt b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/utils/CameraUtils.kt
+index 24f7815..112e863 100644
+--- a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/utils/CameraUtils.kt
++++ b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/utils/CameraUtils.kt
+@@ -1,51 +1,13 @@
+ package expo.modules.camera.utils
+ 
+ import android.content.Context
+-import android.content.pm.PackageManager
+ import android.hardware.camera2.CameraAccessException
+ import android.hardware.camera2.CameraManager
+ 
+-object CameraUtils {
+-  private const val GOOGLE_PLAY_STORE_PACKAGE = "com.android.vending"
++import expo.modules.camera.BuildConfig
+ 
+-  fun hasGooglePlayServices(context: Context?): Boolean {
+-    if (context == null) {
+-      return false
+-    }
+-    return try {
+-      context.packageManager
+-        .getPackageInfo(GOOGLE_PLAY_STORE_PACKAGE, 0)
+-      true
+-    } catch (_: PackageManager.NameNotFoundException) {
+-      false
+-    }
+-  }
+-
+-  fun isMLKitBarcodeScannerAvailable(): Boolean {
+-    return try {
+-      Class.forName("com.google.mlkit.vision.barcode.BarcodeScanning")
+-      true
+-    } catch (_: ClassNotFoundException) {
+-      false
+-    }
+-  }
+-
+-  fun isMLKitDocumentScannerAvailable(): Boolean {
+-    return try {
+-      Class.forName("com.google.mlkit.vision.documentscanner.GmsDocumentScanning")
+-      true
+-    } catch (_: ClassNotFoundException) {
+-      false
+-    }
+-  }
+-
+-  fun isMLKitAvailable(context: Context?): Boolean {
+-    if (!hasGooglePlayServices(context)) {
+-      return false
+-    }
+-
+-    return isMLKitBarcodeScannerAvailable()
+-  }
++object CameraUtils {
++  fun isBarcodeScannerAvailable(): Boolean = BuildConfig.BARCODE_SCANNER_ENABLED
+ 
+   fun hasCamera(context: Context?): Boolean {
+     val cameraManager = context?.getSystemService(Context.CAMERA_SERVICE) as? CameraManager ?: return false
+diff --git a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/documentscanner/DocumentScannerContract.kt b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/documentscanner/DocumentScannerContract.kt
+deleted file mode 100644
+index 44a8c4f7..00000000
+--- a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/documentscanner/DocumentScannerContract.kt
++++ /dev/null
+@@ -1,45 +0,0 @@
+-package expo.modules.camera.documentscanner
+-
+-import android.app.Activity
+-import android.content.Context
+-import android.content.Intent
+-import android.content.IntentSender
+-import androidx.activity.result.IntentSenderRequest
+-import androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult.Companion.ACTION_INTENT_SENDER_REQUEST
+-import androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult.Companion.EXTRA_INTENT_SENDER_REQUEST
+-import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
+-import expo.modules.kotlin.activityresult.AppContextActivityResultContract
+-import java.io.Serializable
+-
+-class DocumentScannerContractInput : Serializable
+-
+-class DocumentScannerActivityResult(
+-  val cancelled: Boolean,
+-  val result: GmsDocumentScanningResult?
+-)
+-
+-class DocumentScannerContract(
+-  private val intentSenderProvider: () -> IntentSender?
+-) : AppContextActivityResultContract<DocumentScannerContractInput, DocumentScannerActivityResult> {
+-
+-  override fun createIntent(context: Context, input: DocumentScannerContractInput): Intent {
+-    val intentSender = intentSenderProvider()
+-      ?: throw IllegalStateException("Document scanner IntentSender was not prepared before launch")
+-    val request = IntentSenderRequest.Builder(intentSender).build()
+-    return Intent(ACTION_INTENT_SENDER_REQUEST).putExtra(EXTRA_INTENT_SENDER_REQUEST, request)
+-  }
+-
+-  override fun parseResult(
+-    input: DocumentScannerContractInput,
+-    resultCode: Int,
+-    intent: Intent?
+-  ): DocumentScannerActivityResult {
+-    if (resultCode != Activity.RESULT_OK) {
+-      return DocumentScannerActivityResult(cancelled = true, result = null)
+-    }
+-    return DocumentScannerActivityResult(
+-      cancelled = false,
+-      result = GmsDocumentScanningResult.fromActivityResultIntent(intent)
+-    )
+-  }
+-}
+diff --git a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/documentscanner/DocumentScannerResultParser.kt b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/documentscanner/DocumentScannerResultParser.kt
+deleted file mode 100644
+index ea7e25cd..00000000
+--- a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/documentscanner/DocumentScannerResultParser.kt
++++ /dev/null
+@@ -1,33 +0,0 @@
+-package expo.modules.camera.documentscanner
+-
+-import android.content.Context
+-import android.net.Uri
+-import android.os.Bundle
+-import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
+-import expo.modules.camera.utils.FileSystemUtils
+-import java.io.File
+-import java.io.IOException
+-
+-object DocumentScannerResultParser {
+-  fun parse(context: Context, result: GmsDocumentScanningResult, cacheDir: File): Bundle {
+-    val pageUris = result.pages.orEmpty().map { page ->
+-      copyToCache(context, page.imageUri, cacheDir, ".jpg")
+-    }
+-    return Bundle().apply {
+-      putStringArray("pages", pageUris.toTypedArray())
+-      result.pdf?.let { pdf ->
+-        putString("pdfUri", copyToCache(context, pdf.uri, cacheDir, ".pdf"))
+-      }
+-    }
+-  }
+-
+-  private fun copyToCache(context: Context, source: Uri, cacheDir: File, extension: String): String {
+-    val target = FileSystemUtils.generateOutputFile(cacheDir, "DocumentScanner", extension)
+-    val input = context.contentResolver.openInputStream(source)
+-      ?: throw IOException("Could not open the scanned document at $source")
+-    input.use { stream ->
+-      target.outputStream().use { output -> stream.copyTo(output) }
+-    }
+-    return Uri.fromFile(target).toString()
+-  }
+-}

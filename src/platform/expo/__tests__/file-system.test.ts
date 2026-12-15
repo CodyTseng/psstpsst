@@ -55,6 +55,15 @@ jest.mock('expo-file-system', () => {
       constructor(uri: string) {
         super(uri, false);
       }
+      get exists() {
+        return fs.existsSync(this.uri);
+      }
+      create() {
+        fs.writeFileSync(this.uri, '');
+      }
+      write(value: string | Uint8Array) {
+        return fs.promises.writeFile(this.uri, value);
+      }
       info() {
         const info = fs.statSync(this.uri);
         return { size: info.size, creationTime: info.birthtimeMs, modificationTime: info.mtimeMs };
@@ -69,6 +78,15 @@ beforeEach(() => {
 });
 afterEach(() => {
   rmSync(root, { recursive: true, force: true });
+});
+
+it('waits for native text and byte writes before the caller reads the file', async () => {
+  const path = join(root, 'payload');
+  await fileSystemAdapter.writeText(path, 'first');
+  expect(readFileSync(path, 'utf8')).toBe('first');
+  const bytes = new Uint8Array([1, 2, 3]);
+  await fileSystemAdapter.writeBytes(path, bytes);
+  expect(new Uint8Array(readFileSync(path))).toEqual(bytes);
 });
 
 it.each([false, true])(

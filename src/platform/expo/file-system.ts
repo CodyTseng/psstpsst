@@ -61,7 +61,7 @@ async function stat(uri: string): Promise<FileStat> {
 function wrapReadHandle(handle: {
   readonly size: number | null;
   offset: number | null;
-  readBytes(length: number): Uint8Array;
+  readBytes(length: number): Promise<Uint8Array>;
   close(): void;
 }): FileReadHandle {
   return {
@@ -71,17 +71,17 @@ function wrapReadHandle(handle: {
     get offset() {
       return handle.offset;
     },
-    readBytes: (count) => Promise.resolve(handle.readBytes(count)),
+    readBytes: (count) => handle.readBytes(count),
     close: () => Promise.resolve(handle.close()),
   };
 }
 
 function wrapWriteHandle(handle: {
-  writeBytes(bytes: Uint8Array): void;
+  writeBytes(bytes: Uint8Array): Promise<void>;
   close(): void;
 }): FileWriteHandle {
   return {
-    writeBytes: (bytes) => Promise.resolve(handle.writeBytes(bytes)),
+    writeBytes: (bytes) => handle.writeBytes(bytes),
     close: () => Promise.resolve(handle.close()),
   };
 }
@@ -150,15 +150,13 @@ export const fileSystemAdapter: FileSystemPort = {
   writeText: (uri, contents) => {
     const file = new File(uri);
     if (!file.exists) file.create();
-    file.write(contents);
-    return Promise.resolve();
+    return file.write(contents);
   },
 
   writeBytes: (uri, bytes) => {
     const file = new File(uri);
     if (!file.exists) file.create();
-    file.write(bytes);
-    return Promise.resolve();
+    return file.write(bytes);
   },
 
   openReadHandle: (uri, options) => {

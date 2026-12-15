@@ -1,7 +1,7 @@
 Mobile native component notices from the source archives identified in licenses/third-party/common/mobile-sources.json.
 
-React Native 0.86.3
-react-native-0.86.3/LICENSE
+React Native 0.88.2
+react-native-0.88.2/LICENSE
 
 MIT License
 
@@ -25,8 +25,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-React Native 0.86.3
-react-native-0.86.3/packages/debugger-frontend/dist/third-party/LICENSE
+React Native 0.88.2
+react-native-0.88.2/packages/debugger-frontend/dist/third-party/LICENSE
 
 // Copyright (c) Meta Platforms, Inc. and affiliates.
 // Copyright 2014 The Chromium Authors. All rights reserved.
@@ -57,8 +57,8 @@ react-native-0.86.3/packages/debugger-frontend/dist/third-party/LICENSE
 // (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-React Native 0.86.3
-react-native-0.86.3/packages/react-native/LICENSE
+React Native 0.88.2
+react-native-0.88.2/packages/react-native/LICENSE
 
 MIT License
 
@@ -82,8 +82,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Hermes 250829098.0.17
-hermes-hermes-v250829098.0.17/benchmarks/imgui-demo/assets/LICENSE
+Hermes 260318099.0.5
+hermes-hermes-v260318099.0.5/benchmarks/imgui-demo/assets/LICENSE
 
 Asset License Information
 This document provides the licensing information for various assets used in this project.
@@ -103,8 +103,8 @@ of use.
 License: This image is provided under the MIT License. A copy of this license
 can be found in the root directory of this project.
 
-Hermes 250829098.0.17
-hermes-hermes-v250829098.0.17/benchmarks/lib/libgui/cimgui/imgui/LICENSE.txt
+Hermes 260318099.0.5
+hermes-hermes-v260318099.0.5/benchmarks/lib/libgui/cimgui/imgui/LICENSE.txt
 
 The MIT License (MIT)
 
@@ -128,8 +128,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Hermes 250829098.0.17
-hermes-hermes-v250829098.0.17/benchmarks/lib/libgui/cimgui/LICENSE
+Hermes 260318099.0.5
+hermes-hermes-v260318099.0.5/benchmarks/lib/libgui/cimgui/LICENSE
 
 The MIT License (MIT)
 
@@ -153,8 +153,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Hermes 250829098.0.17
-hermes-hermes-v250829098.0.17/benchmarks/lib/libgui/LICENSE_sokol
+Hermes 260318099.0.5
+hermes-hermes-v260318099.0.5/benchmarks/lib/libgui/LICENSE_sokol
 
 zlib/libpng license
 
@@ -179,8 +179,8 @@ freely, subject to the following restrictions:
     3. This notice may not be removed or altered from any source
     distribution.
 
-Hermes 250829098.0.17
-hermes-hermes-v250829098.0.17/benchmarks/nbody/LICENSE.md
+Hermes 260318099.0.5
+hermes-hermes-v260318099.0.5/benchmarks/nbody/LICENSE.md
 
 Copyright © 2004-2008 Brent Fulgham, 2005-2023 Isaac Gouy
 All rights reserved.
@@ -195,8 +195,8 @@ Redistribution and use in source and binary forms, with or without modification,
 
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Hermes 250829098.0.17
-hermes-hermes-v250829098.0.17/benchmarks/string-switch/plain/LICENSE
+Hermes 260318099.0.5
+hermes-hermes-v260318099.0.5/benchmarks/string-switch/plain/LICENSE
 
 This is free and unencumbered software released into the public domain.
 
@@ -223,8 +223,8 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 For more information, please refer to <https://unlicense.org>
 
-Hermes 250829098.0.17
-hermes-hermes-v250829098.0.17/external/asmjit/asmjit/db/LICENSE.md
+Hermes 260318099.0.5
+hermes-hermes-v260318099.0.5/external/asmjit/asmjit/db/LICENSE.md
 
 AsmJit database is dual licensed under Zlib and Unlicense (public domain)
 
@@ -253,8 +253,8 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 For more information, please refer to <http://unlicense.org>
 
-Hermes 250829098.0.17
-hermes-hermes-v250829098.0.17/external/asmjit/asmjit/LICENSE.md
+Hermes 260318099.0.5
+hermes-hermes-v260318099.0.5/external/asmjit/asmjit/LICENSE.md
 
 Copyright (c) 2008-2024 The AsmJit Authors
 
@@ -274,8 +274,8 @@ freely, subject to the following restrictions:
    misrepresented as being the original software.
 3. This notice may not be removed or altered from any source distribution.
 
-Hermes 250829098.0.17
-hermes-hermes-v250829098.0.17/external/boost/boost_1_86_0/LICENSE_1_0.txt
+Hermes 260318099.0.5
+hermes-hermes-v260318099.0.5/external/boost/boost_1_86_0/LICENSE_1_0.txt
 
 Boost Software License - Version 1.0 - August 17th, 2003
 
@@ -301,8 +301,8 @@ FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
-Hermes 250829098.0.17
-hermes-hermes-v250829098.0.17/external/esprima/LICENSE.BSD
+Hermes 260318099.0.5
+hermes-hermes-v260318099.0.5/external/esprima/LICENSE.BSD
 
 Copyright JS Foundation and other contributors, https://js.foundation/
 
@@ -326,8 +326,8 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
 THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Hermes 250829098.0.17
-hermes-hermes-v250829098.0.17/external/icu_decls/license.html
+Hermes 260318099.0.5
+hermes-hermes-v260318099.0.5/external/icu_decls/license.html
 
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
    "http://www.w3.org/TR/html4/loose.dtd">
@@ -674,8 +674,8 @@ Database</a> section 7.<p>
 </body>
 </html>
 
-Hermes 250829098.0.17
-hermes-hermes-v250829098.0.17/external/llvh/include/llvh/Support/LICENSE.TXT
+Hermes 260318099.0.5
+hermes-hermes-v260318099.0.5/external/llvh/include/llvh/Support/LICENSE.TXT
 
 LLVM System Interface Library
 -------------------------------------------------------------------------------
@@ -684,8 +684,8 @@ License and has the following additional copyright:
 
 Copyright (C) 2004 eXtensible Systems, Inc.
 
-Hermes 250829098.0.17
-hermes-hermes-v250829098.0.17/external/llvh/LICENSE.txt
+Hermes 260318099.0.5
+hermes-hermes-v260318099.0.5/external/llvh/LICENSE.txt
 
 ==============================================================================
 The LLVM Project is under the Apache License v2.0 with LLVM Exceptions:
@@ -966,8 +966,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS WITH THE
 SOFTWARE.
 
-Hermes 250829098.0.17
-hermes-hermes-v250829098.0.17/external/llvh/utils/unittest/googlemock/LICENSE.txt
+Hermes 260318099.0.5
+hermes-hermes-v260318099.0.5/external/llvh/utils/unittest/googlemock/LICENSE.txt
 
 Copyright 2008, Google Inc.
 All rights reserved.
@@ -998,8 +998,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Hermes 250829098.0.17
-hermes-hermes-v250829098.0.17/external/llvh/utils/unittest/googletest/LICENSE.TXT
+Hermes 260318099.0.5
+hermes-hermes-v260318099.0.5/external/llvh/utils/unittest/googletest/LICENSE.TXT
 
 Copyright 2008, Google Inc.
 All rights reserved.
@@ -1030,8 +1030,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Hermes 250829098.0.17
-hermes-hermes-v250829098.0.17/include/hermes/Regex/LICENSE.TXT
+Hermes 260318099.0.5
+hermes-hermes-v260318099.0.5/include/hermes/Regex/LICENSE.TXT
 
 ==============================================================================
 libc++ License
@@ -1110,8 +1110,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
-Hermes 250829098.0.17
-hermes-hermes-v250829098.0.17/LICENSE
+Hermes 260318099.0.5
+hermes-hermes-v260318099.0.5/LICENSE
 
 MIT License
 
@@ -1135,8 +1135,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Hermes 250829098.0.17
-hermes-hermes-v250829098.0.17/tools/hermes-parser/js/babel-plugin-syntax-hermes-parser/LICENSE
+Hermes 260318099.0.5
+hermes-hermes-v260318099.0.5/tools/hermes-parser/js/babel-plugin-syntax-hermes-parser/LICENSE
 
 MIT License
 
@@ -1160,8 +1160,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Hermes 250829098.0.17
-hermes-hermes-v250829098.0.17/tools/hermes-parser/js/flow-api-translator/LICENSE
+Hermes 260318099.0.5
+hermes-hermes-v260318099.0.5/tools/hermes-parser/js/flow-api-translator/LICENSE
 
 MIT License
 
@@ -1185,8 +1185,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Hermes 250829098.0.17
-hermes-hermes-v250829098.0.17/tools/hermes-parser/js/hermes-eslint/LICENSE
+Hermes 260318099.0.5
+hermes-hermes-v260318099.0.5/tools/hermes-parser/js/hermes-eslint/LICENSE
 
 MIT License
 
@@ -1210,8 +1210,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Hermes 250829098.0.17
-hermes-hermes-v250829098.0.17/tools/hermes-parser/js/hermes-estree/LICENSE
+Hermes 260318099.0.5
+hermes-hermes-v260318099.0.5/tools/hermes-parser/js/hermes-estree/LICENSE
 
 MIT License
 
@@ -1235,8 +1235,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Hermes 250829098.0.17
-hermes-hermes-v250829098.0.17/tools/hermes-parser/js/hermes-parser/LICENSE
+Hermes 260318099.0.5
+hermes-hermes-v260318099.0.5/tools/hermes-parser/js/hermes-parser/LICENSE
 
 MIT License
 
@@ -1260,8 +1260,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Hermes 250829098.0.17
-hermes-hermes-v250829098.0.17/tools/hermes-parser/js/hermes-transform/LICENSE
+Hermes 260318099.0.5
+hermes-hermes-v260318099.0.5/tools/hermes-parser/js/hermes-transform/LICENSE
 
 MIT License
 
@@ -1285,8 +1285,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Hermes 250829098.0.17
-hermes-hermes-v250829098.0.17/tools/hermes-parser/js/prettier-plugin-hermes-parser/LICENSE
+Hermes 260318099.0.5
+hermes-hermes-v260318099.0.5/tools/hermes-parser/js/prettier-plugin-hermes-parser/LICENSE
 
 MIT License
 
@@ -1310,8 +1310,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Hermes 250829098.0.17
-hermes-hermes-v250829098.0.17/tools/secdiff/LICENSE
+Hermes 260318099.0.5
+hermes-hermes-v260318099.0.5/tools/secdiff/LICENSE
 
 Copyright 2023 Aakash Patel
 
@@ -1321,8 +1321,8 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-Hermes 250829098.0.17
-hermes-hermes-v250829098.0.17/utils/testsuite/external/LICENSE
+Hermes 260318099.0.5
+hermes-hermes-v260318099.0.5/utils/testsuite/external/LICENSE
 
 The << Software identified by reference to the Ecma Standard* ("Software)">>  is protected by copyright and is being
 made available under the  "BSD License", included below. This Software may be subject to third party rights (rights
@@ -1353,8 +1353,8 @@ DAMAGE.
 
 * Ecma International Standards hereafter means Ecma International Standards as well as Ecma Technical Reports
 
-Fresco 3.6.0
-fresco-3.6.0/LICENSE
+Fresco 3.7.0
+fresco-3.7.0/LICENSE
 
 MIT License
 

@@ -14,7 +14,7 @@ android {
     minSdkVersion rootProject.ext.minSdkVersion
     testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
   }
-  sourceSets.androidTest.assets.srcDir layout.buildDirectory.dir('generated/nappletTestAssets')
+  sourceSets.androidTest.assets.srcDir layout.buildDirectory.dir('generated/nappletTestAssets').get().asFile
 }
 dependencies {
   implementation project(':expo-modules-core')

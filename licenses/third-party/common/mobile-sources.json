@@ -2,22 +2,22 @@
   "components": "Native implementation sources and React Native build dependencies represented by mobile-native.txt.",
   "sources": [
     {
-      "component": "React Native 0.86.3",
-      "url": "https://codeload.github.com/facebook/react-native/tar.gz/refs/tags/v0.86.3",
-      "sha256": "8df6e535d43260b376d73b546eebd9e1eeedeea83861264ca6befa0380ef4d49",
-      "size": 18647959
+      "component": "React Native 0.88.2",
+      "url": "https://codeload.github.com/facebook/react-native/tar.gz/refs/tags/v0.88.2",
+      "sha256": "e04792d8879a755ef4a19bcbfb8799c3091cc7960f91a72d182007c4c9af1b9a",
+      "size": 19913803
     },
     {
-      "component": "Hermes 250829098.0.17",
-      "url": "https://codeload.github.com/facebook/hermes/tar.gz/refs/tags/hermes-v250829098.0.17",
-      "sha256": "37e91915c67ce0c457f69b2de00fcaf28fcf755ab7de6e4f33f1d6ee9efcffed",
-      "size": 22317198
+      "component": "Hermes 260318099.0.5",
+      "url": "https://codeload.github.com/facebook/hermes/tar.gz/refs/tags/hermes-v260318099.0.5",
+      "sha256": "3b40de638bb564005618d2fdadb8c0772358fc132fbf506060275fb3cb8891e3",
+      "size": 23063064
     },
     {
-      "component": "Fresco 3.6.0",
-      "url": "https://codeload.github.com/facebook/fresco/tar.gz/refs/tags/v3.6.0",
-      "sha256": "9de3d9f7c04cf81855c4cf06b932ea233ac80ef4ae4047d16d30f11189784567",
-      "size": 41861397
+      "component": "Fresco 3.7.0",
+      "url": "https://codeload.github.com/facebook/fresco/tar.gz/refs/tags/v3.7.0",
+      "sha256": "941c4aac39e2e9dd1fc0197ec80b37a8a5330bdf7ed6db03c9035e8eff6a6f35",
+      "size": 41958897
     },
     {
       "component": "libavif Android 14d8e3c4",

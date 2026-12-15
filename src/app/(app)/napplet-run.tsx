@@ -1,6 +1,6 @@
 import { fromNapplet } from '@/services/explore/model';
 import { useCallback, useEffect } from 'react';
-import { router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useIsFocused, usePreventRemove } from 'expo-router/react-navigation';
 import { ForwardTargetScreen } from '@/components/share/ForwardTargetScreen';
 import { isPrimaryPaneResetAction } from '@/components/navigation/responsive-stack-router';
@@ -27,7 +27,6 @@ export default function NappletRunScreen() {
   const ownerRunId = params.runId === undefined ? runId : Number(params.runId);
   const ownsRun = ownerRunId === runId;
   const focused = useIsFocused();
-  const navigation = useNavigation();
   const closeShare = useCallback(() => {
     if (accountPubkey && running) nappletService.closeShare(accountPubkey, running.containerId);
   }, [accountPubkey, running]);
@@ -51,9 +50,9 @@ export default function NappletRunScreen() {
       !overlayActive,
     backToApp,
   );
-  usePreventRemove(focused && ownsRun && !!running, ({ data }) => {
+  usePreventRemove(focused && ownsRun && !!running, ({ data, repeat }) => {
     // A primary-pane selection replaces the host page, not the app's history.
-    if (isPrimaryPaneResetAction(data.action)) navigation.dispatch(data.action);
+    if (isPrimaryPaneResetAction(data.action)) repeat();
     else backToApp();
   });
   useFocusEffect(useCallback(() => () => nappletService.stop(ownerRunId), [ownerRunId]));

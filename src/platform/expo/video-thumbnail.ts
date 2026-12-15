@@ -33,7 +33,7 @@ export const videoThumbnailAdapter: VideoThumbnailPort = {
   async generateMetadata(uri, options) {
     const player = createVideoPlayer(null);
     try {
-      // SDK 57 documents replaceAsync as the non-blocking iOS loading path.
+      // SDK 58 documents replaceAsync as the non-blocking iOS loading path.
       await player.replaceAsync(uri);
       const [thumbnail] = await player.generateThumbnailsAsync(0);
       if (!thumbnail) return undefined;

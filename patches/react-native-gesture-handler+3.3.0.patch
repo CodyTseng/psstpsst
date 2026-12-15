@@ -1,0 +1,224 @@
+diff --git a/node_modules/react-native-gesture-handler/apple/Handlers/RNPanHandler.m b/node_modules/react-native-gesture-handler/apple/Handlers/RNPanHandler.m
+index e67d02cf..c8c443d2 100644
+--- a/node_modules/react-native-gesture-handler/apple/Handlers/RNPanHandler.m
++++ b/node_modules/react-native-gesture-handler/apple/Handlers/RNPanHandler.m
+@@ -114,7 +114,7 @@
+ }
+ #endif
+ 
+-- (void)activateAfterLongPress
++- (void)activateAfterLongPressDelay
+ {
+ #if TARGET_OS_OSX
+   _blockAutomaticActivation = NO;
+@@ -163,7 +163,7 @@
+   [self triggerAction];
+ 
+   if (!isnan(_activateAfterLongPress)) {
+-    [self performSelector:@selector(activateAfterLongPress) withObject:nil afterDelay:_activateAfterLongPress];
++    [self performSelector:@selector(activateAfterLongPressDelay) withObject:nil afterDelay:_activateAfterLongPress];
+   }
+ }
+ 
+@@ -302,7 +302,7 @@
+ {
+   [self triggerActionFromReset];
+   [_gestureHandler.pointerTracker reset];
+-  [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(activateAfterLongPress) object:nil];
++  [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(activateAfterLongPressDelay) object:nil];
+ #if TARGET_OS_OSX
+   _blockAutomaticActivation = NO;
+ #endif
+@@ -330,7 +330,7 @@
+ #endif
+   // Apple docs say that 10 units is the default allowable movement for UILongPressGestureRecognizer
+   if (!isnan(_activateAfterLongPress) && trans.x * trans.x + trans.y * trans.y > 100) {
+-    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(activateAfterLongPress) object:nil];
++    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(activateAfterLongPressDelay) object:nil];
+     return YES;
+   }
+ 
+diff --git a/node_modules/react-native-gesture-handler/lib/module/RNGestureHandlerModule.web.js b/node_modules/react-native-gesture-handler/lib/module/RNGestureHandlerModule.web.js
+index 657981df..ab069786 100644
+--- a/node_modules/react-native-gesture-handler/lib/module/RNGestureHandlerModule.web.js
++++ b/node_modules/react-native-gesture-handler/lib/module/RNGestureHandlerModule.web.js
+@@ -24,6 +24,7 @@ export default {
+   attachGestureHandler(handlerTag,
+   // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   newView, actionType, propsRef, hostDetector) {
++    if (!NodeManager.hasHandler(handlerTag)) return;
+     if (!(newView instanceof Element || newView instanceof React.Component)) {
+       shouldPreventDrop = true;
+       const handler = NodeManager.getHandler(handlerTag);
+@@ -42,9 +43,11 @@ export default {
+     NodeManager.detachGestureHandler(handlerTag, hostDetector);
+   },
+   setGestureHandlerConfig(handlerTag, newConfig) {
++    if (!NodeManager.hasHandler(handlerTag)) return;
+     NodeManager.getHandler(handlerTag).setGestureConfig(newConfig);
+   },
+   updateGestureHandlerConfig(handlerTag, newConfig) {
++    if (!NodeManager.hasHandler(handlerTag)) return;
+     NodeManager.getHandler(handlerTag).updateGestureConfig(newConfig);
+   },
+   getGestureHandlerNode(handlerTag) {
+diff --git a/node_modules/react-native-gesture-handler/lib/module/handlers/gestures/gestureStateManager.web.js b/node_modules/react-native-gesture-handler/lib/module/handlers/gestures/gestureStateManager.web.js
+index 76b9ed7d..5505672b 100644
+--- a/node_modules/react-native-gesture-handler/lib/module/handlers/gestures/gestureStateManager.web.js
++++ b/node_modules/react-native-gesture-handler/lib/module/handlers/gestures/gestureStateManager.web.js
+@@ -12,9 +12,11 @@ export const GestureStateManager = {
+     return {
+       handlerTag,
+       begin: () => {
++        if (!NodeManager.hasHandler(handlerTag)) return;
+         NodeManager.getHandler(handlerTag).begin();
+       },
+       activate: () => {
++        if (!NodeManager.hasHandler(handlerTag)) return;
+         const handler = NodeManager.getHandler(handlerTag);
+ 
+         // Force going from UNDETERMINED to ACTIVE through BEGAN to preserve
+@@ -25,9 +27,11 @@ export const GestureStateManager = {
+         handler.activate(true);
+       },
+       fail: () => {
++        if (!NodeManager.hasHandler(handlerTag)) return;
+         NodeManager.getHandler(handlerTag).fail();
+       },
+       end: () => {
++        if (!NodeManager.hasHandler(handlerTag)) return;
+         NodeManager.getHandler(handlerTag).end();
+       }
+     };
+diff --git a/node_modules/react-native-gesture-handler/src/RNGestureHandlerModule.web.ts b/node_modules/react-native-gesture-handler/src/RNGestureHandlerModule.web.ts
+index a82cddc9..2e7cc7c6 100644
+--- a/node_modules/react-native-gesture-handler/src/RNGestureHandlerModule.web.ts
++++ b/node_modules/react-native-gesture-handler/src/RNGestureHandlerModule.web.ts
+@@ -42,6 +42,7 @@ export default {
+     propsRef: React.RefObject<PropsRef>,
+     hostDetector?: HostDetector | null
+   ) {
++    if (!NodeManager.hasHandler(handlerTag)) return;
+     if (!(newView instanceof Element || newView instanceof React.Component)) {
+       shouldPreventDrop = true;
+ 
+@@ -71,9 +72,11 @@ export default {
+     NodeManager.detachGestureHandler(handlerTag, hostDetector);
+   },
+   setGestureHandlerConfig(handlerTag: number, newConfig: Config) {
++    if (!NodeManager.hasHandler(handlerTag)) return;
+     NodeManager.getHandler(handlerTag).setGestureConfig(newConfig);
+   },
+   updateGestureHandlerConfig(handlerTag: number, newConfig: Partial<Config>) {
++    if (!NodeManager.hasHandler(handlerTag)) return;
+     NodeManager.getHandler(handlerTag).updateGestureConfig(newConfig);
+   },
+   getGestureHandlerNode(handlerTag: number) {
+diff --git a/node_modules/react-native-gesture-handler/src/handlers/gestures/gestureStateManager.web.ts b/node_modules/react-native-gesture-handler/src/handlers/gestures/gestureStateManager.web.ts
+index a2f79d5c..91d27e61 100644
+--- a/node_modules/react-native-gesture-handler/src/handlers/gestures/gestureStateManager.web.ts
++++ b/node_modules/react-native-gesture-handler/src/handlers/gestures/gestureStateManager.web.ts
+@@ -19,10 +19,12 @@ export const GestureStateManager = {
+       handlerTag,
+ 
+       begin: () => {
++        if (!NodeManager.hasHandler(handlerTag)) return;
+         NodeManager.getHandler(handlerTag).begin();
+       },
+ 
+       activate: () => {
++        if (!NodeManager.hasHandler(handlerTag)) return;
+         const handler = NodeManager.getHandler(handlerTag);
+ 
+         // Force going from UNDETERMINED to ACTIVE through BEGAN to preserve
+@@ -35,10 +37,12 @@ export const GestureStateManager = {
+       },
+ 
+       fail: () => {
++        if (!NodeManager.hasHandler(handlerTag)) return;
+         NodeManager.getHandler(handlerTag).fail();
+       },
+ 
+       end: () => {
++        if (!NodeManager.hasHandler(handlerTag)) return;
+         NodeManager.getHandler(handlerTag).end();
+       },
+     };
+diff --git a/node_modules/react-native-gesture-handler/src/components/ReanimatedSwipeable/ReanimatedSwipeable.tsx b/node_modules/react-native-gesture-handler/src/components/ReanimatedSwipeable/ReanimatedSwipeable.tsx
+index b62da83..0e4bfbd 100644
+--- a/node_modules/react-native-gesture-handler/src/components/ReanimatedSwipeable/ReanimatedSwipeable.tsx
++++ b/node_modules/react-native-gesture-handler/src/components/ReanimatedSwipeable/ReanimatedSwipeable.tsx
+@@ -91,6 +91,7 @@ const Swipeable = (props: SwipeableProps) => {
+     requireToFail,
+     block,
+     hitSlop,
++    failOffsetY,
+     ...remainingProps
+   } = props;
+ 
+@@ -610,6 +611,7 @@ const Swipeable = (props: SwipeableProps) => {
+       requireToFail,
+       block,
+       hitSlop: hitSlop,
++      failOffsetY,
+       onActivate: updateElementWidths,
+       onUpdate: handleUpdate,
+       onDeactivate: handleRelease,
+@@ -625,6 +627,7 @@ const Swipeable = (props: SwipeableProps) => {
+       handleRelease,
+       handleUpdate,
+       hitSlop,
++      failOffsetY,
+       requireToFail,
+       simultaneousWith,
+       updateElementWidths,
+diff --git a/node_modules/react-native-gesture-handler/src/components/ReanimatedSwipeable/ReanimatedSwipeableProps.ts b/node_modules/react-native-gesture-handler/src/components/ReanimatedSwipeable/ReanimatedSwipeableProps.ts
+index 1e1246f..3568584 100644
+--- a/node_modules/react-native-gesture-handler/src/components/ReanimatedSwipeable/ReanimatedSwipeableProps.ts
++++ b/node_modules/react-native-gesture-handler/src/components/ReanimatedSwipeable/ReanimatedSwipeableProps.ts
+@@ -196,6 +196,7 @@ export type SwipeableProps = {
+    * The horizontal offset from the starting point required to trigger a left-swipe gesture. Defaults to -10.
+    */
+   dragOffsetFromRight?: number;
++  failOffsetY?: [number, number];
+ }>;
+ 
+ export interface SwipeableMethods {
+diff --git a/node_modules/react-native-gesture-handler/lib/module/components/ReanimatedSwipeable/ReanimatedSwipeable.js b/node_modules/react-native-gesture-handler/lib/module/components/ReanimatedSwipeable/ReanimatedSwipeable.js
+index 5f2f759..1558bc8 100644
+--- a/node_modules/react-native-gesture-handler/lib/module/components/ReanimatedSwipeable/ReanimatedSwipeable.js
++++ b/node_modules/react-native-gesture-handler/lib/module/components/ReanimatedSwipeable/ReanimatedSwipeable.js
+@@ -56,6 +56,7 @@ const Swipeable = props => {
+     requireToFail,
+     block,
+     hitSlop,
++    failOffsetY,
+     ...remainingProps
+   } = props;
+   const onSwipeableOpenStartDrag = useEventCallback(onSwipeableOpenStartDragProp);
+@@ -344,11 +345,12 @@ const Swipeable = props => {
+     requireToFail,
+     block,
+     hitSlop: hitSlop,
++      failOffsetY,
+     onActivate: updateElementWidths,
+     onUpdate: handleUpdate,
+     onDeactivate: handleRelease,
+     onFinalize: handleFinalize
+-  }), [block, dragOffsetFromLeft, dragOffsetFromRight, enableTrackpadTwoFingerGesture, enabled, handleFinalize, handleRelease, handleUpdate, hitSlop, requireToFail, simultaneousWith, updateElementWidths]);
++  }), [block, dragOffsetFromLeft, dragOffsetFromRight, enableTrackpadTwoFingerGesture, enabled, handleFinalize, handleRelease, handleUpdate, hitSlop, failOffsetY, requireToFail, simultaneousWith, updateElementWidths]);
+   const panGesture = usePanGesture(panConfig);
+   useImperativeHandle(ref, () => swipeableMethods, [swipeableMethods]);
+   const animatedStyle = useAnimatedStyle(() => ({
+diff --git a/node_modules/react-native-gesture-handler/lib/typescript/components/ReanimatedSwipeable/ReanimatedSwipeableProps.d.ts b/node_modules/react-native-gesture-handler/lib/typescript/components/ReanimatedSwipeable/ReanimatedSwipeableProps.d.ts
+index e97b6db..b6964c1 100644
+--- a/node_modules/react-native-gesture-handler/lib/typescript/components/ReanimatedSwipeable/ReanimatedSwipeableProps.d.ts
++++ b/node_modules/react-native-gesture-handler/lib/typescript/components/ReanimatedSwipeable/ReanimatedSwipeableProps.d.ts
+@@ -150,6 +150,7 @@ export type SwipeableProps = {
+      * The horizontal offset from the starting point required to trigger a left-swipe gesture. Defaults to -10.
+      */
+     dragOffsetFromRight?: number;
++    failOffsetY?: [number, number];
+ }>;
+ export interface SwipeableMethods {
+     close: () => void;

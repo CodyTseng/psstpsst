@@ -9,7 +9,13 @@ import { BlurTargetView } from 'expo-blur';
 import * as DocumentPicker from 'expo-document-picker';
 import { Image as ExpoImage } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { router, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
+import {
+  router,
+  useIsFocused,
+  useLocalSearchParams,
+  useNavigation,
+  usePreventRemove,
+} from 'expo-router';
 import { Reply } from '@solar-icons/react-native/category/arrows-action/Linear/Reply';
 import RotateCw from 'lucide-react-native/icons/rotate-cw';
 import Trash2 from 'lucide-react-native/icons/trash-2';
@@ -526,7 +532,8 @@ export default function ChatPageRuntime() {
   const relationshipBarVisible = relationship === 'stranger' || relationship === 'blocked';
   const titleClearance = headerHeight + insets.top;
   const [contactPromptHeight, setContactPromptHeight] = useState(contactPromptMinHeight);
-  const graduatedHereRef = useRef(false);
+  const [graduatedKey, setGraduatedKey] = useState<string | null>(null);
+  const [returnToInbox, setReturnToInbox] = useState(false);
   const relationshipMutationRef = useRef(0);
   // The real cached chat chrome is interactive from the first runtime commit.
   // Live subscriptions and secondary local reads join only after the native
@@ -625,10 +632,6 @@ export default function ChatPageRuntime() {
     return () => cancelIdleCallback(idleHandle);
   }, [liveDataReady]);
 
-  useEffect(() => {
-    graduatedHereRef.current = false;
-  }, [conversationKey]);
-
   // Exclude this conversation from the unread aggregate before the deferred
   // mark-read write. The header can use the inbox snapshot in the meantime.
   useEffect(() => {
@@ -642,16 +645,21 @@ export default function ChatPageRuntime() {
     return watchReactionPreviewWhileViewing(accountPubkey, conversationKey);
   }, [accountPubkey, conversationKey, routeActive]);
 
+  usePreventRemove(
+    params.from === 'requests' && graduatedKey === conversationKey,
+    ({ data, repeat }) => {
+      setGraduatedKey(null);
+      if (data.action.type !== 'GO_BACK') return repeat();
+      setReturnToInbox(true);
+    },
+  );
+
+  // Dispatch after the screen has released Expo Router's removal guard.
   useEffect(() => {
-    if (params.from !== 'requests') return;
-    const sub = navigation.addListener('beforeRemove', (event) => {
-      if (!graduatedHereRef.current || event.data.action.type !== 'GO_BACK') return;
-      event.preventDefault();
-      router.dismissAll();
-      router.navigate('/');
-    });
-    return sub;
-  }, [navigation, params.from]);
+    if (!returnToInbox) return;
+    router.dismissAll();
+    router.navigate('/');
+  }, [returnToInbox]);
 
   const runRelationshipMutation = useCallback(
     (next: PeerRelationship, mutation: () => Promise<void>) => {
@@ -667,11 +675,11 @@ export default function ChatPageRuntime() {
 
   const handleAddContact = useCallback(() => {
     if (!accountPubkey || !peerPubkey) return;
-    graduatedHereRef.current = true;
+    setGraduatedKey(conversationKey);
     runRelationshipMutation('contact', () =>
       addContact(accountPubkey, peerPubkey, { source: 'manual' }),
     );
-  }, [accountPubkey, peerPubkey, runRelationshipMutation]);
+  }, [accountPubkey, conversationKey, peerPubkey, runRelationshipMutation]);
 
   const handleBlock = useCallback(() => {
     if (!accountPubkey || !peerPubkey) return;
@@ -715,8 +723,8 @@ export default function ChatPageRuntime() {
   );
 
   const handleGraduate = useCallback(() => {
-    graduatedHereRef.current = true;
-  }, []);
+    setGraduatedKey(conversationKey);
+  }, [conversationKey]);
 
   const handleManualReconnect = useCallback(async () => {
     if (!isProximity || !accountPubkey || !conversationKey || manualReconnectPending) return;

@@ -56,7 +56,7 @@ enum { UIGestureRecognizerStateBegan = 1, RNGestureHandlerStateActive = 4 };
 @implementation Handler
 - (void)handleGesture:(id)gesture inState:(int)state {}
 @end
-@interface Probe : NSObject { Handler *_gestureHandler; }
+@interface Probe : NSObject { Handler *_gestureHandler; BOOL _blockAutomaticActivation; }
 ${property}
 @property NSInteger state;
 - (void)schedule;

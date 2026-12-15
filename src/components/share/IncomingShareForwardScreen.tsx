@@ -65,10 +65,10 @@ export function IncomingShareForwardScreen() {
     else router.replace('/');
   }, []);
 
-  useEffect(
-    () => navigation.addListener('beforeRemove', clearIncomingShare),
-    [clearIncomingShare, navigation],
-  );
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('removed', clearIncomingShare);
+    return () => queueMicrotask(unsubscribe);
+  }, [clearIncomingShare, navigation]);
 
   useEffect(() => {
     if (isResolving || alertShown.current || sending || stagingImport) return;

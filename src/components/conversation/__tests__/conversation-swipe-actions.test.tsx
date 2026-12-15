@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
-import { Swipeable } from 'react-native-gesture-handler';
+import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { conversationRowTextInset, spacing } from '@/theme';
 
@@ -114,7 +114,7 @@ jest.mock('react-native-reanimated', () => {
     __esModule: true,
   };
 });
-jest.mock('react-native-gesture-handler', () => {
+jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
   const React = jest.requireActual<typeof import('react')>('react');
   class MockSwipeable extends React.Component<{
     children: React.ReactNode;
@@ -132,7 +132,7 @@ jest.mock('react-native-gesture-handler', () => {
       );
     }
   }
-  return { Swipeable: MockSwipeable };
+  return { __esModule: true, default: MockSwipeable };
 });
 
 describe('conversation swipe actions', () => {
@@ -549,7 +549,7 @@ describe('conversation swipe actions', () => {
     act(() => {
       swipeable().props.onSwipeableWillOpen('right');
       button('conversations.delete')!.props.onPress();
-      finishPrevious('right', previousInstance);
+      finishPrevious('right');
     });
     expect(button('conversations.confirm_delete')).toBeDefined();
     expect(onDelete).not.toHaveBeenCalled();
@@ -571,7 +571,7 @@ describe('conversation swipe actions', () => {
     expect(button('conversations.confirm_delete')).toBeDefined();
     expect(onDelete).not.toHaveBeenCalled();
     act(() => {
-      current.props.onSwipeableClose('right', current.instance);
+      current.props.onSwipeableClose('right');
     });
     expect(button('conversations.confirm_delete')).toBeUndefined();
     expect(button('conversations.delete')).toBeDefined();

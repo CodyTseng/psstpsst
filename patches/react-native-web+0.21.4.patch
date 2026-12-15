@@ -1,0 +1,123 @@
+diff --git a/node_modules/react-native-web/src/vendor/react-native/VirtualizedList/index.js b/node_modules/react-native-web/src/vendor/react-native/VirtualizedList/index.js
+index 97c817f0..9d1eec28 100644
+--- a/node_modules/react-native-web/src/vendor/react-native/VirtualizedList/index.js
++++ b/node_modules/react-native-web/src/vendor/react-native/VirtualizedList/index.js
+@@ -461,6 +461,7 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
+       const delta = this.props.horizontal
+         ? ev.deltaX || ev.wheelDeltaX
+         : ev.deltaY || ev.wheelDeltaY;
++      if (!Number.isFinite(delta) || delta === 0) return;
+       let leftoverDelta = delta;
+       if (isEventTargetScrollable) {
+         leftoverDelta = delta < 0
+@@ -476,9 +477,9 @@ class VirtualizedList extends StateSafePureComponent<Props, State> {
+           const nextScrollLeft = node.scrollLeft - leftoverDelta;
+           node.scrollLeft = !this.props.getItemLayout ? Math.min(nextScrollLeft, this._totalCellLength) : nextScrollLeft;
+         } else {
+-          ev.target.scrollTop += targetDelta;
+-          const nextScrollTop = node.scrollTop - leftoverDelta;
+-          node.scrollTop = !this.props.getItemLayout ? Math.min(nextScrollTop, this._totalCellLength) : nextScrollTop;
++          if (ev.target !== node) ev.target.scrollTop += targetDelta;
++          const nextScrollTop = node.scrollTop - (ev.target === node ? delta : leftoverDelta);
++          node.scrollTop = Math.max(0, Math.min(nextScrollTop, node.scrollHeight - node.clientHeight));
+         }
+         ev.preventDefault();
+       }
+diff --git a/node_modules/react-native-web/dist/vendor/react-native/VirtualizedList/index.js b/node_modules/react-native-web/dist/vendor/react-native/VirtualizedList/index.js
+index 7aa9b5ad..090af4bd 100644
+--- a/node_modules/react-native-web/dist/vendor/react-native/VirtualizedList/index.js
++++ b/node_modules/react-native-web/dist/vendor/react-native/VirtualizedList/index.js
+@@ -718,6 +718,7 @@ class VirtualizedList extends StateSafePureComponent {
+       var clientLength = this.props.horizontal ? ev.target.clientWidth : ev.target.clientHeight;
+       var isEventTargetScrollable = scrollLength > clientLength;
+       var delta = this.props.horizontal ? ev.deltaX || ev.wheelDeltaX : ev.deltaY || ev.wheelDeltaY;
++      if (!Number.isFinite(delta) || delta === 0) return;
+       var leftoverDelta = delta;
+       if (isEventTargetScrollable) {
+         leftoverDelta = delta < 0 ? Math.min(delta + scrollOffset, 0) : Math.max(delta - (scrollLength - clientLength - scrollOffset), 0);
+@@ -730,9 +731,9 @@ class VirtualizedList extends StateSafePureComponent {
+           var nextScrollLeft = node.scrollLeft - leftoverDelta;
+           node.scrollLeft = !this.props.getItemLayout ? Math.min(nextScrollLeft, this._totalCellLength) : nextScrollLeft;
+         } else {
+-          ev.target.scrollTop += targetDelta;
+-          var nextScrollTop = node.scrollTop - leftoverDelta;
+-          node.scrollTop = !this.props.getItemLayout ? Math.min(nextScrollTop, this._totalCellLength) : nextScrollTop;
++          if (ev.target !== node) ev.target.scrollTop += targetDelta;
++          var nextScrollTop = node.scrollTop - (ev.target === node ? delta : leftoverDelta);
++          node.scrollTop = Math.max(0, Math.min(nextScrollTop, node.scrollHeight - node.clientHeight));
+         }
+         ev.preventDefault();
+       }
+diff --git a/node_modules/react-native-web/dist/cjs/vendor/react-native/VirtualizedList/index.js b/node_modules/react-native-web/dist/cjs/vendor/react-native/VirtualizedList/index.js
+index f58fbe91..53e19366 100644
+--- a/node_modules/react-native-web/dist/cjs/vendor/react-native/VirtualizedList/index.js
++++ b/node_modules/react-native-web/dist/cjs/vendor/react-native/VirtualizedList/index.js
+@@ -724,6 +724,7 @@ class VirtualizedList extends _StateSafePureComponent.default {
+       var clientLength = this.props.horizontal ? ev.target.clientWidth : ev.target.clientHeight;
+       var isEventTargetScrollable = scrollLength > clientLength;
+       var delta = this.props.horizontal ? ev.deltaX || ev.wheelDeltaX : ev.deltaY || ev.wheelDeltaY;
++      if (!Number.isFinite(delta) || delta === 0) return;
+       var leftoverDelta = delta;
+       if (isEventTargetScrollable) {
+         leftoverDelta = delta < 0 ? Math.min(delta + scrollOffset, 0) : Math.max(delta - (scrollLength - clientLength - scrollOffset), 0);
+@@ -736,9 +737,9 @@ class VirtualizedList extends _StateSafePureComponent.default {
+           var nextScrollLeft = node.scrollLeft - leftoverDelta;
+           node.scrollLeft = !this.props.getItemLayout ? Math.min(nextScrollLeft, this._totalCellLength) : nextScrollLeft;
+         } else {
+-          ev.target.scrollTop += targetDelta;
+-          var nextScrollTop = node.scrollTop - leftoverDelta;
+-          node.scrollTop = !this.props.getItemLayout ? Math.min(nextScrollTop, this._totalCellLength) : nextScrollTop;
++          if (ev.target !== node) ev.target.scrollTop += targetDelta;
++          var nextScrollTop = node.scrollTop - (ev.target === node ? delta : leftoverDelta);
++          node.scrollTop = Math.max(0, Math.min(nextScrollTop, node.scrollHeight - node.clientHeight));
+         }
+         ev.preventDefault();
+       }
+diff --git a/node_modules/react-native-web/src/modules/useResponderEvents/ResponderSystem.js b/node_modules/react-native-web/src/modules/useResponderEvents/ResponderSystem.js
+index 6b6c4da0..53e62079 100644
+--- a/node_modules/react-native-web/src/modules/useResponderEvents/ResponderSystem.js
++++ b/node_modules/react-native-web/src/modules/useResponderEvents/ResponderSystem.js
+@@ -290,6 +290,11 @@ function eventListener(domEvent: any) {
+     return;
+   }
+ 
++  // A secondary release or a release without a tracked press has no responder gesture to end.
++  if (eventType === 'mouseup' && (domEvent.button !== 0 || trackedTouchCount === 0)) {
++    return;
++  }
++
+   const isStartEvent = isStartish(eventType) && isPrimaryPointerDown(domEvent);
+   const isMoveEvent = isMoveish(eventType);
+   const isEndEvent = isEndish(eventType);
+diff --git a/node_modules/react-native-web/dist/modules/useResponderEvents/ResponderSystem.js b/node_modules/react-native-web/dist/modules/useResponderEvents/ResponderSystem.js
+index 0aec2d67..f3cadfcb 100644
+--- a/node_modules/react-native-web/dist/modules/useResponderEvents/ResponderSystem.js
++++ b/node_modules/react-native-web/dist/modules/useResponderEvents/ResponderSystem.js
+@@ -225,6 +225,11 @@ function eventListener(domEvent) {
+     }
+     return;
+   }
++  // A secondary release or a release without a tracked press has no responder gesture to end.
++  if (eventType === 'mouseup' && (domEvent.button !== 0 || trackedTouchCount === 0)) {
++    return;
++  }
++
+   var isStartEvent = isStartish(eventType) && isPrimaryPointerDown(domEvent);
+   var isMoveEvent = isMoveish(eventType);
+   var isEndEvent = isEndish(eventType);
+diff --git a/node_modules/react-native-web/dist/cjs/modules/useResponderEvents/ResponderSystem.js b/node_modules/react-native-web/dist/cjs/modules/useResponderEvents/ResponderSystem.js
+index dd697f33..55dc1b59 100644
+--- a/node_modules/react-native-web/dist/cjs/modules/useResponderEvents/ResponderSystem.js
++++ b/node_modules/react-native-web/dist/cjs/modules/useResponderEvents/ResponderSystem.js
+@@ -233,6 +233,11 @@ function eventListener(domEvent) {
+     }
+     return;
+   }
++  // A secondary release or a release without a tracked press has no responder gesture to end.
++  if (eventType === 'mouseup' && (domEvent.button !== 0 || trackedTouchCount === 0)) {
++    return;
++  }
++
+   var isStartEvent = (0, _ResponderEventTypes.isStartish)(eventType) && (0, _utils.isPrimaryPointerDown)(domEvent);
+   var isMoveEvent = (0, _ResponderEventTypes.isMoveish)(eventType);
+   var isEndEvent = (0, _ResponderEventTypes.isEndish)(eventType);

@@ -24,7 +24,7 @@ const prefixes = [
 ];
 
 test('both native SecureStore bridges block every credential namespace in every public entry point', async () => {
-  const patch = await readFile('patches/expo-secure-store+57.0.4.patch', 'utf8');
+  const patch = await readFile('patches/expo-secure-store+58.0.4.patch', 'utf8');
   for (const [platform, file] of Object.entries(files)) {
     const source = await readFile(file, 'utf8');
     const guard = source.match(

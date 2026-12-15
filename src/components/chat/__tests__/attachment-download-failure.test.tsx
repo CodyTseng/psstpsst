@@ -90,7 +90,7 @@ jest.mock('lucide-react-native/icons/download', () => ({ __esModule: true, defau
 jest.mock('../AttachmentTransferProgress', () => ({ AttachmentTransferProgress: () => null }));
 jest.mock('../VoiceWaveform', () => ({ VoiceWaveform: () => null }));
 jest.mock('expo-image', () => ({ Image: () => null }));
-jest.mock('expo', () => ({ useEvent: () => ({ status: 'idle' }) }));
+jest.mock('expo', () => ({ ...jest.requireActual('expo'), useEvent: () => ({ status: 'idle' }) }));
 jest.mock('expo-video', () => ({
   useVideoPlayer: () => ({ status: 'idle', play: jest.fn() }),
   VideoView: () => null,

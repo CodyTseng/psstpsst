@@ -11,6 +11,7 @@ import {
   memo,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -29,7 +30,7 @@ import {
   InteractivePressable as Pressable,
   isInteractiveHovered,
 } from '@/components/common/InteractivePressable';
-import { Swipeable } from 'react-native-gesture-handler';
+import Swipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, {
   interpolate,
   useAnimatedStyle,
@@ -428,7 +429,15 @@ function ConversationListItemBase({
     (peerContact?.accountPubkey === accountPubkey && peerContact.pubkey === counterpartyPubkey);
   const petname = !resolved && hasSnapshot ? peerContact?.petname : contact?.petname;
   const blocked = useIsBlocked(accountPubkey, counterpartyPubkey ?? '', liveDataEnabled) === true;
-  const swipeableRef = useRef<Swipeable>(null);
+  const swipeableRef = useRef<SwipeableMethods>(null);
+  // Completion callbacks from a replaced row can arrive after its successor opens.
+  const mountedRevision = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    mountedRevision.current = swipe.revision;
+    return () => {
+      mountedRevision.current = null;
+    };
+  }, [swipe.revision]);
   const suppressDesktopSwipeReleaseRef = useRef(false);
   const openingRef = useRef(false);
   const openingResetFrameRef = useRef<number | null>(null);
@@ -436,7 +445,7 @@ function ConversationListItemBase({
   // identity checks hold across re-renders.
   const closeSwipe = useCallback(() => swipeableRef.current?.close(), []);
   const attachSwipeable = useCallback(
-    (instance: Swipeable | null) => {
+    (instance: SwipeableMethods | null) => {
       swipeableRef.current = instance;
       if (!instance) return;
       return () => {
@@ -627,9 +636,6 @@ function ConversationListItemBase({
     <Swipeable
       key={swipe.revision}
       ref={attachSwipeable}
-      // RN Web has no native animated module; run the swipe on the JS
-      // driver there so Animated stops warning about `useNativeDriver`.
-      useNativeAnimations={Platform.OS !== 'web'}
       // RNGH uses physical action positions and reads native I18nManager
       // for its layout. On web the locale direction only exists in the UI.
       containerStyle={webRTL ? styles.physicalSwipeLayout : undefined}
@@ -638,8 +644,8 @@ function ConversationListItemBase({
       renderRightActions={isRTL ? renderLeftActions : renderRightActions}
       // Let the vertical list claim ordinary diagonal drags before a row can
       // activate. The default 10pt offset is too easy to cross while scrolling.
-      dragOffsetFromLeftEdge={SWIPE_ACTIVATION_DISTANCE}
-      dragOffsetFromRightEdge={SWIPE_ACTIVATION_DISTANCE}
+      dragOffsetFromLeft={SWIPE_ACTIVATION_DISTANCE}
+      dragOffsetFromRight={-SWIPE_ACTIVATION_DISTANCE}
       failOffsetY={[-SWIPE_VERTICAL_FAILURE_DISTANCE, SWIPE_VERTICAL_FAILURE_DISTANCE]}
       leftThreshold={40}
       rightThreshold={40}
@@ -659,14 +665,14 @@ function ConversationListItemBase({
       onSwipeableWillOpen={() => registerOpenSwipeable(closeSwipe)}
       onSwipeableOpenStartDrag={startSwipeDrag}
       onSwipeableCloseStartDrag={startSwipeDrag}
-      onSwipeableOpen={(_, instance) => {
-        if (swipeableRef.current !== instance) return;
+      onSwipeableOpen={() => {
+        if (mountedRevision.current !== swipe.revision) return;
         suppressDesktopSwipeReleaseRef.current = false;
       }}
       // Sliding the row back (or any close) cancels a pending delete-confirm and
       // drops this row from the registry (iff it's the tracked one).
-      onSwipeableClose={(_, instance) => {
-        if (swipeableRef.current !== instance) return;
+      onSwipeableClose={() => {
+        if (mountedRevision.current !== swipe.revision) return;
         setSwipe({ ...swipe, active: false, confirming: false });
         clearOpenSwipeable(closeSwipe);
         suppressDesktopSwipeReleaseRef.current = false;

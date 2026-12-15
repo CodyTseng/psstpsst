@@ -388,14 +388,14 @@ private func requireNoiseSuccess(_ error: Int32) throws {
 }
 
 private final class NoiseException: Exception, @unchecked Sendable {
-  private let message: String
+  private let detail: String
 
   init(_ message: String) {
-    self.message = message
+    self.detail = message
     super.init()
   }
 
-  override var reason: String { message }
+  override var reason: String { detail }
 }
 
 private extension NSLock {

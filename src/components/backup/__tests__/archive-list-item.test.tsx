@@ -20,6 +20,7 @@ jest.mock(
   () => ({ TrashBinTrash: () => null }),
   { virtual: true },
 );
+jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => 'Swipeable');
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));

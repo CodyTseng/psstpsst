@@ -1,4 +1,4 @@
-import { NativeTabs } from 'expo-router/unstable-native-tabs';
+import { NativeTabs } from 'expo-router/native-tabs';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 import { AppTabs } from '../AppTabs.ios';
@@ -8,7 +8,7 @@ let mockPicture: string | null = 'https://example.com/old.png';
 let mockScreenshotPreviewEnabled = false;
 let mockBadges = { displayedTotalUnread: 0, quietRequests: false, unreadRequests: 0 };
 
-jest.mock('expo-router/unstable-native-tabs', () => {
+jest.mock('expo-router/native-tabs', () => {
   const pass = ({ children }: { children: React.ReactNode }) => children;
   const Trigger = Object.assign(pass, { Icon: () => null, Label: () => null, Badge: () => null });
   return {

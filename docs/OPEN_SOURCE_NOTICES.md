@@ -57,33 +57,11 @@ including when the npm inventory is cached. A new distribution version requires
 reviewing its original notice collection and updating the corresponding snapshot;
 an unreviewed version or changed notice text stops refresh with a targeted error.
 
-`@expo/xcpretty` also omits a standalone license. Its explicit npm override is
-pinned to the reviewed version and archive integrity. The snapshot retains the
-published package metadata and README alongside the previously collected standard
-BSD-3-Clause terms. Those terms are labeled as a reference, not as an original
-upstream copyright notice; the missing notice remains a release-review limitation.
-Other packages without notices still fail collection.
-
-Provenance review for `@expo/xcpretty@4.4.5` (2026-09-12):
-
-- Source: the [versioned npm metadata](https://registry.npmjs.org/@expo%2Fxcpretty/4.4.5)
-  and its [published archive](https://registry.npmjs.org/@expo/xcpretty/-/xcpretty-4.4.5.tgz).
-  The archive matches the SHA-512 integrity pinned in `snapshots.json`; its SHA-256
-  is `309e1bf1d29a7db46c9bd66538ba2b3097b0a9bfd8687328fb47f3b8d01d6ca9`.
-- Published `package.json` declares `BSD-3-Clause` and names Evan Bacon as author.
-  Author metadata does not establish the copyright holder or copyright years.
-  None of the archive's 47 files is a license or notice file. The 15 source files
-  embedded in source maps contain no copyright or license headers.
-- The declared repository is `expo/expo-cli`. Its inspected archived main tree
-  at [`54997b9b1aa66329f91e33e913f98155bcbb2464`](https://github.com/expo/expo-cli/tree/54997b9b1aa66329f91e33e913f98155bcbb2464)
-  references xcpretty as a dependency but contains no xcpretty package source.
-  Published metadata provides no `gitHead` linking this release to a source commit.
-  The repository's general MIT declaration does not resolve the package's BSD notice.
-- Status: the published license identifier is verified; the original copyright
-  notice is unresolved. Close this exception only with an authoritative upstream
-  notice applicable to this version, then replace the reference terms and regenerate
-  the inventory. Passing generation checks verifies integrity and coverage, not
-  resolution of this provenance gap.
+React Native, Metro, Hermes and Flow packages without standalone notices use
+version- and integrity-pinned entries in `snapshots.json`. Verify their license
+and copyright against the matching source before reusing the shared MIT text.
+The debugger frontend ships its own BSD notice. As of 4.4.7, `@expo/xcpretty`
+ships a license file and no longer needs an override.
 
 For native libraries and artwork, refresh the matching upstream version's
 original notice collections, update their hashes and version pins in

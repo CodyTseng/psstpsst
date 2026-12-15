@@ -97,11 +97,12 @@ export default function AddCustomEmojiScreen() {
   usePreventRemove(saving && !saveCompleted, () => undefined);
 
   useEffect(() => {
-    return navigation.addListener('beforeRemove', () => {
+    const unsubscribe = navigation.addListener('removed', () => {
       if (draftRequestId) {
         cancelEmojiDraftRequest(draftRequestId);
       }
     });
+    return () => queueMicrotask(unsubscribe);
   }, [draftRequestId, navigation]);
 
   function beginSave() {

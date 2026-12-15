@@ -13,8 +13,7 @@ import { readChangedApplicationMetadata } from '@/services/explore/application-c
 import { useApplicationWindowActions } from '@/hooks/use-application-window-actions';
 import { ApplicationWindowRoot } from '@/components/napplet/ApplicationWindowRoot';
 import { nappletService } from '@/services/napplet/service';
-// Eagerly evaluate the background-task module so its `defineTask` runs on every
-// bundle load — including a cold launch the OS triggers for the task itself.
+// Desktop defines its polling task here. Android registers the same module earlier in index.ts.
 import '@/services/notifications/background-task';
 
 import { reloadAppAsync } from 'expo';
@@ -56,7 +55,7 @@ import { useAppMigrations } from '@/hooks/use-app-migrations';
 import { useLanguageDirection } from '@/i18n/direction';
 import { configurePlaybackAudio } from '@/lib/audio/audio-mode';
 import { createPerfSpan, profileAsync, startEventLoopLagMonitor } from '@/lib/perf/profiler';
-import { normalizeDesktopDeepLink } from '@/lib/navigation/desktop-deep-link';
+import { openDesktopDeepLink } from '@/components/navigation/open-desktop-deep-link';
 import { IS_ELECTRON } from '@/lib/platform';
 import { platform, type AppStateStatus } from '@/platform';
 import { notificationService } from '@/services/notifications/notification.service';
@@ -325,8 +324,7 @@ function RootLayoutContent() {
     const consume = async () => {
       const value = await platform.deepLink.takePendingUrl();
       if (!active || !value) return;
-      const route = normalizeDesktopDeepLink(value);
-      if (route) router.navigate(route as never);
+      openDesktopDeepLink(value);
     };
     const consumeSafely = () => {
       void consume().catch((error) => {

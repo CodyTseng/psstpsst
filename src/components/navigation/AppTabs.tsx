@@ -1,11 +1,8 @@
 import { Compass as CompassBold } from '@solar-icons/react-native/category/map/Bold/Compass';
 import { Compass as CompassLinear } from '@solar-icons/react-native/category/map/Linear/Compass';
-import { router, Tabs } from 'expo-router';
-import {
-  BottomTabBar,
-  type BottomTabBarProps,
-} from 'expo-router/build/react-navigation/bottom-tabs';
-import { PlatformPressable } from 'expo-router/build/react-navigation/elements';
+import { router } from 'expo-router';
+import { Tabs, BottomTabBar, type BottomTabBarProps } from 'expo-router/js-tabs';
+import { PlatformPressable } from 'expo-router/react-navigation';
 import { ChatRound as ChatRoundBold } from '@solar-icons/react-native/category/messages/Bold/ChatRound';
 import { ChatRound as ChatRoundLinear } from '@solar-icons/react-native/category/messages/Linear/ChatRound';
 import { UserCircle as UserCircleBold } from '@solar-icons/react-native/category/users/Bold/UserCircle';

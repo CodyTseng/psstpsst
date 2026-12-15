@@ -94,21 +94,6 @@ export const responsiveStackRouter: typeof StackRouter = (options) => {
 
   return {
     ...router,
-    getRehydratedState(partialState, routerOptions) {
-      const state = router.getRehydratedState(partialState, routerOptions);
-      if (state.routes.some((route) => route.name === PRIMARY_ROUTE_NAME)) return state;
-
-      const primaryRoute = router
-        .getInitialState(routerOptions)
-        .routes.find((route) => route.name === PRIMARY_ROUTE_NAME);
-      if (!primaryRoute) return state;
-
-      return {
-        ...state,
-        index: state.index + 1,
-        routes: [primaryRoute, ...state.routes],
-      };
-    },
     getStateForAction(state, action, routerOptions) {
       if (isPrimaryPaneResetAction(action)) {
         return router.getStateForAction(
@@ -117,7 +102,9 @@ export const responsiveStackRouter: typeof StackRouter = (options) => {
           routerOptions,
         );
       }
-      if (isDuplicateActivePush(state, action)) return state;
+      if (isDuplicateActivePush(state, action)) {
+        return { state, affectedRouteKey: state.routes[state.index]?.key };
+      }
       return router.getStateForAction(state, action, routerOptions);
     },
     getStateForRouteFocus(state, key) {
