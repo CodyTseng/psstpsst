@@ -15,6 +15,7 @@ import { ChromeBlurTarget } from '@/components/common/ChromeBlurTarget';
 import { FloatingMaterial } from '@/components/common/FloatingMaterial';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { EmojiPickerSheet } from '../EmojiPickerSheet';
+import { UnicodeEmojiPickerPanel } from '../UnicodeEmojiPickerPanel';
 import { EmojiPickerSearchField } from '../emoji-picker-search-field';
 import { EmojiPickerTabs } from '../emoji-picker-tabs';
 import * as platformFlags from '@/lib/platform';
@@ -86,7 +87,7 @@ jest.mock('react-native-reanimated', () => {
     },
     FadeIn: { duration: () => undefined },
     runOnJS: (callback: (...args: unknown[]) => unknown) => callback,
-    useAnimatedScrollHandler: () => jest.fn(),
+    useAnimatedScrollHandler: (handler: unknown) => handler,
     useAnimatedStyle: (factory: () => unknown) => factory(),
     useSharedValue: (value: number) =>
       useRef({
@@ -168,7 +169,14 @@ jest.mock('@/components/common/AppText', () => ({
 jest.mock('@/components/common/Toast', () => ({ Toast: () => null }));
 jest.mock('@/components/common/SheetHeader', () => ({ SheetHeader: () => null }));
 
+// Exercise the app-drawn presenter here. UIKit owns iOS scroll handoff and
+// has separate native presenter coverage.
+jest.mock('@/components/common/BottomSheetSurface', () =>
+  jest.requireActual('@/components/common/BottomSheetSurface.tsx'),
+);
+jest.mock('@/theme/floating-separator', () => ({ useFloatingSeparatorColor: () => '#EEE' }));
 jest.mock('@/theme', () => ({
+  ThemeColorsContext: jest.requireActual('react').createContext(null),
   pointerActionMenuRadius: 20,
   sheetCornerRadius: 28,
   contentWidth: { sheet: 600 },
@@ -178,7 +186,7 @@ jest.mock('@/theme', () => ({
   radius: { lg: 12, md: 8, '2xl': 24 },
   useSurfaceShadow: () => ({}),
   useEffectiveColorScheme: () => 'light',
-  spacing: { sm: 8, md: 12, xl: 20 },
+  spacing: { sm: 8, md: 12, lg: 16, xl: 20 },
   uiDensity: { segmentedControlHeight: 44 },
   useThemeColors: () => ({
     accent: '#000',
@@ -238,6 +246,13 @@ jest.mock('../emoji-picker-tabs', () => ({
 jest.mock('../emoji-picker-search-field', () => ({
   EmojiPickerSearchField: () => null,
 }));
+
+function mockPickerPlatform(os: 'ios' | 'android' | 'web') {
+  jest.replaceProperty(Platform, 'OS', os);
+  jest.replaceProperty(platformFlags, 'IS_IOS', os === 'ios');
+  jest.replaceProperty(platformFlags, 'IS_ANDROID', os === 'android');
+  jest.replaceProperty(platformFlags, 'IS_WEB', os === 'web');
+}
 
 describe('EmojiPickerSheet close navigation', () => {
   let renderer: ReactTestRenderer | null = null;
@@ -441,9 +456,86 @@ describe('EmojiPickerSheet close navigation', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it.each(['ios', 'android'] as const)(
+    'shares the %s category heading style with the inline picker',
+    (platform) => {
+      mockPickerPlatform(platform);
+      jest.replaceProperty(platformFlags, 'IS_ELECTRON', false);
+      const onSelect = jest.fn();
+      const render = (width: number) => (
+        <UnicodeEmojiPickerPanel width={width} bottomInset={98} onSelect={onSelect} />
+      );
+      act(() => {
+        renderer = create(render(382));
+      });
+      const root = renderer!.root;
+      const list = root.findByType(FlatList);
+      const header = list.props.renderItem({ item: list.props.data[0] });
+      const isGlass = platform === 'ios';
+      expect(root.findByType(EmojiPickerTabs).props.showSeparator).toBe(!isGlass);
+      expect(list.props.contentContainerStyle.paddingBottom).toBe(98);
+      expect(StyleSheet.flatten(header.props.style).backgroundColor === undefined).toBe(isGlass);
+      if (isGlass) expect(list.props.stickyHeaderIndices).toBeUndefined();
+      else expect(list.props.stickyHeaderIndices).toContain(0);
+      expect(list.props.data[1].emojis).toHaveLength(7);
+      act(() => {
+        renderer!.update(render(466));
+      });
+      expect(root.findByType(FlatList).props.data[1].emojis).toHaveLength(9);
+    },
+  );
+
+  it('keeps iOS category headings in the scroll flow without an extra separator', () => {
+    jest.useFakeTimers();
+    mockPickerPlatform('ios');
+    jest.replaceProperty(platformFlags, 'IS_ELECTRON', false);
+    act(() => {
+      renderer = create(<EmojiPickerSheet visible onClose={jest.fn()} onSelect={jest.fn()} />);
+    });
+    const root = renderer!.root;
+    act(() => {
+      root.findByType(Modal).props.onShow();
+      jest.runAllTimers();
+    });
+    const list = root.findByType(FlatList);
+    expect(list.props.stickyHeaderIndices).toBeUndefined();
+    expect(list.props.data[0].type).toBe('header');
+    expect(root.findByType(EmojiPickerTabs).props.showSeparator).toBe(false);
+  });
+
+  it('moves the last emoji row and the floating switch together when the sheet inset changes', () => {
+    jest.useFakeTimers();
+    mockPickerPlatform('ios');
+    jest.replaceProperty(platformFlags, 'IS_ELECTRON', false);
+    act(() => {
+      renderer = create(<EmojiPickerSheet visible onClose={jest.fn()} onSelect={jest.fn()} />);
+    });
+    const root = renderer!.root;
+    act(() => {
+      root.findByType(Modal).props.onShow();
+      jest.runAllTimers();
+    });
+    const padding = () =>
+      StyleSheet.flatten(root.findByType(FlatList).props.contentContainerStyle).paddingBottom;
+    const bottom = () => StyleSheet.flatten(root.findByType(SegmentedControl).props.style).bottom;
+    const clearance = padding() - bottom();
+    expect(bottom()).toBe(16);
+    for (const [inset, expected] of [
+      [34, 34],
+      [8, 16],
+      [0, 16],
+    ]) {
+      act(() => {
+        root.findByType(BottomSheet).props.onScrollOverlayInsetChange(inset);
+      });
+      expect(bottom()).toBe(expected);
+      expect(padding()).toBe(clearance + expected);
+    }
+  });
+
   it('restores the Android category list in a fresh native list after clearing search', () => {
     jest.useFakeTimers();
-    jest.replaceProperty(Platform, 'OS', 'android');
+    mockPickerPlatform('android');
     jest.replaceProperty(platformFlags, 'IS_ELECTRON', false);
     mockKeyboardHeight = -300;
     const props = { visible: true, onClose: jest.fn(), onSelect: jest.fn() };
@@ -483,12 +575,15 @@ describe('EmojiPickerSheet close navigation', () => {
 
   it.each([
     ['android', 'unicode'],
+    ['android', 'restored search'],
     ['android', 'custom'],
-    ['ios', 'unicode'],
-    ['ios', 'custom'],
-  ] as const)('lets a fresh downward drag on %s close the %s list', (platform, initialMode) => {
+    ['web', 'unicode'],
+    ['web', 'custom'],
+  ] as const)('lets a fresh downward drag on %s close the %s list', (platform, scenario) => {
+    const restoreSearch = scenario === 'restored search';
+    const initialMode = restoreSearch ? 'unicode' : scenario;
     jest.useFakeTimers();
-    jest.replaceProperty(Platform, 'OS', platform);
+    mockPickerPlatform(platform);
     jest.replaceProperty(platformFlags, 'IS_ELECTRON', false);
     const onClose = jest.fn();
     act(() => {
@@ -507,6 +602,26 @@ describe('EmojiPickerSheet close navigation', () => {
       jest.runAllTimers();
     });
 
+    if (restoreSearch) {
+      act(() => {
+        root.findByType(EmojiPickerSearchField).props.onChangeText('unicorn');
+      });
+      act(() => {
+        jest.advanceTimersByTime(200);
+      });
+      expect(root.findByType(FlatList).props.data).toHaveLength(1);
+      act(() => {
+        root.findByType(SegmentedControl).props.onChange('custom');
+      });
+      act(() => {
+        root.findByType(FlatList).props.onScroll({ contentOffset: { y: 160 } });
+      });
+      act(() => {
+        root.findByType(SegmentedControl).props.onChange('unicode');
+      });
+      expect(root.findByType(EmojiPickerSearchField).props.value).toBe('unicorn');
+    }
+
     const listRegion = root
       .findAllByType(View)
       .find(
@@ -515,7 +630,7 @@ describe('EmojiPickerSheet close navigation', () => {
           view.findAllByType(FlatList).length > 0,
       );
     const gesture = listRegion!.props.gesture;
-    expect(Boolean(gesture.pan)).toBe(platform === 'ios');
+    expect(Boolean(gesture.pan)).toBe(platform !== 'android');
     const pan = (gesture.pan ?? gesture) as TestPan;
     const manager = { fail: jest.fn(), activate: jest.fn() };
     const touch = (absoluteY: number) => ({ allTouches: [{ absoluteX: 100, absoluteY }] });

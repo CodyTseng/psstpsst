@@ -57,6 +57,7 @@ export default function LoginNsec() {
       <AppButton
         label={t('login.nsec.submit')}
         variant="primary"
+        tintedGlass
         loading={loading}
         disabled={!nsec.trim()}
         onPress={submit}

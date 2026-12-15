@@ -38,6 +38,7 @@ function MediaThumbnailBase({ item, size, conversationKey, autoLoad }: Props) {
       focusOrderAt: item.orderAt,
       focusUrl: item.meta.url,
       fromGallery: true,
+      focusIsImage: !item.isVideo,
       preview,
     });
 

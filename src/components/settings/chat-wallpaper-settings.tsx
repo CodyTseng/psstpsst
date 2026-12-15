@@ -189,21 +189,24 @@ export function ChatWallpaperSettings({ scope }: { scope?: WallpaperScope }) {
     void loadWallpaperLibrary();
   }
 
+  const canEdit = library.images.length > 0 || editing;
+  const editAction = {
+    label: t(editing ? 'common.done' : 'common.edit'),
+    disabled: !ready || busy,
+    onPress: () => setEditing((current) => !current),
+  };
   return (
     <AppScreen
       edges={['bottom']}
       floatingHeader={
         <ScreenHeader
           title={t('wallpaper.title')}
+          railItems={
+            canEdit ? [{ ...editAction, symbol: editing ? 'Check' : 'PenNewSquare' }] : undefined
+          }
           right={
-            library.images.length > 0 || editing ? (
-              <AppButton
-                label={t(editing ? 'common.done' : 'common.edit')}
-                variant="floating"
-                labelNumberOfLines={1}
-                disabled={!ready || busy}
-                onPress={() => setEditing((current) => !current)}
-              />
+            canEdit ? (
+              <AppButton {...editAction} variant="floating" labelNumberOfLines={1} />
             ) : undefined
           }
         />

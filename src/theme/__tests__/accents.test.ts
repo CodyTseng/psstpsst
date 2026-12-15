@@ -12,7 +12,7 @@ import {
   selectionMarkerColor,
   serializeAccent,
 } from '../accents';
-import { defaultThemePalettes } from '../palette';
+import { defaultThemePalettes, MATERIAL_TONES } from '../palette';
 
 const luminance = (color: string) =>
   [1, 3, 5].reduce((sum, offset, index) => {
@@ -21,21 +21,45 @@ const luminance = (color: string) =>
     return sum + linear * [0.2126, 0.7152, 0.0722][index];
   }, 0);
 
+function composite(surfaceElevated: string, interactionOverlay: string) {
+  const [r, g, b, alpha] = interactionOverlay.slice(5, -1).split(',').map(Number);
+  return (
+    '#' +
+    [r, g, b]
+      .map((channel, index) => {
+        const start = 1 + index * 2;
+        const base = parseInt(surfaceElevated.slice(start, start + 2), 16);
+        return Math.round(base * (1 - alpha) + channel * alpha)
+          .toString(16)
+          .padStart(2, '0');
+      })
+      .join('')
+  );
+}
+
+it('keeps grouped radio markers visible through the inset and active row fills', () => {
+  for (const mode of ['light', 'dark'] as const) {
+    const { surfaceElevated, insetFill, interactionOverlay } = defaultThemePalettes[mode];
+    for (const surface of [surfaceElevated, MATERIAL_TONES[mode].fill]) {
+      const active = composite(composite(surface, insetFill), interactionOverlay);
+      const backdrop = luminance(active) + 0.05;
+      for (const accent of [
+        ...ACCENT_KEYS.map((key) => ACCENTS[key][mode].accent),
+        '#000000',
+        '#FFFFFF',
+        surface,
+      ]) {
+        const marker = luminance(selectionMarkerColor(accent, surface, insetFill)) + 0.05;
+        expect(Math.max(marker / backdrop, backdrop / marker)).toBeGreaterThanOrEqual(3);
+      }
+    }
+  }
+});
+
 it('keeps selection markers visible on the page and highlighted rows', () => {
   for (const mode of ['light', 'dark'] as const) {
     const { background, surfaceElevated, interactionOverlay } = defaultThemePalettes[mode];
-    const [r, g, b, alpha] = interactionOverlay.slice(5, -1).split(',').map(Number);
-    const activeRow =
-      '#' +
-      [r, g, b]
-        .map((channel, index) => {
-          const start = 1 + index * 2;
-          const base = parseInt(surfaceElevated.slice(start, start + 2), 16);
-          return Math.round(base * (1 - alpha) + channel * alpha)
-            .toString(16)
-            .padStart(2, '0');
-        })
-        .join('');
+    const activeRow = composite(surfaceElevated, interactionOverlay);
     for (const accent of [
       ...ACCENT_KEYS.map((key) => ACCENTS[key][mode].accent),
       background,

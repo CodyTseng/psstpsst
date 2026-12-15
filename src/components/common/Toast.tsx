@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Undo2 from 'lucide-react-native/icons/undo-2';
 import { useTranslation } from 'react-i18next';
-import { AccessibilityInfo, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Reanimated, {
   cancelAnimation,
   Easing,
@@ -20,7 +20,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { AppButton } from '@/components/common/AppButton';
 import { AppText } from '@/components/common/AppText';
 import { FloatingMaterial } from '@/components/common/FloatingMaterial';
-import { useFloatingMaterialBackdropColor } from '@/components/common/FloatingMaterialFallback';
+import { useFloatingMaterialBackdropColor } from '@/theme/floating-material';
 import { DangerCircle } from '@solar-icons/react-native/category/ui/Linear/DangerCircle';
 import { useIsRTL } from '@/i18n/direction';
 import {
@@ -30,7 +30,7 @@ import {
 import { toastKeyboardTranslateY } from '@/lib/layout/toast-keyboard-position';
 import { toastPaneInsets } from '@/lib/layout/toast-pane-position';
 import { isWideLayoutSize } from '@/lib/layout/wide-layout';
-import { IS_ELECTRON } from '@/lib/platform';
+import { IS_ELECTRON, IS_WEB } from '@/lib/platform';
 import {
   UNDO_WINDOW_MS,
   undoPendingConversationDeletion,
@@ -77,16 +77,15 @@ function DeletionAnnouncement({ deadline }: { deadline: number | null }) {
   const announcedDeadline = useRef<number | null>(null);
   const seconds = new Intl.NumberFormat(i18n?.language).format(UNDO_WINDOW_MS / 1000);
   const message = `${t('conversations.delete_countdown', { seconds })}. ${t('conversations.undo_delete')}`;
-  const isWeb = Platform.OS === 'web';
 
   useEffect(() => {
-    if (isWeb || deadline === null || deadline === announcedDeadline.current) return;
+    if (IS_WEB || deadline === null || deadline === announcedDeadline.current) return;
     announcedDeadline.current = deadline;
     AccessibilityInfo.announceForAccessibility(message);
-  }, [deadline, isWeb, message]);
+  }, [deadline, message]);
 
   // Keep the live region mounted so web screen readers catch its text changes.
-  return isWeb ? (
+  return IS_WEB ? (
     <View
       role="status"
       aria-live="polite"
@@ -245,19 +244,16 @@ export function Toast({ managesLifetime = true }: Props = {}) {
   const maxWidth = Math.max(0, tabPaneWidth - tabInsets.left - tabInsets.right);
   const keyboard = useReanimatedKeyboardAnimation();
   const visibility = useSharedValue(0);
-  const animatedStyle = useAnimatedStyle(
-    () => ({
-      opacity: visibility.value,
-      transform: [
-        {
-          translateY:
-            toastKeyboardTranslateY(keyboard.height.value, keyboard.progress.value, insets.bottom) +
-            (1 - visibility.value) * ENTER_OFFSET,
-        },
-      ],
-    }),
-    [insets.bottom],
-  );
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: visibility.value,
+    transform: [
+      {
+        translateY:
+          toastKeyboardTranslateY(keyboard.height.value, keyboard.progress.value, insets.bottom) +
+          (1 - visibility.value) * ENTER_OFFSET,
+      },
+    ],
+  }));
 
   useEffect(() => {
     if (!passiveMessage && !canUndo) return;

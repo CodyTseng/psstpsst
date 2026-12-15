@@ -1,5 +1,5 @@
 import Check from 'lucide-react-native/icons/check';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSheetBottomInset } from '@/components/common/use-sheet-bottom-inset';
 import { iconStrokeWidth } from '@/theme/icons';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -24,15 +24,17 @@ import {
   useApplicationChoices,
   type ApplicationChoiceRequest,
 } from '@/hooks/use-application-choices';
-import { applicationChoiceFooter } from './application-choice-footer';
+import { applicationChoiceFooter, applicationChoiceListEnd } from './application-choice-footer';
+import { useFloatingAccentColor } from '@/theme/floating-material';
 import { spacing, useThemeColors } from '@/theme';
 import { ApplicationListRow } from './ApplicationListRow';
 
 export function DefaultApplicationsPage({ account }: { account: string }) {
   const { t } = useTranslation();
   const c = useThemeColors();
+  const floatingAccent = useFloatingAccentColor();
   const clearance = useScreenHeaderClearance();
-  const bottomInset = useSafeAreaInsets().bottom;
+  const bottomInset = useSheetBottomInset();
   const defaults = useDefaultHandlers(account);
   const request = useMemo<ApplicationChoiceRequest | null>(() => {
     if (!defaults.selected || !defaults.candidates.loaded || defaults.candidates.error) return null;
@@ -114,6 +116,7 @@ export function DefaultApplicationsPage({ account }: { account: string }) {
       />
       <BottomSheet<RuntimePromptChoice>
         visible={!!defaults.selected}
+        dismissOnBackdropPress={!defaults.saving}
         title={t('applications.default_app_title')}
         onClose={() => {
           if (!defaults.saving) defaults.select(null);
@@ -163,11 +166,12 @@ export function DefaultApplicationsPage({ account }: { account: string }) {
           initialNumToRender: 8,
           onEndReached: choices.more,
           onEndReachedThreshold: 0.3,
-          contentContainerStyle: { paddingBottom: Math.max(bottomInset, spacing.lg) },
-          ListFooterComponent:
+          ...applicationChoiceListEnd(
+            bottomInset,
             canBrowse && request
               ? applicationChoiceFooter(choices, t, c.textMuted, { disabled: defaults.saving })
               : null,
+          ),
           ListEmptyComponent: (
             <View style={{ padding: spacing.lg, gap: spacing.md }}>
               {!defaults.candidates.loaded || choices.loading ? (
@@ -199,7 +203,7 @@ export function DefaultApplicationsPage({ account }: { account: string }) {
                     <Check
                       size={spacing.xl}
                       strokeWidth={iconStrokeWidth.default}
-                      color={c.accent}
+                      color={floatingAccent}
                     />
                   ) : null}
                 </View>

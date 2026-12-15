@@ -15,12 +15,11 @@ type ListRowProps = {
 };
 
 const mockBottomSheet = jest.fn((props: BottomSheetProps) => {
-  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
   return (
-    <View>
+    <>
       {props.children}
       {props.fixedFooter}
-    </View>
+    </>
   );
 });
 const mockActionRow = jest.fn((_props: ActionRowProps) => null);
@@ -33,8 +32,7 @@ jest.mock('@/components/common/ActionRow', () => ({
 }));
 jest.mock('@/components/common/AppText', () => ({
   AppText: ({ children }: { children?: React.ReactNode }) => {
-    const { View } = jest.requireActual<typeof import('react-native')>('react-native');
-    return <View>{children}</View>;
+    return <>{children}</>;
   },
 }));
 jest.mock('@/components/common/BottomSheet', () => ({

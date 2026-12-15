@@ -29,5 +29,12 @@ export function useHeaderTopInset() {
   const windowTop = useContext(RailWindowTop);
   if (height) return height - iosDensity.headerHeight;
   if (windowTop === null) return top;
-  return Math.max(windowTop, spacing.lg - rowPadding);
+  return Math.max(windowTop, spacing.xl - rowPadding);
+}
+
+// In portrait the controls share the clock row. Inset only the foreground
+// of a full-width row, never the screen, artwork or its pressed background.
+export function usePageGutter(base: number = spacing.lg) {
+  const { height } = useContext(HeaderCorner);
+  return Math.max(base, height - iosDensity.headerHeight);
 }

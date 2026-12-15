@@ -75,7 +75,7 @@ export function MediaPagerNavigation({ hasPrevious, hasNext, disabled, onPage }:
       <View>
         {hasPrevious ? (
           <IconButton
-            variant="overlay"
+            variant="floating"
             size={uiDensity.headerActionSize}
             disabled={disabled}
             onPress={() => onPage(-1)}
@@ -84,7 +84,7 @@ export function MediaPagerNavigation({ hasPrevious, hasNext, disabled, onPage }:
               <Previous
                 size={uiDensity.headerActionIconSize}
                 strokeWidth={iconStrokeWidth.default}
-                color={c.onOverlay}
+                color={c.text}
               />
             }
           />
@@ -93,7 +93,7 @@ export function MediaPagerNavigation({ hasPrevious, hasNext, disabled, onPage }:
       <View>
         {hasNext ? (
           <IconButton
-            variant="overlay"
+            variant="floating"
             size={uiDensity.headerActionSize}
             disabled={disabled}
             onPress={() => onPage(1)}
@@ -102,7 +102,7 @@ export function MediaPagerNavigation({ hasPrevious, hasNext, disabled, onPage }:
               <Next
                 size={uiDensity.headerActionIconSize}
                 strokeWidth={iconStrokeWidth.default}
-                color={c.onOverlay}
+                color={c.text}
               />
             }
           />

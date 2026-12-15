@@ -23,21 +23,29 @@ export default function PersonalEmojisScreen() {
   const addStandaloneEmoji = useAddCustomEmoji();
   const [editing, setEditing] = useState(false);
 
+  const editAction = {
+    label: editing ? t('common.done') : t('common.edit'),
+    disabled: !editing && collection.standalone.length === 0,
+    onPress: () => setEditing((current) => !current),
+  };
   return (
     <AppScreen
       edges={[]}
       floatingHeader={
         <ScreenHeader
           title={t('emoji.personal_collection')}
+          railItems={
+            collection.loaded
+              ? [{ ...editAction, symbol: editing ? 'Check' : 'PenNewSquare' }]
+              : undefined
+          }
           right={
             collection.loaded ? (
               <AppButton
-                label={editing ? t('common.done') : t('common.edit')}
+                {...editAction}
                 variant="floating"
                 labelNumberOfLines={1}
                 fullWidth={false}
-                disabled={!editing && collection.standalone.length === 0}
-                onPress={() => setEditing((current) => !current)}
               />
             ) : undefined
           }

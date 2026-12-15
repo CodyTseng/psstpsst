@@ -13,8 +13,10 @@ import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
 import { HEADER_ACTION_MENU_ICON_SIZE } from '@/components/common/HeaderActionMenu';
 import { QrScanButton, type QrScanButtonHandle } from '@/components/common/QrScanButton';
-import { useScreenHeaderClearance } from '@/components/common/ScreenHeader';
-import { ConversationsHeader } from '@/components/conversation/ConversationsHeader';
+import {
+  ConversationsHeader,
+  useConversationsHeaderClearance,
+} from '@/components/conversation/ConversationsHeader';
 import { ConversationListItem } from '@/components/conversation/ConversationListItem';
 import { ScreenshotConversations } from '@/components/marketing/ScreenshotConversations';
 import { usePrimaryPaneNavigation } from '@/components/navigation/primary-pane-navigation';
@@ -67,7 +69,7 @@ function RealConversations() {
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
   const bottomClearance = getTabBarBottomClearance(insets.bottom);
-  const topClearance = useScreenHeaderClearance();
+  const topClearance = useConversationsHeaderClearance();
   const accountPubkey = useActiveAccount((s) => s.activePubkey);
   // Conversation rows already warm each visible peer. Keep our own profile in
   // the same session cache so transition reply previews authored by us also

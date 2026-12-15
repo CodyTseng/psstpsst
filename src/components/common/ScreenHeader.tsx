@@ -6,7 +6,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { useHeaderLayout, useHeaderTopInset } from '@/hooks/use-header-top-inset';
+import { useHeaderLayout, useHeaderTopInset, usePageGutter } from '@/hooks/use-header-top-inset';
 import { SystemRail, useSystemRail, type RailItem } from '@/components/navigation/SystemRail';
 
 import { backSafely } from '@/lib/navigation';
@@ -35,6 +35,8 @@ type Props = {
    * variant="text"`); balances the back chevron. */
   right?: React.ReactNode;
   railItems?: RailItem[];
+  /** A dismiss action replaces the custom leading controls on the system rail. */
+  railClose?: () => void;
   /** Symmetric title clearance for wider accessory groups. */
   titleSideInset?: number;
   /** Optional leading accessory, after Back on a pushed screen. */
@@ -72,6 +74,7 @@ export function ScreenHeader({
   onBack,
   right,
   railItems,
+  railClose,
   left,
   back = !tabRoot,
   inFlow = false,
@@ -81,15 +84,16 @@ export function ScreenHeader({
 }: Props) {
   const c = useThemeColors();
   const header = useHeaderLayout();
-  const rail = useSystemRail(tabRoot) && !overMedia && !inFlow;
-  const railBack = rail && back && !left;
+  const gutter = usePageGutter();
+  const rail = useSystemRail(tabRoot);
+  const close = rail ? railClose : undefined;
+  const railBack = rail && back && !left && !close;
   const railActions = rail && !!railItems?.length;
-  const textOnly = tabRoot && railActions && !left && !titleControl && !renderTitleControl;
   const topInset = header.top + topOffset;
   const height = headerHeight + topInset + header.bottom;
   const actionInsets = {
-    paddingStart: spacing.lg + header.start,
-    paddingEnd: spacing.lg + header.end,
+    paddingStart: gutter + header.start,
+    paddingEnd: gutter + header.end,
   };
   const [leadingWidth, setLeadingWidth] = useState(0);
   const [trailingWidth, setTrailingWidth] = useState(0);
@@ -97,11 +101,13 @@ export function ScreenHeader({
   const { width } = useWindowDimensions();
   const start = Math.max(
     titleSideInset,
-    actionInsets.paddingStart + (back || left ? leadingWidth : 0) + spacing.xs,
+    actionInsets.paddingStart +
+      (!close && !railBack && (back || left) ? leadingWidth : 0) +
+      spacing.xs,
   );
   const end = Math.max(
     titleSideInset,
-    actionInsets.paddingEnd + (right ? trailingWidth : 0) + spacing.xs,
+    actionInsets.paddingEnd + (right && !railActions ? trailingWidth : 0) + spacing.xs,
   );
   const symmetric = Math.max(start, end);
   // A long translated action beside the clock can consume the middle third.
@@ -144,10 +150,8 @@ export function ScreenHeader({
           : undefined
       }
     >
-      {back && !railBack ? (
-        <HeaderBackButton onBack={onBack ?? backSafely} overMedia={overMedia} />
-      ) : null}
-      {left}
+      {back && !railBack ? <HeaderBackButton onBack={onBack ?? backSafely} /> : null}
+      {close ? null : left}
     </View>
   );
   const trailingActions =
@@ -173,8 +177,9 @@ export function ScreenHeader({
         },
       ]}
     >
-      {railBack || railActions ? (
+      {railBack || railActions || close ? (
         <SystemRail
+          onClose={close}
           onBack={railBack ? (onBack ?? backSafely) : undefined}
           items={railActions ? railItems : undefined}
         />
@@ -195,9 +200,7 @@ export function ScreenHeader({
             start: 0,
             end: 0,
             height: headerHeight,
-            // Standalone titles have their own line padding.
-            paddingTop: textOnly ? spacing.xs / 2 : 0,
-            justifyContent: textOnly ? 'flex-start' : 'center',
+            justifyContent: 'center',
           },
         ]}
       >

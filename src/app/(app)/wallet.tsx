@@ -1,3 +1,4 @@
+import { IS_WEB } from '@/lib/platform';
 import { useErrorToast } from '@/hooks/use-error-toast';
 import { router, useFocusEffect, useNavigation } from 'expo-router';
 import { Refresh as RefreshCw } from '@solar-icons/react-native/category/arrows/Linear/Refresh';
@@ -6,7 +7,7 @@ import { InfoCircle as Info } from '@solar-icons/react-native/category/ui/Linear
 import { Wallet } from '@solar-icons/react-native/category/money/Linear/Wallet';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Animated, Easing, Platform, ScrollView, View } from 'react-native';
+import { Animated, Easing, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/common/AppButton';
@@ -77,7 +78,7 @@ export default function WalletScreen() {
         toValue: 1,
         duration: 900,
         easing: Easing.linear,
-        useNativeDriver: Platform.OS !== 'web',
+        useNativeDriver: !IS_WEB,
       }),
     );
     loop.start();
@@ -157,6 +158,10 @@ export default function WalletScreen() {
     outputRange: ['0deg', '360deg'],
   });
 
+  const openDetails = () => {
+    if (defaultWallet)
+      router.push({ pathname: '/wallet-detail/[id]', params: { id: defaultWallet.id } });
+  };
   return (
     <AppScreen
       edges={[]}
@@ -179,6 +184,19 @@ export default function WalletScreen() {
               />
             ) : undefined
           }
+          railItems={
+            defaultWallet
+              ? [
+                  {
+                    symbol: 'Refresh',
+                    label: t('wallet.refresh'),
+                    onPress: refresh,
+                    disabled: refreshing,
+                  },
+                  { symbol: 'InfoCircle', label: t('wallet.details'), onPress: openDetails },
+                ]
+              : undefined
+          }
           right={
             defaultWallet ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
@@ -199,12 +217,7 @@ export default function WalletScreen() {
                   size={uiDensity.headerActionSize}
                   icon={<Info size={uiDensity.headerActionIconSize} color={c.text} />}
                   accessibilityLabel={t('wallet.details')}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/wallet-detail/[id]',
-                      params: { id: defaultWallet.id },
-                    })
-                  }
+                  onPress={openDetails}
                 />
               </View>
             ) : undefined

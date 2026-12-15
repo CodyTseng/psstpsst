@@ -1,3 +1,4 @@
+import { usePageGutter } from '@/hooks/use-header-top-inset';
 import { Reply as CornerUpLeft } from '@solar-icons/react-native/category/arrows-action/Linear/Reply';
 import {
   type ComponentProps,
@@ -206,9 +207,9 @@ function MessageBubbleBase({
   onToggleSelect,
 }: Props) {
   const isRTL = useIsRTL();
+  const gutter = usePageGutter(BUBBLE_ROW_PADDING_HORIZONTAL);
   const row = useMessageRowWidth(
-    BUBBLE_ROW_PADDING_HORIZONTAL * 2 +
-      (!isSelf && groupSenderPubkey ? GROUP_SENDER_COLUMN_WIDTH : 0),
+    gutter * 2 + (!isSelf && groupSenderPubkey ? GROUP_SENDER_COLUMN_WIDTH : 0),
   );
   const layout = useMemo(
     () => (row.width === undefined ? undefined : messageBodyLayout(row.width)),
@@ -366,10 +367,8 @@ function MessageBubbleBase({
         onLayout={row.onLayout}
         onContextMenu={IS_ELECTRON ? handleContextMenu : undefined}
         style={{
-          paddingStart:
-            BUBBLE_ROW_PADDING_HORIZONTAL +
-            (!isSelf && groupSenderPubkey ? GROUP_SENDER_COLUMN_WIDTH : 0),
-          paddingEnd: BUBBLE_ROW_PADDING_HORIZONTAL,
+          paddingStart: gutter + (!isSelf && groupSenderPubkey ? GROUP_SENDER_COLUMN_WIDTH : 0),
+          paddingEnd: gutter,
           marginTop: messageBubbleTopGap(groupStart, separatorAbove),
           backgroundColor: rowBackground ?? 'transparent',
         }}

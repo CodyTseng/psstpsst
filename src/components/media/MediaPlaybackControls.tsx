@@ -93,7 +93,7 @@ export function MediaPlaybackControls({ player }: { player: VideoPlayer }) {
   );
   const iconProps = {
     size: uiDensity.headerActionIconSize,
-    color: c.onOverlay,
+    color: c.text,
     strokeWidth: iconStrokeWidth.default,
   };
 
@@ -142,7 +142,7 @@ export function MediaPlaybackControls({ player }: { player: VideoPlayer }) {
           }}
         >
           <IconButton
-            variant="overlay"
+            variant="floating"
             size={uiDensity.headerActionSize}
             icon={isPlaying ? <Pause {...iconProps} /> : <Play {...iconProps} />}
             accessibilityLabel={t(isPlaying ? 'voice.pause' : 'voice.play')}
@@ -168,7 +168,7 @@ export function MediaPlaybackControls({ player }: { player: VideoPlayer }) {
           >
             <View ref={speedButtonRef} collapsable={false}>
               <AppButton
-                variant="overlay"
+                variant="floating"
                 label={t('media.speed_value', { speed: playbackRate })}
                 accessibilityLabel={t('media.playback_speed', { speed: playbackRate })}
                 labelVariant="caption"
@@ -186,7 +186,7 @@ export function MediaPlaybackControls({ player }: { player: VideoPlayer }) {
               />
             </View>
             <IconButton
-              variant="overlay"
+              variant="floating"
               size={uiDensity.headerActionSize}
               icon={muted ? <VolumeX {...iconProps} /> : <Volume2 {...iconProps} />}
               accessibilityLabel={t(muted ? 'media.unmute' : 'media.mute')}

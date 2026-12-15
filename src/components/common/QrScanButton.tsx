@@ -1,29 +1,23 @@
-import { CameraView, scanFromURLAsync, useCameraPermissions } from 'expo-camera';
-import * as ImagePicker from 'expo-image-picker';
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import { scanQrFromLibrary } from '@/components/common/scan-qr-from-library';
 import { Gallery as Image } from '@solar-icons/react-native/category/video/Linear/Gallery';
-import { Scanner } from '@solar-icons/react-native/category/security/Linear/Scanner';
 import { forwardRef, useCallback, useImperativeHandle, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useMediaOverlayLayout } from './MediaOverlayRail';
 
 import { CameraModal } from './CameraModal';
-import { IconButton } from './IconButton';
-import { FloatingIconButton } from './FloatingIconButton';
+import { QrScanTrigger } from './QrScanTrigger';
 import { RoundOverlayAction } from './RoundOverlayAction';
 import { ScannerCloseButton } from './scanner-close-button';
 import { platform } from '@/platform';
-import { spacing, uiDensity, useThemeColors } from '@/theme';
+import { spacing, useThemeColors } from '@/theme';
 
 type Props = {
   /** Called with the raw scanned string (e.g. `npub1…` or `nostr:npub1…`). */
   onScanned: (data: string) => void;
-  /** Container size — defaults to the platform input height. */
-  size?: number;
-  variant?: 'plain' | 'surface' | 'secondary' | 'accent' | 'overlay' | 'floating';
-  shape?: 'circle' | 'square';
-  iconSize?: number;
+  variant?: 'plain' | 'floating';
   showTrigger?: boolean;
 };
 
@@ -32,30 +26,21 @@ export type QrScanButtonHandle = {
 };
 
 /**
- * A square icon button that opens a full-screen QR scanner. Shared by the
+ * A floating input accessory that opens a full-screen QR scanner. Shared by the
  * new-chat and search-user flows; the caller parses the scanned string — this
  * component only returns raw text.
  */
 export const QrScanButton = forwardRef<QrScanButtonHandle, Props>(function QrScanButton(
-  {
-    onScanned,
-    size = uiDensity.inputHeight,
-    variant = 'surface',
-    shape = 'square',
-    iconSize = 20,
-    showTrigger = true,
-  },
+  { onScanned, variant, showTrigger = true },
   ref,
 ) {
   const { t } = useTranslation();
   const c = useThemeColors();
-  const insets = useSafeAreaInsets();
+  const camera = useMediaOverlayLayout();
   const reducedMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [permission, requestPermission] = useCameraPermissions();
   const handledRef = useRef(false);
-  const overlayActionSize = 64;
-  const overlayActionBottom = insets.bottom + spacing.xl;
 
   const handleOpen = useCallback(async () => {
     if (!permission?.granted) {
@@ -81,52 +66,16 @@ export const QrScanButton = forwardRef<QrScanButtonHandle, Props>(function QrSca
     onScanned(data);
   }
 
-  async function scanImageFromLibrary() {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: false,
-      quality: 1,
+  function scanImageFromLibrary() {
+    return scanQrFromLibrary(handleBarcode, {
+      title: t('scan.no_qr_found'),
+      okLabel: t('common.ok'),
     });
-    if (result.canceled) return;
-
-    try {
-      const barcodes = await scanFromURLAsync(result.assets[0].uri, ['qr']);
-      const data = barcodes.find((barcode) => barcode.data.trim())?.data;
-      if (!data) {
-        void platform.confirmationDialog.notify({
-          title: t('scan.no_qr_found'),
-          okLabel: t('common.ok'),
-        });
-        return;
-      }
-      handleBarcode(data);
-    } catch {
-      void platform.confirmationDialog.notify({
-        title: t('scan.no_qr_found'),
-        okLabel: t('common.ok'),
-      });
-    }
   }
 
   return (
     <>
-      {!showTrigger ? null : variant === 'floating' ? (
-        <FloatingIconButton
-          size={size}
-          onPress={handleOpen}
-          icon={<Scanner size={iconSize} color={c.text} />}
-          accessibilityLabel={t('scan.title')}
-        />
-      ) : (
-        <IconButton
-          variant={variant}
-          shape={shape}
-          size={size}
-          onPress={handleOpen}
-          icon={<Scanner size={iconSize} color={c.text} />}
-          accessibilityLabel={t('scan.title')}
-        />
-      )}
+      {showTrigger && <QrScanTrigger variant={variant} onPress={handleOpen} />}
 
       <CameraModal
         visible={open}
@@ -147,16 +96,16 @@ export const QrScanButton = forwardRef<QrScanButtonHandle, Props>(function QrSca
         <View
           style={{
             position: 'absolute',
-            end: spacing.lg,
-            bottom: overlayActionBottom,
+            ...(camera.rail ? { [camera.rail.side]: 0 } : { end: spacing.lg + camera.side }),
+            bottom: camera.bottom,
           }}
         >
           <RoundOverlayAction
             label={t('scan.from_photos')}
-            size={overlayActionSize}
-            width={112}
+            size={camera.rail ? spacing['3xl'] : 64}
+            width={camera.rail?.width ?? 112}
             onPress={() => void scanImageFromLibrary()}
-            icon={<Image size={24} color={c.onOverlay} />}
+            icon={<Image size={24} color={c.text} />}
           />
         </View>
       </CameraModal>

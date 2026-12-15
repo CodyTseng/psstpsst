@@ -1,3 +1,4 @@
+import { usePageGutter } from '@/hooks/use-header-top-inset';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import Reanimated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
@@ -49,6 +50,7 @@ export function IdentityListItem({
   trailingInset = 0,
 }: Props) {
   const c = useThemeColors();
+  const gutter = usePageGutter();
   const isRTL = useIsRTL();
   const contentShift = useAnimatedStyle(() => {
     const progress = selectProgress ? selectProgress.value : 0;
@@ -68,8 +70,8 @@ export function IdentityListItem({
       accessibilityState={active === undefined ? undefined : { selected: active }}
       style={({ pressed }) => ({
         height: uiDensity.contactRowHeight,
-        paddingStart: spacing.lg,
-        paddingEnd: spacing.lg + trailingInset,
+        paddingStart: gutter,
+        paddingEnd: gutter + trailingInset,
         justifyContent: 'center',
         backgroundColor: pressed || active ? c.interactionOverlay : 'transparent',
       })}
@@ -79,7 +81,7 @@ export function IdentityListItem({
           style={[
             {
               position: 'absolute',
-              start: spacing.lg,
+              start: gutter,
               top: 0,
               bottom: 0,
               justifyContent: 'center',

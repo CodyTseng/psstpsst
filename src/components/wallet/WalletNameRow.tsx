@@ -91,6 +91,7 @@ export function WalletNameRow({ wallet }: { wallet: WalletRow }) {
       ) : (
         <BottomSheet
           visible={open}
+          dismissOnBackdropPress={!saving}
           onClose={close}
           title={t('wallet.rename')}
           inputFocusRef={inputRef}

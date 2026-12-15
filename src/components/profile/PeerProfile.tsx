@@ -258,6 +258,7 @@ export function PeerProfile({ pubkey }: { pubkey: string }) {
       edges={[]}
       floatingHeader={
         <ScreenHeader
+          railItems={[{ symbol: 'Share', label: t('profile.share'), onPress: handleShare }]}
           right={
             <IconButton
               variant="floating"

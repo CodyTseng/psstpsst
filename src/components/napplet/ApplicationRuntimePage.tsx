@@ -12,6 +12,8 @@ import { useTranslation } from 'react-i18next';
 import { DesktopTitlebarButton } from '@/components/common/DesktopTitlebarButton';
 import { useDesktopWindowTitlebar } from '@/components/common/DesktopWindowFrame';
 import { AppScreen } from '@/components/common/AppScreen';
+import { useIsRTL } from '@/i18n/direction';
+import type { RailItem } from '@/components/navigation/SystemRail';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { IconButton } from '@/components/common/IconButton';
 import { AppText } from '@/components/common/AppText';
@@ -95,15 +97,10 @@ export function ApplicationRuntimePage({
   const taskId = useContext(ApplicationTaskContext);
   const navigating = useRef(false);
   const [navigationPending, setNavigationPending] = useState(false);
+  // Explore keeps its sheet mounted while closed. Only a visible overlay blocks navigation.
+  const controlsActive = active && !hidden && !navigationBlocked;
   const runtimeControlsEnabled =
-    !!containerId &&
-    active &&
-    !loading &&
-    !error &&
-    !hidden &&
-    !openingWindow &&
-    !navigationBlocked &&
-    !navigationPending;
+    controlsActive && !!containerId && !loading && !error && !openingWindow && !navigationPending;
   const navigationEnabled = !!onBack && runtimeControlsEnabled;
   const navigate = async (action?: () => void | Promise<void>) => {
     if (!navigationEnabled || navigating.current || !action) return;
@@ -131,6 +128,30 @@ export function ApplicationRuntimePage({
   const showHeader = !nativeWindow && !androidTask;
   const isWebPage = application?.kind === 'website' || application?.kind === 'nsite';
   const showBack = IS_ELECTRON || (IS_ANDROID && isWebPage) || canGoBack;
+  const rtl = useIsRTL();
+  const backAction: RailItem = {
+    label: t('common.back'),
+    symbol: rtl ? 'ChevronRight' : 'ChevronLeft',
+    disabled: !backEnabled,
+    onPress: goBack,
+  };
+  const windowAction: RailItem | undefined = onOpenWindow && {
+    label: t('applications.open_in_new_window'),
+    symbol: 'ExternalLink',
+    disabled: !runtimeControlsEnabled,
+    onPress: onOpenWindow,
+  };
+  const menuAction: RailItem = {
+    label: t('applications.runtime_more'),
+    symbol: 'Ellipsis',
+    disabled: !menuEnabled || openingWindow,
+    onPress: onMore,
+  };
+  const railItems = [
+    ...(showBack ? [backAction] : []),
+    ...(windowAction ? [windowAction] : []),
+    ...(showMenu ? [menuAction] : []),
+  ];
   const more = (variant: 'plain' | 'floating') => (
     <IconButton
       variant={variant}
@@ -220,7 +241,7 @@ export function ApplicationRuntimePage({
   const taskControls = androidTask ? (
     <ApplicationTaskControls
       taskId={taskId}
-      active={active && !hidden && !navigationBlocked}
+      active={controlsActive}
       canGoBack={backEnabled}
       onBack={goBack}
       menuEnabled={showMenu && menuEnabled && !openingWindow}
@@ -239,6 +260,8 @@ export function ApplicationRuntimePage({
           <ThemeColorsContext.Provider value={chromeColors}>
             <ScreenHeader
               inFlow
+              railClose={controlsActive ? onClose : undefined}
+              railItems={controlsActive ? railItems : undefined}
               title={title}
               back={false}
               left={

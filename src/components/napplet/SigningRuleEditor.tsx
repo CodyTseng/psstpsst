@@ -146,6 +146,7 @@ export function PermissionRuleEditor({
     <BottomSheet
       visible={visible}
       title={title}
+      dismissOnBackdropPress={!busy}
       onClose={close}
       onClosed={onClosed}
       contentStyle={{ gap: spacing.lg }}

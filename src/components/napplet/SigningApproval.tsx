@@ -1,6 +1,6 @@
 import { isApplicationAction } from '@/services/signing/action-request';
 import { useRef, useState } from 'react';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SigningDecisions } from './SigningDecisions';
 import { AppText } from '@/components/common/AppText';
@@ -14,11 +14,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { TFunction } from 'i18next';
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import Check from 'lucide-react-native/icons/check';
-import { IS_ELECTRON } from '@/lib/platform';
+import { IS_ANDROID, IS_ELECTRON } from '@/lib/platform';
 import { canRememberSigning, SIGNING_PERIODS } from '@/services/signing/model';
 import type { QueuedPrompt } from '@/services/napplet/prompt-queue';
 import { nappletService } from '@/services/napplet/service';
 import { SigningRequestDetails } from './SigningRequestDetails';
+import { useFloatingAccentColor } from '@/theme/floating-material';
 import { spacing, useThemeColors } from '@/theme';
 
 export function SigningApproval({
@@ -148,7 +149,7 @@ export function PermissionActions({
                   trigger.current?.measureInWindow((x, y, width) =>
                     onMenuChange({
                       x: x + width,
-                      y: y + (Platform.OS === 'android' ? insets.top : 0) - spacing.xs,
+                      y: y + (IS_ANDROID ? insets.top : 0) - spacing.xs,
                     }),
                   );
                 }}
@@ -193,7 +194,7 @@ export function SigningDurationMenu({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const c = useThemeColors();
+  const floatingAccent = useFloatingAccentColor();
   const Menu = standalone ? ContextMenu : ContextMenuOverlay;
   return (
     <Menu
@@ -207,7 +208,10 @@ export function SigningDurationMenu({
         title: option.label,
         selected: option.value === duration,
         icon: (
-          <Check size={spacing.lg} color={option.value === duration ? c.accent : 'transparent'} />
+          <Check
+            size={spacing.lg}
+            color={option.value === duration ? floatingAccent : 'transparent'}
+          />
         ),
         onPress: () => onChange(option.value),
       }))}

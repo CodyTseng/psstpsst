@@ -6,7 +6,7 @@ import { SearchTransition } from '@/components/search/SearchTransition';
 import { DisplayDivision } from '@/platform/display-division';
 import { IS_IPHONE } from '@/lib/platform';
 import { useHeaderLayout, useHeaderTopInset } from '@/hooks/use-header-top-inset';
-import { SystemRail, SystemRailProvider, useSystemRail } from '../SystemRail';
+import { type RailItem, SystemRail, SystemRailProvider, useSystemRail } from '../SystemRail';
 
 let mockEdge: 'leading' | 'trailing' | null = 'trailing';
 let mockFocused = true;
@@ -45,9 +45,9 @@ it('moves only the focused outer-edge toolbar and preserves larger system insets
     });
   try {
     render(466, 678);
-    expect(layout).toEqual({ tabs: true, detail: true, top: 10 });
+    expect(layout).toEqual({ tabs: true, detail: true, top: 18 });
     render(951, 669);
-    expect(layout).toEqual({ tabs: false, detail: true, top: 10 });
+    expect(layout).toEqual({ tabs: false, detail: true, top: 18 });
     mockEdge = 'leading';
     mockTop = 32;
     render(469, 669);
@@ -77,7 +77,9 @@ it('keeps the native menu up to date without replacing it on every render and re
           {
             label: 'Actions',
             symbol: 'Plus',
-            menu: [{ label: 'Scan', systemImage: 'qrcode.viewfinder', onPress }],
+            menu: [
+              { key: 'scan', title: 'Scan', icon: null, systemImage: 'qrcode.viewfinder', onPress },
+            ],
           },
         ]}
       />
@@ -204,5 +206,159 @@ it('only shares the portrait header with a measured corner and clears it on rota
     Dimensions.set({ window: original });
     mockTop = 0;
     mockEdge = 'trailing';
+  }
+});
+
+it('gives the viewer exclusive ownership of the rail until it closes', () => {
+  const back = jest.fn(),
+    close = jest.fn(),
+    save = jest.fn();
+  const render = (viewing: boolean, disabled = false) => (
+    <SystemRailProvider
+      overlay={
+        viewing ? (
+          <SystemRail
+            onClose={close}
+            items={[{ label: 'Save', symbol: 'DownloadMinimalistic', onPress: save, disabled }]}
+          />
+        ) : null
+      }
+    >
+      <SystemRail onBack={back} unread={5} />
+    </SystemRailProvider>
+  );
+  const read = () => {
+    const options = mockHost.setOptions.mock.lastCall![0];
+    const props = { tintColor: 'black', canGoBack: true };
+    const first = options.unstable_headerLeftItems?.(props)[0];
+    const action = options.unstable_headerRightItems?.(props)[0];
+    if (first?.type !== 'button' || (action && action.type !== 'button'))
+      throw new Error('Missing rail button');
+    return { first, action };
+  };
+  let root!: ReactTestRenderer;
+  try {
+    act(() => {
+      root = create(render(false));
+    });
+    expect(read().first.badge?.value).toBe('5');
+    act(() => root.update(render(true, true)));
+    const { first, action } = read();
+    expect(first.label).toBe('common.close');
+    expect(first.badge).toBeUndefined();
+    expect(action?.disabled).toBe(true);
+    action?.onPress();
+    expect(save).not.toHaveBeenCalled();
+    act(() => root.update(render(true)));
+    read().action?.onPress();
+    expect(save).toHaveBeenCalledTimes(1);
+    first.onPress();
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(back).not.toHaveBeenCalled();
+    act(() => root.update(render(false)));
+    expect(read().first.badge?.value).toBe('5');
+    expect(read().action).toBeUndefined();
+  } finally {
+    act(() => root?.unmount());
+  }
+});
+
+it('ignores a stale Add selection after syncing membership in an open rail menu', () => {
+  const add = jest.fn(),
+    remove = jest.fn();
+  const render = (added: boolean) => (
+    <SystemRailProvider>
+      <SystemRail
+        items={[
+          {
+            label: 'Actions',
+            symbol: 'Ellipsis',
+            keyedTrigger: () => <></>,
+            menu: [
+              {
+                key: added ? 'remove' : 'add',
+                title: added ? 'Remove' : 'Add',
+                icon: <></>,
+                onPress: added ? remove : add,
+              },
+            ],
+          },
+        ]}
+      />
+    </SystemRailProvider>
+  );
+  const action = () => {
+    const menu = mockHost.setOptions.mock.lastCall![0].unstable_headerRightItems?.({
+      tintColor: 'black',
+      canGoBack: true,
+    })[0];
+    if (menu?.type !== 'custom') throw new Error('Expected a key-aware menu');
+    return (menu.element.props as { items: { key: string; onPress(): void }[] }).items[0];
+  };
+  let tree!: ReactTestRenderer;
+  try {
+    act(() => {
+      tree = create(render(false));
+    });
+    const pending = action();
+    expect(pending.key).toBe('add');
+    act(() => tree.update(render(true)));
+    pending.onPress();
+    expect(add).not.toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
+    expect(action().key).toBe('remove');
+    action().onPress();
+    expect(remove).toHaveBeenCalledTimes(1);
+  } finally {
+    act(() => tree?.unmount());
+  }
+});
+
+it('keeps the menu sections, selections, disabled states and destructive actions on the rail', () => {
+  const disabled = jest.fn();
+  const remove = jest.fn();
+  const item: RailItem = {
+    label: 'Options',
+    symbol: 'Ellipsis',
+    menu: [
+      { key: 'view', title: 'View', icon: null, disabled: true, selected: true, onPress: disabled },
+      {
+        key: 'delete',
+        title: 'Remove',
+        icon: null,
+        tone: 'danger',
+        separatorBefore: true,
+        onPress: remove,
+      },
+    ],
+  };
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = create(
+      <SystemRailProvider>
+        <SystemRail items={[item]} />
+      </SystemRailProvider>,
+    );
+  });
+  try {
+    const menu = mockHost.setOptions.mock.lastCall![0].unstable_headerRightItems?.({
+      tintColor: 'black',
+      canGoBack: true,
+    })[0];
+    if (menu?.type !== 'menu') throw new Error('Expected menu');
+    const [first, second] = menu.menu.items;
+    if (first.type !== 'submenu' || second.type !== 'submenu')
+      throw new Error('Missing menu groups');
+    const view = first.items[0],
+      del = second.items[0];
+    if (view.type !== 'action' || del.type !== 'action') throw new Error('Missing menu actions');
+    expect(view).toMatchObject({ disabled: true, state: 'on' });
+    expect(del.destructive).toBe(true);
+    view.onPress();
+    del.onPress();
+    expect(disabled).not.toHaveBeenCalled();
+    expect(remove).toHaveBeenCalledTimes(1);
+  } finally {
+    act(() => tree.unmount());
   }
 });

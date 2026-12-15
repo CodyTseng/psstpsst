@@ -45,7 +45,7 @@ export function ListGroup({ children, style, separatorInset = ROW_CONTENT_INSET 
               <View
                 style={{
                   height: StyleSheet.hairlineWidth,
-                  backgroundColor: c.border,
+                  backgroundColor: c.floatingSeparator ?? c.border,
                   marginStart: separatorInset,
                 }}
               />

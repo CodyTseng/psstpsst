@@ -1,11 +1,16 @@
+import { SystemRail } from '@/components/navigation/SystemRail';
 import { router } from 'expo-router';
+import * as platformFlags from '@/lib/platform';
 import { HeaderCorner } from '@/hooks/use-header-top-inset';
 import { Dimensions, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 import { HeaderSearchButton } from '@/components/search/HeaderSearchButton';
-import { ConversationsHeader } from '@/components/conversation/ConversationsHeader';
+import {
+  ConversationsHeader,
+  useConversationsHeaderClearance,
+} from '@/components/conversation/ConversationsHeader';
 import { AppButton } from '../AppButton';
 import { AppText } from '../AppText';
 import { CenteredHeaderTitle } from '../CenteredHeaderTitle';
@@ -18,6 +23,11 @@ import { HeaderBackButton } from '../HeaderBackButton';
 import { ScreenHeader } from '../ScreenHeader';
 import { headerHeight, spacing, uiDensity } from '@/theme';
 
+let mockOnRail = false;
+jest.mock('@/components/navigation/SystemRail', () => ({
+  useSystemRail: () => mockOnRail,
+  SystemRail: () => null,
+}));
 jest.mock('expo-router', () => ({
   router: { canGoBack: jest.fn(), back: jest.fn() },
 }));
@@ -44,6 +54,7 @@ describe('ScreenHeader back navigation', () => {
   let renderer: ReactTestRenderer | undefined;
 
   beforeEach(() => {
+    mockOnRail = false;
     jest.resetAllMocks();
     jest.mocked(router.canGoBack).mockReturnValue(true);
   });
@@ -64,6 +75,74 @@ describe('ScreenHeader back navigation', () => {
     });
     return renderer!.root.findByType(AppButton).props.onPress;
   }
+
+  it('moves in-flow navigation and deep page actions to the rail only when available', () => {
+    const onBack = jest.fn(),
+      onPress = jest.fn();
+    const page = () => (
+      <SafeAreaInsetsContext.Provider value={{ top: 0, bottom: 0, left: 0, right: 84 }}>
+        <ScreenHeader
+          inFlow
+          title="Wallet"
+          onBack={onBack}
+          right={<View testID="inline-action" />}
+          railItems={[{ symbol: 'Refresh', label: 'Refresh', onPress }]}
+        />
+      </SafeAreaInsetsContext.Provider>
+    );
+    mockOnRail = true;
+    act(() => {
+      renderer = create(page());
+    });
+    expect(renderer!.root.findAllByProps({ testID: 'inline-action' })).toHaveLength(0);
+    const rail = renderer!.root.findByType(SystemRail);
+    expect(rail.props.onBack).toBe(onBack);
+    expect(rail.props.items[0].onPress).toBe(onPress);
+    mockOnRail = false;
+    void act(() => renderer!.update(page()));
+    expect(renderer!.root.findAllByType(SystemRail)).toHaveLength(0);
+    expect(renderer!.root.findByProps({ testID: 'inline-action' })).toBeTruthy();
+  });
+
+  it.each([
+    { electron: false, height: 0, gap: 6, rail: true },
+    { electron: false, height: 0, gap: 12 },
+    { electron: false, height: 82, gap: 12 },
+    { electron: true, height: 0, gap: 6 },
+  ])(
+    'leaves $gap units below Chats actions (desktop=$electron, corner=$height)',
+    ({ electron, height, gap, rail = false }) => {
+      mockOnRail = rail;
+      jest.replaceProperty(platformFlags, 'IS_ELECTRON', electron);
+      let clearance = 0;
+      function Inbox() {
+        clearance = useConversationsHeaderClearance();
+        return (
+          <ConversationsHeader
+            title="Chats"
+            actions={[]}
+            onSearch={jest.fn()}
+            onNearby={jest.fn()}
+          />
+        );
+      }
+      act(() => {
+        renderer = create(
+          <SafeAreaInsetsContext.Provider value={{ top: 24, bottom: 0, left: 0, right: 0 }}>
+            <HeaderCorner.Provider value={{ start: 0, end: height ? 144 : 0, height }}>
+              <Inbox />
+            </HeaderCorner.Provider>
+          </SafeAreaInsetsContext.Provider>,
+        );
+      });
+      const row = renderer!.root
+        .findAllByType(View)
+        .map((v) => StyleSheet.flatten(v.props.style))
+        .find((style) => style?.height === headerHeight && style.position === 'absolute');
+      expect(row.justifyContent).toBe('center');
+      expect(clearance - row.top - (headerHeight + uiDensity.headerActionSize) / 2).toBe(gap);
+    },
+  );
 
   it('keeps the Chats gradient behind the title whenever the inbox has rows', () => {
     const renderHeader = (hasRows: boolean) => (
@@ -189,14 +268,6 @@ describe('ScreenHeader back navigation', () => {
       .findAllByType(View)
       .find((view) => StyleSheet.flatten(view.props.style)?.paddingStart === spacing.lg);
     expect(paddedRow?.findAllByType(HeaderBackButton)).toHaveLength(1);
-  });
-
-  it('uses the outlined overlay variant on artwork', () => {
-    act(() => {
-      renderer = create(<HeaderBackButton onBack={jest.fn()} overMedia />);
-    });
-    expect(renderer!.root.findByType(AppButton).props.variant).toBe('overlay');
-    expect(renderer!.root.findAllByType(FloatingMaterial)).toHaveLength(0);
   });
 
   it.each(['ios', 'android', 'web'] as const)(
@@ -358,7 +429,7 @@ describe('ScreenHeader back navigation', () => {
           .parent!.props.onLayout({ nativeEvent: { layout: { width: 172 } } });
       });
       const { start, end } = renderer!.root.findByType(CenteredHeaderTitle).props.sideInset;
-      expect(end).toBe(336);
+      expect(end).toBe(144 + 26 + 172 + 4);
       expect(669 - start - end).toBeGreaterThan(240);
     } finally {
       act(() => Dimensions.set({ window: original }));
@@ -405,6 +476,7 @@ describe('ScreenHeader back navigation', () => {
     });
     expect(renderer!.root.findAllByType(ChromeBackdrop)).toHaveLength(0);
     expect(renderer!.root.findAllByType(ChromeDivider)).toHaveLength(0);
-    expect(renderer!.root.findByType(HeaderBackButton).props.overMedia).toBe(true);
+    expect(renderer!.root.findByType(AppButton).props.variant).toBe('floating');
+    expect(renderer!.root.findAllByType(FloatingMaterial)).toHaveLength(1);
   });
 });

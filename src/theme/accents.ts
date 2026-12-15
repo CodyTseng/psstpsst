@@ -222,8 +222,12 @@ export function accentTextOnSurface(accent: string, surface: string): string {
 }
 
 /** Leave enough contrast for the active row's overlay to keep the marker at 3:1. */
-export function selectionMarkerColor(accent: string, surfaceElevated: string): string {
-  return accentOnSurface(accent, surfaceElevated, 3.8);
+export function selectionMarkerColor(accent: string, surface: string, insetFill?: string): string {
+  if (insetFill?.startsWith('rgba(')) {
+    const [r, g, b, alpha] = insetFill.slice(5, -1).split(',').map(Number);
+    surface = hex(mix(rgb(surface), [r, g, b], alpha));
+  }
+  return accentOnSurface(accent, surface, 3.8);
 }
 
 /** Foreground tones share the same explicit or automatically chosen base. */

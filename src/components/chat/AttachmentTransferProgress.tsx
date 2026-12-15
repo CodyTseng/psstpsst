@@ -30,7 +30,7 @@ export function AttachmentTransferProgress({
   messageId?: string;
   url?: string;
   size?: 'compact' | 'media';
-  tone?: 'neutral' | 'media' | 'onAccent';
+  tone?: 'neutral' | 'media' | 'onAccent' | 'floating';
   fallback?: ReactNode;
   /** Render a real ring before byte-level progress becomes available. */
   fallbackPercent?: number;
@@ -52,8 +52,12 @@ export function AttachmentTransferProgress({
   const iconSize = size === 'media' ? MEDIA_ICON_SIZE : COMPACT_ICON_SIZE;
   const circleRadius = (diameter - strokeWidth * 2) / 2;
   const circumference = 2 * Math.PI * circleRadius;
-  const progressColor =
-    tone === 'media' ? c.onOverlay : tone === 'onAccent' ? c.accentForeground : c.accent;
+  const progressColor = {
+    media: c.onOverlay,
+    onAccent: c.accentForeground,
+    neutral: c.accent,
+    floating: c.text,
+  }[tone];
   const trackColor =
     tone === 'media' ? c.textMuted : tone === 'onAccent' ? c.accentForegroundSoft : c.border;
   const backgroundColor = tone === 'media' ? c.overlay : undefined;

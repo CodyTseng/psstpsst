@@ -8,6 +8,7 @@ import { SheetHeaderButton } from '@/components/common/SheetHeader';
 import { AppText } from '@/components/common/AppText';
 import { BottomSheet } from '@/components/common/BottomSheet';
 import type { DmSupportStatus } from '@/hooks/use-dm-support';
+import { useFloatingSeparatorColor } from '@/theme/floating-separator';
 import { iconStrokeWidth } from '@/theme/icons';
 import { radius, spacing, uiDensity, useThemeColors } from '@/theme';
 
@@ -59,6 +60,7 @@ export function DmUnsupportedSheet({
   onClose,
 }: Props) {
   const { t } = useTranslation();
+  const separatorColor = useFloatingSeparatorColor();
   const c = useThemeColors();
   const checking = status === 'local' || status === 'checking';
   const summary = t(
@@ -104,7 +106,7 @@ export function DmUnsupportedSheet({
 
       <View
         style={{
-          backgroundColor: c.surfaceMuted,
+          backgroundColor: c.insetFill,
           borderRadius: radius.md,
           overflow: 'hidden',
         }}
@@ -116,7 +118,7 @@ export function DmUnsupportedSheet({
               flexDirection: 'row',
               alignItems: 'center',
               borderTopWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,
-              borderTopColor: c.border,
+              borderTopColor: separatorColor,
               paddingHorizontal: spacing.lg,
               paddingVertical: spacing.md,
               gap: spacing.md,

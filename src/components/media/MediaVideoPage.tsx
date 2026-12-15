@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
+import { MediaActionSurface } from './MediaActionSurface';
 import Download from 'lucide-react-native/icons/download';
 import { AttachmentTransferProgress } from '@/components/chat/AttachmentTransferProgress';
 import { iconStrokeWidth } from '@/theme/icons';
@@ -130,28 +131,26 @@ function AttachmentMediaVideoPage({
         />
       ) : null}
       {state.status === 'loading' ? (
-        <AttachmentTransferProgress url={meta.url} size="media" tone="media" fallbackPercent={0} />
+        <MediaActionSurface>
+          <AttachmentTransferProgress
+            url={meta.url}
+            size="media"
+            tone="floating"
+            fallbackPercent={0}
+          />
+        </MediaActionSurface>
       ) : state.status === 'checking' ? (
         <ActivityIndicator color={c.onOverlay} />
       ) : state.status === 'paused' ? (
-        <Download strokeWidth={iconStrokeWidth.default} size={28} color={c.onOverlay} />
+        <MediaActionSurface>
+          <Download strokeWidth={iconStrokeWidth.default} size={28} color={c.text} />
+        </MediaActionSurface>
       ) : state.status === 'error' ? (
         <AttachmentFailure kind={state.kind} iconSize={28} />
       ) : (
-        <View
-          style={{
-            width: 72,
-            height: 72,
-            borderRadius: 36,
-            borderWidth: 1,
-            borderColor: c.overlayControlBorder,
-            backgroundColor: c.overlayControl,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Play size={32} color={c.onOverlay} fill={c.onOverlay} />
-        </View>
+        <MediaActionSurface size={72}>
+          <Play size={32} color={c.text} fill={c.text} />
+        </MediaActionSurface>
       )}
     </Pressable>
   );
@@ -215,7 +214,9 @@ function UnsupportedVideo({ uri, mime, name }: { uri?: string; mime?: string; na
         <VideoDiagnosticsExportButton />
       ) : uri ? (
         <AppButton
-          variant="overlay"
+          variant="floating"
+          size="md"
+          fullWidth
           label={t('attach.open_external')}
           loading={busy}
           onPress={() => void openExternally()}

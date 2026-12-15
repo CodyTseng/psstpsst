@@ -1,6 +1,5 @@
 import { Backspace as Delete } from '@solar-icons/react-native/category/text-formatting/Linear/Backspace';
 import { ChatSquare as MessageSquare } from '@solar-icons/react-native/category/messages/Linear/ChatSquare';
-import { Share as Share2 } from '@solar-icons/react-native/category/ui/Linear/Share';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,9 +12,9 @@ import { AppInput } from '@/components/common/AppInput';
 import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
 import { BottomSheet } from '@/components/common/BottomSheet';
-import { IconButton } from '@/components/common/IconButton';
 import { InputDialog } from '@/components/common/InputDialog';
 import { QrCode } from '@/components/common/QrCode';
+import { QrShareButton } from '@/components/common/QrShareButton';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
 import { InvalidRouteRedirect } from '@/components/navigation/InvalidRouteRedirect';
 import { WalletAmountDisplay } from '@/components/wallet/WalletAmountDisplay';
@@ -431,23 +430,15 @@ export default function WalletReceiveScreen() {
             </View>
           </View>
 
-          <View style={{ flexDirection: 'row', gap: spacing.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
             <View style={{ flex: 1 }}>
               <AppButton
                 label={copied ? t('wallet.copied') : t('profile.qr_copy')}
                 variant="secondary"
-                fillHeight
                 onPress={copyInvoice}
               />
             </View>
-            <IconButton
-              variant="secondary"
-              shape="square"
-              size={46}
-              onPress={() => void Share.share({ message: invoice })}
-              icon={<Share2 size={18} color={c.text} />}
-              accessibilityLabel={t('profile.qr_share')}
-            />
+            <QrShareButton onPress={() => void Share.share({ message: invoice })} />
           </View>
         </View>
       )}

@@ -1,7 +1,9 @@
+import { useMediaSave } from '@/components/media/use-media-save';
 import type { ImageRef } from 'expo-image';
 import { router } from 'expo-router';
 import { ChatRound as MessageCircle } from '@solar-icons/react-native/category/messages/Linear/ChatRound';
 import { GalleryWide as Images } from '@solar-icons/react-native/category/video/Linear/GalleryWide';
+import { MediaActionSurface } from './MediaActionSurface';
 import DownloadIcon from 'lucide-react-native/icons/download';
 import {
   useCallback,
@@ -59,6 +61,7 @@ import { desktopChrome, uiDensity, useThemeColors } from '@/theme';
 
 type Props = {
   preview?: MediaViewerPreview;
+  focusIsImage?: boolean;
   conversationKey: string;
   focusMessageId: string;
   focusOrderAt: number;
@@ -100,6 +103,7 @@ export function MediaPager(props: Props) {
 
 function MediaPagerContent({
   preview,
+  focusIsImage = !!preview,
   conversationKey,
   focusMessageId,
   focusOrderAt,
@@ -170,63 +174,49 @@ function MediaPagerContent({
   const resizing = useRef(false);
   const dragWidth = useRef<number | null>(null);
 
-  const [saving, setSaving] = useState(false);
+  const { saving, saveToLibrary } = useMediaSave();
   const [desktopSnapAnchor, setDesktopSnapAnchor] = useState<{
     mediaKey: string;
     index: number;
     width: number;
   } | null>(null);
-  async function save(item: (typeof items)[number]) {
-    if (saving) return;
-    setSaving(true);
-    const result =
+  function save(item: ConversationMediaItem) {
+    return saveToLibrary(() =>
       item.source === 'attachment'
-        ? await saveAttachmentToLibrary(item.meta, {
-            accountPubkey,
-            senderPubkey: item.senderPubkey,
-          })
-        : await saveRemoteMediaToLibrary(item.meta);
-    setSaving(false);
-    if (result === 'denied')
-      void platform.confirmationDialog.notify({
-        title: t('attach.save_permission'),
-        okLabel: t('common.ok'),
-      });
-    else if (result === 'failed')
-      void platform.confirmationDialog.notify({
-        title: t('attach.save_failed'),
-        okLabel: t('common.ok'),
-      });
-    else if (result === 'saved' && !IS_ELECTRON)
-      void platform.confirmationDialog.notify({
-        title: t('attach.saved'),
-        okLabel: t('common.ok'),
-      });
-  }
-
-  function openGrid(item: { messageId: string; orderAt: number; meta: { url: string } }) {
-    // `navigate` (not push) so opening the grid from a pager that the grid itself
-    // launched returns to it; the anchor params land the album on this item.
-    requestClose(() =>
-      router.navigate(
-        `/media/${encodeURIComponent(conversationKey)}?focus=${encodeURIComponent(item.messageId)}&focusOrderAt=${item.orderAt}&focusUrl=${encodeURIComponent(item.meta.url)}`,
-      ),
-    );
-  }
-
-  function jumpToChat(item: { messageId: string; orderAt: number }) {
-    // Jump to this message in the conversation, exactly like tapping a chat-search
-    // hit: `navigate` (not push) so it returns to an already-open chat, and the
-    // `?focus`/`focusOrderAt` params centre the message list on the bubble.
-    requestClose(() =>
-      router.navigate(
-        `/chat/${encodeURIComponent(conversationKey)}?focus=${encodeURIComponent(item.messageId)}&focusOrderAt=${item.orderAt}`,
-      ),
+        ? saveAttachmentToLibrary(item.meta, { accountPubkey, senderPubkey: item.senderPubkey })
+        : saveRemoteMediaToLibrary(item.meta),
     );
   }
 
   const ready = loaded && initialIndex !== null && items.length > 0;
   const currentItem = ready ? (items[currentIndex] ?? items[0]) : undefined;
+
+  // Navigation is possible from the tapped message before the media query
+  // resolves. Saving still requires the resolved attachment or remote metadata.
+  const target = currentItem ?? anchor;
+  const showZoom = currentItem ? !currentItem.isVideo : focusIsImage;
+  function openGrid() {
+    const url = currentItem?.meta.url ?? anchor.url;
+    // `navigate` (not push) so opening the grid from a pager that the grid itself
+    // launched returns to it; the anchor params land the album on this item.
+    requestClose(() =>
+      router.navigate(
+        `/media/${encodeURIComponent(conversationKey)}?focus=${encodeURIComponent(target.messageId)}&focusOrderAt=${target.orderAt}&focusUrl=${encodeURIComponent(url)}`,
+      ),
+    );
+  }
+
+  function jumpToChat() {
+    // Jump to this message in the conversation, exactly like tapping a chat-search
+    // hit: `navigate` (not push) so it returns to an already-open chat, and the
+    // `?focus`/`focusOrderAt` params centre the message list on the bubble.
+    requestClose(() =>
+      router.navigate(
+        `/chat/${encodeURIComponent(conversationKey)}?focus=${encodeURIComponent(target.messageId)}&focusOrderAt=${target.orderAt}`,
+      ),
+    );
+  }
+
   const pages: MediaPageItem[] = ready ? items : initialPages;
   const desktopSnappingReady =
     desktopSnapAnchor?.mediaKey === currentId &&
@@ -373,7 +363,7 @@ function MediaPagerContent({
           ? undefined
           : () => save(currentItem)
       }
-      onGoToMessage={!showGrid && currentItem ? () => jumpToChat(currentItem) : undefined}
+      onGoToMessage={showGrid ? undefined : jumpToChat}
       onCopy={
         !currentItem || currentItem.isVideo
           ? undefined
@@ -518,10 +508,10 @@ function MediaPagerContent({
         <MediaTopChrome>
           <MediaViewerTopBar
             imageZoom={
-              !currentItem || currentItem.isVideo
+              !showZoom
                 ? undefined
                 : {
-                    scale: imageScale,
+                    scale: currentItem ? imageScale : 0,
                     zoomIn: () => imageRef.current?.zoomIn(),
                     zoomOut: () => imageRef.current?.zoomOut(),
                   }
@@ -536,21 +526,19 @@ function MediaPagerContent({
               (currentItem.source === 'embedded' && !!currentItem.meta.streaming)
             }
             extraAction={
-              !currentItem
-                ? undefined
-                : showGrid
-                  ? {
-                      onPress: () => openGrid(currentItem),
-                      icon: <Images size={uiDensity.headerActionIconSize} color={c.onOverlay} />,
-                      accessibilityLabel: t('media.show_all'),
-                    }
-                  : {
-                      onPress: () => jumpToChat(currentItem),
-                      icon: (
-                        <MessageCircle size={uiDensity.headerActionIconSize} color={c.onOverlay} />
-                      ),
-                      accessibilityLabel: t('media.go_to_message'),
-                    }
+              showGrid
+                ? {
+                    symbol: 'GalleryWide',
+                    onPress: openGrid,
+                    icon: <Images size={uiDensity.headerActionIconSize} color={c.text} />,
+                    accessibilityLabel: t('media.show_all'),
+                  }
+                : {
+                    symbol: 'ChatRound',
+                    onPress: jumpToChat,
+                    icon: <MessageCircle size={uiDensity.headerActionIconSize} color={c.text} />,
+                    accessibilityLabel: t('media.go_to_message'),
+                  }
             }
           />
         </MediaTopChrome>
@@ -704,7 +692,9 @@ function AttachmentMediaImagePage({
         accessibilityLabel={t('common.resume')}
         style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
       >
-        <DownloadIcon strokeWidth={iconStrokeWidth.default} size={28} color={c.onOverlay} />
+        <MediaActionSurface>
+          <DownloadIcon strokeWidth={iconStrokeWidth.default} size={28} color={c.text} />
+        </MediaActionSurface>
       </Pressable>
     );
   }
@@ -720,7 +710,7 @@ function AttachmentMediaImagePage({
       ) : null}
       {state.status === 'loading' ? (
         <IconButton
-          variant="overlay"
+          variant="floating"
           onPress={pause}
           accessibilityLabel={t('common.pause')}
           size={56}
@@ -728,7 +718,7 @@ function AttachmentMediaImagePage({
             <AttachmentTransferProgress
               url={meta.url}
               size="media"
-              tone="media"
+              tone="floating"
               fallbackPercent={0}
             />
           }

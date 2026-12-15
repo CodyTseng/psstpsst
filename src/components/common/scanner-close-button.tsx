@@ -1,29 +1,39 @@
 import X from 'lucide-react-native/icons/x';
 import { useTranslation } from 'react-i18next';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MediaOverlayRail, useMediaOverlayLayout } from './MediaOverlayRail';
 
 import { IconButton } from '@/components/common/IconButton';
-import { IS_ELECTRON } from '@/lib/platform';
+import { SystemRail, useSystemRail } from '@/components/navigation/SystemRail';
 import { insetIconViewBox } from '@/theme/icons';
 import { spacing, uiDensity, useThemeColors } from '@/theme';
 
-export function ScannerCloseButton({ onClose }: { onClose: () => void }) {
+export function ScannerCloseButton({
+  onClose,
+  inPage = false,
+}: {
+  onClose: () => void;
+  inPage?: boolean;
+}) {
   const { t } = useTranslation();
   const c = useThemeColors();
-  const insets = useSafeAreaInsets();
-  const top = (IS_ELECTRON ? 0 : insets.top) + spacing.sm;
+  const { rail: bar, top, side } = useMediaOverlayLayout();
+  const rail = useSystemRail();
+  if (inPage && rail) return <SystemRail onClose={onClose} />;
 
-  return (
+  const close = (
     <IconButton
-      variant="overlay"
-      size={uiDensity.headerActionSize}
+      variant="floating"
+      size={bar ? spacing['3xl'] : uiDensity.headerActionSize}
       onPress={onClose}
       hitSlop={spacing.sm}
-      style={{ position: 'absolute', top, start: spacing.lg }}
-      icon={
-        <X {...insetIconViewBox(18)} size={uiDensity.headerActionIconSize} color={c.onOverlay} />
+      style={
+        bar
+          ? undefined
+          : { position: 'absolute', start: spacing.lg + (inPage ? 0 : side), top: top + spacing.sm }
       }
+      icon={<X {...insetIconViewBox(18)} size={uiDensity.headerActionIconSize} color={c.text} />}
       accessibilityLabel={t('common.close')}
     />
   );
+  return bar ? <MediaOverlayRail rail={bar}>{close}</MediaOverlayRail> : close;
 }

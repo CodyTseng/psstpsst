@@ -9,6 +9,8 @@ In development builds, open **Me → Design gallery** to try shared components,
 inspect theme tokens, and read this charter. Use the header menu to switch
 sections or preview a theme without changing app settings. Keep each shared
 component in one searchable group and show its real variants together.
+Show each visual style once. Make equivalent actions searchable by their
+component names and labels without repeating the same control.
 Use local sample data for screen combinations. Add a component style when a
 screen needs it.
 
@@ -79,7 +81,10 @@ decoration. Reserve expressive media and emoji for user content.
   Give the inline attachment and emoji panels their own floating material.
   Round both top corners to match bottom sheets on Android and iOS.
   On Android, keep the panels borderless like bottom sheets. On iOS,
-  match the glass to the software keyboard in the current app theme.
+  use the shared glass without a separate tint. In a single pane these trays
+  span the screen below the system controls. Keep split layouts within the chat pane.
+  Share the category rail, grid and mode switch with the full emoji picker.
+  On glass, let transparent section headings scroll with their rows.
   Keep the first and last items clear of the floating controls at rest.
 - Use equal-width action slots and fixed selection-indicator slots. Preserve
   control and content geometry as loading, selection, and feedback change.
@@ -128,8 +133,11 @@ shared screen-edge chrome. In the mobile attachment tray, use a single
 floating surface with flat, borderless inset buttons. Match the top and side
 padding around the grid. Keep fallback surfaces
 and Android and Electron accent fills opaque.
-On iOS, use the translucent system separator gray for internal dividers on
-floating material, following the material's light or dark appearance.
+Use the shared floating separator for internal dividers in menus, sheets,
+and floating controls. Follow the material's appearance, including local
+overrides. Use the translucent system separator on iOS and the neutral
+material separator on Android and Electron. Keep outlines, interaction
+feedback and page dividers independent.
 Let native glass draw the iOS search field's contour. Use the custom search
 focus ring on Android and Electron.
 Encapsulate material and platform-specific controls in app components so
@@ -332,7 +340,8 @@ state. Respect Reduce Transparency by falling back to the page surface.
   floating, chat, and stepped sheet headers. Keep the unread count beside
   the arrow inside the Back button. Use plain text in the same foreground
   colour as the arrow on all platforms. Announce the full count on the Back
-  control. Use the high-contrast media surface over artwork.
+  control. Keep Back on floating material over artwork as well. Onboarding
+  uses tinted primary actions and neutral floating secondary actions.
   Center the chat title as plain text with connection status on the second
   line. Use the localized Note to Self title followed by a solid accent
   Solar Bold verification glyph. Fill the original check cutout with the
@@ -416,8 +425,10 @@ loading so actions and metadata stay accessible.
 
 On iOS, let the system position native tabs and toolbar items. In a vertical
 rail, put the focused page's Back action first, with unread counts as a
-native badge. Keep primary actions in the list header in a two-pane layout.
-Leave custom avatars, text buttons and segmented controls in the header.
+native badge. Follow it with the focused page's toolbar actions, including
+on nested pages. Keep primary actions in the list header in a two-pane layout.
+Leave custom avatars, text without an equivalent icon and segmented controls
+in the header. Keep sheet controls inside the sheet.
 Extend the tab controller to the window edge but keep its content in the
 primary pane. Reserve the rail only once. With vertical bars, match the
 top margin of controls and first search results to the page gutter, counting
@@ -428,7 +439,9 @@ status bar backdrop without adding a separate tint behind the clock.
 
 Use one column in portrait on iPhone, even on a wide inner display. When
 UIKit reserves just one top corner, share its row with the header controls,
-and start content below the full row. Center titles on the screen when they
+and start content below the full row. Align foreground controls and row
+contents to the top margin. Keep backgrounds, row fills and artwork edge to
+edge. Center titles on the screen when they
 fit, or between the actions when a long label crowds the center. In a
 two-column window with a vertical fold, center the divider on UIKit's division
 region before subtracting the rail. Keep controls outside the region and
@@ -442,11 +455,16 @@ restore the user's preferred width when the display flattens.
   chrome with close at logical start, a centred title, and at most one task
   action. Use a shared circular button for fixed header actions. Apply floating
   material to neutral controls and the semantic tint to the primary action.
-  Keep the sheet itself opaque. For destructive desktop confirmations, a bare
-  Enter invokes Cancel and focused controls keep their own keyboard activation.
-  Use full-width sheets
-  in single-pane layouts and the shared centred
-  width cap in split layouts.
+  On iOS, let the system page sheet own its material, shape, placement, safe
+  area and dismissal. Size short tasks to content and give long lists the
+  available height. Keep a single vertical scroller so UIKit can take over
+  a downward pull at the top. Respect tasks that require an explicit choice.
+  On Android and Electron, use a smooth opaque floating surface, full width
+  in single-pane layouts with a shared centred width cap in split layouts.
+  Share the header, fixed actions and content spacing. Use quiet inset fills
+  for grouped rows and fields, keeping media and primary actions distinct.
+  For destructive desktop confirmations, a bare Enter invokes Cancel and
+  focused controls keep their own keyboard activation.
   Short action sheets may use handle-only chrome. In its bottom-sheet form, the
   full emoji picker uses the shared `BottomSheet` with its search and category
   rail in place of the standard header. Use the same
@@ -455,9 +473,14 @@ restore the user's preferred width when the display flattens.
   the pointer action menu. When opening the full reaction picker from the
   message menu, show the surface, search, category rail, and mode switch
   first. Show loading feedback in the grid area until the emoji are ready.
-- Use the outlined dark media-control surface and high-contrast foreground for
-  app-owned controls over camera previews, images, and video. Use circles for
-  icons and capsules for text controls such as playback speed. Keep platform
+- Use circular floating buttons with matching theme foregrounds for camera
+  and scanner actions, viewer toolbars, navigation and playback. Use capsules
+  for text such as playback speed. Keep captions over the preview high-contrast
+  with a text shadow. The viewer takes over the vertical system rail until
+  dismissal. Replace Back with Close and put related actions below it.
+  Show known actions immediately and disable them until ready. In a
+  camera modal, align Close and Photos below the reserved clock region.
+  Keep the outlined dark surface for thumbnail overlays. Keep platform
   camera and player controls when those interfaces own the interaction.
 - On Electron, keep the window title and controls visible while a camera is
   open. Place the camera surface below the draggable title bar and keep the
@@ -485,6 +508,8 @@ restore the user's preferred width when the display flattens.
   standard trigger-owned actions when it preserves selection and dismissal.
   Use `HeaderActionMenuButton` for toolbar command menus, including the
   Chats add button and both conversation and app details overflow buttons.
+  When commands can change while a menu is open, keep the keyed trigger
+  on the system rail too. Ignore a selection if its command has expired.
   On iOS 26 and later, standalone native menu triggers use a UIKit glass
   button as the animation source. Grouped triggers share their group's
   surface and still use the guarded native menu. Older builds or systems use

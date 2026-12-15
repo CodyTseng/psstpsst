@@ -1,3 +1,4 @@
+import { usePageGutter } from '@/hooks/use-header-top-inset';
 import { Image } from 'expo-image';
 import { FileText } from '@solar-icons/react-native/category/files/Linear/FileText';
 import { Clapperboard as Film } from '@solar-icons/react-native/category/video/Linear/Clapperboard';
@@ -126,7 +127,8 @@ export function PendingAttachmentBubble({
     pending.status === 'preparing' ||
     pending.status === 'encrypting' ||
     pending.status === 'uploading';
-  const row = useMessageRowWidth(BUBBLE_ROW_PADDING_HORIZONTAL * 2);
+  const gutter = usePageGutter(BUBBLE_ROW_PADDING_HORIZONTAL);
+  const row = useMessageRowWidth(gutter * 2);
   const hasSideAction = pausable || paused || failed;
   const layout = useMemo(
     () =>
@@ -223,7 +225,7 @@ export function PendingAttachmentBubble({
     <View
       onLayout={row.onLayout}
       style={{
-        paddingHorizontal: BUBBLE_ROW_PADDING_HORIZONTAL,
+        paddingHorizontal: gutter,
         marginTop: messageBubbleTopGap(groupStart, separatorAbove),
         backgroundColor: rowBackground ?? 'transparent',
       }}

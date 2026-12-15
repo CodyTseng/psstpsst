@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { conversationRowTextInset, spacing } from '@/theme';
@@ -91,7 +91,7 @@ jest.mock('@/stores/theme.store', () => ({
   useThemeStore: (select: (state: { accent: string; preference: string }) => unknown) =>
     select({ accent: 'blue', preference: 'light' }),
 }));
-jest.mock('@/lib/platform', () => ({ IS_ELECTRON: true }));
+jest.mock('@/lib/platform', () => ({ IS_ELECTRON: true, IS_WEB: false }));
 let mockRTL = false;
 jest.mock('@/i18n/direction', () => ({
   ...jest.requireActual('@/i18n/direction'),
@@ -447,7 +447,7 @@ describe('conversation swipe actions', () => {
   });
 
   it('keeps physical swipe offsets left-to-right and mirrors the action content on RTL web', () => {
-    const os = jest.replaceProperty(Platform, 'OS', 'web');
+    const os = jest.replaceProperty(jest.requireMock('@/lib/platform'), 'IS_WEB', true);
     mockRTL = true;
     try {
       act(() => {

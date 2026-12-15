@@ -1,5 +1,5 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { StyleSheet } from 'react-native';
+import { ActionRow } from '@/components/common/ActionRow';
 
 import { BottomSheet } from '@/components/common/BottomSheet';
 import { IconButton } from '@/components/common/IconButton';
@@ -38,20 +38,21 @@ jest.mock('@/theme', () => ({
 jest.mock('@/components/common/BottomSheet', () => ({
   BottomSheet: ({
     children,
-    scrollOverlay,
+    fixedFooter,
     modalOverlay,
   }: {
     children: React.ReactNode;
-    scrollOverlay: React.ReactNode;
+    fixedFooter: React.ReactNode;
     modalOverlay: React.ReactNode;
   }) => (
     <>
       {children}
-      {scrollOverlay}
+      {fixedFooter}
       {modalOverlay}
     </>
   ),
 }));
+jest.mock('@/components/common/ActionRow', () => ({ ActionRow: () => null }));
 jest.mock('@/components/common/AppButton', () => ({ AppButton: () => null }));
 jest.mock('@/components/common/AppText', () => ({ AppText: () => null }));
 jest.mock('@/components/common/IconButton', () => ({ IconButton: () => null }));
@@ -79,7 +80,7 @@ it('keeps the current emoji preview accessible after its pack loads', async () =
     act(() => {
       renderer = create(<CustomEmojiDetailSheet />);
     });
-    expect(renderer.root.findByType(BottomSheet).props.scrollOverlay).toBeUndefined();
+    expect(renderer.root.findByType(BottomSheet).props.fixedFooter).toBeUndefined();
     act(() => {
       renderer.root.findByType(IconButton).props.onPress();
     });
@@ -95,12 +96,9 @@ it('keeps the current emoji preview accessible after its pack loads', async () =
         emojis: [emoji, otherEmoji],
       } as EmojiPack);
     });
-    const overlay = renderer.root.findByType(BottomSheet).props.scrollOverlay;
-    const style = StyleSheet.flatten(overlay.props.style);
-    // A full-viewport transparent overlay intercepts pointer input on RN Web.
-    expect(style).toMatchObject({ position: 'absolute', bottom: 16 });
-    expect(style.top).toBeUndefined();
-    expect(style.height).toBeUndefined();
+    // The standard footer reserves its own space and never covers the grid.
+    expect(renderer.root.findByType(BottomSheet).props.scrollOverlay).toBeUndefined();
+    expect(renderer.root.findByType(ActionRow).props.layout).toBe('horizontal');
     act(() => {
       renderer.root.findByType(IconButton).props.onPress();
     });

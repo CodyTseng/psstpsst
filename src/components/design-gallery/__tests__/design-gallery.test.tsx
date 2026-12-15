@@ -8,6 +8,7 @@ import {
   type HeaderActionMenuButtonItem,
 } from '@/components/common/HeaderActionMenuButton';
 import { ColorPickerSheet } from '@/components/common/ColorPickerSheet';
+import { IconButton } from '@/components/common/IconButton';
 import { IdentityListItem } from '@/components/common/IdentityListItem';
 import { RadioIndicator } from '@/components/common/radio-indicator';
 import { SelectionDot } from '@/components/common/SelectionDot';
@@ -40,7 +41,10 @@ jest.mock('@/stores/theme.store', () => ({
   useThemeStore: (selector: (state: object) => unknown) =>
     selector({ accent: 'blue', preference: 'light' }),
 }));
-jest.mock('expo-router', () => ({ useFocusEffect: jest.fn() }));
+jest.mock('expo-router', () => ({
+  useFocusEffect: jest.fn(),
+  Color: { ios: { separator: { semantic: ['separatorColor'] } } },
+}));
 jest.mock('@/lib/navigation', () => ({ backSafely: jest.fn() }));
 jest.mock('@/platform', () => ({ platform: {} }));
 jest.mock('react-native-safe-area-context', () => ({
@@ -99,6 +103,22 @@ describe('design gallery', () => {
       items.find((item) => item.key === key)!.onPress();
     });
   }
+
+  it.each(['QrScanButton', 'QrShareButton'])(
+    'shows the shared floating style once for %s',
+    async (query) => {
+      const root = renderer.root;
+      await act(async () => {
+        root.findByType(SearchBar).props.onChangeText(query);
+      });
+      const floating = root
+        .findByType(FlatList)
+        .findAllByType(IconButton)
+        .filter((button) => button.props.variant === 'floating');
+      expect(floating).toHaveLength(1);
+      expect(floating[0].props.shape).not.toBe('square');
+    },
+  );
 
   it('keeps a single adjustable segment example independent of the other controls', () => {
     const root = renderer.root;
@@ -203,6 +223,7 @@ describe('design gallery', () => {
     await select('tokens');
     expect(search().props.value).toBe('');
     expect(root.findByType(FlatList).props.data).toEqual(tokenExamples);
+    expect(root.findAllByProps({ children: 'floatingSeparator' }).length).toBeGreaterThan(0);
     await select('system');
     expect(root.findByType(StatusBar).props.barStyle).toBe('dark-content');
     await select('components');

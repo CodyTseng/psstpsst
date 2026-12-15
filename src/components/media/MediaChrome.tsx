@@ -53,6 +53,12 @@ export function MediaChromeProvider({ children }: { children: ReactNode }) {
   );
 }
 
+// A native toolbar is outside the animated view, so it must follow visibility explicitly.
+export function useMediaControlsVisible() {
+  const chrome = useContext(MediaChromeContext);
+  return !chrome || chrome.visible || chrome.screenReaderEnabled;
+}
+
 export function useMediaChrome() {
   const chrome = useContext(MediaChromeContext);
   if (!chrome) throw new Error('Media chrome requires MediaChromeProvider');

@@ -25,7 +25,7 @@ jest.mock('@/theme', () => ({
   desktopChrome: { titlebarHeight: 28 },
   spacing: {},
   uiDensity: {},
-  useThemeColors: () => ({}),
+  useThemeColors: () => ({ text: '#111' }),
 }));
 jest.mock('../DesktopWindowFrame', () => ({
   useDesktopWindowDragRegion: () => null,
@@ -51,8 +51,12 @@ it('keeps blocking chat until the Electron camera modal finishes exiting', () =>
     });
     expect(overlayPresentation.getSnapshot()).toBe(true);
     const [close, shutter] = renderer.root.findAllByType(IconButton);
-    expect(close.props).toMatchObject({ accessibilityLabel: 'common.close', variant: 'overlay' });
-    expect(shutter.props).toMatchObject({ accessibilityLabel: 'Take photo', variant: 'overlay' });
+    expect([close, shutter].map((button) => button.props.icon.props.color)).toEqual([
+      '#111',
+      '#111',
+    ]);
+    expect(close.props).toMatchObject({ accessibilityLabel: 'common.close', variant: 'floating' });
+    expect(shutter.props).toMatchObject({ accessibilityLabel: 'Take photo', variant: 'floating' });
     act(() => {
       renderer.update(<PhotoCaptureModal {...props} visible={false} />);
     });

@@ -193,20 +193,31 @@ export default function ImportNostrContacts() {
   const showList = state === 'ready' && !empty;
   const allAdded = showList && importableCount === 0;
 
+  const selectionLabel = allImportableSelected
+    ? t('import_contacts.clear_selection')
+    : t('import_contacts.select_all');
+
   return (
     <AppScreen
       edges={showList ? [] : ['bottom']}
       floatingHeader={
         <ScreenHeader
           title={t('import_contacts.title')}
+          railItems={
+            showList && !allAdded
+              ? [
+                  {
+                    symbol: allImportableSelected ? 'Square' : 'SquareCheck',
+                    label: selectionLabel,
+                    onPress: toggleAll,
+                  },
+                ]
+              : undefined
+          }
           right={
             showList && !allAdded ? (
               <AppButton
-                label={
-                  allImportableSelected
-                    ? t('import_contacts.clear_selection')
-                    : t('import_contacts.select_all')
-                }
+                label={selectionLabel}
                 variant="floating"
                 labelNumberOfLines={1}
                 compact

@@ -240,6 +240,7 @@ export function Nip05ClaimForm({ pubkey, inputRef, intro, ownedNameHint, onClaim
           unchangedOwned ? t('nip05.claim_owned') : ownedName ? t('nip05.change') : t('nip05.claim')
         }
         variant="primary"
+        tintedGlass
         corner="full"
         loading={claiming}
         disabled={!claimable}

@@ -44,6 +44,7 @@ jest.mock('expo', () => ({
   useEvent: (_player: unknown, event: string, initial: unknown) =>
     event === 'statusChange' ? { status: mockStatus } : initial,
 }));
+jest.mock('@/components/common/FloatingMaterial', () => ({ FloatingMaterial: () => null }));
 jest.mock('expo-audio', () => ({}));
 jest.mock('../MediaPlaybackControls', () => ({ MediaPlaybackControls: () => null }));
 jest.mock('expo-sharing', () => ({ isAvailableAsync: jest.fn(), shareAsync: jest.fn() }));

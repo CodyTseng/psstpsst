@@ -16,6 +16,7 @@ import { WallpaperCanvas } from '@/components/chat/chat-wallpaper';
 import { MessageAppearancePreview } from '@/components/chat/MessageAppearancePreview';
 import { AppButton } from '@/components/common/AppButton';
 import { AppText } from '@/components/common/AppText';
+import { MediaOverlayRail, useMediaOverlayLayout } from '@/components/common/MediaOverlayRail';
 import { CameraModal } from '@/components/common/CameraModal';
 import { IconButton } from '@/components/common/IconButton';
 import { IS_ELECTRON } from '@/lib/platform';
@@ -117,7 +118,28 @@ function EditorContent({
   const ThemeIcon = scheme === 'light' ? Sun : Moon;
   const Toggle = blurred ? CircleCheck : Circle;
   const icon = { size: iconSize.control, color: c.onOverlay, strokeWidth: iconStrokeWidth.default };
+  const { rail } = useMediaOverlayLayout();
   const gutter = spacing.lg + Math.max(insets.left, insets.right);
+  const tools = (
+    <>
+      {' '}
+      <IconButton
+        variant="floating"
+        size={uiDensity.headerActionSize}
+        icon={<X {...icon} color={c.text} size={uiDensity.headerActionIconSize} />}
+        accessibilityLabel={t('common.close')}
+        disabled={busy}
+        onPress={onClose}
+      />
+      <IconButton
+        variant="floating"
+        size={uiDensity.headerActionSize}
+        icon={<ThemeIcon {...icon} color={c.text} size={uiDensity.headerActionIconSize} />}
+        accessibilityLabel={t(scheme === 'light' ? 'appearance.light' : 'appearance.dark')}
+        onPress={toggleScheme}
+      />
+    </>
+  );
 
   return (
     <CameraModal
@@ -129,30 +151,18 @@ function EditorContent({
     >
       <GestureHandlerRootView style={{ flex: 1 }}>
         <WallpaperCanvas uri={image.uri} effects={{ brightness, blurred }} />
-        <View
-          style={{
-            flexDirection: 'row',
-            justifyContent: 'space-between',
-            paddingHorizontal: gutter,
-            paddingTop: insets.top + spacing.sm,
-          }}
-        >
-          <IconButton
-            variant="overlay"
-            size={uiDensity.headerActionSize}
-            icon={<X {...icon} size={uiDensity.headerActionIconSize} />}
-            accessibilityLabel={t('common.close')}
-            disabled={busy}
-            onPress={onClose}
-          />
-          <IconButton
-            variant="overlay"
-            size={uiDensity.headerActionSize}
-            icon={<ThemeIcon {...icon} size={uiDensity.headerActionIconSize} />}
-            accessibilityLabel={t(scheme === 'light' ? 'appearance.light' : 'appearance.dark')}
-            onPress={toggleScheme}
-          />
-        </View>
+        {rail ? null : (
+          <View
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              paddingHorizontal: gutter,
+              paddingTop: insets.top + spacing.sm,
+            }}
+          >
+            {tools}
+          </View>
+        )}
         <ScrollView
           style={{ flex: 1 }}
           contentContainerStyle={{
@@ -219,6 +229,7 @@ function EditorContent({
             />
           </View>
         </ScrollView>
+        {rail ? <MediaOverlayRail rail={rail}>{tools}</MediaOverlayRail> : null}
       </GestureHandlerRootView>
     </CameraModal>
   );

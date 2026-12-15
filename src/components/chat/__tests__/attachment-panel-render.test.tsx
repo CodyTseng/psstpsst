@@ -146,9 +146,8 @@ it.each([
   'matches the %s keyboard replacement corners on the tray and its material',
   (platform, radius) => {
     jest.isolateModules(() => {
-      const flags = jest.requireActual<typeof platformFlags>('@/lib/platform');
-      const ios = jest.replaceProperty(flags, 'IS_IOS', platform === 'ios');
-      const android = jest.replaceProperty(flags, 'IS_ANDROID', platform === 'android');
+      const { Platform } = jest.requireActual<typeof import('react-native')>('react-native');
+      const os = jest.replaceProperty(Platform, 'OS', platform);
       try {
         const { composerPanelCorners } = jest.requireActual<
           typeof import('../ComposerPanelMaterial')
@@ -158,8 +157,7 @@ it.each([
           borderTopRightRadius: radius,
         });
       } finally {
-        android.restore();
-        ios.restore();
+        os.restore();
       }
     });
   },
@@ -174,7 +172,7 @@ it.each(['light', 'dark'] as const)(
     let renderer: ReactTestRenderer | undefined;
     try {
       act(() => {
-        renderer = create(<ComposerPanelMaterial colorScheme={scheme} />);
+        renderer = create(<ComposerPanelMaterial />);
       });
       const surface = renderer!.root.findByType(FloatingMaterial).findByType(View);
       const style = StyleSheet.flatten(surface.props.style);
@@ -188,3 +186,20 @@ it.each(['light', 'dark'] as const)(
     }
   },
 );
+
+it('uses the floating material alone without a separate tint on iOS', () => {
+  const ios = jest.replaceProperty(platformFlags, 'IS_IOS', true);
+  const android = jest.replaceProperty(platformFlags, 'IS_ANDROID', false);
+  let renderer: ReactTestRenderer | undefined;
+  try {
+    act(() => {
+      renderer = create(<ComposerPanelMaterial />);
+    });
+    const root = renderer!.root;
+    expect(root.children).toEqual([root.findByType(FloatingMaterial)]);
+  } finally {
+    act(() => renderer?.unmount());
+    android.restore();
+    ios.restore();
+  }
+});

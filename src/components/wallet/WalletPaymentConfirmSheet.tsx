@@ -11,6 +11,7 @@ import { BottomSheet } from '@/components/common/BottomSheet';
 import { ListRow } from '@/components/common/ListRow';
 import type { WalletOption } from '@/lib/wallet/approval';
 import { iconStrokeWidth } from '@/theme/icons';
+import { useFloatingAccentColor } from '@/theme/floating-material';
 import { spacing, useThemeColors } from '@/theme';
 
 import { WalletAmountDisplay } from './WalletAmountDisplay';
@@ -56,6 +57,7 @@ export function WalletPaymentConfirmSheet({
 }: Props) {
   const { t } = useTranslation();
   const c = useThemeColors();
+  const floatingAccent = useFloatingAccentColor();
   const [walletPickerPhase, setWalletPickerPhase] = useState<WalletPickerPhase>('idle');
   const selectedWallet =
     wallets.find((wallet) => wallet.id === selectedWalletId) ?? wallets[0] ?? null;
@@ -160,7 +162,11 @@ export function WalletPaymentConfirmSheet({
                   titleTone={selected ? 'accent' : 'default'}
                   trailing={
                     selected ? (
-                      <Check strokeWidth={iconStrokeWidth.default} size={18} color={c.accent} />
+                      <Check
+                        strokeWidth={iconStrokeWidth.default}
+                        size={18}
+                        color={floatingAccent}
+                      />
                     ) : null
                   }
                   onPress={() => {

@@ -9,6 +9,7 @@ import { View } from 'react-native';
 import { BottomSheet } from '@/components/common/BottomSheet';
 import { ListRow } from '@/components/common/ListRow';
 import { iconStrokeWidth } from '@/theme/icons';
+import { useFloatingAccentColor } from '@/theme/floating-material';
 import { spacing, useThemeColors } from '@/theme';
 
 export type WalletReceiveMethodOption = {
@@ -26,6 +27,7 @@ type Props = {
 export function WalletReceiveMethodSelector({ options, selectedId, onSelect }: Props) {
   const { t } = useTranslation();
   const c = useThemeColors();
+  const floatingAccent = useFloatingAccentColor();
   const [open, setOpen] = useState(false);
   const selectedOption = options.find((option) => option.id === selectedId) ?? options[0] ?? null;
 
@@ -76,14 +78,14 @@ export function WalletReceiveMethodSelector({ options, selectedId, onSelect }: P
                 titleTone={selected ? 'accent' : 'default'}
                 icon={
                   option.kind === 'wallet' ? (
-                    <Wallet size={22} color={selected ? c.accent : c.text} />
+                    <Wallet size={22} color={selected ? floatingAccent : c.text} />
                   ) : (
-                    <Bolt size={22} color={selected ? c.accent : c.text} />
+                    <Bolt size={22} color={selected ? floatingAccent : c.text} />
                   )
                 }
                 trailing={
                   selected ? (
-                    <Check strokeWidth={iconStrokeWidth.default} size={18} color={c.accent} />
+                    <Check strokeWidth={iconStrokeWidth.default} size={18} color={floatingAccent} />
                   ) : null
                 }
                 onPress={() => {

@@ -3,6 +3,7 @@ import { KeyboardController, useKeyboardHandler } from 'react-native-keyboard-co
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { Platform, StyleSheet, TextInput, View } from 'react-native';
 
+import { AppScreen } from '@/components/common/AppScreen';
 import { SearchRowLayout } from '@/components/common/SearchRowLayout';
 import { ChromeBackdrop } from '@/components/common/ChromeBackdrop';
 import { FloatingMaterial, GlassSurface } from '@/components/common/FloatingMaterial';
@@ -56,7 +57,6 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 jest.mock('@/components/common/AppScreen', () => ({
-  useAppScreenHorizontalEdges: () => ['left', 'right'],
   AppScreen: ({
     children,
     floatingHeader,
@@ -84,6 +84,11 @@ jest.mock('react-native-safe-area-context', () => ({
 let mockIsIOS = false;
 let mockIsElectron = false;
 jest.mock('@/lib/platform', () => ({
+  get IS_ANDROID() {
+    return (
+      jest.requireActual('react-native').Platform.OS === 'android' && !mockIsIOS && !mockIsElectron
+    );
+  },
   get IS_IOS() {
     return mockIsIOS;
   },
@@ -264,6 +269,7 @@ describe('SearchBar transition', () => {
   });
 
   it('restores iOS tab results without taking focus until the next activation', () => {
+    mockIsIOS = true;
     const os = jest.replaceProperty(Platform, 'OS', 'ios');
     const focus = jest.mocked(TextInput.prototype.focus).mockClear();
     const search = (active: boolean) => (
@@ -431,6 +437,9 @@ describe('SearchBar transition', () => {
     act(() => {
       renderer = create(renderSearch());
     });
+    const pane = renderer!.root.findByType(AppScreen);
+    const dock = pane.findByProps({ testID: 'page-search-dock' });
+    expect(StyleSheet.flatten(dock.props.style)).toMatchObject({ start: 0, end: 0 });
     const dockStyle = () =>
       StyleSheet.flatten(renderer!.root.findByProps({ testID: 'page-search-dock' }).props.style);
     const footerHeight = () => {

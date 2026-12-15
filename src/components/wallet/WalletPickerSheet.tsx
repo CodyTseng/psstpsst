@@ -39,6 +39,7 @@ import {
 } from '@/services/wallet/wallet.service';
 import { showToast } from '@/stores/toast.store';
 import { iconStrokeWidth } from '@/theme/icons';
+import { useFloatingAccentColor } from '@/theme/floating-material';
 import { radius, spacing, uiDensity, useThemeColors } from '@/theme';
 
 type Props = {
@@ -340,6 +341,7 @@ function WalletPickerRow({
 }: RowProps) {
   const { t } = useTranslation();
   const c = useThemeColors();
+  const floatingAccent = useFloatingAccentColor();
   const direction = useLanguageDirection();
   const y = useSharedValue(index * ROW_HEIGHT);
   const dragging = useSharedValue(false);
@@ -466,7 +468,7 @@ function WalletPickerRow({
             variant="subtitle"
             weight="regular"
             numberOfLines={1}
-            style={{ flexShrink: 1, ...(wallet.isDefault ? { color: c.accent } : undefined) }}
+            style={{ flexShrink: 1, ...(wallet.isDefault ? { color: floatingAccent } : undefined) }}
           >
             {displayName}
           </AppText>
@@ -493,7 +495,7 @@ function WalletPickerRow({
               { pointerEvents: 'none' },
             ]}
           >
-            <Check strokeWidth={iconStrokeWidth.default} size={20} color={c.accent} />
+            <Check strokeWidth={iconStrokeWidth.default} size={20} color={floatingAccent} />
           </Animated.View>
         ) : null}
 

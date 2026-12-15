@@ -4,10 +4,10 @@ import { Platform, type KeyboardAvoidingViewProps } from 'react-native';
 export const IS_ANDROID = Platform.OS === 'android';
 export const IS_IOS = Platform.OS === 'ios';
 export const IS_IPHONE = Platform.OS === 'ios' && !Platform.isPad;
+export const IS_MOBILE = IS_IOS || IS_ANDROID;
+export const IS_WEB = Platform.OS === 'web';
 export const IS_ELECTRON =
-  Platform.OS === 'web' &&
-  typeof window !== 'undefined' &&
-  typeof window.psstpsstDesktop !== 'undefined';
+  IS_WEB && typeof window !== 'undefined' && typeof window.psstpsstDesktop !== 'undefined';
 export const DESKTOP_OS = IS_ELECTRON ? window.psstpsstDesktop?.system.platform : undefined;
 
 /** Shared pushed-screen keyboard avoidance policy. */

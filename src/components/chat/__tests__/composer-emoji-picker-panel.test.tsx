@@ -6,6 +6,8 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
+jest.mock('@/i18n/direction', () => ({ useLanguageDirection: () => 'ltr' }));
+
 jest.mock('@/theme', () => ({
   useSurfaceShadow: () => ({}),
   spacing: { xl: 20 },
@@ -60,7 +62,7 @@ describe('ComposerEmojiPickerPanel', () => {
       active: true,
       customPacks: [],
       onSelect: jest.fn(),
-      safeBottom: 0,
+      safeBottom: 34,
       standaloneCustomEmojis: [],
       width: 390,
     };
@@ -72,6 +74,7 @@ describe('ComposerEmojiPickerPanel', () => {
     expect(renderer!.root.findByType(SegmentedControl).props).toMatchObject({
       compact: true,
       overContent: true,
+      style: expect.objectContaining({ bottom: 34 }),
     });
   });
 });

@@ -1,25 +1,34 @@
-import { Platform } from 'react-native';
+import { IS_WEB } from '@/lib/platform';
+import { useContext } from 'react';
 import Svg, { Circle } from 'react-native-svg';
 
 import { useThemeColors } from '@/theme';
 import { selectionMarkerColor } from '@/theme/accents';
 
+import { ListGroupContext } from './list-group-context';
+
 const RADIO_SIZE = 22;
 const CENTER = RADIO_SIZE / 2;
 const STROKE_WIDTH = 2;
-const decorativeProps =
-  Platform.OS === 'web'
-    ? ({ 'aria-hidden': true, style: { pointerEvents: 'none' } } as const)
-    : ({
-        accessibilityElementsHidden: true,
-        importantForAccessibility: 'no-hide-descendants',
-        pointerEvents: 'none',
-      } as const);
+const decorativeProps = IS_WEB
+  ? ({ 'aria-hidden': true, style: { pointerEvents: 'none' } } as const)
+  : ({
+      accessibilityElementsHidden: true,
+      importantForAccessibility: 'no-hide-descendants',
+      pointerEvents: 'none',
+    } as const);
 
 /** Shared selection marker. The owning row determines how selection works. */
 export function RadioIndicator({ selected }: { selected: boolean }) {
   const c = useThemeColors();
-  const color = selected ? selectionMarkerColor(c.accent, c.surfaceElevated) : c.textMuted;
+  const grouped = useContext(ListGroupContext);
+  const color = selected
+    ? selectionMarkerColor(
+        c.accent,
+        c.floatingBackdrop ?? c.surfaceElevated,
+        grouped && c.floatingBackdrop ? c.insetFill : undefined,
+      )
+    : c.textMuted;
 
   // A single viewport keeps both centres aligned at fractional pixel densities.
   return (

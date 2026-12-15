@@ -29,7 +29,7 @@ export function RoundOverlayAction({
   return (
     <View style={{ alignItems: 'center', gap: roundOverlayActionGap, width }}>
       <IconButton
-        variant="overlay"
+        variant="floating"
         shape="circle"
         size={size}
         onPress={onPress}

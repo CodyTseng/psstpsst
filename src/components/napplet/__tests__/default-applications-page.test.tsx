@@ -18,7 +18,8 @@ jest.mock('@/hooks/use-scrolled', () => ({
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 jest.mock('@/theme', () => ({
   spacing: { sm: 8, md: 12, lg: 16, '2xl': 32, '3xl': 48 },
-  useThemeColors: () => ({ textMuted: 'gray' }),
+  useEffectiveColorScheme: () => 'light',
+  useThemeColors: () => ({ textMuted: 'gray', accent: '#FAFAFB', surfaceElevated: '#FAFAFB' }),
 }));
 jest.mock('@/components/common/AppScreen', () => ({ AppScreen: 'AppScreen' }));
 jest.mock('@/components/common/AppText', () => ({ AppText: 'AppText' }));
@@ -127,6 +128,7 @@ it.each(
     });
     expect(select).toHaveBeenCalledWith(selected);
     const sheet = renderer.root.findByType(BottomSheet);
+    expect(sheet.props.listProps.contentContainerStyle.paddingBottom).toBe(0);
     expect(
       sheet.props.fixedSubheader.props.children[0].props.children[0].props.children[0].props
         .children,
@@ -147,6 +149,7 @@ it.each(
     expect(current.props.active).toBeUndefined();
     expect(current.props.accessibilityState).toEqual({ checked: true });
     expect(current.props.trailing.props.children).not.toBeNull();
+    expect(current.props.trailing.props.children.props.color).not.toBe('#FAFAFB');
     const item = sheet.props.listProps.data[1];
     const row = sheet.props.listProps.renderItem({ item, index: 1 });
     act(() => {

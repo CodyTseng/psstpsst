@@ -8,6 +8,7 @@ import {
 
 import { radius, spacing, uiDensity, useThemeColors } from '@/theme';
 
+import { accentTextOnSurface } from '@/theme/accents';
 import { SearchRowLayout } from './SearchRowLayout';
 import { AppText } from './AppText';
 import { ListGroupContext } from './list-group-context';
@@ -188,9 +189,15 @@ export function ListRow({
     );
   }
 
-  const titleColor = { default: c.text, muted: c.textMuted, danger: c.danger, accent: c.accent }[
-    titleTone
-  ];
+  const titleColor = {
+    default: c.text,
+    muted: c.textMuted,
+    danger: c.danger,
+    accent:
+      titleTone === 'accent' && c.floatingBackdrop
+        ? accentTextOnSurface(c.accent, c.floatingBackdrop)
+        : c.accent,
+  }[titleTone];
   const valueColor = {
     default: c.text,
     muted: c.textMuted,

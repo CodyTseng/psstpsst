@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActionRow } from '@/components/common/ActionRow';
 
 import { AppButton } from '@/components/common/AppButton';
 import { AppText } from '@/components/common/AppText';
@@ -24,7 +24,7 @@ import {
 import { useActiveAccount } from '@/stores/active-account.store';
 import { useCustomEmojiDetail } from '@/stores/custom-emoji-detail.store';
 import { useForwardDraftStore } from '@/stores/forward-draft.store';
-import { emojiSize, radius, spacing, useSurfaceShadow, useThemeColors } from '@/theme';
+import { emojiSize, spacing, useThemeColors } from '@/theme';
 
 import { CustomEmojiGrid } from './custom-emoji-grid';
 import { CustomEmojiImage } from './CustomEmojiImage';
@@ -32,9 +32,6 @@ import { EmojiPackAuthorRow } from './EmojiPackAuthorRow';
 
 export function CustomEmojiDetailSheet() {
   const { t } = useTranslation();
-  const c = useThemeColors();
-  const surfaceShadow = useSurfaceShadow();
-  const insets = useSafeAreaInsets();
   const emoji = useCustomEmojiDetail((state) => state.emoji);
   const [shownEmoji, setShownEmoji] = useState<CustomEmoji | null>(emoji);
   if (emoji && emoji !== shownEmoji) setShownEmoji(emoji);
@@ -71,7 +68,6 @@ export function CustomEmojiDetailSheet() {
   const loading = !!emoji?.setAddress && packState.address !== emoji.setAddress;
   const packCollected =
     !!pack && collection.packs.some((item) => item.coordinate === pack.coordinate);
-  const floatingActionBottom = Math.max(insets.bottom, spacing.lg);
 
   function togglePack() {
     if (!accountPubkey || !pack) return;
@@ -132,59 +128,16 @@ export function CustomEmojiDetailSheet() {
       onClose={closeTopSurface}
       onClosed={handleClosed}
       title={shownEmoji?.shortcode ?? ''}
-      contentStyle={[
-        { gap: spacing.lg },
-        pack && {
-          paddingBottom: floatingActionBottom + spacing['3xl'] + spacing.lg,
-        },
-      ]}
-      scrollOverlay={
+      fixedFooter={
         emoji?.setAddress && pack ? (
-          <View
-            style={{
-              position: 'absolute',
-              start: spacing.xl,
-              end: spacing.xl,
-              bottom: floatingActionBottom,
+          <ActionRow
+            layout="horizontal"
+            dismiss={{ label: t('emoji.share_in_chat'), onPress: sharePack }}
+            confirm={{
+              label: packCollected ? t('emoji.remove_pack') : t('emoji.add_pack'),
+              onPress: togglePack,
             }}
-          >
-            <View style={{ flexDirection: 'row', gap: spacing.xl }}>
-              <View
-                style={{
-                  flex: 1,
-                  backgroundColor: c.surfaceElevated,
-                  borderRadius: radius.full,
-                  ...surfaceShadow,
-                }}
-              >
-                <AppButton
-                  variant="secondary"
-                  size="md"
-                  fillHeight
-                  corner="full"
-                  label={t('emoji.share_in_chat')}
-                  onPress={sharePack}
-                />
-              </View>
-              <View
-                style={{
-                  flex: 1,
-                  backgroundColor: c.surfaceElevated,
-                  borderRadius: radius.full,
-                  ...surfaceShadow,
-                }}
-              >
-                <AppButton
-                  variant="primary"
-                  size="md"
-                  fillHeight
-                  corner="full"
-                  label={packCollected ? t('emoji.remove_pack') : t('emoji.add_pack')}
-                  onPress={togglePack}
-                />
-              </View>
-            </View>
-          </View>
+          />
         ) : undefined
       }
       modalOverlay={
@@ -275,7 +228,7 @@ function EmojiDetailContent({
           <View
             style={{
               height: StyleSheet.hairlineWidth,
-              backgroundColor: c.border,
+              backgroundColor: c.floatingSeparator ?? c.border,
             }}
           />
           {loading ? (

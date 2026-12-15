@@ -2,7 +2,8 @@ import { Fragment, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, type StyleProp, View, type ViewStyle } from 'react-native';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
-import { IS_ANDROID, IS_ELECTRON, IS_IOS } from '@/lib/platform';
+import { IS_IOS } from '@/lib/platform';
+import { usesOpaqueFloatingMaterial } from '@/theme/floating-material';
 import { useFloatingSeparatorColor } from '@/theme/floating-separator';
 import { iconSize } from '@/theme/icons';
 import {
@@ -61,13 +62,13 @@ const SEPARATOR_MARGIN = spacing.xs;
 
 export function actionMenuRowPadding(density: ActionMenuDensity): number {
   const { rowHeight, rowPaddingH } = ACTION_MENU_METRICS[density];
-  return IS_ANDROID || IS_ELECTRON
+  return usesOpaqueFloatingMaterial()
     ? (rowHeight - ACTION_MENU_ICON_SIZE[density]) / 2
     : rowPaddingH - ACTION_MENU_PADDING;
 }
 
 export function actionMenuChromeHeight(): number {
-  const border = IS_ANDROID || IS_ELECTRON ? 0 : StyleSheet.hairlineWidth;
+  const border = usesOpaqueFloatingMaterial() ? 0 : StyleSheet.hairlineWidth;
   return (ACTION_MENU_PADDING + border) * 2;
 }
 
@@ -101,7 +102,7 @@ export function ActionMenuPanel({
   const separatorColor = useFloatingSeparatorColor();
   const surfaceShadow = useSurfaceShadow();
   const metrics = ACTION_MENU_METRICS[density];
-  const uniformPadding = IS_ANDROID || IS_ELECTRON;
+  const uniformPadding = usesOpaqueFloatingMaterial();
   const contentInset = IS_IOS ? 0 : StyleSheet.hairlineWidth;
   const highlightInset = uniformPadding ? 0 : metrics.highlightInset;
   const highlightStyle: ViewStyle = {

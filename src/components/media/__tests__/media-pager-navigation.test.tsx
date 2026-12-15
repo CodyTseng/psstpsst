@@ -6,7 +6,7 @@ import { MediaPagerNavigation } from '../MediaPagerNavigation';
 
 let mockElectron = true;
 let mockRTL = false;
-let mockForeground = 'light-overlay-foreground';
+let mockForeground = 'light-floating-foreground';
 jest.mock('@/lib/platform', () => ({
   get IS_ELECTRON() {
     return mockElectron;
@@ -15,7 +15,7 @@ jest.mock('@/lib/platform', () => ({
 jest.mock('@/i18n/direction', () => ({ useIsRTL: () => mockRTL }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 jest.mock('@/theme', () => ({
-  useThemeColors: () => ({ onOverlay: mockForeground }),
+  useThemeColors: () => ({ text: mockForeground }),
   spacing: { lg: 16 },
   uiDensity: { headerActionSize: 40, headerActionIconSize: 20 },
 }));
@@ -51,7 +51,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockElectron = true;
   mockRTL = false;
-  mockForeground = 'light-overlay-foreground';
+  mockForeground = 'light-floating-foreground';
 });
 afterEach(() => {
   act(() => renderer?.unmount());
@@ -159,13 +159,13 @@ it('mirrors the arrow icons and keyboard direction for RTL', () => {
   expect(onPage).toHaveBeenLastCalledWith(-1);
 });
 
-it.each(['light-overlay-foreground', 'dark-overlay-foreground'])(
+it.each(['light-floating-foreground', 'dark-floating-foreground'])(
   'uses shared media styling in %s',
   (foreground) => {
     mockForeground = foreground;
     render();
     for (const button of renderer!.root.findAllByType(IconButton)) {
-      expect(button.props.variant).toBe('overlay');
+      expect(button.props.variant).toBe('floating');
       expect(button.props.icon.props.color).toBe(foreground);
     }
   },

@@ -245,11 +245,12 @@ function MediaGrid({
   onImageDimensions,
 }: Pick<ContentProps, 'files' | 'onRemoveFile' | 'onImageDimensions'>) {
   const { width } = useWindowDimensions();
+  const [measuredWidth, setMeasuredWidth] = useState<number>();
   const surfaceWidth = Math.min(
     contentWidth.compactSheet,
     width - (IS_ELECTRON ? spacing.xl * 2 : 0),
   );
-  const availableWidth = Math.max(spacing['3xl'], surfaceWidth - spacing.lg * 2);
+  const availableWidth = Math.max(spacing['3xl'], measuredWidth ?? surfaceWidth - spacing.lg * 2);
   const columns = Math.min(MEDIA_COLUMNS, files.length);
   const single = columns === 1;
   const first = files[0];
@@ -264,12 +265,14 @@ function MediaGrid({
   return (
     <View
       style={{
-        width: availableWidth,
+        width: '100%',
+        maxWidth: contentWidth.compactSheet - spacing.lg * 2,
         alignSelf: 'center',
         flexDirection: 'row',
         flexWrap: 'wrap',
         gap: spacing.sm,
       }}
+      onLayout={(e) => setMeasuredWidth(e.nativeEvent.layout.width)}
     >
       {files.map((item, index) => (
         <MediaGridCell
@@ -598,7 +601,7 @@ export function AttachmentSendConfirmation({
       title={title}
       contentStyle={{ gap: spacing.lg }}
     >
-      {renderContent(c.surfaceElevated)}
+      {renderContent(c.insetFill)}
     </BottomSheet>
   );
 }

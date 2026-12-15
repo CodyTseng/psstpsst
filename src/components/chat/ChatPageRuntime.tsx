@@ -37,6 +37,7 @@ import {
   type MutableRefObject,
   type SetStateAction,
 } from 'react';
+import { useSaveFeedback } from '@/components/media/use-media-save';
 import { useTranslation } from 'react-i18next';
 import { Keyboard, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSharedValue, type SharedValue } from 'react-native-reanimated';
@@ -144,11 +145,7 @@ import {
   attachmentTransferKey,
   attachmentTransferStore,
 } from '@/services/files/attachment-transfer-state';
-import {
-  saveAttachment,
-  saveLocalAttachment,
-  type SaveResult,
-} from '@/services/files/media-save.service';
+import { saveAttachment, saveLocalAttachment } from '@/services/files/media-save.service';
 import { resolveDisplayName, resolveName } from '@/lib/nostr/display-name';
 import type { ForwardMessage } from '@/lib/share/forward';
 import { shareContactContent } from '@/lib/share/contact-card';
@@ -948,6 +945,7 @@ function ChatPageContent({
   onComposerControllerAttach,
   onComposerControllerDetach,
 }: ChatPageContentProps) {
+  const reportSaveResult = useSaveFeedback();
   const composerBottom = useComposerBottomInset();
   const composerClearance = bottomBarHeight + composerBottom;
   const { t } = useTranslation();
@@ -1949,25 +1947,6 @@ function ChatPageContent({
     pendingAttachmentSendService.cancel(tempId);
   }
 
-  async function reportSaveResult(result: SaveResult, savesToLibrary: boolean) {
-    if (result === 'denied') {
-      await platform.confirmationDialog.notify({
-        title: t('attach.save_permission'),
-        okLabel: t('common.ok'),
-      });
-    } else if (result === 'failed') {
-      await platform.confirmationDialog.notify({
-        title: t('attach.save_failed'),
-        okLabel: t('common.ok'),
-      });
-    } else if (result === 'saved' && savesToLibrary && !IS_ELECTRON) {
-      await platform.confirmationDialog.notify({
-        title: t('attach.saved'),
-        okLabel: t('common.ok'),
-      });
-    }
-  }
-
   /** Resolve and save an attachment to the platform-appropriate destination. */
   async function handleSaveAttachment(meta: FileAttachmentMeta, senderPubkey?: string) {
     const savesToLibrary =
@@ -2689,6 +2668,7 @@ function ChatPageContent({
           {deletion ? (
             <BottomSheet
               visible={deletionOpen}
+              dismissOnBackdropPress={!deletingMessage}
               onClose={() => {
                 if (!deletingMessage) setDeletionOpen(false);
               }}

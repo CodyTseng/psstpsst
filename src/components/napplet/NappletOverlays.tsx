@@ -19,6 +19,7 @@ import { AppInput } from '@/components/common/AppInput';
 import { AppText } from '@/components/common/AppText';
 import { ActionRow } from '@/components/common/ActionRow';
 import type { ContextMenuAnchor } from '@/components/common/ContextMenu';
+import { useSheetBottomInset } from '@/components/common/use-sheet-bottom-inset';
 import { BottomSheet } from '@/components/common/BottomSheet';
 import { nappletService, nappletStore } from '@/services/napplet/service';
 import type { ConfigSchema } from '@/services/napplet/config';
@@ -38,7 +39,7 @@ import type { RuntimePromptChoice } from '@/services/napplet/runtime';
 import { AppAuthorizationPresetChoices } from './app-authorization-preset-choices';
 
 import { WalletApproval } from './WalletApproval';
-import { applicationChoiceFooter } from './application-choice-footer';
+import { applicationChoiceFooter, applicationChoiceListEnd } from './application-choice-footer';
 import { ApplicationChoiceRow } from './ApplicationChoiceRow';
 import { useOwnsApplicationTaskOverlays } from './ApplicationTaskContext';
 
@@ -57,6 +58,7 @@ export function NappletOverlays() {
 function NappletOverlayContent() {
   const openPublisher = useOpenPublisher();
   const colors = useThemeColors();
+  const bottomInset = useSheetBottomInset();
   const { prompt, approvalClosing, configuration, panel, accountPubkey } = useNapplets();
   const pending = useRef<(() => void) | null>(null);
   const [lastWalletPrompt, setLastWalletPrompt] = useState<QueuedPrompt | null>(null);
@@ -223,10 +225,6 @@ function NappletOverlayContent() {
               data: applicationChoices.choices,
               keyExtractor: (choice) => choice.key,
               initialNumToRender: 8,
-              contentContainerStyle: {
-                paddingBottom:
-                  selectingApplication.discovery && prompt.accountPubkey ? 0 : spacing.lg,
-              },
               ListEmptyComponent:
                 applicationChoices.loading ||
                 applicationChoices.error ||
@@ -249,7 +247,8 @@ function NappletOverlayContent() {
                 ),
               onEndReached: applicationChoices.more,
               onEndReachedThreshold: 0.3,
-              ListFooterComponent:
+              ...applicationChoiceListEnd(
+                bottomInset,
                 selectingApplication.discovery && prompt.accountPubkey
                   ? applicationChoiceFooter(
                       { ...applicationChoices, discover: discoverChoices },
@@ -257,6 +256,7 @@ function NappletOverlayContent() {
                       colors.textMuted,
                     )
                   : null,
+              ),
               renderItem: ({ item }) => (
                 <ApplicationChoiceRow
                   choice={item}

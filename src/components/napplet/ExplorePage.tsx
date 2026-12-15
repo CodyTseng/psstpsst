@@ -1,3 +1,4 @@
+import { usePageGutter } from '@/hooks/use-header-top-inset';
 import { ListRow } from '@/components/common/ListRow';
 import ArrowUpLeft from 'lucide-react-native/icons/arrow-up-left';
 import { useDirectionalIconStyle } from '@/i18n/direction';
@@ -110,6 +111,7 @@ function AccountExplore({
   });
   const actionFilter = discovery ? discoveryFilter : undefined;
   const c = useThemeColors();
+  const gutter = usePageGutter(SEARCH_BAR_SCREEN_GUTTER);
   const { t } = useTranslation();
   const state = useExplore();
   const share = useExploreShare(account);
@@ -312,7 +314,7 @@ function AccountExplore({
   };
   const restingHeader = <View style={{ height: clearance }} />;
   const history = suggestions.length ? (
-    <View style={{ paddingHorizontal: SEARCH_BAR_SCREEN_GUTTER }}>
+    <View style={{ paddingHorizontal: gutter }}>
       {suggestions.map((address) => (
         <ListRow
           key={address}
@@ -445,14 +447,7 @@ function AccountExplore({
                       label={t('applications.search_placeholder')}
                       onPress={openSearch}
                     />
-                    <QrScanButton
-                      ref={qrScanRef}
-                      variant="plain"
-                      shape="circle"
-                      size={uiDensity.headerActionSize}
-                      iconSize={uiDensity.headerActionIconSize}
-                      onScanned={handleScan}
-                    />
+                    <QrScanButton ref={qrScanRef} variant="plain" onScanned={handleScan} />
                   </HeaderActionGroup>
                   <FloatingIconButton
                     size={uiDensity.headerActionSize}

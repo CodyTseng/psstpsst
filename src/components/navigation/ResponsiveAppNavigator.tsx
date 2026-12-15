@@ -1,3 +1,5 @@
+import { useWindowLayout } from '@/hooks/use-window-layout';
+import { IS_WEB } from '@/lib/platform';
 import {
   createNativeStackProps,
   createStandardRouterNavigator,
@@ -7,10 +9,9 @@ import {
   type NativeStackNavigationOptions,
   type NavigatorContentProps,
 } from 'expo-router';
-import { useVerticalBarEdgeIOS } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -29,7 +30,6 @@ import {
   responsiveStackRouter,
 } from '@/components/navigation/responsive-stack-router';
 import { getPendingWideTransitionEndRouteKey } from '@/components/navigation/wide-transition';
-import { isWideLayoutSize } from '@/lib/layout/wide-layout';
 import { setRenderedPrimaryPaneWidth } from '@/stores/pane-layout.store';
 import { spacing, useThemeColors } from '@/theme';
 
@@ -41,7 +41,7 @@ type StackEvents = {
 type StackContent = NavigatorContentProps<
   NativeStackNavigationOptions,
   StackEvents,
-  { width: number; wide: boolean },
+  { width: number; wide: boolean; rail: boolean },
   ReturnType<typeof createNativeStackProps>
 >;
 
@@ -61,13 +61,13 @@ type Props = {
  * state as a persistent primary pane plus a detail pane on wide windows. */
 export function ResponsiveAppNavigator({ backgroundColor }: Props) {
   const reducedMotion = useReducedMotion();
-  const { width, height } = useWindowDimensions();
-  const wide = isWideLayoutSize(width, height);
+  const { width, wide, wideRail } = useWindowLayout();
 
   return (
     <ResponsiveStack
       width={width}
       wide={wide}
+      rail={wideRail}
       screenOptions={({ route }) => {
         const opensScanner =
           route.name === 'wallet-send' &&
@@ -92,14 +92,15 @@ export function ResponsiveAppNavigator({ backgroundColor }: Props) {
 }
 
 function ResponsiveNavigatorView(props: StackContent) {
-  const { width, wide, state, descriptors, emitter, isPreloaded, isRemovalPrevented, pop } = props;
+  const { width, wide, rail, state, descriptors, emitter, isPreloaded, isRemovalPrevented, pop } =
+    props;
   const c = useThemeColors();
   const isRTL = useIsRTL();
   const primaryRoute = wide
     ? state.routes.find((route) => route.name === PRIMARY_ROUTE_NAME)
     : undefined;
   const activeRoute = state.routes[state.index];
-  const activeRouteKey = wide && Platform.OS === 'web' ? activeRoute?.key : undefined;
+  const activeRouteKey = wide && IS_WEB ? activeRoute?.key : undefined;
   const lastTransitionEndRouteKey = useRef<string | null>(null);
   const primaryDescriptor = primaryRoute ? descriptors[primaryRoute.key] : undefined;
   // Keep the focused detail in its keyed stack scene across folds. The wide
@@ -123,7 +124,6 @@ function ResponsiveNavigatorView(props: StackContent) {
     wide && (activeRoute?.name === 'open-source' || activeRoute?.name === 'chat-search/[key]');
   const primarySafeEdge = isRTL ? 'right' : 'left';
   const detailSafeEdge = isRTL ? 'left' : 'right';
-  const rail = useVerticalBarEdgeIOS() !== null && wide;
   const insets = useSafeAreaInsets();
   // Leave the system rail uncovered for native tab taps. The detail scene is
   // already inset by this margin and must not apply the same safe area again.

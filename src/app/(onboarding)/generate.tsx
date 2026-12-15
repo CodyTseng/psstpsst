@@ -109,7 +109,7 @@ export default function Generate() {
         <View style={{ alignSelf: 'flex-start', marginTop: spacing.xs }}>
           <AppButton
             label={copied ? t('generate.copied') : t('generate.copy')}
-            variant="secondary"
+            variant="floating"
             size="sm"
             fullWidth={false}
             iconLeft={
@@ -130,6 +130,7 @@ export default function Generate() {
         <AppButton
           label={t('generate.continue')}
           variant="primary"
+          tintedGlass
           loading={continuing}
           disabled={!keyMaterial || !backupCompleted}
           onPress={() => void handleContinue()}

@@ -1,6 +1,7 @@
 import { Color } from 'expo-router';
 
 import { useEffectiveColorScheme, useThemeColors } from '@/theme';
+import { MATERIAL_TONES } from './palette';
 import { useAppSystemColorScheme } from './effective-color-scheme';
 
 export function useFloatingSeparatorColor() {
@@ -12,5 +13,5 @@ export function useFloatingSeparatorColor() {
   // UIKit resolves the color against the OS appearance of the React Native view.
   if (scheme === systemScheme) return Color.ios.separator;
 
-  return scheme === 'dark' ? 'rgba(84, 84, 88, 0.60)' : 'rgba(60, 60, 67, 0.29)';
+  return MATERIAL_TONES[scheme].glassSeparator;
 }

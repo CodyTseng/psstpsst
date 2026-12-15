@@ -105,7 +105,7 @@ it.each([false, true])(
     expect(renderer.root.findAllByType((discussion ? 'Comments' : 'Info') as never)).toHaveLength(
       1,
     );
-    expect(renderer.root.findByType('Header' as never).props.right.type).toBe('Actions');
+    expect(renderer.root.findByType('Actions' as never).props.title).toBe('Website');
     const content = renderer.root.findByType((discussion ? 'Comments' : 'Info') as never);
     act(() => {
       renderer.update(page(false));

@@ -1,6 +1,7 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { Dimensions, Modal, Platform, StyleSheet, View } from 'react-native';
 
+import { MATERIAL_TONES } from '@/theme/palette';
 import * as platformFlags from '@/lib/platform';
 import { darkPalette, lightPalette, spacing, useSurfaceShadow } from '@/theme';
 
@@ -125,7 +126,8 @@ describe('ActionMenuPanel interaction feedback', () => {
         );
       const highlight = (pressed: boolean) => row().props.children({ pressed }).props.children[0];
       const metrics = ACTION_MENU_METRICS[density];
-      const inset = metrics.highlightInset;
+      const inset =
+        platformFlags.IS_ANDROID || platformFlags.IS_ELECTRON ? 0 : metrics.highlightInset;
       expect(highlight(false)).toBeNull();
       expect(row().props.style({ pressed: false })[1].height).toBe(metrics.rowHeight);
 
@@ -276,8 +278,7 @@ describe('ActionMenuPanel interaction feedback', () => {
     },
   );
 
-  it('uses the iOS separator gray in both system and overridden appearances', () => {
-    const ios = jest.replaceProperty(platformFlags, 'IS_IOS', true);
+  it('uses the platform separator in both system and overridden appearances', () => {
     const items = [
       { key: 'copy', title: 'Copy', icon: null, onPress: jest.fn() },
       { key: 'delete', title: 'Delete', icon: null, onPress: jest.fn(), separatorBefore: true },
@@ -294,15 +295,18 @@ describe('ActionMenuPanel interaction feedback', () => {
       act(() => {
         renderer = create(<ActionMenuPanel items={items} />);
       });
-      expect(separatorColor()).toBe('native-separator');
+      expect(separatorColor()).toBe(
+        Platform.OS === 'ios' ? 'native-separator' : MATERIAL_TONES.light.separator,
+      );
       mockThemeState.preference = 'dark';
       act(() => {
         renderer!.update(<ActionMenuPanel items={items} />);
       });
-      expect(separatorColor()).toBe('rgba(84, 84, 88, 0.60)');
+      expect(separatorColor()).toBe(
+        Platform.OS === 'ios' ? MATERIAL_TONES.dark.glassSeparator : MATERIAL_TONES.dark.separator,
+      );
     } finally {
       mockThemeState.preference = 'light';
-      ios.restore();
     }
   });
 });

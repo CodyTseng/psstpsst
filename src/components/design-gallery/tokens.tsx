@@ -13,14 +13,16 @@ import {
   useThemeColors,
   type TextVariant,
 } from '@/theme';
+import { useFloatingSeparatorColor } from '@/theme/floating-separator';
 
 import type { GalleryExample } from './examples';
 
 function Colours() {
   const c = useThemeColors();
+  const floatingSeparator = useFloatingSeparatorColor();
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
-      {Object.entries(c).map(([name, color]) => (
+      {Object.entries({ ...c, floatingSeparator }).map(([name, color]) => (
         <View key={name} style={{ flexBasis: 130, flexGrow: 1, gap: spacing.xs }}>
           <View
             style={{
@@ -35,7 +37,7 @@ function Colours() {
             {name}
           </AppText>
           <AppText variant="code" tone="muted" selectable>
-            {color}
+            {typeof color === 'string' ? color : 'Color.ios.separator'}
           </AppText>
         </View>
       ))}
@@ -120,7 +122,7 @@ export const tokenExamples: readonly GalleryExample[] = [
   {
     title: 'design_gallery.colors',
     names: ['useThemeColors'],
-    keywords: Object.keys(lightPalette),
+    keywords: [...Object.keys(lightPalette), 'floatingSeparator'],
     Example: Colours,
   },
   {

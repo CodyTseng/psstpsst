@@ -8,7 +8,7 @@ import { DangerCircle as CircleAlert } from '@solar-icons/react-native/category/
 import { ClockCircle as Clock } from '@solar-icons/react-native/category/time/Linear/ClockCircle';
 import { ServerSquare } from '@solar-icons/react-native/category/devices/Linear/ServerSquare';
 import { Pen2 as Signature } from '@solar-icons/react-native/category/messages/Linear/Pen2';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
@@ -35,6 +35,7 @@ import {
   type MessageDelivery,
   type RelayDelivery,
 } from '@/stores/delivery-status.store';
+import { useFloatingSeparatorColor } from '@/theme/floating-separator';
 import { iconStrokeWidth } from '@/theme/icons';
 import { radius, spacing, typography, uiDensity, useThemeColors } from '@/theme';
 import { useProfile } from '@/hooks/use-profile';
@@ -228,6 +229,22 @@ export function DeliveryCopyTabs({
   );
 }
 
+function useDetailStyles() {
+  const c = useThemeColors();
+  const direction = useLanguageDirection();
+  const separator = useFloatingSeparatorColor();
+  const padding = {
+    paddingHorizontal: uiDensity.detailRowHorizontalPadding,
+    paddingVertical: uiDensity.detailRowVerticalPadding,
+  };
+  return {
+    group: { backgroundColor: c.insetFill, borderRadius: radius.md, overflow: 'hidden' } as const,
+    padding,
+    row: { direction, flexDirection: 'row', alignItems: 'center', gap: spacing.md } as const,
+    divider: { borderTopColor: separator, borderTopWidth: StyleSheet.hairlineWidth },
+  };
+}
+
 export function DeliveryCopyDetail({
   accountPubkey,
   copy,
@@ -236,6 +253,7 @@ export function DeliveryCopyDetail({
   copy: DeliveryCopy;
 }) {
   const { t } = useTranslation();
+  const detail = useDetailStyles();
   const c = useThemeColors();
   const direction = useLanguageDirection();
   const { name } = useDeliveryCopyIdentity(accountPubkey, copy);
@@ -272,7 +290,7 @@ export function DeliveryCopyDetail({
       {copy.relays.length > 0 ? (
         <View
           style={{
-            backgroundColor: c.surfaceMuted,
+            backgroundColor: c.insetFill,
             borderRadius: radius.lg,
             overflow: 'hidden',
           }}
@@ -281,14 +299,7 @@ export function DeliveryCopyDetail({
             const failedRelay = relay.status === 'failed';
             const reasonOpen = openReasons.has(relay.url);
             const row = (
-              <View
-                style={{
-                  paddingHorizontal: uiDensity.detailRowHorizontalPadding,
-                  paddingVertical: uiDensity.detailRowVerticalPadding,
-                  borderTopWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,
-                  borderTopColor: c.border,
-                }}
-              >
+              <View style={[detail.padding, index > 0 && detail.divider]}>
                 <View
                   style={{
                     direction,
@@ -440,47 +451,18 @@ export function MessageDetailSheet({
   const { t } = useTranslation();
   const dateTimeFormatPreferences = useDateTimePreferences();
   const { copyText, copied, resetCopied } = useClipboard({ toastTarget: 'detail' });
+  const detail = useDetailStyles();
   const c = useThemeColors();
   const direction = useLanguageDirection();
   const visible = rumorId != null;
   const persistedDelivery = useMessageDelivery(accountPubkey, rumorId, visible && isSelf);
 
-  // Retain the last shown data so the *exit* animation keeps painting the real
-  // content. BottomSheet stays mounted while it slides out, but by then the
-  // parent has cleared detailRumorId — so without this snapshot the sheet would
-  // re-render with null props mid-close and flash the empty "Not recorded"
-  // peer state.
-  const snapRef = useRef<{
-    rumorId: string;
-    rumor: Rumor | null;
-    expiresAt: number | null;
-    isSelf: boolean;
-    sourceRelays: string[] | null;
-    persistedDelivery: MessageDelivery | null;
-    transport: 'relay' | 'proximity' | null;
-  } | null>(null);
-  if (visible && rumorId) {
-    snapRef.current = {
-      rumorId,
-      rumor: rumor ?? null,
-      expiresAt: expiresAt ?? null,
-      isSelf,
-      sourceRelays: sourceRelays ?? null,
-      persistedDelivery: persistedDelivery ?? null,
-      transport: transport ?? null,
-    };
-  }
-  const snap = snapRef.current;
-
-  const liveDelivery = useDelivery(snap?.rumorId ?? '');
+  // BottomSheet retains the last rendered children while it dismisses.
+  const liveDelivery = useDelivery(rumorId ?? '');
   const delivery =
-    snap?.transport === 'proximity'
-      ? (liveDelivery ?? snap.persistedDelivery ?? null)
-      : (snap?.persistedDelivery ?? null);
-  const shownIsSelf = snap?.isSelf ?? false;
-  const shownRumor = snap?.rumor ?? null;
-  const relayList = snap?.sourceRelays ?? [];
-  const isProximityDelivery = (snap?.transport ?? delivery?.transport) === 'proximity';
+    transport === 'proximity' ? (liveDelivery ?? persistedDelivery) : persistedDelivery;
+  const relayList = sourceRelays ?? [];
+  const isProximityDelivery = (transport ?? delivery?.transport) === 'proximity';
 
   const counts = delivery ? deliveryCounts(delivery) : { ok: 0, total: 0 };
   const signing =
@@ -493,7 +475,7 @@ export function MessageDetailSheet({
   } | null>(null);
   const deliveryCopies = orderDeliveryCopies(delivery?.copies ?? [], accountPubkey);
   const selectedByUser =
-    deliverySelection && deliverySelection.rumorId === snap?.rumorId
+    deliverySelection && deliverySelection.rumorId === rumorId
       ? deliverySelection.recipient
       : undefined;
   const selectedRecipient =
@@ -512,8 +494,7 @@ export function MessageDetailSheet({
 
   // File messages (kind 15): surface the human-meaningful attachment fields.
   // Deliberately NOT the decryption key / hashes (sensitive / jargon).
-  const fileMeta =
-    shownRumor?.kind === 15 ? findFileMeta(shownRumor.content, shownRumor.tags) : null;
+  const fileMeta = rumor?.kind === 15 ? findFileMeta(rumor.content, rumor.tags) : null;
   const attachmentRows = (
     [
       fileMeta?.name ? { label: t('message_detail.file_name'), value: fileMeta.name } : null,
@@ -528,14 +509,14 @@ export function MessageDetailSheet({
     ] as ({ label: string; value: string } | null)[]
   ).filter((r): r is { label: string; value: string } => r != null);
 
-  const rawJson = shownRumor ? JSON.stringify(shownRumor, null, 2) : '';
+  const rawJson = rumor ? JSON.stringify(rumor, null, 2) : '';
   async function copyJson() {
     if (!rawJson) return;
     await copyText(rawJson);
   }
 
-  const sentAt = shownRumor?.created_at ?? null;
-  const deadline = snap?.expiresAt ?? null;
+  const sentAt = rumor?.created_at ?? null;
+  const deadline = expiresAt ?? null;
   const timestamps = [
     {
       key: 'message_detail.expires_at',
@@ -543,7 +524,7 @@ export function MessageDetailSheet({
       Icon: Timer,
       tone: 'danger',
     },
-    { key: 'message_detail.time', time: sentAt, Icon: Clock, tone: 'subtle' },
+    { key: 'message_detail.time', time: sentAt, Icon: Clock, tone: 'default' },
   ] as const;
 
   return (
@@ -555,19 +536,7 @@ export function MessageDetailSheet({
     >
       {timestamps.map(({ key, time, Icon, tone }) =>
         time === null ? null : (
-          <View
-            key={key}
-            style={{
-              direction,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: spacing.md,
-              backgroundColor: c.surfaceMuted,
-              borderRadius: radius.md,
-              paddingHorizontal: uiDensity.detailRowHorizontalPadding,
-              paddingVertical: uiDensity.detailRowVerticalPadding,
-            }}
-          >
+          <View key={key} style={[detail.group, detail.padding, detail.row]}>
             <Icon size={18} color={c.textMuted} />
             <AppText variant="body" style={{ flex: 1 }}>
               {t(key)}
@@ -580,7 +549,7 @@ export function MessageDetailSheet({
       )}
 
       {/* Self: delivery status. */}
-      {shownIsSelf ? (
+      {isSelf ? (
         <View>
           <View style={{ marginBottom: spacing.xs }}>
             <DeliverySummaryRow
@@ -624,9 +593,9 @@ export function MessageDetailSheet({
                 copies={deliveryCopies}
                 selectedRecipient={selectedRecipient}
                 onSelect={(recipient) => {
-                  if (!snap?.rumorId) return;
+                  if (!rumorId) return;
                   setDeliverySelection({
-                    rumorId: snap.rumorId,
+                    rumorId,
                     recipient,
                   });
                 }}
@@ -651,14 +620,7 @@ export function MessageDetailSheet({
             // No local delivery record (e.g. imported history, or a message
             // sent before delivery was tracked) — say so plainly instead of a
             // misleading "0 of 0".
-            <View
-              style={{
-                backgroundColor: c.surfaceMuted,
-                borderRadius: 12,
-                paddingHorizontal: uiDensity.detailRowHorizontalPadding,
-                paddingVertical: uiDensity.detailRowVerticalPadding,
-              }}
-            >
+            <View style={[detail.group, detail.padding]}>
               <AppText variant="body" tone="subtle">
                 {t('message_detail.delivery_unknown')}
               </AppText>
@@ -670,20 +632,11 @@ export function MessageDetailSheet({
         <View>
           <SectionCaption>{t('message_detail.received_from')}</SectionCaption>
           {relayList.length > 0 ? (
-            <View style={{ backgroundColor: c.surfaceMuted, borderRadius: 12, overflow: 'hidden' }}>
+            <View style={detail.group}>
               {relayList.map((url, i) => (
                 <View
                   key={`${url}:${i}`}
-                  style={{
-                    direction,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 12,
-                    paddingHorizontal: uiDensity.detailRowHorizontalPadding,
-                    paddingVertical: uiDensity.detailRowVerticalPadding,
-                    borderTopWidth: i === 0 ? 0 : 1,
-                    borderTopColor: c.border,
-                  }}
+                  style={[detail.padding, detail.row, i > 0 && detail.divider]}
                 >
                   <ServerSquare size={18} color={c.textMuted} />
                   <AppText variant="body" numberOfLines={1} style={{ flex: 1 }}>
@@ -693,14 +646,7 @@ export function MessageDetailSheet({
               ))}
             </View>
           ) : (
-            <View
-              style={{
-                backgroundColor: c.surfaceMuted,
-                borderRadius: 12,
-                paddingHorizontal: uiDensity.detailRowHorizontalPadding,
-                paddingVertical: uiDensity.detailRowVerticalPadding,
-              }}
-            >
+            <View style={[detail.group, detail.padding]}>
               <AppText variant="body" tone="subtle">
                 {t('message_detail.received_from_unknown')}
               </AppText>
@@ -713,21 +659,9 @@ export function MessageDetailSheet({
       {attachmentRows.length > 0 ? (
         <View>
           <SectionCaption>{t('message_detail.attachment')}</SectionCaption>
-          <View style={{ backgroundColor: c.surfaceMuted, borderRadius: 12, overflow: 'hidden' }}>
+          <View style={detail.group}>
             {attachmentRows.map((r, i) => (
-              <View
-                key={r.label}
-                style={{
-                  direction,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 12,
-                  paddingHorizontal: uiDensity.detailRowHorizontalPadding,
-                  paddingVertical: uiDensity.detailRowVerticalPadding,
-                  borderTopWidth: i === 0 ? 0 : 1,
-                  borderTopColor: c.border,
-                }}
-              >
+              <View key={r.label} style={[detail.padding, detail.row, i > 0 && detail.divider]}>
                 <AppText variant="body" tone="subtle">
                   {r.label}
                 </AppText>
@@ -751,11 +685,11 @@ export function MessageDetailSheet({
               flexDirection: 'row',
               alignItems: 'center',
               gap: 10,
-              backgroundColor: c.surfaceMuted,
-              borderTopLeftRadius: 12,
-              borderTopRightRadius: 12,
-              borderBottomLeftRadius: jsonOpen ? 0 : 12,
-              borderBottomRightRadius: jsonOpen ? 0 : 12,
+              backgroundColor: c.insetFill,
+              borderTopLeftRadius: radius.md,
+              borderTopRightRadius: radius.md,
+              borderBottomLeftRadius: jsonOpen ? 0 : radius.md,
+              borderBottomRightRadius: jsonOpen ? 0 : radius.md,
               overflow: 'hidden',
               paddingHorizontal: uiDensity.detailRowHorizontalPadding,
               paddingVertical: uiDensity.detailRowVerticalPadding,
@@ -801,9 +735,9 @@ export function MessageDetailSheet({
             <View
               style={{
                 direction: 'ltr',
-                backgroundColor: c.surfaceMuted,
-                borderBottomLeftRadius: 12,
-                borderBottomRightRadius: 12,
+                backgroundColor: c.insetFill,
+                borderBottomLeftRadius: radius.md,
+                borderBottomRightRadius: radius.md,
                 paddingHorizontal: uiDensity.detailRowHorizontalPadding,
                 paddingBottom: 14,
               }}

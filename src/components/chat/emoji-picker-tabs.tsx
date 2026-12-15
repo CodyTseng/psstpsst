@@ -10,7 +10,7 @@ import { Lightbulb } from '@solar-icons/react-native/category/devices/Linear/Lig
 import { SmileCircle as Smile } from '@solar-icons/react-native/category/faces/Linear/SmileCircle';
 import type { Icon as SolarIcon } from '@solar-icons/react-native/lib/types';
 import { useCallback, useEffect, useRef } from 'react';
-import { Platform, StyleSheet, View, type LayoutRectangle, type ScrollView } from 'react-native';
+import { StyleSheet, View, type LayoutRectangle, type ScrollView } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
@@ -20,7 +20,7 @@ import { HorizontalScrollView } from '@/components/common/HorizontalScrollView';
 import { CustomEmojiImage } from '@/components/emoji/CustomEmojiImage';
 import Plus from 'lucide-react-native/icons/plus';
 import type { CustomEmoji, EmojiPack } from '@/lib/nostr/custom-emoji';
-import { IS_ELECTRON } from '@/lib/platform';
+import { IS_ANDROID, IS_ELECTRON } from '@/lib/platform';
 import { useFloatingSeparatorColor } from '@/theme/floating-separator';
 import { iconStrokeWidth } from '@/theme/icons';
 import { emojiPickerLayout, emojiSize, radius, spacing, uiDensity, useThemeColors } from '@/theme';
@@ -36,6 +36,7 @@ type Props = {
   onSelectPack: (coordinate: string) => void;
   onSelectCategory?: (slug: string) => void;
   showUnicodeCategories?: boolean;
+  showSeparator?: boolean;
   unicodeGroups?: readonly { slug: string }[];
 };
 
@@ -122,6 +123,7 @@ export function EmojiPickerTabs({
   onSelectPack,
   onSelectCategory,
   showUnicodeCategories = true,
+  showSeparator = true,
   unicodeGroups = [],
 }: Props) {
   const { t } = useTranslation();
@@ -254,7 +256,7 @@ export function EmojiPickerTabs({
               width: StyleSheet.hairlineWidth,
               height: 24,
               marginHorizontal: spacing.xs,
-              backgroundColor: c.border,
+              backgroundColor: separatorColor,
             }}
           />
         ) : null}
@@ -277,12 +279,14 @@ export function EmojiPickerTabs({
             })
           : null}
       </HorizontalScrollView>
-      <View
-        style={{
-          height: Platform.OS === 'android' ? 1 : StyleSheet.hairlineWidth,
-          backgroundColor: separatorColor,
-        }}
-      />
+      {showSeparator ? (
+        <View
+          style={{
+            height: IS_ANDROID ? 1 : StyleSheet.hairlineWidth,
+            backgroundColor: separatorColor,
+          }}
+        />
+      ) : null}
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { usePageGutter } from '@/hooks/use-header-top-inset';
 import { CommandSuggestions, commandSuggestionsHeight } from './CommandSuggestions';
 import { ComposerSendButton } from './ComposerSendButton';
 import { useCommands } from '@/hooks/use-commands';
@@ -22,7 +23,6 @@ import {
   ActivityIndicator,
   Keyboard,
   type NativeSyntheticEvent,
-  Platform,
   StyleSheet,
   TextInput,
   type TextInputKeyPressEventData,
@@ -68,7 +68,8 @@ import { useComposerBottomInset } from '@/hooks/use-composer-bottom-inset';
 import { normalizeBareNostrUris } from '@/lib/nostr/normalize-content';
 import type { CustomEmoji } from '@/lib/nostr/custom-emoji';
 import type { ComposerFile } from '@/lib/attachments/composer-file';
-import { DESKTOP_OS, IS_ANDROID, IS_ELECTRON, IS_IOS } from '@/lib/platform';
+import { DESKTOP_OS, IS_ANDROID, IS_ELECTRON, IS_IOS, IS_MOBILE, IS_WEB } from '@/lib/platform';
+import { usesOpaqueFloatingMaterial } from '@/theme/floating-material';
 import {
   markChatComposerMounted,
   markChatInputFocus,
@@ -107,6 +108,7 @@ import {
   scheduleComposerPanelWorkAfterPaint,
   syncComposerKeyboardFallback,
 } from './composer-panel-scheduling';
+import { useRailBackground } from '@/components/common/RailBackground';
 import { ComposerPanelMaterial, composerPanelCorners } from './ComposerPanelMaterial';
 import { ComposerEmojiPickerPanel } from './ComposerEmojiPickerPanel';
 import type { EmojiPickerPopoverAnchor } from './EmojiPickerSheet';
@@ -169,8 +171,7 @@ const COMPOSER_PANEL_MIN_HEIGHT = 330;
 const COMPOSER_PANEL_MAX_HEIGHT = 350;
 const COMPOSER_PANEL_SCREEN_RATIO = 0.385;
 // The composer already supplies part or all of the gap below its controls.
-const COMPOSER_PANEL_OFFSET =
-  IS_IOS || IS_ANDROID ? spacing.sm - uiDensity.composerPaddingBottom : 0;
+const COMPOSER_PANEL_OFFSET = IS_MOBILE ? spacing.sm - uiDensity.composerPaddingBottom : 0;
 const COMPOSER_ACTION_SIZE = uiDensity.composerActionSize;
 const COMPOSER_ICON_SIZE = IS_ELECTRON ? uiDensity.headerActionIconSize : 20;
 const COMPOSER_ACTION_GLYPH_ENTER = FadeIn.duration(110)
@@ -227,6 +228,8 @@ export function ChatInput({
   const insets = useSafeAreaInsets();
   const { height: screenHeight, width: screenWidth } = useWindowDimensions();
   const [aboveInputHeight, setAboveInputHeight] = useState(0);
+  const rail = useRailBackground();
+  const gutter = usePageGutter();
   const [panelWidth, setPanelWidth] = useState(screenWidth);
   // Track every native keyboard-move event ourselves. The provider-level shared
   // values jump to the target at keyboard-start on iOS; per-frame handler values
@@ -540,6 +543,7 @@ export function ChatInput({
     if (IS_ELECTRON || !emojiMounted || trayOpen || !liveDataEnabled) return;
     return scheduleComposerPanelWorkAfterPaint(() => {
       void import('./UnicodeEmojiPickerPanel');
+      void import('@/lib/emoji/data');
     });
   }, [emojiMounted, liveDataEnabled, trayOpen]);
   const attachmentHeight = attachmentPanelHeight(
@@ -587,7 +591,7 @@ export function ChatInput({
   // On touch, swap the actions in place while suggestions resize the composer.
   const animateActionSwap = IS_ELECTRON && composerHasMounted.current;
   // Fade only the foreground glyph so the native glass surface stays fully visible.
-  const animateActionGlyph = (IS_IOS || IS_ANDROID) && showVoice;
+  const animateActionGlyph = IS_MOBILE && showVoice;
   const actionGlyphEntering =
     animateActionGlyph && composerHasMounted.current ? COMPOSER_ACTION_GLYPH_ENTER : undefined;
 
@@ -723,7 +727,6 @@ export function ChatInput({
         keyboardTakeover.value = 0;
       }
     },
-    [SAFE],
   );
 
   const plusStyle = useAnimatedStyle(() => ({
@@ -1133,7 +1136,7 @@ export function ChatInput({
         accessibilityElementsHidden: true,
         importantForAccessibility: 'no-hide-descendants',
         'aria-hidden': true,
-        ...(Platform.OS === 'web' ? { inert: true } : {}),
+        ...(IS_WEB ? { inert: true } : {}),
       } as const)
     : undefined;
 
@@ -1189,7 +1192,7 @@ export function ChatInput({
             zIndex: 1,
             // The input box starts after the attach button and the row gap
             // when they're present; otherwise at the composer gutter.
-            paddingStart: spacing.lg + (showAttach ? COMPOSER_ACTION_SIZE + spacing.sm : 0),
+            paddingStart: gutter + (showAttach ? COMPOSER_ACTION_SIZE + spacing.sm : 0),
           }}
         >
           <View
@@ -1233,13 +1236,10 @@ export function ChatInput({
       ) : null}
       <View
         pointerEvents="box-none"
-        onLayout={({ nativeEvent: { layout } }) => {
-          setPanelWidth((width) => (width === layout.width ? width : layout.width));
-        }}
         style={{
           // Keep the resting composer compact. The row expands as text wraps.
           minHeight: bottomBarHeight,
-          paddingHorizontal: spacing.lg,
+          paddingHorizontal: gutter,
           paddingTop: uiDensity.composerPaddingTop,
           paddingBottom: uiDensity.composerPaddingBottom,
           flexDirection: 'row',
@@ -1299,7 +1299,7 @@ export function ChatInput({
             checking && styles.hiddenControl,
           ]}
         >
-          {IS_ANDROID || IS_ELECTRON ? (
+          {usesOpaqueFloatingMaterial() ? (
             <FloatingMaterial cornerRadius={COMPOSER_RADIUS} />
           ) : (
             <GlassSurface
@@ -1567,8 +1567,13 @@ export function ChatInput({
       </View>
       <Animated.View
         pointerEvents="box-none"
+        onLayout={({ nativeEvent: { layout } }) => {
+          setPanelWidth((width) => (width === layout.width ? width : layout.width));
+        }}
         style={[
           styles.panel,
+          // Only a single-pane tray can extend below the system controls.
+          rail,
           overlayComposer ? { height: panelCapacity - COMPOSER_PANEL_OFFSET } : inlinePanelStyle,
         ]}
       >
@@ -1577,7 +1582,7 @@ export function ChatInput({
             pointerEvents="none"
             style={[StyleSheet.absoluteFill, panelBackgroundStyle]}
           >
-            <ComposerPanelMaterial colorScheme={colorScheme} />
+            <ComposerPanelMaterial />
           </Animated.View>
         ) : null}
         {showAttach ? (

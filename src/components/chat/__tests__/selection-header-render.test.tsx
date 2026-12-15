@@ -103,7 +103,7 @@ describe('SelectionHeader', () => {
       cancel.parent!.props.onLayout({ nativeEvent: { layout: { width: 144 } } });
     });
     expect(renderer!.root.findByType(CenteredHeaderTitle).props.sideInset).toMatchObject({
-      start: 308,
+      start: 144 + 26 + 144 + 4,
     });
   });
 

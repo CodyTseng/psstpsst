@@ -5,6 +5,16 @@ import { spacing } from '@/theme';
 import { AppButton } from '@/components/common/AppButton';
 import { AppText } from '@/components/common/AppText';
 
+// The scrolling footer already includes one standard bottom gap.
+export function applicationChoiceListEnd(bottomInset: number, footer: React.ReactElement | null) {
+  return {
+    ListFooterComponent: footer,
+    contentContainerStyle: {
+      paddingBottom: Math.max(bottomInset, spacing.lg) - (footer ? spacing.lg : 0),
+    },
+  };
+}
+
 /** Both handoff and settings pickers keep discovery progress in the scrolling list. */
 export function applicationChoiceFooter(
   choices: ReturnType<typeof useApplicationChoices>,

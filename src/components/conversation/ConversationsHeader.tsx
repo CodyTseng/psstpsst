@@ -10,7 +10,10 @@ import {
   type HeaderActionMenuButtonItem,
 } from '@/components/common/HeaderActionMenuButton';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
-import { spacing, uiDensity, useThemeColors } from '@/theme';
+import { useSystemRail } from '@/components/navigation/SystemRail';
+import { useHeaderLayout } from '@/hooks/use-header-top-inset';
+import { IS_ELECTRON } from '@/lib/platform';
+import { headerHeight, spacing, uiDensity, useThemeColors } from '@/theme';
 
 type Props = {
   title: string;
@@ -21,6 +24,15 @@ type Props = {
   actions: HeaderActionMenuButtonItem[];
   children?: ReactNode;
 };
+
+// Count the space already below the controls, including any reserved status corner.
+export function useConversationsHeaderClearance() {
+  const { top, bottom } = useHeaderLayout();
+  const onRail = useSystemRail(true);
+  const belowActions = (headerHeight - uiDensity.headerActionSize) / 2 + bottom;
+  const gap = IS_ELECTRON || onRail ? 0 : Math.max(0, spacing.md - belowActions);
+  return top + headerHeight + bottom + gap;
+}
 
 export function ConversationsHeader({
   title,
@@ -52,11 +64,7 @@ export function ConversationsHeader({
           {
             label: t('conversations.actions'),
             symbol: 'Plus',
-            menu: actions.map((action) => ({
-              label: action.title,
-              systemImage: action.systemImage,
-              onPress: action.onPress,
-            })),
+            menu: actions,
           },
         ]}
         right={

@@ -312,6 +312,38 @@ it.each([true, false])(
   },
 );
 
+it('keeps Explore controls on the rail until the mounted sheet opens', () => {
+  const android = jest.replaceProperty(platformFlags, 'IS_ANDROID', false);
+  jest.mocked(useApplicationNavigation).mockReturnValue({ canGoBack: true, canGoForward: false });
+  let renderer!: ReactTestRenderer;
+  const header = () => renderer.root.findByType(ScreenHeader).props;
+  const sheet = () => renderer.root.findByType(ExploreApplicationSheet).props;
+  try {
+    act(() => {
+      renderer = create(<ExploreRunScreen />);
+    });
+    expect(sheet().page).toBeNull();
+    expect(header().railClose).toEqual(expect.any(Function));
+    expect(header().railItems.map((item: { label: string }) => item.label)).toEqual([
+      'common.back',
+      'applications.runtime_more',
+    ]);
+    act(() => {
+      header().railItems[1].onPress();
+    });
+    expect(sheet().page).toBe('about');
+    expect(header().railClose).toBeUndefined();
+    expect(header().railItems).toBeUndefined();
+    act(() => {
+      sheet().onPageChange(null);
+    });
+    expect(header().railItems).toHaveLength(2);
+  } finally {
+    act(() => renderer?.unmount());
+    android.restore();
+  }
+});
+
 it('expands Android task controls, navigates once, and collapses before opening More', async () => {
   jest.mocked(useApplicationNavigation).mockReturnValue({ canGoBack: true, canGoForward: false });
   const onBack = jest.fn(async () => {}),

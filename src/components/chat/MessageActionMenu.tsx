@@ -226,7 +226,7 @@ function MessageActionSheet(props: Props) {
   function group(actions: MessageMenuAction[]) {
     if (!actions.length) return null;
     return (
-      <ListGroup>
+      <ListGroup style={{ borderWidth: 0 }}>
         {actions.map((action) => (
           <ListRow
             key={action.key}

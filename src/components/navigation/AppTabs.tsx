@@ -263,16 +263,13 @@ function TabSelectionIndicator({ surfaceHeight }: { surfaceHeight: number }) {
     position.set(withTiming(activeIndex, TAB_SELECTION_TIMING));
   }, [activeIndex, position]);
 
-  const positionStyle = useAnimatedStyle(
-    () => ({
-      // Measure from the centre so native RTL left/right swapping cannot
-      // change the anchor. Only the translation mirrors with the tab order.
-      transform: [
-        { translateX: (position.get() - (tabCount - 1) / 2) * slotWidth * (isRTL ? -1 : 1) },
-      ],
-    }),
-    [isRTL, position, slotWidth, tabCount],
-  );
+  const positionStyle = useAnimatedStyle(() => ({
+    // Measure from the centre so native RTL left/right swapping cannot
+    // change the anchor. Only the translation mirrors with the tab order.
+    transform: [
+      { translateX: (position.get() - (tabCount - 1) / 2) * slotWidth * (isRTL ? -1 : 1) },
+    ],
+  }));
 
   return (
     <View

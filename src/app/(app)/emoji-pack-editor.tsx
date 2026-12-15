@@ -331,6 +331,11 @@ export default function EmojiPackEditorScreen() {
       floatingHeader={
         <ScreenHeader
           title={existing ? t('emoji.edit_pack') : t('emoji.create_pack')}
+          railItems={
+            !loading && !unavailable
+              ? [{ symbol: 'Check', label: t('common.save'), onPress: beginSave, disabled: saving }]
+              : undefined
+          }
           right={
             !loading && !unavailable ? (
               <AppButton

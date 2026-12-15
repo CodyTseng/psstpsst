@@ -77,6 +77,7 @@ export default function LoginBunker() {
         <AppButton
           label={t('login.bunker.submit')}
           variant="primary"
+          tintedGlass
           loading={loading}
           disabled={!input.trim() || !nameLoaded}
           onPress={submit}
@@ -86,7 +87,9 @@ export default function LoginBunker() {
 
         <AppButton
           label={t('login.bunker.use_nostr_connect')}
-          variant="secondary"
+          variant="floating"
+          fullWidth
+          size="md"
           disabled={loading || !nameLoaded}
           onPress={() => router.push('/login-nostr-connect')}
         />

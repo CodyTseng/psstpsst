@@ -1,6 +1,5 @@
 import Check from 'lucide-react-native/icons/check';
 import Plus from 'lucide-react-native/icons/plus';
-import { Scanner } from '@solar-icons/react-native/category/security/Linear/Scanner';
 import { type ComponentType, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -27,7 +26,7 @@ import { ColorPickerSheet } from '@/components/common/ColorPickerSheet';
 import { CountBadge } from '@/components/common/CountBadge';
 import { DirectionalChevron } from '@/components/common/DirectionalChevron';
 import { ExclamationIcon } from '@/components/common/ExclamationIcon';
-import { FloatingIconButton } from '@/components/common/FloatingIconButton';
+import { QrScanTrigger } from '@/components/common/QrScanTrigger';
 import { GroupAvatar } from '@/components/common/GroupAvatar';
 import { HeaderActionGroup } from '@/components/common/HeaderActionGroup';
 import { HeaderActionMenuButton } from '@/components/common/HeaderActionMenuButton';
@@ -130,24 +129,10 @@ function ButtonExamples() {
 
 function IconButtonExamples() {
   const { t } = useTranslation();
-  const c = useThemeColors();
   const feedback = () => showToast(t('design_gallery.local_feedback'));
   return (
     <Row>
-      <FloatingIconButton
-        size={uiDensity.headerActionSize}
-        icon={<Check size={iconSize.row} strokeWidth={iconStrokeWidth.default} color={c.text} />}
-        accessibilityLabel={t('common.ok')}
-        onPress={feedback}
-      />
-      <IconButton
-        variant="secondary"
-        shape="square"
-        size={uiDensity.profileActionSize}
-        icon={<Scanner size={iconSize.row} color={c.text} />}
-        accessibilityLabel={t('scan.title')}
-        onPress={feedback}
-      />
+      <QrScanTrigger onPress={feedback} />
       <IconButton
         variant="accent"
         tintedGlass
@@ -273,11 +258,8 @@ function ToolbarExamples() {
             variant="plain"
             onPress={() => setSearch(search === null ? '' : null)}
           />
-          <FloatingIconButton
+          <QrScanTrigger
             variant="plain"
-            size={uiDensity.headerActionSize}
-            icon={<Scanner size={uiDensity.headerActionIconSize} color={c.text} />}
-            accessibilityLabel={t('scan.title')}
             onPress={() => showToast(t('design_gallery.local_feedback'))}
           />
         </HeaderActionGroup>
@@ -590,7 +572,7 @@ function MediaExamples() {
         />
         <RoundOverlayAction
           label={t('common.close')}
-          icon={<CloseIcon size={iconSize.row} color={c.onOverlay} />}
+          icon={<CloseIcon size={iconSize.row} color={c.text} />}
           onPress={() => showToast(t('design_gallery.local_feedback'))}
         />
       </View>
@@ -608,8 +590,9 @@ export const componentExamples: readonly GalleryExample[] = [
   },
   {
     title: 'design_gallery.icon_buttons',
-    names: ['IconButton', 'FloatingIconButton', 'ExclamationIcon', 'CloseIcon'],
-    keywords: ['accent', 'secondary', 'warningSoft', 'dangerSoft'],
+    names: ['IconButton', 'FloatingIconButton', 'QrScanTrigger', 'ExclamationIcon', 'CloseIcon'],
+    keywords: ['accent', 'warningSoft', 'dangerSoft', 'QrScanButton', 'QrShareButton', 'floating'],
+    labelKeys: ['scan.title', 'profile.qr_share'],
     Example: IconButtonExamples,
   },
   {

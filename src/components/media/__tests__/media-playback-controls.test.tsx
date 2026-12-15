@@ -349,7 +349,7 @@ it('toggles mute without adding a volume slider', () => {
 });
 
 it.each([false, true])(
-  'keeps overlay controls readable and inside safe areas (dark=%s)',
+  'keeps floating controls readable and inside safe areas (dark=%s)',
   (dark) => {
     mockDark = dark;
     mount();
@@ -358,7 +358,7 @@ it.each([false, true])(
     );
     expect(panel).toMatchObject({ start: 60, end: 60, bottom: 42 });
     expect(panel.backgroundColor).toBeUndefined();
-    expect(renderer.root.findByType(AppButton).props.variant).toBe('overlay');
+    expect(renderer.root.findByType(AppButton).props.variant).toBe('floating');
     const buttons = renderer.root.findAllByType(IconButton);
     expect(
       buttons.every(
@@ -366,7 +366,9 @@ it.each([false, true])(
       ),
     ).toBe(true);
     expect(
-      renderer.root.findAllByType(IconButton).every((button) => button.props.variant === 'overlay'),
+      renderer.root
+        .findAllByType(IconButton)
+        .every((button) => button.props.variant === 'floating'),
     ).toBe(true);
   },
 );

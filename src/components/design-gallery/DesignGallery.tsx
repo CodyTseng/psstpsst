@@ -1,15 +1,19 @@
+import { IS_WEB } from '@/lib/platform';
 import { Asset } from 'expo-asset';
 import Check from 'lucide-react-native/icons/check';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Platform, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 
 import { AppContentColumn } from '@/components/common/AppContentColumn';
 import { AppButton } from '@/components/common/AppButton';
 import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
 import { HEADER_ACTION_MENU_ICON_SIZE } from '@/components/common/HeaderActionMenu';
-import { HeaderActionMenuButton } from '@/components/common/HeaderActionMenuButton';
+import {
+  HeaderActionMenuButton,
+  type HeaderActionMenuButtonItem,
+} from '@/components/common/HeaderActionMenuButton';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
 import { SearchBar } from '@/components/search/SearchBar';
 import { EffectiveColorSchemeContext } from '@/theme/effective-color-scheme';
@@ -26,7 +30,7 @@ type Guideline = { title: string; paragraphs: string[] };
 async function readGuidelines(): Promise<string> {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const asset = Asset.fromModule(require('../../../docs/DESIGN.md'));
-  if (Platform.OS === 'web') {
+  if (IS_WEB) {
     const response = await fetch(asset.uri);
     if (!response.ok) throw new Error('Design guidelines are unavailable');
     return response.text();
@@ -125,39 +129,36 @@ function GalleryScreen({
     />
   );
 
+  const menuLabel = t('design_gallery.options');
+  const items: HeaderActionMenuButtonItem[] = [
+    ...(['components', 'tokens', 'guidelines'] as const).map((key) => ({
+      key,
+      title: t(`design_gallery.${key}`),
+      selected: page === key,
+      icon: indicator(page === key),
+      onPress: () => {
+        if (page === key) return;
+        setQuery('');
+        setPage(key);
+      },
+    })),
+    ...(['system', 'light', 'dark'] as const).map((key) => ({
+      key,
+      title: t(key === 'system' ? 'design_gallery.current_theme' : `appearance.${key}`),
+      selected: theme === key,
+      separatorBefore: key === 'system',
+      icon: indicator(theme === key),
+      onPress: () => onThemeChange(key),
+    })),
+  ];
   return (
     <AppScreen
       edges={['bottom']}
       floatingHeader={
         <ScreenHeader
+          railItems={[{ label: menuLabel, symbol: 'Ellipsis', menu: items }]}
           title={t(page === 'components' ? 'design_gallery.title' : `design_gallery.${page}`)}
-          right={
-            <HeaderActionMenuButton
-              symbol="ellipsis"
-              label={t('design_gallery.options')}
-              items={[
-                ...(['components', 'tokens', 'guidelines'] as const).map((key) => ({
-                  key,
-                  title: t(`design_gallery.${key}`),
-                  selected: page === key,
-                  icon: indicator(page === key),
-                  onPress: () => {
-                    if (page === key) return;
-                    setQuery('');
-                    setPage(key);
-                  },
-                })),
-                ...(['system', 'light', 'dark'] as const).map((key) => ({
-                  key,
-                  title: t(key === 'system' ? 'design_gallery.current_theme' : `appearance.${key}`),
-                  selected: theme === key,
-                  separatorBefore: key === 'system',
-                  icon: indicator(theme === key),
-                  onPress: () => onThemeChange(key),
-                })),
-              ]}
-            />
-          }
+          right={<HeaderActionMenuButton symbol="ellipsis" label={menuLabel} items={items} />}
         />
       }
     >

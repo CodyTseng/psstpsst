@@ -22,6 +22,7 @@ export function SelectionHeader({ count, onCancel, overWallpaper }: Props) {
   return (
     <ScreenHeader
       back={false}
+      railClose={onCancel}
       titleStyle={titleStyle}
       title={t('chat.selected_count', { count })}
       left={

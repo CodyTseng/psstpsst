@@ -8,7 +8,8 @@ import {
 } from 'react-native';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
-import { IS_ANDROID, IS_ELECTRON } from '@/lib/platform';
+import { IS_ELECTRON } from '@/lib/platform';
+import { usesOpaqueFloatingMaterial } from '@/theme/floating-material';
 
 import { radius, uiDensity, useThemeColors } from '@/theme';
 import { FloatingMaterial, GlassSurface } from './FloatingMaterial';
@@ -107,7 +108,7 @@ export function IconButton({
     dangerSoft: c.danger,
     warningSoft: c.warning,
   };
-  const opaqueMaterial = IS_ANDROID || IS_ELECTRON;
+  const opaqueMaterial = usesOpaqueFloatingMaterial();
   const outlineColor = opaqueMaterial ? coloredOutlines[variant] : undefined;
   const visuallyDisabled = disabled && !keepEnabledAppearance;
   const tintedSurface = tintedGlass && variant === 'accent' && !opaqueMaterial;

@@ -1,6 +1,7 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { ApplicationDetailsActions } from '../ApplicationDetailsActions';
 import { HeaderActionMenuButton } from '@/components/common/HeaderActionMenuButton';
+import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { router } from 'expo-router';
 import type { ExploreEntry } from '@/services/explore/model';
 const mockFavorite = jest.fn();
@@ -19,6 +20,9 @@ jest.mock('@/hooks/use-clipboard', () => ({
 jest.mock('@/stores/toast.store', () => ({ showToast: jest.fn() }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+jest.mock('@/components/common/ScreenHeader', () => ({
+  ScreenHeader: ({ right }: { right: React.ReactNode }) => right,
+}));
 jest.mock('@/components/common/HeaderActionMenuButton', () => ({
   HeaderActionMenuButton: 'HeaderActions',
 }));
@@ -50,7 +54,12 @@ const app: ExploreEntry = {
 };
 let renderer: ReactTestRenderer;
 const render = (entry = app, account = 'account') => (
-  <ApplicationDetailsActions entry={entry} account={account} onShare={() => {}} />
+  <ApplicationDetailsActions
+    title={entry.title}
+    entry={entry}
+    account={account}
+    onShare={() => {}}
+  />
 );
 const items = () =>
   renderer.root.findByType(HeaderActionMenuButton).props.items as {
@@ -119,6 +128,10 @@ it('invalidates a pending native selection when its intent, account or app chang
     renderer = create(render());
   });
   const selectedKey = membershipItem().key;
+  expect(renderer.root.findByType(ScreenHeader).props.railItems[0]).toMatchObject({
+    keyedTrigger: HeaderActionMenuButton,
+    menu: expect.arrayContaining([expect.objectContaining({ key: selectedKey })]),
+  });
 
   mockAdded = true;
   act(() => renderer.update(render()));

@@ -282,21 +282,27 @@ export function ProfileView({ pubkey }: { pubkey: string }) {
     }
   }
 
+  const editAction = {
+    label: editing ? t('profile_edit.save') : t('common.edit'),
+    onPress: editing ? () => void saveEdits() : beginEditing,
+  };
   return (
     <AppScreen
       edges={[]}
       floatingHeader={
         <ScreenHeader
           onBack={handleBack}
+          railItems={[
+            { ...editAction, symbol: editing ? 'Check' : 'PenNewSquare', disabled: savingProfile },
+          ]}
           right={
             <AppButton
-              label={editing ? t('profile_edit.save') : t('common.edit')}
+              {...editAction}
               variant="floating"
               labelNumberOfLines={1}
               corner="full"
               fullWidth={false}
               loading={savingProfile}
-              onPress={editing ? () => void saveEdits() : beginEditing}
             />
           }
         />

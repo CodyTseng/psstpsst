@@ -24,6 +24,9 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 }));
 jest.mock('@/i18n/direction', () => ({ useIsRTL: () => mockRTL }));
 jest.mock('@/lib/platform', () => ({
+  get IS_WEB() {
+    return jest.requireActual('react-native').Platform.OS === 'web';
+  },
   get IS_ELECTRON() {
     return mockElectron;
   },
@@ -44,7 +47,7 @@ jest.mock('@/theme', () => ({
 }));
 jest.mock('../AppButton', () => ({ AppButton: 'AppButton' }));
 jest.mock('../FloatingMaterial', () => ({ FloatingMaterial: 'FloatingMaterial' }));
-jest.mock('../FloatingMaterialFallback', () => ({
+jest.mock('@/theme/floating-material', () => ({
   useFloatingMaterialBackdropColor: () => '#FAFAFB',
 }));
 jest.mock('lucide-react-native/icons/undo-2', () => ({ __esModule: true, default: 'Undo2' }));

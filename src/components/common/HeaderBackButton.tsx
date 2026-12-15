@@ -12,25 +12,22 @@ import { AppText } from './AppText';
 
 export function HeaderBackButton({
   onBack,
-  overMedia = false,
   unreadCount = 0,
 }: {
   onBack: () => void;
-  overMedia?: boolean;
   unreadCount?: number;
 }) {
   const { t } = useTranslation();
   const c = useThemeColors();
   const direction = useDirectionalIconStyle();
   const hasUnread = unreadCount > 0;
-  const foreground = overMedia ? c.onOverlay : c.text;
 
   return (
     // The content-width button aligns itself to start. Keep that alignment
     // inside a column so the surrounding header row can center the control.
     <View>
       <AppButton
-        variant={overMedia ? 'overlay' : 'floating'}
+        variant="floating"
         fullWidth={false}
         corner="full"
         compact
@@ -55,7 +52,7 @@ export function HeaderBackButton({
             <ChevronLeft
               {...insetIconViewBox(18)}
               size={uiDensity.headerActionIconSize}
-              color={foreground}
+              color={c.text}
               style={direction}
             />
             {hasUnread && (
@@ -64,7 +61,7 @@ export function HeaderBackButton({
                 variant="body"
                 weight="semibold"
                 numberOfLines={1}
-                style={{ color: foreground, fontVariant: ['tabular-nums'] }}
+                style={{ color: c.text, fontVariant: ['tabular-nums'] }}
               >
                 {formatBadgeCount(unreadCount)}
               </AppText>

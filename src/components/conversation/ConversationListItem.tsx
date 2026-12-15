@@ -1,3 +1,4 @@
+import { usePageGutter } from '@/hooks/use-header-top-inset';
 import { ChatRoundDots as MessageCircleMore } from '@solar-icons/react-native/category/messages/Linear/ChatRoundDots';
 import { ChatRound as MessageCircle } from '@solar-icons/react-native/category/messages/Linear/ChatRound';
 import { Bell } from '@solar-icons/react-native/category/notifications/Linear/Bell';
@@ -19,7 +20,6 @@ import {
 import { useTranslation } from 'react-i18next';
 import {
   Animated as RNAnimated,
-  Platform,
   StyleSheet,
   View,
   type GestureResponderEvent,
@@ -73,7 +73,7 @@ import { createDraftPreviewSelector } from '@/lib/chat/draft-preview';
 import { parseReactionPreview, reactionPreviewText } from '@/lib/nostr/reaction-preview';
 import { parseGroupAction } from '@/lib/nostr/group-messaging';
 import type { ComposerFile } from '@/lib/attachments/composer-file';
-import { IS_ELECTRON, type DesktopContextMenuEvent } from '@/lib/platform';
+import { IS_ELECTRON, IS_WEB, type DesktopContextMenuEvent } from '@/lib/platform';
 import { impact } from '@/lib/haptics';
 import { conversationMenuItems } from './conversation-menu-items';
 import { ConversationTimestamp } from './ConversationTimestamp';
@@ -318,7 +318,8 @@ function ConversationListItemBase({
   const { t } = useTranslation();
   const c = useThemeColors();
   const isRTL = useIsRTL();
-  const webRTL = Platform.OS === 'web' && isRTL;
+  const gutter = usePageGutter(uiDensity.conversationRowHorizontalPadding);
+  const webRTL = IS_WEB && isRTL;
   const swipeActionsKey = [
     isRTL ? 'rtl' : 'ltr',
     onToggleUnread ? 'unread' : 'no-unread',
@@ -527,7 +528,7 @@ function ConversationListItemBase({
     RNAnimated.timing(highlight, {
       toValue: 0,
       duration: 1500,
-      useNativeDriver: Platform.OS !== 'web',
+      useNativeDriver: !IS_WEB,
     }).start();
   }, [highlighted, highlightTick, highlight]);
 
@@ -681,14 +682,14 @@ function ConversationListItemBase({
       <DesktopPressable
         ref={fileDropTargetRef}
         fallbackHoverOpacity={false}
-        pressFeedback={Platform.OS === 'web' ? 'immediate' : 'delayed'}
+        pressFeedback={IS_WEB ? 'immediate' : 'delayed'}
         onContextMenu={IS_ELECTRON && rowActionsEnabled ? handleContextMenu : undefined}
         onLongPress={!IS_ELECTRON && rowActionsEnabled ? handleLongPress : undefined}
         // Visible-row warming already owns database I/O. Starting a cold read
         // under the finger cannot reliably finish before release and can return
         // decoding work exactly when navigation needs the JS thread.
-        onTouchStart={Platform.OS === 'web' ? undefined : startOpenTrace}
-        onPressIn={Platform.OS === 'web' ? startOpenTrace : undefined}
+        onTouchStart={IS_WEB ? undefined : startOpenTrace}
+        onPressIn={IS_WEB ? startOpenTrace : undefined}
         onPress={() => {
           // React Native Web can still dispatch a click when a mouse drag ends.
           // Consume that release so it cannot immediately close the menu that
@@ -719,7 +720,7 @@ function ConversationListItemBase({
         accessibilityState={{ selected: active }}
         style={{
           height: uiDensity.conversationRowHeight,
-          paddingHorizontal: uiDensity.conversationRowHorizontalPadding,
+          paddingHorizontal: gutter,
           flexDirection: 'row',
           alignItems: 'center',
           gap: uiDensity.conversationRowIconGap,

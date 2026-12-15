@@ -92,6 +92,9 @@ it.each(['light', 'dark'])(
     expect(sheet.props.fixedSubheader).toBeTruthy();
     expect(sheet.findAllByType(FloatingMaterial)).toHaveLength(0);
     const groups = sheet.findAllByType(ListGroup);
+    expect(groups.map((group) => StyleSheet.flatten(group.props.style).borderWidth)).toEqual([
+      0, 0,
+    ]);
     expect(
       groups.map((group) => group.findAllByType(ListRow).map((row) => row.props.title)),
     ).toEqual([['Reply'], ['Delete']]);

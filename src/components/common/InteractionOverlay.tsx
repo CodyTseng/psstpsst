@@ -1,11 +1,11 @@
 import { createContext } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { IS_ANDROID, IS_ELECTRON } from '@/lib/platform';
+import { usesOpaqueFloatingMaterial } from '@/theme/floating-material';
 import { spacing, useThemeColors } from '@/theme';
 
 export const ButtonGroupFeedbackContext = createContext(0);
-export const groupedButtonFeedbackInset = IS_ANDROID || IS_ELECTRON ? spacing.xs / 2 : 0;
+export const groupedButtonFeedbackInset = usesOpaqueFloatingMaterial() ? spacing.xs / 2 : 0;
 
 /** Shared hover/pressed layer below the control contents. */
 export function InteractionOverlay({

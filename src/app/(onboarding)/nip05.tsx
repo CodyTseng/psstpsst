@@ -75,7 +75,9 @@ export default function OnboardingNip05() {
       ) : null}
       <AppButton
         label={pubkey ? t('nip05.skip') : t('common.done')}
-        variant="text"
+        variant="floating"
+        fullWidth
+        size="md"
         loading={leaving}
         onPress={() => void finish()}
       />

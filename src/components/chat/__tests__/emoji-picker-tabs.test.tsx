@@ -1,6 +1,7 @@
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
+import { MATERIAL_TONES } from '@/theme/palette';
 import { EffectiveColorSchemeContext } from '@/theme/effective-color-scheme';
 
 jest.mock('expo-router', () => ({ Color: { ios: { separator: 'native-separator' } } }));
@@ -38,8 +39,8 @@ const { EmojiPickerTabs } =
 
 it.each([
   ['light', 'native-separator'],
-  ['dark', 'rgba(84, 84, 88, 0.60)'],
-] as const)('uses the iOS menu separator below the %s emoji tabs', (scheme, color) => {
+  ['dark', MATERIAL_TONES.dark.glassSeparator],
+] as const)('uses the platform menu separator below the %s emoji tabs', (scheme, color) => {
   let renderer: ReactTestRenderer;
   act(() => {
     renderer = create(
@@ -58,8 +59,12 @@ it.each([
     const line = renderer!.root
       .findAllByType(View)
       .map((view) => StyleSheet.flatten(view.props.style))
-      .find((style) => style?.height === StyleSheet.hairlineWidth);
-    expect(line?.backgroundColor).toBe(color);
+      .find(
+        (style) => style?.height === (Platform.OS === 'android' ? 1 : StyleSheet.hairlineWidth),
+      );
+    expect(line?.backgroundColor).toBe(
+      Platform.OS === 'ios' ? color : MATERIAL_TONES[scheme].separator,
+    );
   } finally {
     act(() => renderer.unmount());
   }

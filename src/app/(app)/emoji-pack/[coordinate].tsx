@@ -115,22 +115,27 @@ export default function EmojiPackDetailScreen() {
 
   if (!parsedCoordinate) return <InvalidRouteRedirect />;
 
+  const canEdit = !!pack && pack.authorPubkey === accountPubkey;
+  const editPack = () => router.push({ pathname: '/emoji-pack-editor', params: { coordinate } });
   return (
     <AppScreen
       edges={[]}
       floatingHeader={
         <ScreenHeader
           title={pack?.title || t('emoji.untitled_pack')}
+          railItems={
+            canEdit
+              ? [{ symbol: 'PenNewSquare', label: t('common.edit'), onPress: editPack }]
+              : undefined
+          }
           right={
-            pack?.authorPubkey === accountPubkey ? (
+            canEdit ? (
               <IconButton
                 variant="floating"
                 size={uiDensity.headerActionSize}
                 icon={<Edit3 size={uiDensity.headerActionIconSize} color={c.text} />}
                 accessibilityLabel={t('common.edit')}
-                onPress={() =>
-                  router.push({ pathname: '/emoji-pack-editor', params: { coordinate } })
-                }
+                onPress={editPack}
               />
             ) : undefined
           }

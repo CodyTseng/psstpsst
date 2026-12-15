@@ -36,9 +36,10 @@ export function VideoDiagnosticsExportButton({ size }: { size?: 'sm' | 'md' }) {
   return (
     <View style={{ maxWidth: '100%' }}>
       <AppButton
-        variant="secondary"
+        variant="floating"
+        fullWidth
         corner="full"
-        size={size}
+        size={size ?? 'md'}
         label={t('error.export_diagnostics')}
         loading={busy}
         onPress={() => void saveDiagnostics()}

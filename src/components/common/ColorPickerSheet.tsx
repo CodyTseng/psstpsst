@@ -1,16 +1,16 @@
+import { IS_WEB } from '@/lib/platform';
 import Check from 'lucide-react-native/icons/check';
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
-  useAnimatedProps,
   useAnimatedStyle,
   useSharedValue,
   type SharedValue,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import Svg, { Defs, G, LinearGradient, Mask, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { clampUnit, colorAtPosition, hexToHsv, hsvToHex, type HSV } from '@/lib/color-picker';
 import {
@@ -40,8 +40,6 @@ import { ColorSpectrum } from './ColorSpectrum';
 import { SheetHeaderButton } from './SheetHeader';
 import { useSheetBodyGestures } from './sheet-body-gestures';
 
-const AnimatedSvg = Animated.createAnimatedComponent(Svg);
-
 type Props = {
   visible: boolean;
   initialColors: CustomAccent;
@@ -68,6 +66,7 @@ export function ColorPickerSheet({
   const { t } = useTranslation();
   const [fallback] = useState(() => resolveAccentPair(initialColors));
   const [mode, setMode] = useState(initialMode);
+  const [sheetWidth, setSheetWidth] = useState<number>();
   const [drafts, setDrafts] = useState<Drafts>(initialColors);
   const manualForeground = useRef({ light: !autoForeground, dark: !autoForeground });
   const other = mode === 'light' ? 'dark' : 'light';
@@ -130,6 +129,7 @@ export function ColorPickerSheet({
       <ThemeColorsContext.Provider value={c}>
         <BottomSheet
           visible={visible}
+          onSheetWidthChange={setSheetWidth}
           onClose={onClose}
           onClosed={onClosed}
           title={t('appearance.customColor')}
@@ -165,8 +165,14 @@ export function ColorPickerSheet({
               style={{
                 flexDirection: 'row',
                 gap: spacing.md,
-                aspectRatio: colorPickerLayout.areaAspectRatio,
-                maxHeight: colorPickerLayout.areaMaxHeight,
+                width: '100%',
+                aspectRatio: sheetWidth ? undefined : colorPickerLayout.areaAspectRatio,
+                height: sheetWidth
+                  ? Math.min(
+                      colorPickerLayout.areaMaxHeight,
+                      (sheetWidth - spacing.lg * 2) / colorPickerLayout.areaAspectRatio,
+                    )
+                  : undefined,
               }}
             >
               <ColorControl value={value} hsv={hsv} onChange={updateFromControl} />
@@ -330,8 +336,8 @@ function ColorControl({
     }
     return Gesture.Race(pan, tap);
   }, [height, hsv, hueOnly, onChange, sheetGestures, width]);
-  const backgroundProps = useAnimatedProps(() => ({
-    color: hsvToHex({ h: hsv.get().h, s: 1, v: 1 }),
+  const fieldStyle = useAnimatedStyle(() => ({
+    backgroundColor: hsvToHex({ h: hsv.get().h, s: 1, v: 1 }),
   }));
   const thumbStyle = useAnimatedStyle(() => {
     const current = hsv.get();
@@ -356,39 +362,38 @@ function ColorControl({
     hsv.set(next);
     onChange(next);
   };
-  const webProps =
-    Platform.OS === 'web'
-      ? {
-          tabIndex: 0 as const,
-          'aria-orientation': hueOnly ? ('vertical' as const) : undefined,
-          onFocus: (event: { currentTarget: unknown }) => {
-            const target = event.currentTarget as { matches?: (selector: string) => boolean };
-            setFocused(target.matches?.(':focus-visible') ?? false);
-          },
-          onBlur: () => setFocused(false),
-          onPointerDown: () => setFocused(false),
-          onKeyDown: (event: { key: string; preventDefault: () => void }) => {
-            setFocused(true);
-            const action = hueOnly
-              ? {
-                  ArrowLeft: 'decrement',
-                  ArrowUp: 'decrement',
-                  ArrowRight: 'increment',
-                  ArrowDown: 'increment',
-                }[event.key]
-              : {
-                  ArrowLeft: 'decreaseSaturation',
-                  ArrowRight: 'increaseSaturation',
-                  ArrowDown: 'decrement',
-                  ArrowUp: 'increment',
-                }[event.key];
-            if (action) {
-              event.preventDefault();
-              adjust(action);
-            }
-          },
-        }
-      : {};
+  const webProps = IS_WEB
+    ? {
+        tabIndex: 0 as const,
+        'aria-orientation': hueOnly ? ('vertical' as const) : undefined,
+        onFocus: (event: { currentTarget: unknown }) => {
+          const target = event.currentTarget as { matches?: (selector: string) => boolean };
+          setFocused(target.matches?.(':focus-visible') ?? false);
+        },
+        onBlur: () => setFocused(false),
+        onPointerDown: () => setFocused(false),
+        onKeyDown: (event: { key: string; preventDefault: () => void }) => {
+          setFocused(true);
+          const action = hueOnly
+            ? {
+                ArrowLeft: 'decrement',
+                ArrowUp: 'decrement',
+                ArrowRight: 'increment',
+                ArrowDown: 'increment',
+              }[event.key]
+            : {
+                ArrowLeft: 'decreaseSaturation',
+                ArrowRight: 'increaseSaturation',
+                ArrowDown: 'decrement',
+                ArrowUp: 'increment',
+              }[event.key];
+          if (action) {
+            event.preventDefault();
+            adjust(action);
+          }
+        },
+      }
+    : {};
 
   return (
     <GestureDetector gesture={gesture} touchAction="none">
@@ -434,10 +439,10 @@ function ColorControl({
           style={[
             hueOnly
               ? { width: colorPickerLayout.trackThickness, height: '100%' }
-              : StyleSheet.absoluteFill,
+              : [StyleSheet.absoluteFill, fieldStyle],
             {
-              borderRadius: hueOnly ? radius.full : 0,
-              overflow: hueOnly ? 'hidden' : 'visible',
+              borderRadius: hueOnly ? radius.full : radius.md,
+              overflow: 'hidden',
               pointerEvents: 'none',
             },
           ]}
@@ -445,40 +450,20 @@ function ColorControl({
           {hueOnly ? (
             <ColorSpectrum vertical />
           ) : (
-            <AnimatedSvg width="100%" height="100%" animatedProps={backgroundProps}>
+            <Svg width="100%" height="100%">
               <Defs>
-                <Mask
-                  id={`${id}-rounded`}
-                  x="0"
-                  y="0"
-                  width="100%"
-                  height="100%"
-                  maskUnits="userSpaceOnUse"
-                >
-                  <Rect
-                    width="100%"
-                    height="100%"
-                    rx={radius.md}
-                    ry={radius.md}
-                    fill={colorPickerColors.white}
-                  />
-                </Mask>
                 <LinearGradient id={`${id}-saturation`} x1="0%" y1="0%" x2="100%" y2="0%">
                   <Stop offset="0" stopColor={colorPickerColors.white} />
-                  <Stop offset="1" stopColor={colorPickerColors.transparentWhite} />
+                  <Stop offset="1" stopColor={colorPickerColors.white} stopOpacity={0} />
                 </LinearGradient>
                 <LinearGradient id={`${id}-value`} x1="0%" y1="0%" x2="0%" y2="100%">
-                  <Stop offset="0" stopColor={colorPickerColors.transparentBlack} />
+                  <Stop offset="0" stopColor={colorPickerColors.black} stopOpacity={0} />
                   <Stop offset="1" stopColor={colorPickerColors.black} />
                 </LinearGradient>
               </Defs>
-              {/* Composite the opaque field first, then mask it once to prevent corner halos. */}
-              <G mask={`url(#${id}-rounded)`}>
-                <Rect width="100%" height="100%" fill="currentColor" />
-                <Rect width="100%" height="100%" fill={`url(#${id}-saturation)`} />
-                <Rect width="100%" height="100%" fill={`url(#${id}-value)`} />
-              </G>
-            </AnimatedSvg>
+              <Rect width="100%" height="100%" fill={`url(#${id}-saturation)`} />
+              <Rect width="100%" height="100%" fill={`url(#${id}-value)`} />
+            </Svg>
           )}
         </Animated.View>
         <Animated.View

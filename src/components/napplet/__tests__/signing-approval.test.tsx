@@ -5,7 +5,7 @@ import type { ExploreEntry } from '@/services/explore/model';
 import { BottomSheet } from '@/components/common/BottomSheet';
 import { WalletApproval } from '../WalletApproval';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { ActivityIndicator, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text } from 'react-native';
 import { SigningApproval, SigningActions } from '../SigningApproval';
 import { NappletOverlays } from '../NappletOverlays';
 import { UploadApproval } from '../UploadApproval';
@@ -56,7 +56,9 @@ jest.mock('lucide-react-native/icons/chevron-down', () => () => null);
 jest.mock('lucide-react-native/icons/chevron-up', () => () => null);
 jest.mock('lucide-react-native/icons/check', () => () => null);
 jest.mock('lucide-react-native/icons/copy', () => () => null);
-jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0 }) }));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 34 }),
+}));
 jest.mock('@/components/common/ContextMenu', () => {
   const Menu = ({ items, onClose }: { items: object[]; onClose: () => void }) => {
     const { ActionMenuPanel } = jest.requireMock('@/components/common/ActionMenuPanel');
@@ -132,16 +134,15 @@ jest.mock('@/components/common/BottomSheet', () => ({
     fixedFooter: React.ReactNode;
     modalOverlay: React.ReactNode;
   }) => {
-    const View = jest.requireActual('react-native').View;
     return (
-      <View>
+      <>
         {headerAction}
         {fixedSubheader}
         {listProps?.data.length === 0 ? listProps.ListEmptyComponent : null}
         {children}
         {fixedFooter}
         {modalOverlay}
-      </View>
+      </>
     );
   },
 }));
@@ -1232,7 +1233,9 @@ it('automatically advances incompatible pages until the requested matching windo
     paddingBottom: spacing.lg,
     minHeight: spacing.xl + spacing.sm + spacing.lg,
   });
-  expect(list().contentContainerStyle.paddingBottom).toBe(0);
+  expect(list().contentContainerStyle.paddingBottom).toBe(
+    Platform.OS === 'ios' ? 0 : 34 - spacing.lg,
+  );
   act(() => {
     list().onEndReached();
   });

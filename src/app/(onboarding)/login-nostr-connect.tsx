@@ -182,7 +182,9 @@ export default function LoginNostrConnect() {
       <View style={{ alignSelf: 'stretch' }}>
         <AppButton
           label={copied ? t('login.nostr_connect.copied') : t('login.nostr_connect.copy')}
-          variant="secondary"
+          variant="floating"
+          fullWidth
+          size="md"
           iconLeft={
             copied ? (
               <Check strokeWidth={iconStrokeWidth.default} size={18} color={c.success} />
@@ -200,7 +202,13 @@ export default function LoginNostrConnect() {
           <AppText variant="caption" tone="danger" align="center">
             {t('login.nostr_connect.error')}
           </AppText>
-          <AppButton label={t('common.retry')} variant="ghost" size="md" onPress={handleRetry} />
+          <AppButton
+            label={t('common.retry')}
+            variant="floating"
+            fullWidth
+            size="md"
+            onPress={handleRetry}
+          />
         </View>
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
@@ -250,6 +258,7 @@ export default function LoginNostrConnect() {
                     onPress={() => handleRemoveRelay(url)}
                     hitSlop={spacing.sm}
                     size={28}
+                    variant="floating"
                     disabled={relays.length <= 1}
                     icon={<X strokeWidth={iconStrokeWidth.default} size={16} color={c.textMuted} />}
                   />
@@ -268,7 +277,7 @@ export default function LoginNostrConnect() {
               trailingAccessory={
                 <IconButton
                   variant="accent"
-                  shape="square"
+                  tintedGlass
                   size={uiDensity.inputHeight}
                   onPress={handleAddRelay}
                   disabled={!newRelay.trim()}
@@ -276,7 +285,7 @@ export default function LoginNostrConnect() {
                     <Plus
                       strokeWidth={iconStrokeWidth.default}
                       size={20}
-                      color={newRelay.trim() ? c.accentForeground : c.textMuted}
+                      color={c.accentForeground}
                     />
                   }
                 />

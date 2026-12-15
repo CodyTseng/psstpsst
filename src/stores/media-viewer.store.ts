@@ -28,6 +28,7 @@ type ConversationMode = {
   /** Opened from the album grid (vs a chat bubble) — the pager then hides its
    * "open album" button, since that's where the user just came from. */
   fromGallery: boolean;
+  focusIsImage: boolean;
   preview?: MediaViewerPreview;
 };
 export type MediaViewerTarget = SingleMode | ConversationMode;
@@ -38,6 +39,7 @@ type ConversationParams = {
   focusOrderAt: number;
   focusUrl: string;
   fromGallery?: boolean;
+  focusIsImage?: boolean;
   preview?: MediaViewerPreview;
 };
 
@@ -61,6 +63,7 @@ export const useMediaViewerStore = create<State>((set) => ({
     focusOrderAt,
     focusUrl,
     fromGallery,
+    focusIsImage,
     preview,
   }) =>
     set((state) => ({
@@ -72,6 +75,7 @@ export const useMediaViewerStore = create<State>((set) => ({
         focusOrderAt,
         focusUrl,
         fromGallery: !!fromGallery,
+        focusIsImage: focusIsImage ?? !!preview,
         preview,
       },
     })),

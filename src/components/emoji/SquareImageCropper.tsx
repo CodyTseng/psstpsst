@@ -101,7 +101,6 @@ export const SquareImageCropper = forwardRef<SquareImageCropperHandle, Props>(
           scheduleOnRN(setZoomLimits, next);
         }
       },
-      [maximumScale],
     );
 
     useImperativeHandle(

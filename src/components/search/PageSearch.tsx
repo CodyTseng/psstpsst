@@ -1,3 +1,4 @@
+import { usePageGutter } from '@/hooks/use-header-top-inset';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import {
   type ReactElement,
@@ -7,24 +8,17 @@ import {
   useRef,
   useState,
 } from 'react';
-import {
-  BackHandler,
-  findNodeHandle,
-  Platform,
-  StyleSheet,
-  type TextInput,
-  View,
-} from 'react-native';
+import { BackHandler, findNodeHandle, StyleSheet, type TextInput, View } from 'react-native';
 import { KeyboardController, useKeyboardHandler } from 'react-native-keyboard-controller';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppScreen, useAppScreenHorizontalEdges } from '@/components/common/AppScreen';
+import { AppScreen } from '@/components/common/AppScreen';
 import { ChromeBackdrop } from '@/components/common/ChromeBackdrop';
 import { SEARCH_BAR_SCREEN_GUTTER } from '@/components/search/SearchBar';
 import { SearchTransition } from '@/components/search/SearchTransition';
 import { getFloatingTabBarLayout } from '@/lib/layout/bottom-chrome';
-import { IS_ELECTRON } from '@/lib/platform';
+import { IS_ANDROID, IS_ELECTRON, IS_IOS } from '@/lib/platform';
 import { headerHeight, spacing, uiDensity, useThemeColors } from '@/theme';
 
 import { SearchDockRow } from './SearchDockRow';
@@ -88,13 +82,13 @@ export function PageSearch({
   const fieldRef = inputRef ?? localInput;
   // Remounting a restored tab during rotation must not take keyboard focus
   // away from the detail. A fresh search still opens the keyboard.
-  const restoredTab = useRef(Platform.OS === 'ios' && tab && active);
+  const restoredTab = useRef(IS_IOS && tab && active);
   const SearchSurface = IS_ELECTRON ? DesktopSearchSurface : KeyboardSearchSurface;
 
   useEffect(() => {
     if (!active) restoredTab.current = false;
     if (!active || !focused || !autoFocus || restoredTab.current) return;
-    if (Platform.OS === 'android') {
+    if (IS_ANDROID) {
       let retry: ReturnType<typeof setTimeout> | undefined;
       const frame = requestAnimationFrame(() => {
         const input = fieldRef.current;
@@ -117,7 +111,7 @@ export function PageSearch({
   }, [active, autoFocus, fieldRef, focused]);
 
   useEffect(() => {
-    if (!active || !focused || Platform.OS !== 'android') return;
+    if (!active || !focused || !IS_ANDROID) return;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       onClose();
       return true;
@@ -189,8 +183,8 @@ function KeyboardSearchSurface({
   onClose,
 }: SearchSurfaceProps) {
   const { top, bottom } = useSafeAreaInsets();
-  const horizontalEdges = useAppScreenHorizontalEdges();
   const safeBottom = bottomInset ?? bottom;
+  const gutter = usePageGutter(SEARCH_BAR_SCREEN_GUTTER);
   // A focus transfer can leave an already-open keyboard in place without
   // delivering another movement event to this newly mounted surface.
   const [initialKeyboardHeight] = useState(() =>
@@ -231,27 +225,25 @@ function KeyboardSearchSurface({
   }));
 
   return (
-    <>
-      <AppScreen edges={[]} statusBarActive={false} transparent>
-        <View style={{ flex: 1, paddingTop: top }}>
-          {renderResults(<Animated.View style={resultClearance} />, spacing.sm)}
-        </View>
-      </AppScreen>
+    // Share a single safe-area container with the results. A second inset
+    // on a keyboard-tracking view can reserve the other pane's rail.
+    <AppScreen edges={[]} statusBarActive={false} transparent>
+      <View style={{ flex: 1, paddingTop: top }}>
+        {renderResults(<Animated.View style={resultClearance} />, spacing.sm)}
+      </View>
       <Animated.View testID="page-search-dock" style={[styles.dock, rowMotion]}>
-        <SafeAreaView edges={horizontalEdges}>
-          <View style={styles.row}>
-            <SearchDockRow
-              inputRef={inputRef}
-              query={query}
-              onChangeText={onChangeText}
-              placeholder={placeholder}
-              onSubmitEditing={onSubmitEditing}
-              onClose={onClose}
-            />
-          </View>
-        </SafeAreaView>
+        <View style={{ paddingHorizontal: gutter }}>
+          <SearchDockRow
+            inputRef={inputRef}
+            query={query}
+            onChangeText={onChangeText}
+            placeholder={placeholder}
+            onSubmitEditing={onSubmitEditing}
+            onClose={onClose}
+          />
+        </View>
       </Animated.View>
-    </>
+    </AppScreen>
   );
 }
 

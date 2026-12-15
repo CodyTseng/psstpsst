@@ -201,6 +201,18 @@ export function ForwardRecipientScreen({
     </View>
   ) : null;
 
+  const action = multiSelect
+    ? {
+        label:
+          selectedTargets.length > 0
+            ? `${t('share.next')} (${selectedTargets.length})`
+            : t('share.next'),
+        disabled: selectedTargets.length === 0,
+        onPress: () => setConfirmOpen(true),
+      }
+    : creatingConversation
+      ? null
+      : { label: t('share.multi_select'), onPress: enableMultiSelect };
   return (
     <AppScreen
       edges={['bottom']}
@@ -208,33 +220,20 @@ export function ForwardRecipientScreen({
         <ScreenHeader
           title={creatingConversation ? t('new_chat.title') : title}
           onBack={creatingConversation ? () => setCreatingConversation(false) : onBack}
+          railItems={
+            action ? [{ ...action, symbol: multiSelect ? 'Check' : 'SquareCheck' }] : undefined
+          }
           right={
-            creatingConversation && !multiSelect ? null : multiSelect ? (
+            action ? (
               <AppButton
                 variant="floating"
                 compact
                 compactAxis="horizontal"
                 compactInset={uiDensity.button.sm.horizontalPadding}
                 labelNumberOfLines={1}
-                label={
-                  selectedTargets.length > 0
-                    ? `${t('share.next')} (${selectedTargets.length})`
-                    : t('share.next')
-                }
-                disabled={selectedTargets.length === 0}
-                onPress={() => setConfirmOpen(true)}
+                {...action}
               />
-            ) : (
-              <AppButton
-                variant="floating"
-                compact
-                compactAxis="horizontal"
-                compactInset={uiDensity.button.sm.horizontalPadding}
-                labelNumberOfLines={1}
-                label={t('share.multi_select')}
-                onPress={enableMultiSelect}
-              />
-            )
+            ) : null
           }
         />
       }

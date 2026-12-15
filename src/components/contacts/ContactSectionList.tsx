@@ -1,3 +1,4 @@
+import { usePageGutter } from '@/hooks/use-header-top-inset';
 import { forwardRef, useCallback, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { SectionList, View } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
@@ -67,6 +68,7 @@ export const ContactSectionList = forwardRef<ContactSectionListHandle, Props>(
     ref,
   ) {
     const c = useThemeColors();
+    const gutter = usePageGutter();
 
     const sections = useMemo<Section[]>(() => {
       const groups = new Map<string, ContactEntry[]>();
@@ -195,7 +197,7 @@ export const ContactSectionList = forwardRef<ContactSectionListHandle, Props>(
             <View
               style={{
                 height: SECTION_HEADER_HEIGHT,
-                paddingHorizontal: 16,
+                paddingHorizontal: gutter,
                 paddingVertical: spacing.sm,
                 backgroundColor: c.background,
               }}

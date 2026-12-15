@@ -1,3 +1,4 @@
+import { usePageGutter } from '@/hooks/use-header-top-inset';
 import { router, useNavigation } from 'expo-router';
 import Constants from 'expo-constants';
 import { TransferHorizontal as ArrowLeftRight } from '@solar-icons/react-native/category/arrows/Linear/TransferHorizontal';
@@ -57,6 +58,7 @@ import { radius, spacing, uiDensity, useThemeColors } from '@/theme';
 export function SettingsHub() {
   const { t } = useTranslation();
   const c = useThemeColors();
+  const gutter = usePageGutter();
   const insets = useSafeAreaInsets();
   const topClearance = useScreenHeaderClearance();
   const activePubkey = useActiveAccount((s) => s.activePubkey);
@@ -118,7 +120,7 @@ export function SettingsHub() {
       <ScrollView
         ref={scrollRef}
         contentContainerStyle={{
-          paddingHorizontal: spacing.lg,
+          paddingHorizontal: gutter,
           paddingTop: topClearance + spacing.sm,
           paddingBottom: getTabBarBottomClearance(insets.bottom) + spacing['2xl'],
           gap: spacing.xl,

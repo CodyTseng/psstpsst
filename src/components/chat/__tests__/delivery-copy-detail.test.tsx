@@ -87,8 +87,8 @@ jest.mock(
   { virtual: true },
 );
 jest.mock('@/components/common/Avatar', () => ({ Avatar: () => null }));
-jest.mock('@/components/common/BottomSheet', () => ({
-  BottomSheet: ({ children }: { children: React.ReactNode }) => children,
+jest.mock('@/components/common/BottomSheetSurface', () => ({
+  BottomSheetSurface: ({ children }: { children: React.ReactNode }) => children,
 }));
 jest.mock('@/components/common/EdgeFade', () => ({ EdgeFade: () => null }));
 jest.mock('@/hooks/use-message-deliveries', () => ({
@@ -246,7 +246,7 @@ it.each([
       const timestampRows = renderer.root
         .findAllByType(View)
         .filter(
-          (node) => StyleSheet.flatten(node.props.style)?.backgroundColor === palette.surfaceMuted,
+          (node) => StyleSheet.flatten(node.props.style)?.backgroundColor === palette.insetFill,
         );
       expect(
         timestampRows.slice(0, 2).map((row) => ({
@@ -256,7 +256,7 @@ it.each([
         })),
       ).toEqual([
         { direction: 'row', text: ['message_detail.expires_at', 'time 130'], tone: 'danger' },
-        { direction: 'row', text: ['message_detail.time', 'time 100'], tone: 'subtle' },
+        { direction: 'row', text: ['message_detail.time', 'time 100'], tone: 'default' },
       ]);
       act(() => renderer.update(render(null, null)));
       expect(text()).toContain('time 130');

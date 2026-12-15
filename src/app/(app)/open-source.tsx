@@ -133,6 +133,7 @@ export default function OpenSource() {
         floatingHeader={
           <ScreenHeader
             title={t('about.open_source')}
+            railItems={[{ symbol: 'Search', label: t('licenses.search'), onPress: openSearch }]}
             right={<HeaderSearchButton label={t('licenses.search')} onPress={openSearch} />}
           />
         }

@@ -258,11 +258,11 @@ it.each(['light', 'dark'] as const)(
       'emoji.zoom_in',
       'attach.save',
     ]);
-    expect(actions.every((action) => action.props.variant === 'overlay')).toBe(true);
+    expect(actions.every((action) => action.props.variant === 'floating')).toBe(true);
     expect(new Set(actions.map((action) => action.props.size)).size).toBe(1);
     expect(button('zoom_in').parent).toBe(actions[3].parent);
     expect(button('zoom_in').props.icon.props.color).toBe(
-      (theme === 'light' ? lightPalette : darkPalette).onOverlay,
+      (theme === 'light' ? lightPalette : darkPalette).text,
     );
   },
 );

@@ -1,5 +1,5 @@
+import { useMediaSave } from '@/components/media/use-media-save';
 import { useMemo, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { StyleSheet } from 'react-native';
 import Animated, { useSharedValue } from 'react-native-reanimated';
 
@@ -11,7 +11,6 @@ import { MediaViewerTopBar } from '@/components/media/MediaViewerTopBar';
 import { AnimatedMediaChromeView } from '@/components/media/MediaChromeView';
 import { useMediaViewerTransition } from '@/components/media/use-media-viewer-transition';
 import { IS_ELECTRON } from '@/lib/platform';
-import { platform } from '@/platform';
 import { saveUriToLibrary } from '@/services/files/media-save.service';
 import { getSessionImageUri } from '@/services/emoji/image-cache.service';
 import { useMediaViewerStore } from '@/stores/media-viewer.store';
@@ -36,6 +35,7 @@ export function MediaViewer() {
       <MediaPager
         key={sessionId}
         preview={target.preview}
+        focusIsImage={target.focusIsImage}
         conversationKey={target.conversationKey}
         focusMessageId={target.focusMessageId}
         focusOrderAt={target.focusOrderAt}
@@ -60,9 +60,8 @@ export function SingleImageLightbox({
   /** Native Modals cover the entire desktop window, including its title bar. */
   inModal?: boolean;
 }) {
-  const { t } = useTranslation();
   const c = useThemeColors();
-  const [saving, setSaving] = useState(false);
+  const { saving, saveToLibrary } = useMediaSave();
   const imageRef = useRef<ZoomableImageHandle>(null);
   const [imageScale, setImageScale] = useState(1);
   // Keep the selected file stable even if background grid loads evict its URL.
@@ -74,27 +73,7 @@ export function SingleImageLightbox({
     backdrop,
   );
 
-  async function save() {
-    if (saving) return;
-    setSaving(true);
-    const result = await saveUriToLibrary(uri);
-    setSaving(false);
-    if (result === 'denied')
-      void platform.confirmationDialog.notify({
-        title: t('attach.save_permission'),
-        okLabel: t('common.ok'),
-      });
-    else if (result === 'failed')
-      void platform.confirmationDialog.notify({
-        title: t('attach.save_failed'),
-        okLabel: t('common.ok'),
-      });
-    else if (result === 'saved' && !IS_ELECTRON)
-      void platform.confirmationDialog.notify({
-        title: t('attach.saved'),
-        okLabel: t('common.ok'),
-      });
-  }
+  const save = () => saveToLibrary(() => saveUriToLibrary(uri));
 
   return (
     <MediaViewerContextMenu
@@ -137,6 +116,7 @@ export function SingleImageLightbox({
       </Animated.View>
       <AnimatedMediaChromeView blocked={isClosing} style={[StyleSheet.absoluteFill, animatedStyle]}>
         <MediaViewerTopBar
+          inModal={inModal}
           onClose={() => requestClose()}
           onSave={save}
           disabled={saving}

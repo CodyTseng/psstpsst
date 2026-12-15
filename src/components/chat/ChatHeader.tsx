@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { useHeaderLayout } from '@/hooks/use-header-top-inset';
+import { useHeaderLayout, usePageGutter } from '@/hooks/use-header-top-inset';
 import { SystemRail, useSystemRail } from '@/components/navigation/SystemRail';
 
 import { Avatar } from '@/components/common/Avatar';
@@ -32,7 +32,6 @@ const HEADER_AVATAR_INSET = 2;
 const HEADER_AVATAR_SIZE = uiDensity.headerActionSize - HEADER_AVATAR_INSET * 2;
 // Leave room for the circular outline around the corners of a group avatar cluster.
 const HEADER_GROUP_AVATAR_SIZE = uiDensity.headerActionSize - spacing.md;
-const HEADER_SIDE_CLEARANCE = spacing.lg + uiDensity.headerActionSize + spacing.xs;
 
 type Props = {
   counterpartyPubkey: string | null;
@@ -68,6 +67,7 @@ export function ChatHeader({
   otherUnreadOverride,
 }: Props) {
   const { start, end, top, bottom } = useHeaderLayout();
+  const gutter = usePageGutter();
   const rail = useSystemRail();
   const titleShadow = useWallpaperTextShadow(overWallpaper);
   const { t } = useTranslation();
@@ -135,8 +135,8 @@ export function ChatHeader({
   const height = headerHeight + top + bottom;
   const canOpenDetails = detailsEnabled && (isGroup ? !!conversationKey : !!counterpartyPubkey);
   const titleSideClearance = Math.max(
-    end + HEADER_SIDE_CLEARANCE,
-    start + backWidth + spacing.lg + spacing.xs,
+    end + gutter + uiDensity.headerActionSize + spacing.xs,
+    start + backWidth + gutter + spacing.xs,
   );
 
   return (
@@ -147,7 +147,7 @@ export function ChatHeader({
         <SystemRail onBack={backSafely} unread={otherUnreadOverride ?? otherUnread} />
       ) : (
         <View
-          style={[styles.backSlot, { top, bottom, start: spacing.lg + start }]}
+          style={[styles.backSlot, { top, bottom, start: gutter + start }]}
           onLayout={({ nativeEvent: { layout } }) => setBackWidth(layout.width)}
         >
           <HeaderBackButton onBack={backSafely} unreadCount={otherUnreadOverride ?? otherUnread} />
@@ -196,7 +196,7 @@ export function ChatHeader({
         </InteractivePressable>
       </View>
 
-      <View style={[styles.avatarSlot, { top, bottom, end: spacing.lg + end }]}>
+      <View style={[styles.avatarSlot, { top, bottom, end: gutter + end }]}>
         <InteractivePressable
           accessibilityRole={canOpenDetails ? 'button' : undefined}
           accessibilityLabel={

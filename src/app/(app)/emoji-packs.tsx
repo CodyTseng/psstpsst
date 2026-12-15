@@ -183,12 +183,32 @@ export default function EmojiPacksScreen() {
     [t, updatePackCollection],
   );
 
+  const canEdit = collection.loaded && collection.packs.length > 1;
+  const startEditing = () => updateEditing(true);
+  const finishEditing = () => updateEditing(false);
+  const createPack = () => router.push('/emoji-pack-editor');
   return (
     <AppScreen
       edges={[]}
       floatingHeader={
         <ScreenHeader
           title={t('emoji.packs_title')}
+          railItems={
+            editing
+              ? [{ symbol: 'Check', label: t('common.done'), onPress: finishEditing }]
+              : [
+                  ...(canEdit
+                    ? [
+                        {
+                          symbol: 'PenNewSquare' as const,
+                          label: t('common.edit'),
+                          onPress: startEditing,
+                        },
+                      ]
+                    : []),
+                  { symbol: 'Plus', label: t('emoji.create_pack'), onPress: createPack },
+                ]
+          }
           right={
             editing ? (
               <AppButton
@@ -196,18 +216,18 @@ export default function EmojiPacksScreen() {
                 variant="floating"
                 labelNumberOfLines={1}
                 fullWidth={false}
-                onPress={() => updateEditing(false)}
+                onPress={finishEditing}
               />
             ) : (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-                {collection.loaded && collection.packs.length > 1 ? (
+                {canEdit ? (
                   <View>
                     <AppButton
                       label={t('common.edit')}
                       variant="floating"
                       labelNumberOfLines={1}
                       fullWidth={false}
-                      onPress={() => updateEditing(true)}
+                      onPress={startEditing}
                     />
                   </View>
                 ) : null}
@@ -222,7 +242,7 @@ export default function EmojiPacksScreen() {
                     />
                   }
                   accessibilityLabel={t('emoji.create_pack')}
-                  onPress={() => router.push('/emoji-pack-editor')}
+                  onPress={createPack}
                 />
               </View>
             )

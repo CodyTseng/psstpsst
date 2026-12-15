@@ -12,6 +12,7 @@ const mockBottomSheet = jest.fn(
     visible: boolean;
     children?: React.ReactNode;
     onClose: () => void;
+    onClosed?: () => void;
   }) => {
     const { View } = jest.requireActual<typeof import('react-native')>('react-native');
     return visible ? <View>{children}</View> : null;
@@ -55,8 +56,9 @@ jest.mock('@/hooks/use-proximity', () => ({
 jest.mock('@/services/proximity/proximity-identity.service', () => ({
   getCachedProximityPubkey: () => mockLocalProximityPubkey,
 }));
+const mockRespond = jest.fn();
 jest.mock('@/services/proximity/proximity.service', () => ({
-  proximityService: { respondToChatRequest: jest.fn() },
+  proximityService: { respondToChatRequest: mockRespond },
 }));
 jest.mock('@/stores/active-account.store', () => ({
   useActiveAccount: (selector: (state: { activePubkey: string }) => unknown) =>
@@ -99,6 +101,42 @@ describe('Nearby first-contact pairing code', () => {
     expect(mockPairingCodeBlock).toHaveBeenCalledWith(
       expect.objectContaining({ label: 'nearby.pairing_code', code: '1533 BA4A' }),
     );
+  });
+
+  it('closes the dismissed sheet before presenting the next queued request', async () => {
+    const first = mockProximityState.incomingChatRequests[0];
+    const second = { requestId: 'second', peerPubkey: 'cd'.repeat(32), displayName: 'Next' };
+    const sheet = () => mockBottomSheet.mock.calls.at(-1)![0];
+    mockProximityState.incomingChatRequests = [first, second];
+    mockRespond.mockImplementation((id: string) => {
+      mockProximityState.incomingChatRequests = mockProximityState.incomingChatRequests.filter(
+        (request) => request.requestId !== id,
+      );
+      return Promise.resolve(null);
+    });
+    try {
+      act(() => {
+        renderer = create(<NearbyChatRequestSheet />);
+      });
+      expect(sheet().visible).toBe(true);
+      await act(async () => sheet().onClose());
+      expect(mockRespond).toHaveBeenCalledWith(first.requestId, false);
+      expect(sheet().visible).toBe(false);
+      act(() => {
+        sheet().onClosed?.();
+      });
+      expect(sheet().visible).toBe(true);
+      await act(async () => sheet().onClose());
+      expect(mockRespond).toHaveBeenLastCalledWith(second.requestId, false);
+      act(() => {
+        sheet().onClosed?.();
+      });
+      expect(sheet().visible).toBe(false);
+      expect(mockRespond).toHaveBeenCalledTimes(2);
+    } finally {
+      mockProximityState.incomingChatRequests = [first];
+      mockRespond.mockReset();
+    }
   });
 
   it('shows the same pairwise code in the initiator waiting sheet', () => {

@@ -1,10 +1,11 @@
+import { useWindowLayout } from '@/hooks/use-window-layout';
 import { Stack } from 'expo-router';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useImmersiveDesktopTitlebar } from '@/components/common/DesktopWindowFrame';
 import { NATIVE_SWIPE_BACK_SCREEN_OPTIONS } from '@/components/navigation/native-stack-options';
+import { SystemRailProvider } from '@/components/navigation/SystemRail';
 import { OnboardingArtwork } from '@/components/onboarding/OnboardingArtwork';
-import { isWideLayoutSize } from '@/lib/layout/wide-layout';
 import { useThemeColors } from '@/theme';
 
 /**
@@ -17,22 +18,23 @@ import { useThemeColors } from '@/theme';
  */
 export default function OnboardingLayout() {
   const c = useThemeColors();
-  const { width, height } = useWindowDimensions();
-  const wide = isWideLayoutSize(width, height);
+  const { wide } = useWindowLayout();
   useImmersiveDesktopTitlebar(wide);
 
   return (
-    <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column' }}>
-      {wide ? <OnboardingArtwork wide fadeColor={c.background} /> : null}
-      <View style={{ flex: 1, minWidth: 0, backgroundColor: c.background }}>
-        <Stack
-          screenOptions={{
-            ...NATIVE_SWIPE_BACK_SCREEN_OPTIONS,
-            headerShown: false,
-            contentStyle: { backgroundColor: c.background },
-          }}
-        />
+    <SystemRailProvider>
+      <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column' }}>
+        {wide ? <OnboardingArtwork wide fadeColor={c.background} /> : null}
+        <View style={{ flex: 1, minWidth: 0, backgroundColor: c.background }}>
+          <Stack
+            screenOptions={{
+              ...NATIVE_SWIPE_BACK_SCREEN_OPTIONS,
+              headerShown: false,
+              contentStyle: { backgroundColor: c.background },
+            }}
+          />
+        </View>
       </View>
-    </View>
+    </SystemRailProvider>
   );
 }

@@ -11,6 +11,7 @@ import { ListRow } from '@/components/common/ListRow';
 import Plus from 'lucide-react-native/icons/plus';
 import { MAX_EMOJIS_PER_PACK, type CustomEmoji, type EmojiPack } from '@/lib/nostr/custom-emoji';
 import { iconStrokeWidth } from '@/theme/icons';
+import { useFloatingAccentColor } from '@/theme/floating-material';
 import { emojiSize, spacing, useThemeColors } from '@/theme';
 
 import { CustomEmojiImage } from './CustomEmojiImage';
@@ -40,6 +41,7 @@ export function AddEmojiToPackSheet({
 }: Props) {
   const { t } = useTranslation();
   const c = useThemeColors();
+  const floatingAccent = useFloatingAccentColor();
 
   return (
     <BottomSheet
@@ -115,7 +117,11 @@ export function AddEmojiToPackSheet({
                   }
                   trailing={
                     alreadyAdded ? (
-                      <Check strokeWidth={iconStrokeWidth.default} size={18} color={c.accent} />
+                      <Check
+                        strokeWidth={iconStrokeWidth.default}
+                        size={18}
+                        color={floatingAccent}
+                      />
                     ) : full ? undefined : (
                       <ChevronRight size={18} color={c.textMuted} />
                     )
@@ -130,7 +136,9 @@ export function AddEmojiToPackSheet({
             label={t('emoji.create_pack')}
             variant="secondary"
             corner="full"
-            iconLeft={<Plus strokeWidth={iconStrokeWidth.default} size={20} color={c.accent} />}
+            iconLeft={
+              <Plus strokeWidth={iconStrokeWidth.default} size={20} color={floatingAccent} />
+            }
             onPress={onCreatePack}
           />
         </>

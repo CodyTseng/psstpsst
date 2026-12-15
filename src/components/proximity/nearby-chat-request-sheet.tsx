@@ -20,6 +20,7 @@ export function NearbyChatRequestSheet() {
   const { t } = useTranslation();
   const accountPubkey = useActiveAccount((state) => state.activePubkey) ?? '';
   const request = useProximityStore((state) => state.incomingChatRequests[0] ?? null);
+  const [dismissing, setDismissing] = useState(false);
   const [response, setResponse] = useState<{
     requestId: string;
     accepted: boolean;
@@ -54,10 +55,20 @@ export function NearbyChatRequestSheet() {
     }
   }
 
+  function dismiss() {
+    if (busy || dismissing || !request) return;
+    // A native swipe has already dismissed the controller. Declining removes
+    // the queue head synchronously, so keep the next request hidden until onClosed.
+    setDismissing(true);
+    void respond(false);
+  }
+
   return (
     <BottomSheet
-      visible={request != null}
-      onClose={() => void respond(false)}
+      visible={request != null && !dismissing}
+      dismissOnBackdropPress={!busy}
+      onClose={dismiss}
+      onClosed={() => setDismissing(false)}
       title={t('nearby.request_title', { name: request?.displayName ?? '' })}
       contentStyle={{ gap: spacing.lg }}
     >

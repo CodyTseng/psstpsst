@@ -1,8 +1,8 @@
+import { useWindowLayout } from '@/hooks/use-window-layout';
 import { NativeTabs } from 'expo-router/native-tabs';
-import { useVerticalBarEdgeIOS } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useWindowDimensions, type ImageURISource } from 'react-native';
+import { type ImageURISource } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useProfile } from '@/hooks/use-profile';
@@ -10,7 +10,6 @@ import { useScreenshotPreviewAvatar } from '@/hooks/use-screenshot-preview-avata
 import { TabSearchChrome } from '@/components/search/tab-search-chrome';
 import { useLanguageDirection } from '@/i18n/direction';
 import { formatBadgeCount } from '@/lib/badge-count';
-import { isWideLayoutSize } from '@/lib/layout/wide-layout';
 import { usePaneLayoutStore } from '@/stores/pane-layout.store';
 import { useActiveAccount } from '@/stores/active-account.store';
 import { useEffectiveColorScheme } from '@/theme';
@@ -76,8 +75,7 @@ export function AppTabs() {
   const [avatar, setAvatar] = useState<{ key: string; source: ImageURISource }>();
   const [searchOwner, setSearchOwner] = useState<symbol | null>(null);
   const { bottom: bottomInset } = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
-  const spansWindow = useVerticalBarEdgeIOS() !== null && isWideLayoutSize(width, height);
+  const { width, wideRail: spansWindow } = useWindowLayout();
   const primaryWidth = usePaneLayoutStore((state) => (spansWindow ? state.primaryWidth : null));
   // Keep UIKit's tab controller full width but confine each scene to the primary pane.
   const contentStyle =

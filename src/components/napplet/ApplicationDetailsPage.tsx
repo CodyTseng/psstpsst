@@ -123,14 +123,15 @@ function ApplicationDetailsContent({
     <AppScreen
       edges={['bottom']}
       floatingHeader={
-        <ScreenHeader
-          title={ready ? application.title : t('applications.details')}
-          right={
-            ready && actions ? (
-              <ApplicationDetailsActions key={actions.entry.key} {...actions} />
-            ) : undefined
-          }
-        />
+        ready && actions ? (
+          <ApplicationDetailsActions
+            key={actions.entry.key}
+            title={application.title}
+            {...actions}
+          />
+        ) : (
+          <ScreenHeader title={ready ? application.title : t('applications.details')} />
+        )
       }
     >
       <View

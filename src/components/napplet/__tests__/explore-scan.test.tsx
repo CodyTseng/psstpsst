@@ -19,7 +19,6 @@ import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { ExploreDiscovery } from '../ExploreDiscovery';
 import { useExploreSearchHandoffStore } from '@/stores/explore-search-handoff.store';
 import { useToastStore } from '@/stores/toast.store';
-import { uiDensity } from '@/theme';
 import { resolveApplicationAddress } from '@/services/explore/address-search';
 import { exploreService } from '@/services/explore/service';
 import { discoveryStore } from '@/services/explore/discovery';
@@ -290,12 +289,7 @@ it('switches Apps sections in the same header without navigating', async () => {
   expect(header.props.title).toBeUndefined();
   expect(header.props.left).toBeUndefined();
   const group = header.findByType(HeaderActionGroup);
-  expect(group.findByType(QrScanButton).props).toMatchObject({
-    size: uiDensity.headerActionSize,
-    iconSize: uiDensity.headerActionIconSize,
-    variant: 'plain',
-    shape: 'circle',
-  });
+  expect(group.findByType(QrScanButton).props.variant).toBe('plain');
   expect(group.findByType(HeaderSearchButton).props).toMatchObject({
     label: 'applications.search_placeholder',
     variant: 'plain',

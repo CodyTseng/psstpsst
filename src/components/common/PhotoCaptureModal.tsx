@@ -3,12 +3,12 @@ import { Camera } from '@solar-icons/react-native/category/video/Linear/Camera';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useMediaOverlayLayout } from './MediaOverlayRail';
 
 import { useOverlayPresentation } from '@/hooks/use-overlay-presentation';
 import { IS_ELECTRON } from '@/lib/platform';
 import { platform } from '@/platform';
-import { spacing, useThemeColors } from '@/theme';
+import { useThemeColors } from '@/theme';
 
 import { CameraModal } from './CameraModal';
 import { IconButton } from './IconButton';
@@ -42,7 +42,7 @@ export function PhotoCaptureModal({
 }: Props) {
   const c = useThemeColors();
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
+  const { bottom } = useMediaOverlayLayout();
   const cameraRef = useRef<CameraView>(null);
   const closeRef = useRef(onClose);
   const deniedMessageRef = useRef(permissionDeniedMessage);
@@ -120,15 +120,15 @@ export function PhotoCaptureModal({
         style={{
           position: 'absolute',
           alignSelf: 'center',
-          bottom: insets.bottom + spacing.xl,
+          bottom,
         }}
       >
         <IconButton
-          variant="overlay"
+          variant="floating"
           size={64}
           disabled={busy || !permission?.granted}
           onPress={() => void capture()}
-          icon={<Camera size={28} color={c.onOverlay} />}
+          icon={<Camera size={28} color={c.text} />}
           accessibilityLabel={accessibilityLabel}
         />
       </View>

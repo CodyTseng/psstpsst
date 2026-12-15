@@ -4,8 +4,10 @@ import { FlatList, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppScreen } from '@/components/common/AppScreen';
-import { useScreenHeaderClearance } from '@/components/common/ScreenHeader';
-import { ConversationsHeader } from '@/components/conversation/ConversationsHeader';
+import {
+  ConversationsHeader,
+  useConversationsHeaderClearance,
+} from '@/components/conversation/ConversationsHeader';
 import { ConversationListItem } from '@/components/conversation/ConversationListItem';
 import { usePrimaryPaneNavigation } from '@/components/navigation/primary-pane-navigation';
 import { getTabBarBottomClearance } from '@/lib/layout/bottom-chrome';
@@ -29,7 +31,7 @@ export function ScreenshotConversations() {
     () => buildScreenshotConversations(timelineAnchorMs),
     [timelineAnchorMs],
   );
-  const topClearance = useScreenHeaderClearance();
+  const topClearance = useConversationsHeaderClearance();
   const bottomClearance = getTabBarBottomClearance(insets.bottom);
   const openConversation = useCallback(
     (item: ScreenshotConversation) => {

@@ -37,6 +37,7 @@ import { platform } from '@/platform';
 import { reorderAccounts } from '@/services/account/account.service';
 import { useActiveAccount } from '@/stores/active-account.store';
 import { iconStrokeWidth } from '@/theme/icons';
+import { useFloatingAccentColor } from '@/theme/floating-material';
 import { radius, spacing, uiDensity, useThemeColors } from '@/theme';
 
 type Props = {
@@ -362,6 +363,7 @@ function SwitcherRow({
 }: RowProps) {
   const { t } = useTranslation();
   const c = useThemeColors();
+  const floatingAccent = useFloatingAccentColor();
   const y = useSharedValue(index * ROW_HEIGHT);
   const dragging = useSharedValue(false);
   const pressed = useSharedValue(false);
@@ -506,7 +508,7 @@ function SwitcherRow({
             variant="body"
             weight="semibold"
             numberOfLines={1}
-            style={isActive ? { color: c.accent } : undefined}
+            style={isActive ? { color: floatingAccent } : undefined}
           >
             {name}
           </AppText>
@@ -533,7 +535,7 @@ function SwitcherRow({
               { pointerEvents: 'none' },
             ]}
           >
-            <Check strokeWidth={iconStrokeWidth.default} size={20} color={c.accent} />
+            <Check strokeWidth={iconStrokeWidth.default} size={20} color={floatingAccent} />
           </Animated.View>
         ) : null}
         {/* Trailing delete — fades in with edit, in that same column; only tappable

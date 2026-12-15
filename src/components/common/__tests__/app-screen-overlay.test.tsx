@@ -3,6 +3,7 @@ import { useContext } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { HeaderCorner } from '@/hooks/use-header-top-inset';
 import { AppScreen, AppScreenHorizontalSafeArea } from '../AppScreen';
 import { ChromeBackdrop } from '../ChromeBackdrop';
 import { useRailBackground } from '../RailBackground';
@@ -15,6 +16,8 @@ jest.mock('@/theme', () => ({
 jest.mock('expo-blur', () => ({
   BlurTargetView: ({ children }: { children: React.ReactNode }) => children,
 }));
+let mockRTL = false;
+jest.mock('@/i18n/direction', () => ({ useIsRTL: () => mockRTL }));
 let mockEdge: 'leading' | 'trailing' | null = null;
 let mockInsets = { left: 0, right: 0, bottom: 24 };
 jest.mock('expo-status-bar', () => ({ useVerticalBarEdgeIOS: () => mockEdge }));
@@ -116,7 +119,7 @@ it('extends only full-width artwork under the active rail and preserves the fore
     });
     const foreground = renderer.root.findByProps({ testID: 'composer' });
     expect(renderer.root.findByType(SafeAreaView).props.edges).toEqual(['left', 'right']);
-    expect(artwork()).toMatchObject({ marginRight: -84 });
+    expect(artwork()).toMatchObject({ marginEnd: -84 });
     expect(foreground.props.style).toBeUndefined();
 
     act(() => renderer.update(screen([])));
@@ -126,13 +129,47 @@ it('extends only full-width artwork under the active rail and preserves the fore
     mockEdge = 'leading';
     mockInsets = { left: 76, right: 0, bottom: 24 };
     act(() => renderer.update(screen()));
-    expect(artwork()).toMatchObject({ marginLeft: -76 });
+    expect(artwork()).toMatchObject({ marginStart: -76 });
+    mockRTL = true;
+    act(() => renderer.update(screen()));
+    expect(artwork()).toMatchObject({ marginEnd: -76 });
     mockEdge = null;
     act(() => renderer.update(screen()));
     expect(artwork()).toBeUndefined();
   } finally {
+    mockRTL = false;
     mockEdge = null;
     mockInsets = { left: 0, right: 0, bottom: 24 };
     act(() => renderer?.unmount());
   }
+});
+
+it('keeps portrait artwork and list backgrounds edge to edge', () => {
+  let renderer!: ReactTestRenderer;
+  function Wallpaper() {
+    return <View testID="wallpaper" style={useRailBackground()} />;
+  }
+  function page(edges: readonly ('left' | 'right')[]) {
+    return (
+      <HeaderCorner.Provider value={{ start: 0, end: 144, height: 82 }}>
+        <AppScreenHorizontalSafeArea edges={edges}>
+          <AppScreen extendBackgroundUnderRail>
+            <Wallpaper />
+          </AppScreen>
+        </AppScreenHorizontalSafeArea>
+      </HeaderCorner.Provider>
+    );
+  }
+  const padding = () =>
+    StyleSheet.flatten(renderer.root.findByType(SafeAreaView).props.style).paddingHorizontal;
+  const artwork = () => renderer.root.findByProps({ testID: 'wallpaper' }).props.style;
+  act(() => {
+    renderer = create(page(['left', 'right']));
+  });
+  expect(padding() ?? 0).toBe(0);
+  expect(artwork()).toBeUndefined();
+  act(() => renderer.update(page(['right'])));
+  expect(padding() ?? 0).toBe(0);
+  expect(artwork()).toBeUndefined();
+  act(() => renderer.unmount());
 });

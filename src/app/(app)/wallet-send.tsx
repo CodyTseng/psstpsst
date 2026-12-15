@@ -1,5 +1,5 @@
-import { CameraView, scanFromURLAsync, useCameraPermissions } from 'expo-camera';
-import * as ImagePicker from 'expo-image-picker';
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import { scanQrFromLibrary } from '@/components/common/scan-qr-from-library';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Clipboard as ClipboardPaste } from '@solar-icons/react-native/category/notes/Linear/Clipboard';
 import { Backspace as Delete } from '@solar-icons/react-native/category/text-formatting/Linear/Backspace';
@@ -400,31 +400,11 @@ export default function WalletSendScreen() {
     setDescriptionOpen(false);
   }
 
-  async function scanImageFromLibrary() {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: false,
-      quality: 1,
+  function scanImageFromLibrary() {
+    return scanQrFromLibrary(handleScanned, {
+      title: t('wallet.no_qr_found'),
+      okLabel: t('common.ok'),
     });
-    if (result.canceled) return;
-    try {
-      const barcodes = await scanFromURLAsync(result.assets[0].uri, ['qr']);
-      const data = barcodes.find((barcode) => barcode.data.trim())?.data;
-      if (!data) {
-        void platform.confirmationDialog.notify({
-          title: t('wallet.no_qr_found'),
-          okLabel: t('common.ok'),
-        });
-        return;
-      }
-      handledScanRef.current = true;
-      void acceptPaymentInput(data, 'scan', true);
-    } catch {
-      void platform.confirmationDialog.notify({
-        title: t('wallet.no_qr_found'),
-        okLabel: t('common.ok'),
-      });
-    }
   }
 
   function handleWalletPaymentError(err: unknown, fallbackStep: SendStep) {
@@ -699,6 +679,7 @@ export default function WalletSendScreen() {
               </AppText>
               <AppButton
                 label={t('scan.allow_camera')}
+                tintedGlass
                 variant="primary"
                 corner="full"
                 onPress={() => void requestPermission()}
@@ -721,21 +702,21 @@ export default function WalletSendScreen() {
                 <View style={{ flex: 1, alignItems: 'center' }}>
                   <RoundOverlayAction
                     label={t('wallet.paste')}
-                    icon={<ClipboardPaste size={24} color={c.onOverlay} />}
+                    icon={<ClipboardPaste size={24} color={c.text} />}
                     onPress={pasteInvoice}
                   />
                 </View>
                 <View style={{ flex: 1, alignItems: 'center' }}>
                   <RoundOverlayAction
                     label={t('wallet.manual_short')}
-                    icon={<Keyboard size={24} color={c.onOverlay} />}
+                    icon={<Keyboard size={24} color={c.text} />}
                     onPress={openManualInput}
                   />
                 </View>
                 <View style={{ flex: 1, alignItems: 'center' }}>
                   <RoundOverlayAction
                     label={t('wallet.photos_short')}
-                    icon={<Image size={24} color={c.onOverlay} />}
+                    icon={<Image size={24} color={c.text} />}
                     onPress={scanImageFromLibrary}
                   />
                 </View>
@@ -744,7 +725,7 @@ export default function WalletSendScreen() {
           ) : null}
         </View>
       )}
-      {step === 'scan' ? <ScannerCloseButton onClose={backSafely} /> : null}
+      {step === 'scan' ? <ScannerCloseButton inPage onClose={backSafely} /> : null}
       <BottomSheet
         visible={descriptionOpen}
         onClose={() => setDescriptionOpen(false)}

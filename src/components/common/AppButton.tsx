@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
-import { IS_ANDROID, IS_ELECTRON } from '@/lib/platform';
+import { usesOpaqueFloatingMaterial } from '@/theme/floating-material';
 
 import { AppText } from './AppText';
 import { FloatingMaterial, GlassSurface } from './FloatingMaterial';
@@ -163,7 +163,7 @@ export function AppButton({
   const textColor = labelColor ?? (largeNumericLabel ? c.text : v.text);
   const isDisabled = disabled || loading;
   const emphasis = !selected && (variant === 'primary' || variant === 'danger');
-  const coloredMaterial = emphasis && (IS_ANDROID || IS_ELECTRON);
+  const coloredMaterial = emphasis && usesOpaqueFloatingMaterial();
   const tintedSurface = tintedGlass && emphasis && !coloredMaterial;
   const dimContentOnly = floating || tintedSurface;
   const buttonRadius =

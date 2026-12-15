@@ -224,6 +224,11 @@ independent until verification. See [Nearby implementation notes](implementation
 
 ## 9. Navigation and overlays
 
+Use the shared [platform flags](../src/lib/platform.ts) for host identity.
+Read live window geometry through [useWindowLayout](../src/hooks/use-window-layout.ts)
+so navigation and page controls agree across folds and rotations. Keep
+[material decisions](../src/theme/floating-material.ts) in the theme.
+
 One Expo Router state drives narrow and split layouts. Resizing preserves the
 active session. Check route availability at dispatch and discard stale events
 from closed sessions. Validate one bounded, already-decoded scalar for each

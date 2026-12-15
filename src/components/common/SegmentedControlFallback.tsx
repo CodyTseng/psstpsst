@@ -13,7 +13,8 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useLanguageDirection } from '@/i18n/direction';
-import { IS_ANDROID, IS_ELECTRON } from '@/lib/platform';
+import { IS_ELECTRON } from '@/lib/platform';
+import { usesOpaqueFloatingMaterial } from '@/theme/floating-material';
 import { radius, spacing, uiDensity, useEffectiveColorScheme, useThemeColors } from '@/theme';
 import { segmentedControlPalette } from '@/theme/palette';
 import { tabSelectionTiming } from '@/theme/tab-selection-motion';
@@ -67,7 +68,7 @@ export function SegmentedControl<T extends string>({
   const c = useThemeColors();
   const scheme = useEffectiveColorScheme();
   const colors = segmentedControlPalette[scheme];
-  const usesFloatingTrack = IS_ANDROID || IS_ELECTRON;
+  const usesFloatingTrack = usesOpaqueFloatingMaterial();
   const inactiveLabel = usesFloatingTrack ? c.textMuted : colors.inactiveLabel;
   const direction = useLanguageDirection();
   const compactLabelSpace = [styles.compactLabelSpace, IS_ELECTRON && styles.desktopLabelSpace];

@@ -6,6 +6,8 @@ import { FlatList, View } from 'react-native';
 import { useAttachment } from '@/hooks/use-attachment';
 import { useConversationMedia, type ConversationMediaItem } from '@/hooks/use-conversation-media';
 import type { MediaViewerPreview } from '@/stores/media-viewer.store';
+import { router } from 'expo-router';
+import { MediaViewerTopBar } from '../MediaViewerTopBar';
 import { MediaPager } from '../MediaPager';
 import { MediaTouchPager } from '../MediaTouchPager';
 import { MediaPagerNavigation } from '../MediaPagerNavigation';
@@ -230,7 +232,7 @@ function neighbour(id: string): ConversationMediaItem {
   };
 }
 let renderer: ReactTestRenderer | undefined;
-function render() {
+function render(showGrid = true) {
   const element = (
     <MediaPager
       preview={preview}
@@ -238,7 +240,7 @@ function render() {
       focusMessageId="focus"
       focusOrderAt={2}
       focusUrl={focusUrl}
-      showGrid
+      showGrid={showGrid}
       onClose={jest.fn()}
     />
   );
@@ -853,3 +855,57 @@ it.each([
     act(() => displayRenderer?.unmount());
   }
 });
+
+it.each([true, false])(
+  'keeps navigation and image controls stable from preview to swipe (grid=%s)',
+  (showGrid) => {
+    const bar = () => renderer!.root.findByType(MediaViewerTopBar).props;
+    const verifyTarget = (item: ConversationMediaItem) => {
+      expect(bar().extraAction.symbol).toBe(showGrid ? 'GalleryWide' : 'ChatRound');
+      bar().extraAction.onPress();
+      mockRequestClose.mock.calls.at(-1)![0]();
+      const focus = 'focus=' + item.messageId + '&focusOrderAt=' + item.orderAt;
+      expect(router.navigate).toHaveBeenLastCalledWith(
+        showGrid
+          ? '/media/chat?' + focus + '&focusUrl=' + encodeURIComponent(item.meta.url)
+          : '/chat/chat?' + focus,
+      );
+    };
+    render(showGrid);
+    expect(bar().disabled).toBe(true);
+    expect(bar().imageZoom.scale).toBe(0);
+    verifyTarget(focus);
+    mockEntered = mockLoaded = true;
+    const next = neighbour('next');
+    mockItems = [focus, next];
+    render(showGrid);
+    expect(bar().disabled).toBe(false);
+    verifyTarget(focus);
+    void act(() => renderer!.root.findByType(MediaTouchPager).props.onPage(1));
+    verifyTarget(next);
+  },
+);
+
+it.each([true, false])(
+  'reserves desktop zoom only for images, even without a decoded preview (image=%s)',
+  (focusIsImage) => {
+    mockElectron = true;
+    act(() => {
+      renderer = create(
+        <MediaPager
+          conversationKey="chat"
+          focusMessageId="focus"
+          focusOrderAt={2}
+          focusUrl={focusUrl}
+          focusIsImage={focusIsImage}
+          showGrid={false}
+          onClose={jest.fn()}
+        />,
+      );
+    });
+    const bar = renderer!.root.findByType(MediaViewerTopBar).props;
+    expect(bar.extraAction.symbol).toBe('ChatRound');
+    expect(bar.imageZoom?.scale).toBe(focusIsImage ? 0 : undefined);
+    expect(bar.disabled).toBe(true);
+  },
+);
