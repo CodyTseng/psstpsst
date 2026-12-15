@@ -10,6 +10,7 @@ import { AppButton } from '@/components/common/AppButton';
 import { AppScreen } from '@/components/common/AppScreen';
 import { AppFormScrollView } from '@/components/common/AppFormScrollView';
 import { ChromeBackdrop } from '@/components/common/ChromeBackdrop';
+import { ChromeEdgeBlur } from '@/components/common/ChromeEdgeBlur';
 import { EdgeFade } from '@/components/common/EdgeFade';
 import * as platformFlags from '@/lib/platform';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
@@ -134,10 +135,15 @@ it.each([true, false])('counts the iOS tab fade only once (blur: %s)', async (ca
   await renderSettings('dm');
   const tabsHeight = uiDensity.segmentedControlHeight + 2 * spacing.sm;
   const backdrop = renderer.root.findByType(ChromeBackdrop);
-  expect(backdrop.findByType(EdgeFade).props).toMatchObject({
-    height: tabsHeight + spacing.lg,
-    profile: canBlur ? 'blurTint' : 'headerFallback',
-  });
+  if (canBlur) {
+    expect(backdrop.findByType(ChromeEdgeBlur).props.height).toBe(tabsHeight + spacing.lg);
+    expect(backdrop.findAllByType(EdgeFade)).toHaveLength(0);
+  } else {
+    expect(backdrop.findByType(EdgeFade).props).toMatchObject({
+      height: tabsHeight + spacing.lg,
+      profile: 'headerFallback',
+    });
+  }
 });
 
 it('keeps the title opaque and lets both relay panels scroll under the tab backdrop', async () => {

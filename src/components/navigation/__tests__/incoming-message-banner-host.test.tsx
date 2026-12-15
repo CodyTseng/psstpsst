@@ -7,7 +7,6 @@ let mockIndicatorsEnabled = false;
 let mockRequests = { resolved: true, quiet: false };
 
 jest.mock('expo-router', () => ({
-  Navigator: { useContext: () => ({ state: { routes: [{ name: '(tabs)' }] } }) },
   router: {},
 }));
 jest.mock('@/components/chat/IncomingMessageBanner', () => ({ IncomingMessageBanner: () => null }));
@@ -32,7 +31,7 @@ it.each([
   mockRequests = { quiet: settings.quiet, resolved: settings.resolved };
   let renderer!: ReactTestRenderer;
   act(() => {
-    renderer = create(<IncomingMessageBannerHost wide />);
+    renderer = create(<IncomingMessageBannerHost wide state={{ routes: [{ name: '(tabs)' }] }} />);
   });
   const banner = renderer.root.findByType(IncomingMessageBanner);
   expect(banner.props.enabled).toBe(settings.enabled);

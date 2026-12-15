@@ -1,7 +1,12 @@
-import { IS_ELECTRON } from '@/lib/platform';
+import { IS_ELECTRON, IS_IPHONE } from '@/lib/platform';
 import { wideLayout } from '@/theme/layout';
 
 export function isWideLayoutSize(width: number, height: number, isDesktop = IS_ELECTRON): boolean {
+  if (!isDesktop && IS_IPHONE && height > width) return false;
+  return hasRoomForTwoPanes(width, height, isDesktop);
+}
+
+export function hasRoomForTwoPanes(width: number, height: number, isDesktop = IS_ELECTRON) {
   return width >= wideLayout.minWidth && (isDesktop || height >= wideLayout.minHeight);
 }
 

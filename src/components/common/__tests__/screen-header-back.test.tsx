@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { Platform, StyleSheet, View } from 'react-native';
+import { HeaderCorner } from '@/hooks/use-header-top-inset';
+import { Dimensions, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
@@ -336,6 +337,32 @@ describe('ScreenHeader back navigation', () => {
     });
     const titleFrame = renderer!.root.findByType(CenteredHeaderTitle).findAllByType(View)[0];
     expect(StyleSheet.flatten(titleFrame.props.style).pointerEvents).toBe('none');
+  });
+
+  it('leaves the full gap between translated actions and a reserved status corner', () => {
+    const original = Dimensions.get('window');
+    try {
+      act(() => {
+        Dimensions.set({ window: { ...original, width: 669, height: 951 } });
+        renderer = create(
+          <SafeAreaInsetsContext.Provider value={{ top: 82, bottom: 0, left: 0, right: 0 }}>
+            <HeaderCorner.Provider value={{ start: 0, end: 144, height: 82 }}>
+              <ScreenHeader title="Import" right={<View testID="clear-all" />} />
+            </HeaderCorner.Provider>
+          </SafeAreaInsetsContext.Provider>,
+        );
+      });
+      act(() => {
+        renderer!.root
+          .findByProps({ testID: 'clear-all' })
+          .parent!.props.onLayout({ nativeEvent: { layout: { width: 172 } } });
+      });
+      const { start, end } = renderer!.root.findByType(CenteredHeaderTitle).props.sideInset;
+      expect(end).toBe(336);
+      expect(669 - start - end).toBeGreaterThan(240);
+    } finally {
+      act(() => Dimensions.set({ window: original }));
+    }
   });
 
   it('groups Chats Nearby and Add while keeping search independent', () => {

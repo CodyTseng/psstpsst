@@ -13,7 +13,7 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useHeaderTopInset } from '@/hooks/use-header-top-inset';
 
 import { Avatar } from '@/components/common/Avatar';
 import { AppText } from '@/components/common/AppText';
@@ -69,7 +69,7 @@ export function IncomingMessageBanner({
     chatsVisible,
     activeConversationKey,
   });
-  const insets = useSafeAreaInsets();
+  const headerTop = useHeaderTopInset();
   const { t } = useTranslation();
   const [visibleItem, setVisibleItem] = useState<ConversationWithLast | null>(null);
   const [interacting, setInteracting] = useState(false);
@@ -128,7 +128,7 @@ export function IncomingMessageBanner({
   return (
     <IncomingMessageBannerContent
       item={visibleItem}
-      top={insets.top + headerHeight + spacing.sm}
+      top={headerTop + headerHeight + spacing.sm}
       onDismiss={dismissMessage}
       onInteractionChange={setInteracting}
       onPress={() => {

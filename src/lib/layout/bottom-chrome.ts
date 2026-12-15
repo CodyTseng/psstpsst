@@ -9,8 +9,14 @@ export function getBottomChromeInset(safeAreaBottom: number, isElectron = IS_ELE
 }
 
 /** Let the resting iOS composer use the upper edge of the home-indicator inset. */
-export function getComposerBottomInset(safeAreaBottom: number, isIOS = IS_IOS): number {
-  return getBottomChromeInset(isIOS ? safeAreaBottom - 6 : safeAreaBottom);
+export function getComposerBottomInset(
+  safeAreaBottom: number,
+  isIOS = IS_IOS,
+  wideRail = false,
+): number {
+  // The vertical tab capsule ends one spacing step below the usual iOS composer.
+  const overlap = isIOS ? 6 + (wideRail ? spacing.xs : 0) : 0;
+  return getBottomChromeInset(safeAreaBottom - overlap);
 }
 
 /** Shared by the absolute tab bar and its scrollable screens. */

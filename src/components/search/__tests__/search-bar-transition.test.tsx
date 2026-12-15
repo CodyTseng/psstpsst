@@ -263,6 +263,37 @@ describe('SearchBar transition', () => {
     expect(root.findByProps({ testID: 'inbox' })).toBe(inbox);
   });
 
+  it('restores iOS tab results without taking focus until the next activation', () => {
+    const os = jest.replaceProperty(Platform, 'OS', 'ios');
+    const focus = jest.mocked(TextInput.prototype.focus).mockClear();
+    const search = (active: boolean) => (
+      <PageSearch
+        active={active}
+        focused
+        tab
+        query="maya"
+        onChangeText={jest.fn()}
+        onActivate={jest.fn()}
+        onClose={jest.fn()}
+        renderResults={() => null}
+      >
+        <View />
+      </PageSearch>
+    );
+    try {
+      act(() => {
+        renderer = create(search(true));
+      });
+      expect(focus).not.toHaveBeenCalled();
+      act(() => renderer!.update(search(false)));
+      act(() => renderer!.update(search(true)));
+      expect(focus).toHaveBeenCalledTimes(1);
+    } finally {
+      focus.mockClear();
+      os.restore();
+    }
+  });
+
   it('focuses the Android field after mounting and cancels focus when search closes', () => {
     const os = jest.replaceProperty(Platform, 'OS', 'android');
     const focus = jest.mocked(TextInput.prototype.focus).mockClear();

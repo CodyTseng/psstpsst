@@ -35,6 +35,12 @@ describe('composer bottom inset', () => {
     expect(getComposerBottomInset(21, true)).toBe(15);
   });
 
+  it('aligns the detail composer with vertical tabs only in a wide iOS layout', () => {
+    expect(getComposerBottomInset(34, true, true)).toBe(24);
+    expect(getComposerBottomInset(0, true, true)).toBe(12);
+    expect(getComposerBottomInset(34, false, true)).toBe(34);
+  });
+
   it('keeps the fallback and other platforms’ composer insets', () => {
     expect(getComposerBottomInset(0, true)).toBe(12);
     expect(getComposerBottomInset(12, true)).toBe(12);

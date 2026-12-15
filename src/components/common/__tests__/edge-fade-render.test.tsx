@@ -1,5 +1,5 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { StyleSheet, View } from 'react-native';
+import { Dimensions, StyleSheet, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import Svg, { LinearGradient, Stop } from 'react-native-svg';
 
@@ -8,6 +8,7 @@ import { ChromeBlurTarget } from '../ChromeBlurTarget';
 import { EdgeFade } from '../EdgeFade';
 import * as platform from '@/lib/platform';
 import { spacing } from '@/theme';
+import { ChromeEdgeBlur as LiveBlur } from '../ChromeEdgeBlur';
 import { ChromeEdgeBlur } from '../ChromeEdgeBlur.web';
 
 let mockIsRTL = false;
@@ -66,22 +67,27 @@ describe('EdgeFade logical positioning', () => {
     expect(style).not.toHaveProperty('end');
   });
 
-  it.each([true, false])(
-    'keeps the bottom tint translucent and local to the row (blur: %s)',
-    (canBlur) => {
-      mockCanBlur = canBlur;
-      act(() => {
-        renderer = create(<ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight={60} />);
+  it.each([true, false])('uses the bottom tint only as a fallback (blur: %s)', (canBlur) => {
+    mockCanBlur = canBlur;
+    act(() => {
+      renderer = create(<ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight={60} />);
+    });
+    if (canBlur) {
+      expect(renderer!.root.findAllByType(Svg)).toHaveLength(0);
+      expect(renderer!.root.findByType(LiveBlur).props).toMatchObject({
+        edge: 'bottom',
+        height: 60,
       });
-      const svg = renderer!.root.findByType(Svg);
-      expect(svg.props.height).toBe(60);
-      expect(StyleSheet.flatten(svg.props.style).bottom).toBe(0);
-      expect(svg.findByType(LinearGradient).props).toMatchObject({ y1: '1', y2: '0' });
-      const peak = svg.findAllByType(Stop)[0].props.stopOpacity;
-      expect(peak).toBeGreaterThan(0);
-      expect(peak).toBeLessThan(canBlur ? 0.7 : 0.9);
-    },
-  );
+      return;
+    }
+    const svg = renderer!.root.findByType(Svg);
+    expect(svg.props.height).toBe(60);
+    expect(StyleSheet.flatten(svg.props.style).bottom).toBe(0);
+    expect(svg.findByType(LinearGradient).props).toMatchObject({ y1: '1', y2: '0' });
+    const peak = svg.findAllByType(Stop)[0].props.stopOpacity;
+    expect(peak).toBeGreaterThan(0);
+    expect(peak).toBeLessThan(0.9);
+  });
 
   it.each(['top', 'bottom'] as const)(
     'keeps Android blur strong behind the controls before fading from the %s edge',
@@ -104,6 +110,29 @@ describe('EdgeFade logical positioning', () => {
     },
   );
 
+  it('redraws the iPhone edge fade at the new display width without remounting its container', () => {
+    mockCanBlur = false;
+    jest.replaceProperty(platform, 'IS_IPHONE', true);
+    const original = Dimensions.get('window');
+    try {
+      act(() => {
+        Dimensions.set({ window: { ...original, width: 466, height: 678 } });
+        renderer = create(<ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight={52} />);
+      });
+      const fade = renderer!.root.findByType(EdgeFade);
+      const frame = renderer!.root.findAllByType(View)[0];
+      act(() => {
+        Dimensions.set({ window: { ...original, width: 669, height: 951 } });
+      });
+      expect(renderer!.root.findByType(EdgeFade)).not.toBe(fade);
+      expect(renderer!.root.findAllByType(View)[0]).toBe(frame);
+    } finally {
+      act(() => {
+        Dimensions.set({ window: original });
+      });
+    }
+  });
+
   it.each([
     ['iOS', 'light'],
     ['iOS', 'dark'],
@@ -125,31 +154,15 @@ describe('EdgeFade logical positioning', () => {
     act(() => {
       renderer = create(rows);
     });
-    const [top, bottom] = renderer!.root.findAllByType(EdgeFade);
-    expect(top.props.height).toBe(110 + (runtime === 'iOS' ? spacing.lg : spacing.sm));
-    expect(bottom.props).toMatchObject({
-      height: 52,
-      profile: top.props.profile,
-    });
-    const topStops = top.findAllByType(Stop);
-    const bottomStops = bottom.findAllByType(Stop);
-    expect(bottomStops.map((stop) => stop.props.offset)).toEqual(
-      topStops.map((stop) => stop.props.offset),
-    );
-    bottomStops.forEach((stop, index) => {
-      expect(stop.props.stopOpacity).toBe(topStops[index].props.stopOpacity);
-    });
-    for (const fade of [top, bottom]) {
-      const opacity = fade.findAllByType(Stop).map((stop) => stop.props.stopOpacity as number);
-      expect(opacity[0]).toBe(0.64);
-      expect(opacity.at(-3)).toBeLessThan(0.05);
-      expect(opacity.every((value, i) => !i || opacity[i - 1] - value < 0.13)).toBe(true);
-      expect(opacity.every((value, i) => !i || value < opacity[i - 1])).toBe(true);
-      expect(opacity.at(-1)).toBe(0);
-    }
+    expect(renderer!.root.findAllByType(EdgeFade)).toHaveLength(0);
+    expect(renderer!.root.findAllByType(LiveBlur).map((layer) => layer.props)).toEqual([
+      { edge: 'top', height: 110 + (runtime === 'iOS' ? spacing.lg : spacing.sm) },
+      { edge: 'bottom', height: 52 },
+    ]);
   });
 
   it('pins the fixed fade to the bottom while the scrollbar frame fills its parent', () => {
+    mockCanBlur = false;
     act(() => {
       renderer = create(<ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight={48} />);
     });
@@ -185,10 +198,8 @@ describe('EdgeFade logical positioning', () => {
     act(() => {
       renderer = create(<ChromeBackdrop {...props} />);
     });
-    expect(renderer!.root.findByType(EdgeFade).props).toMatchObject({
-      height: 100 + spacing.sm,
-      profile: 'blurTint',
-    });
+    expect(renderer!.root.findByType(LiveBlur).props.height).toBe(100 + spacing.sm);
+    expect(renderer!.root.findAllByType(EdgeFade)).toHaveLength(0);
 
     mockCanBlur = false;
     act(() => {
@@ -228,29 +239,18 @@ describe('EdgeFade logical positioning', () => {
     });
   });
 
-  it('keeps Android dark material under the same mirrored tint', () => {
-    jest.replaceProperty(platform, 'IS_IOS', false);
-    jest.replaceProperty(platform, 'IS_ANDROID', true);
-    mockScheme = 'dark';
+  it('retains the Android blur radius with a transparent Expo overlay', () => {
     act(() => {
       renderer = create(
-        <>
-          <ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight={60} />
-          <ChromeBlurTarget.Provider value={{ current: null }}>
-            <AndroidChromeEdgeBlur edge="bottom" height={60} />
-          </ChromeBlurTarget.Provider>
-        </>,
+        <ChromeBlurTarget.Provider value={{ current: null }}>
+          <AndroidChromeEdgeBlur edge="bottom" height={60} />
+        </ChromeBlurTarget.Provider>,
       );
     });
-    expect(renderer!.root.findAllByType(EdgeFade)[0].props).toMatchObject({
-      height: 60,
-      profile: 'blurTint',
-    });
-    expect(renderer!.root.findByType(BlurView).props).toMatchObject({
-      intensity: 24,
-      blurReductionFactor: 3,
-      tint: 'systemChromeMaterialDark',
-    });
+    const { intensity, blurReductionFactor, tint } = renderer!.root.findByType(BlurView).props;
+    expect(tint).toBe('default');
+    expect(intensity / blurReductionFactor).toBe(8);
+    expect(Math.trunc(((255 * intensity) / 100) * 0.44)).toBe(0);
   });
 
   it('renders one masked Android blur at the top only when a target is available', () => {
@@ -268,8 +268,7 @@ describe('EdgeFade logical positioning', () => {
     });
     expect(renderer!.root.findByType(BlurView).props).toMatchObject({
       blurTarget: target,
-      intensity: 24,
-      blurReductionFactor: 3,
+      blurMethod: 'dimezisBlurViewSdk31Plus',
       tint: 'default',
     });
   });
@@ -292,17 +291,7 @@ describe('EdgeFade logical positioning', () => {
       const inward = edge === 'top' ? 'bottom' : 'top';
       expect(styles[0].maskImage).toContain(`linear-gradient(to ${inward}, #000`);
 
-      act(() => {
-        renderer!.update(<EdgeFade edge={edge} color="#000" height={100} profile="blurTint" />);
-      });
-      expect(renderer!.root.findByType(LinearGradient).props).toMatchObject({
-        y1: edge === 'top' ? '0' : '1',
-      });
-      const stops = renderer!.root.findAllByType(Stop);
-      expect(stops[0].props.stopOpacity).toBe(1);
-      expect(stops[1].props.stopOpacity).toBeLessThan(1);
-      expect(stops.at(-2)?.props.stopOpacity).toBeLessThan(0.1);
-      expect(stops.at(-1)?.props.stopOpacity).toBe(0);
+      expect(styles[0].backgroundColor).toBeUndefined();
     },
   );
 });

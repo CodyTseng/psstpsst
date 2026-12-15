@@ -3,13 +3,13 @@ import { UsersGroupTwoRounded as UsersRound } from '@solar-icons/react-native/ca
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
 
 import { Avatar } from '@/components/common/Avatar';
 import { AppButton } from '@/components/common/AppButton';
-import { AppScreen, useAppScreenHorizontalEdges } from '@/components/common/AppScreen';
+import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
 import { ChromeBackdrop } from '@/components/common/ChromeBackdrop';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
@@ -103,7 +103,6 @@ export default function ImportNostrContacts() {
   const c = useThemeColors();
   const titleClearance = useScreenHeaderClearance();
   const { bottom } = useSafeAreaInsets();
-  const horizontalEdges = useAppScreenHorizontalEdges();
   const actionBottom = Math.max(bottom, spacing.lg);
   const [buttonHeight, setButtonHeight] = useState<number>(uiDensity.button.md.height);
   const footerHeight = buttonHeight + spacing.lg + actionBottom;
@@ -222,8 +221,7 @@ export default function ImportNostrContacts() {
       }
       floatingFooter={
         showList ? (
-          <SafeAreaView
-            edges={horizontalEdges}
+          <View
             style={{
               position: 'absolute',
               left: 0,
@@ -244,7 +242,7 @@ export default function ImportNostrContacts() {
               onLayout={(event) => setButtonHeight(event.nativeEvent.layout.height)}
               onPress={() => void importSelected()}
             />
-          </SafeAreaView>
+          </View>
         ) : null
       }
     >

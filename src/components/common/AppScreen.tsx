@@ -7,11 +7,14 @@ import type { PageAppearance } from '@/lib/page-appearance';
 import { getFloatingTabBarLayout } from '@/lib/layout/bottom-chrome';
 import { useEffectiveColorScheme, useThemeColors } from '@/theme';
 
+import { RailBackgroundProvider } from './RailBackground';
 import { ChromeBackdrop } from './ChromeBackdrop';
 import { ChromeBlurTarget, supportsChromeBlurTarget } from './ChromeBlurTarget';
 
 type Props = {
   children: ReactNode;
+  /** Extend decorative layers under the vertical system bar on single-pane screens. */
+  extendBackgroundUnderRail?: boolean;
   /** Floating chrome drawn above the screen body, outside its blur target. */
   floatingHeader?: ReactNode;
   floatingFooter?: ReactNode;
@@ -57,6 +60,7 @@ export function AppScreenHorizontalSafeArea({
 /** Screen-level container that paints the themed background edge-to-edge. */
 export function AppScreen({
   children,
+  extendBackgroundUnderRail = false,
   floatingHeader,
   floatingFooter,
   floatingTabBar = false,
@@ -76,21 +80,24 @@ export function AppScreen({
     supportsChromeBlurTarget && (!!floatingHeader || !!floatingFooter || blurFloatingTabBar);
   const dark = statusBarFollowsAppearance && appearance ? appearance.dark : scheme === 'dark';
   const backgroundColor = transparent ? 'transparent' : (appearance?.background ?? c.background);
-  return (
+  const screen = (
     <View style={{ flex: 1, backgroundColor }}>
       {statusBarActive ? <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} /> : null}
       <SafeAreaView style={{ flex: 1 }} edges={[...horizontalEdges, ...edges]}>
-        {useBlurTarget ? (
-          <BlurTargetView ref={blurTarget} style={{ flex: 1 }}>
-            <View style={{ flex: 1, backgroundColor }}>{children}</View>
-          </BlurTargetView>
-        ) : (
-          children
-        )}
-        <ChromeBlurTarget.Provider value={useBlurTarget ? blurTarget : undefined}>
-          {floatingHeader}
-          {floatingFooter}
-        </ChromeBlurTarget.Provider>
+        {/* Anchor absolute headers and footers to the usable content box, inside the system rail. */}
+        <View style={{ flex: 1 }}>
+          {useBlurTarget ? (
+            <BlurTargetView ref={blurTarget} style={{ flex: 1 }}>
+              <View style={{ flex: 1, backgroundColor }}>{children}</View>
+            </BlurTargetView>
+          ) : (
+            children
+          )}
+          <ChromeBlurTarget.Provider value={useBlurTarget ? blurTarget : undefined}>
+            {floatingHeader}
+            {floatingFooter}
+          </ChromeBlurTarget.Provider>
+        </View>
       </SafeAreaView>
       {blurFloatingTabBar ? <TabEdgeBlur target={blurTarget} /> : null}
       {windowOverlay ? (
@@ -102,6 +109,12 @@ export function AppScreen({
         </SafeAreaView>
       ) : null}
     </View>
+  );
+  // A split scene already ends before the native tab controller.
+  return extendBackgroundUnderRail ? (
+    <RailBackgroundProvider enabled={horizontalEdges.length === 2}>{screen}</RailBackgroundProvider>
+  ) : (
+    screen
   );
 }
 

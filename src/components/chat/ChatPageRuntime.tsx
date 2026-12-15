@@ -41,7 +41,7 @@ import { useTranslation } from 'react-i18next';
 import { Keyboard, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useHeaderTopInset } from '@/hooks/use-header-top-inset';
 import type { ComposerInsets } from './composer-panel-scheduling';
 
 import { bottomBarHeight, headerHeight, useThemeColors } from '@/theme';
@@ -53,7 +53,8 @@ import { BottomSheet } from '@/components/common/BottomSheet';
 import { DeleteForEveryoneRow } from '@/components/chat/DeleteForEveryoneRow';
 import { getPTags } from '@/lib/nostr/tags';
 import { parseGroupAction } from '@/lib/nostr/group-messaging';
-import { ChatWallpaper } from '@/components/chat/chat-wallpaper';
+import { WallpaperCanvas } from '@/components/chat/chat-wallpaper';
+import { useChatWallpaper } from '@/hooks/use-chat-wallpaper';
 import { PhotoCaptureModal } from '@/components/common/PhotoCaptureModal';
 import type { AttachmentSource } from '@/components/chat/AttachmentPanel';
 import {
@@ -123,7 +124,7 @@ import {
   routeHexIdParam,
   routeOpaqueIdParam,
 } from '@/lib/navigation/route-params';
-import { getComposerBottomInset } from '@/lib/layout/bottom-chrome';
+import { useComposerBottomInset } from '@/hooks/use-composer-bottom-inset';
 import { isWideLayoutSize } from '@/lib/layout/wide-layout';
 import { shortCustomEmojiMessage } from '@/lib/emoji/custom-message';
 import type { ReactionAggregate } from '@/lib/nostr/reactions';
@@ -305,6 +306,8 @@ export default function ChatPageRuntime() {
   const route = parseConversationRouteParams(params);
   const conversationKey = route?.key ?? '';
   const accountPubkey = useActiveAccount((state) => state.activePubkey) ?? '';
+  const wallpaper = useChatWallpaper({ accountPubkey, conversationKey });
+  const wallpaperLayer = wallpaper ? <WallpaperCanvas {...wallpaper} /> : null;
   const navigation = useNavigation();
   const focused = useIsFocused();
   const { width, height } = useWindowDimensions();
@@ -315,7 +318,7 @@ export default function ChatPageRuntime() {
   // when useIsFocused() is false; otherwise chat data stops at the 15-row warm
   // cache until the window collapses back to the native stack.
   const routeActive = focused || wide;
-  const insets = useSafeAreaInsets();
+  const headerTop = useHeaderTopInset();
   const composerInset = useSharedValue(0);
   const settledComposerInset = useSharedValue(0);
   const composerRowExtra = useSharedValue(0);
@@ -530,7 +533,7 @@ export default function ChatPageRuntime() {
         ? liveRelationship.value
         : cachedRelationship;
   const relationshipBarVisible = relationship === 'stranger' || relationship === 'blocked';
-  const titleClearance = headerHeight + insets.top;
+  const titleClearance = headerHeight + headerTop;
   const [contactPromptHeight, setContactPromptHeight] = useState(contactPromptMinHeight);
   const [graduatedKey, setGraduatedKey] = useState<string | null>(null);
   const [returnToInbox, setReturnToInbox] = useState(false);
@@ -748,7 +751,7 @@ export default function ChatPageRuntime() {
   }, [accountPubkey, conversationKey, isProximity, manualReconnectPending, t]);
 
   return (
-    <AppScreen edges={[]}>
+    <AppScreen edges={[]} extendBackgroundUnderRail>
       <ChromeBlurTarget.Provider value={blurTarget}>
         <ChatFileDropZone
           enabled={fileDropEnabled && !selectionMode && composerFiles.length === 0}
@@ -787,12 +790,11 @@ export default function ChatPageRuntime() {
               </View>
             ) : null}
             <View style={{ flex: 1 }}>
-              {!supportsChromeBlurTarget || !messageRuntimeReady ? (
-                <ChatWallpaper accountPubkey={accountPubkey} conversationKey={conversationKey} />
-              ) : null}
+              {!supportsChromeBlurTarget || !messageRuntimeReady ? wallpaperLayer : null}
               {messageRuntimeReady ? (
                 <ChatPageContent
                   key={conversationKey}
+                  wallpaperLayer={wallpaperLayer}
                   relationship={
                     liveRelationship?.key === relationshipKey ? liveRelationship.value : 'unknown'
                   }
@@ -868,9 +870,14 @@ export default function ChatPageRuntime() {
           {/* Keep the blur after the dynamic list in render order. Expo BlurView
             otherwise may not refresh content mounted after it. */}
           {selectionMode ? (
-            <SelectionHeader count={selectedIds.size} onCancel={exitSelection} />
+            <SelectionHeader
+              count={selectedIds.size}
+              onCancel={exitSelection}
+              overWallpaper={!!wallpaper}
+            />
           ) : (
             <ChatHeader
+              overWallpaper={!!wallpaper}
               counterpartyPubkey={shellIsGroup ? null : conversationKey || null}
               conversationKey={conversationKey}
               groupMemberPubkeys={
@@ -891,6 +898,7 @@ export default function ChatPageRuntime() {
 }
 
 type ChatPageContentProps = {
+  wallpaperLayer: React.ReactNode;
   relationship: PeerRelationship;
   selectionMode: boolean;
   setSelectionMode: Dispatch<SetStateAction<boolean>>;
@@ -916,6 +924,7 @@ type ChatPageContentProps = {
 };
 
 function ChatPageContent({
+  wallpaperLayer,
   relationship,
   selectionMode,
   setSelectionMode,
@@ -939,8 +948,8 @@ function ChatPageContent({
   onComposerControllerAttach,
   onComposerControllerDetach,
 }: ChatPageContentProps) {
-  const insets = useSafeAreaInsets();
-  const composerClearance = bottomBarHeight + getComposerBottomInset(insets.bottom);
+  const composerBottom = useComposerBottomInset();
+  const composerClearance = bottomBarHeight + composerBottom;
   const { t } = useTranslation();
   const { copyText } = useClipboard({ trackCopied: false, toastTarget: 'detail' });
   const c = useThemeColors();
@@ -2589,10 +2598,7 @@ function ChatPageContent({
                   { backgroundColor: c.background, pointerEvents: 'none' },
                 ]}
               />
-              <ChatWallpaper
-                accountPubkey={accountPubkey ?? ''}
-                conversationKey={conversationKey}
-              />
+              {wallpaperLayer}
             </>
           ) : null}
           <MessageList

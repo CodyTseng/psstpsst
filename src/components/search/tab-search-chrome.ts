@@ -7,6 +7,8 @@ import {
   useState,
 } from 'react';
 
+export const RestingSurfaceHidden = createContext(false);
+
 export const TabSearchChrome = createContext<{
   setOwner: Dispatch<SetStateAction<symbol | null>>;
   bottomInset: number;

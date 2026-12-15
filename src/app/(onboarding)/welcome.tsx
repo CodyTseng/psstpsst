@@ -203,7 +203,7 @@ export default function Welcome() {
   }
 
   return (
-    <AppScreen edges={['bottom']}>
+    <AppScreen edges={['bottom']} extendBackgroundUnderRail>
       <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column' }}>
         {/* Artwork blends directly into the page canvas. */}
         {wide ? null : (

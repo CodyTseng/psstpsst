@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 import { PrimaryPane } from '../PrimaryPane';
@@ -147,7 +147,7 @@ it('resizes the touch pane on the UI thread without rerendering its content', ()
   });
 
   const handle = () => renderer.root.findByProps({ accessibilityRole: 'adjustable' });
-  const pane = () => renderer.root.findAllByType(View)[0];
+  const pane = () => renderer.root.findByProps({ pointerEvents: 'box-none' });
   expect(handle().props.accessibilityValue).toEqual({ min: 280, max: 560, now: 410 });
   expect(mockTapCount).toBe(2);
   expect(StyleSheet.flatten(pane().props.style).zIndex).toBe(1);
@@ -248,4 +248,56 @@ it('restores the preferred width without overwriting it when the window is narro
   });
   expect(handle().props.accessibilityValue.now).toBe(540);
   expect(mockSetPrimaryWidth).not.toHaveBeenCalled();
+});
+
+it('stretches only the iOS tab host when rotating into a rail layout', () => {
+  let renderer!: ReactTestRenderer;
+  const content = <View testID="tabs" />;
+  const hostWidth = () =>
+    StyleSheet.flatten(renderer.root.findByProps({ testID: 'tabs' }).parent!.props.style).width;
+  act(() => {
+    renderer = create(<PrimaryPane windowWidth={669}>{content}</PrimaryPane>);
+  });
+  expect(hostWidth()).toBe(280);
+  act(() => {
+    renderer.update(
+      <PrimaryPane windowWidth={867} tabHostWidth={951}>
+        {content}
+      </PrimaryPane>,
+    );
+  });
+  if (Platform.OS === 'ios') {
+    expect(hostWidth()).toBe(951);
+  } else {
+    const pane = renderer.root.findByProps({ pointerEvents: 'box-none' });
+    expect(pane.findByProps({ testID: 'tabs' })).toBeDefined();
+  }
+  expect(
+    renderer.root.findByProps({ accessibilityRole: 'adjustable' }).props.accessibilityValue.now,
+  ).toBe(347);
+  act(() => {
+    renderer.unmount();
+  });
+});
+
+it('pins the divider at the fold without overwriting the preferred width', () => {
+  mockStoredPrimaryWidth = 365;
+  const element = (fixedWidth?: number) => (
+    <PrimaryPane windowWidth={867} tabHostWidth={951} fixedWidth={fixedWidth}>
+      <View />
+    </PrimaryPane>
+  );
+  let renderer!: ReactTestRenderer;
+  act(() => {
+    renderer = create(element(475.5));
+  });
+  const dividerWidth = () =>
+    StyleSheet.flatten(renderer.root.findByProps({ pointerEvents: 'box-none' }).props.style).width;
+  expect(dividerWidth()).toBe(475.5);
+  expect(renderer.root.findAllByProps({ accessibilityRole: 'adjustable' })).toHaveLength(0);
+  act(() => renderer.update(element()));
+  expect(dividerWidth()).toBe(365);
+  expect(renderer.root.findByProps({ accessibilityRole: 'adjustable' })).toBeDefined();
+  expect(mockSetPrimaryWidth).not.toHaveBeenCalled();
+  act(() => renderer.unmount());
 });

@@ -54,17 +54,13 @@ final class ProgressiveEdgeBlur: UIView {
 
   private func installMaterial() {
     // Limit the blur radius before masking. Full UIKit materials flatten
-    // small avatars into the background even with a translucent page tint.
+    // small avatars into the background.
     let effect = UIBlurEffect(style: usesDarkMaterial ? .dark : .light)
     let animator = UIViewPropertyAnimator(duration: 1, curve: .linear) { [weak material] in
       material?.effect = effect
     }
     animator.fractionComplete = 0.20
     self.animator = animator
-    material.contentView.backgroundColor =
-      usesDarkMaterial
-      ? UIColor.black.withAlphaComponent(0.08)
-      : .clear
   }
 
   override func layoutSubviews() {

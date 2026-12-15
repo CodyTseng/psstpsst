@@ -140,20 +140,17 @@ In Relay settings, keep the title on that opaque background and let the form
 scroll behind the fixed tabs with the shared progressive blur. Use a progressive
 blur behind floating chrome only where content extends under it. Blur is strongest
 at the window edge and tapers toward clear scrolling content. Carry the top
-blur below the title row without adding layout clearance. Ease the blur masks
-and tint into the content so neither edge forms a visible band. Apply a separate page tint to keep
-controls legible. Keep the backdrop mounted while content can scroll behind
-the Chats header and conversation chrome, including the resting composer.
-Mirror the same gradual blur and translucent tint at both edges when blur
-is available. Without blur, keep a stronger tint behind the title to separate
-it from scrolling text.
+blur below the title row without adding layout clearance. Fade the blur
+itself at both edges. Do not overlay a page colour or dimming layer on live
+blur. Keep the backdrop mounted while content can scroll behind the Chats
+header and conversation chrome, including the resting composer. When blur
+is unavailable, use a page fade that is stronger behind the title.
 Anchor the composer fade to the top of the resting single-line field.
 Quotes, command suggestions, and extra lines expand the composer without
 extending the fade.
 On Android, use one live blur layer per floating edge and taper its opacity
-with a gradient mask.
-Sample the opaque page color as well as scrolling content and use a tint that
-cannot lighten a dark surface.
+with a gradient mask. Sample the opaque page background and scrolling content
+from a blur target outside the floating chrome.
 Keep individual control material within its contour. Compare
 the visible outer edges of bordered controls, including the stroke, when
 aligning them with the page gutter. Use the opaque theme surface when
@@ -165,10 +162,7 @@ when the timeline is at rest.
 
 Use the iOS tab bar's system scroll edge effect. For custom iOS headers and
 the composer, use a masked UIKit blur independent of the scroll view's edge
-state. Use a single dark material with a dimming tint inside the mask to
-keep near-black backgrounds from brightening. On Android, sample the screen
-content from a blur target outside the floating chrome.
-Use the page tint where blur is unavailable or transparency is reduced.
+state. Respect Reduce Transparency by falling back to the page surface.
 
 ## 6. Motion and feedback
 
@@ -232,7 +226,9 @@ Use the page tint where blur is unavailable or transparency is reduced.
   tray buttons. Match the Lucide outline weight to Solar Linear by default.
   Use shared sizes and semantic colours. App-owned title-bar glyphs use the
   same artwork on every runtime, including the trigger of a native iOS menu.
-  Use filled dots for title-bar overflow triggers.
+  Match the existing header when moving an action to the iOS rail, including
+  its icon family, optical size and enabled state. Keep the plain plus,
+  Lucide search and back chevron. Use filled dots for title-bar overflow triggers.
   Native menu rows can use matching SF Symbols.
   Import individual glyphs from their narrow paths.
 - Give icon-only actions a localized accessibility label. Use `IconButton`
@@ -275,7 +271,9 @@ Use the page tint where blur is unavailable or transparency is reduced.
   waiting for a required relay lookup. On iOS,
   use eight logical units above the controls. At rest, allow the lower edge
   to extend six units into the bottom safe area while preserving the minimum
-  bottom inset. On iOS and Android, leave eight units between the composer and
+  bottom inset. In a two-pane window with vertical iOS tabs, align the
+  resting composer to the bottom edge of the native tab capsule instead.
+  On iOS and Android, leave eight units between the composer and
   the software keyboard, attachment tray, or emoji panel. Animate the
   adjustment with the keyboard.
   When the emoji picker replaces the keyboard, match the composer's keyboard-open
@@ -415,6 +413,26 @@ pane in wide layouts. Preserve navigation, drafts, selections, and scroll
 position during resizing. Keep the primary pane usable while detail is open.
 Fit media to available space, preserve aspect ratio, and reserve geometry before
 loading so actions and metadata stay accessible.
+
+On iOS, let the system position native tabs and toolbar items. In a vertical
+rail, put the focused page's Back action first, with unread counts as a
+native badge. Keep primary actions in the list header in a two-pane layout.
+Leave custom avatars, text buttons and segmented controls in the header.
+Extend the tab controller to the window edge but keep its content in the
+primary pane. Reserve the rail only once. With vertical bars, match the
+top margin of controls and first search results to the page gutter, counting
+row padding and respecting the window safe area. On the cover display, extend
+chat wallpaper, its edge fades and welcome artwork beneath the system rail.
+Keep controls and messages in the safe area. Let the system provide the
+status bar backdrop without adding a separate tint behind the clock.
+
+Use one column in portrait on iPhone, even on a wide inner display. When
+UIKit reserves just one top corner, share its row with the header controls,
+and start content below the full row. Center titles on the screen when they
+fit, or between the actions when a long label crowds the center. In a
+two-column window with a vertical fold, center the divider on UIKit's division
+region before subtracting the rail. Keep controls outside the region and
+restore the user's preferred width when the display flattens.
 
 ## 10. Overlays and focus
 

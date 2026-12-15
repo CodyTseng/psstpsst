@@ -30,11 +30,13 @@ import { getTabBarBottomClearance } from '@/lib/layout/bottom-chrome';
 import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
 import { HeaderSearchButton } from '@/components/search/HeaderSearchButton';
+import { useSystemRail } from '@/components/navigation/SystemRail';
+import { useTabSearchField } from '@/components/search/tab-search-state';
 import { PageSearch } from '@/components/search/PageSearch';
 import { SEARCH_BAR_SCREEN_GUTTER } from '@/components/search/SearchBar';
 import { FloatingIconButton } from '@/components/common/FloatingIconButton';
 import { IconButton } from '@/components/common/IconButton';
-import { QrScanButton } from '@/components/common/QrScanButton';
+import { QrScanButton, type QrScanButtonHandle } from '@/components/common/QrScanButton';
 import { HeaderActionGroup } from '@/components/common/HeaderActionGroup';
 import { parseApplicationAddressQuery } from '@/services/explore/address-query';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
@@ -49,7 +51,6 @@ type Props = {
   openRoute: (href: string) => void;
 };
 
-type ExploreScope = 'my-apps' | 'discover';
 const toastTarget = 'primary';
 
 export function ExplorePage({ focused, openRoute }: Props) {
@@ -95,9 +96,18 @@ function AccountExplore({
   initialAddress?: string;
   initialAction?: ExploreSearchHandoff['action'];
 }) {
-  const [scope, setScope] = useState<ExploreScope>(initialAction ? 'discover' : 'my-apps');
+  // A new handoff chooses its own section. A layout remount restores the
+  // section and filter that produced the currently visible search results.
+  const restore = !initialAction && !initialAddress;
+  const [scope, setScope] = useTabSearchField(
+    'exploreScope',
+    initialAction ? 'discover' : 'my-apps',
+    { restore },
+  );
   const discovery = scope === 'discover';
-  const [discoveryFilter, setDiscoveryFilter] = useState(initialAction);
+  const [discoveryFilter, setDiscoveryFilter] = useTabSearchField('exploreFilter', initialAction, {
+    restore,
+  });
   const actionFilter = discovery ? discoveryFilter : undefined;
   const c = useThemeColors();
   const { t } = useTranslation();
@@ -111,23 +121,25 @@ function AccountExplore({
         .sort((a, b) => a.desktopPosition! - b.desktopPosition!),
     [state.entries],
   );
-  const [query, setQuery] = useState('');
-  const [searchActive, setSearchActive] = useState(false);
+  const [query, setQuery] = useTabSearchField('exploreQuery', '');
+  const [searchActive, setSearchActive] = useTabSearchField('exploreActive', false);
   const [scan, setScan] = useState<{ value: string } | null>(() =>
     initialAddress ? { value: initialAddress } : null,
   );
   const { suggestions } = useExploreSearchHistory(account, searchActive, query);
+  const rail = useSystemRail(true);
+  const qrScanRef = useRef<QrScanButtonHandle>(null);
   const searchInput = useRef<TextInput>(null);
   const directionalIconStyle = useDirectionalIconStyle();
   const navigation = useNavigation();
-  const openSearch = useCallback(() => setSearchActive(true), []);
+  const openSearch = useCallback(() => setSearchActive(true), [setSearchActive]);
   const focusSearch = useCallback(() => searchInput.current?.focus(), []);
   const closeSearch = useCallback(() => {
     setScan(null);
     setQuery('');
     setSearchActive(false);
     Keyboard.dismiss();
-  }, []);
+  }, [setQuery, setSearchActive]);
   const searching = query.trim().length > 0;
   const [settledScan, setSettledScan] = useState<typeof scan>(null);
   const scanLoading = scan !== null && scan !== settledScan;
@@ -144,10 +156,13 @@ function AccountExplore({
     console.warn('[explore] My apps load failed', error);
     showError('applications.request_failed');
   });
-  const changeQuery = useCallback((value: string) => {
-    setScan(null);
-    setQuery(value);
-  }, []);
+  const changeQuery = useCallback(
+    (value: string) => {
+      setScan(null);
+      setQuery(value);
+    },
+    [setQuery],
+  );
   const clearance = useScreenHeaderClearance();
   const { bottom } = useSafeAreaInsets();
   const bottomInset = getTabBarBottomClearance(bottom);
@@ -387,45 +402,68 @@ function AccountExplore({
         edges={[]}
         floatingTabBar
         floatingHeader={
-          <ScreenHeader
-            tabRoot
-            renderTitleControl={(availableWidth) => (
-              <SegmentedControl
-                compact
-                availableWidth={availableWidth}
-                value={scope}
-                onChange={setScope}
-                options={[
-                  { value: 'my-apps', label: t('applications.my_apps') },
-                  { value: 'discover', label: t('applications.discover') },
-                ]}
-              />
-            )}
-            right={
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                <HeaderActionGroup>
-                  <HeaderSearchButton
-                    variant="plain"
-                    label={t('applications.search_placeholder')}
-                    onPress={openSearch}
-                  />
-                  <QrScanButton
-                    variant="plain"
-                    shape="circle"
-                    size={uiDensity.headerActionSize}
-                    iconSize={uiDensity.headerActionIconSize}
-                    onScanned={handleScan}
-                  />
-                </HeaderActionGroup>
-                <FloatingIconButton
-                  size={uiDensity.headerActionSize}
-                  icon={<Settings size={uiDensity.headerActionIconSize} color={c.text} />}
-                  accessibilityLabel={t('settings.title')}
-                  onPress={() => openRoute('/explore-settings')}
+          <>
+            {rail ? (
+              <QrScanButton ref={qrScanRef} showTrigger={false} onScanned={handleScan} />
+            ) : null}
+            <ScreenHeader
+              tabRoot
+              railItems={[
+                {
+                  label: t('applications.search_placeholder'),
+                  symbol: 'Search',
+                  onPress: openSearch,
+                },
+                {
+                  label: t('conversations.scan_action'),
+                  symbol: 'Scanner',
+                  onPress: () => void qrScanRef.current?.open(),
+                },
+                {
+                  label: t('settings.title'),
+                  symbol: 'Settings',
+                  onPress: () => openRoute('/explore-settings'),
+                },
+              ]}
+              renderTitleControl={(availableWidth) => (
+                <SegmentedControl
+                  compact
+                  availableWidth={availableWidth}
+                  value={scope}
+                  onChange={setScope}
+                  options={[
+                    { value: 'my-apps', label: t('applications.my_apps') },
+                    { value: 'discover', label: t('applications.discover') },
+                  ]}
                 />
-              </View>
-            }
-          />
+              )}
+              right={
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                  <HeaderActionGroup>
+                    <HeaderSearchButton
+                      variant="plain"
+                      label={t('applications.search_placeholder')}
+                      onPress={openSearch}
+                    />
+                    <QrScanButton
+                      ref={qrScanRef}
+                      variant="plain"
+                      shape="circle"
+                      size={uiDensity.headerActionSize}
+                      iconSize={uiDensity.headerActionIconSize}
+                      onScanned={handleScan}
+                    />
+                  </HeaderActionGroup>
+                  <FloatingIconButton
+                    size={uiDensity.headerActionSize}
+                    icon={<Settings size={uiDensity.headerActionIconSize} color={c.text} />}
+                    accessibilityLabel={t('settings.title')}
+                    onPress={() => openRoute('/explore-settings')}
+                  />
+                </View>
+              }
+            />
+          </>
         }
       >
         <View style={{ flex: 1 }}>

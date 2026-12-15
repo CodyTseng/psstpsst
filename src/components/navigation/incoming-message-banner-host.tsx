@@ -1,4 +1,4 @@
-import { Navigator, router } from 'expo-router';
+import { router } from 'expo-router';
 
 import { IncomingMessageBanner } from '@/components/chat/IncomingMessageBanner';
 import { incomingMessageVisibility } from '@/components/navigation/incoming-message-visibility';
@@ -7,8 +7,13 @@ import { useQuietMessageRequests } from '@/hooks/use-quiet-message-requests';
 import { useActiveAccount } from '@/stores/active-account.store';
 import { useUnreadIndicatorPreference } from '@/stores/unread-count.store';
 
-export function IncomingMessageBannerHost({ wide }: { wide: boolean }) {
-  const { state } = Navigator.useContext();
+export function IncomingMessageBannerHost({
+  state,
+  wide,
+}: {
+  state: Parameters<typeof incomingMessageVisibility>[0];
+  wide: boolean;
+}) {
   const accountPubkey = useActiveAccount((s) => s.activePubkey);
   const indicators = useUnreadIndicatorPreference();
   const requestPreference = useQuietMessageRequests();

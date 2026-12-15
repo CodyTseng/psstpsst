@@ -6,6 +6,7 @@ import { naddrEncode } from 'nostr-tools/nip19';
 import ExploreScreen from '../../../app/(app)/(tabs)/explore';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import type { ExploreEntry } from '@/services/explore/model';
+import { TabSearchProvider } from '@/components/search/tab-search-state';
 import { SearchTransition } from '@/components/search/SearchTransition';
 import { HeaderSearchButton } from '@/components/search/HeaderSearchButton';
 import { SearchBar } from '@/components/search/SearchBar';
@@ -362,6 +363,11 @@ it('refocuses the mounted Discover input without clearing the query', async () =
   await act(async () => {
     renderer.root.findByType(SearchTransition).props.onActivate();
   });
+  // Android focuses the newly mounted input on the next frame.
+  act(() => {
+    jest.advanceTimersByTime(16);
+  });
+  expect(focus).toHaveBeenCalledTimes(1);
   const input = () => renderer.root.findByType(SearchBar);
   await act(async () => {
     input().props.onChangeText('notes');
@@ -897,4 +903,33 @@ it('opens website search results directly without navigating through details', a
   expect(exploreService.prepare).toHaveBeenCalledWith(website, 'account');
   expect(mockNavigate).toHaveBeenCalledWith('/explore-run?runId=7');
   expect(mockNavigate).not.toHaveBeenCalledWith(expect.stringContaining('explore-details'));
+});
+
+it('restores Discover results across tab remounts and prefers a new capability request', async () => {
+  const remount = (key: string) =>
+    act(async () =>
+      renderer.update(
+        <TabSearchProvider account="account">
+          <ExploreScreen key={key} />
+        </TabSearchProvider>,
+      ),
+    );
+  await remount('wide');
+  const action = { name: 'view:1', auxiliary: true };
+  await act(async () => {
+    useExploreSearchHandoffStore.getState().start({ account: 'account', value: '', action });
+  });
+  await act(async () => renderer.root.findByType(HeaderSearchButton).props.onPress());
+  await act(async () => renderer.root.findByType(SearchBar).props.onChangeText('notes'));
+  const results = () => renderer.root.findByType(ExploreDiscovery).props;
+  await remount('compact');
+  expect(results()).toMatchObject({ query: 'notes', scope: 'discover', actionFilter: action });
+  const next = { name: 'edit', auxiliary: false };
+  await act(async () => {
+    useExploreSearchHandoffStore.getState().start({ account: 'account', value: '', action: next });
+  });
+  expect(results().actionFilter).toEqual(next);
+  await act(async () => results().onClearAction());
+  await remount('reopened');
+  expect(results()).toMatchObject({ query: 'notes', scope: 'discover', actionFilter: undefined });
 });

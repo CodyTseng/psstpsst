@@ -1,7 +1,8 @@
 import { NativeTabs } from 'expo-router/native-tabs';
+import { useVerticalBarEdgeIOS } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ImageURISource } from 'react-native';
+import { useWindowDimensions, type ImageURISource } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useProfile } from '@/hooks/use-profile';
@@ -9,6 +10,8 @@ import { useScreenshotPreviewAvatar } from '@/hooks/use-screenshot-preview-avata
 import { TabSearchChrome } from '@/components/search/tab-search-chrome';
 import { useLanguageDirection } from '@/i18n/direction';
 import { formatBadgeCount } from '@/lib/badge-count';
+import { isWideLayoutSize } from '@/lib/layout/wide-layout';
+import { usePaneLayoutStore } from '@/stores/pane-layout.store';
 import { useActiveAccount } from '@/stores/active-account.store';
 import { useEffectiveColorScheme } from '@/theme';
 
@@ -73,6 +76,12 @@ export function AppTabs() {
   const [avatar, setAvatar] = useState<{ key: string; source: ImageURISource }>();
   const [searchOwner, setSearchOwner] = useState<symbol | null>(null);
   const { bottom: bottomInset } = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const spansWindow = useVerticalBarEdgeIOS() !== null && isWideLayoutSize(width, height);
+  const primaryWidth = usePaneLayoutStore((state) => (spansWindow ? state.primaryWidth : null));
+  // Keep UIKit's tab controller full width but confine each scene to the primary pane.
+  const contentStyle =
+    primaryWidth === null ? undefined : { paddingEnd: Math.max(0, width - primaryWidth) };
   const onAvatarCapture = useCallback(
     (source: ImageURISource) => {
       setAvatar({ key: avatarKey, source });
@@ -92,7 +101,12 @@ export function AppTabs() {
       ) : null}
       <TabSearchChrome.Provider value={{ setOwner: setSearchOwner, bottomInset }}>
         <NativeTabs hidden={searchOwner !== null} unstable_nativeProps={{ colorScheme, direction }}>
-          <NativeTabs.Trigger name="index" disableAutomaticContentInsets disableScrollToTop>
+          <NativeTabs.Trigger
+            contentStyle={contentStyle}
+            name="index"
+            disableAutomaticContentInsets
+            disableScrollToTop
+          >
             <NativeTabs.Trigger.Label>{t('tabs.conversations')}</NativeTabs.Trigger.Label>
             <NativeTabs.Trigger.Icon src={icons.chats} renderingMode="template" />
             {displayedTotalUnread > 0 ? (
@@ -102,6 +116,7 @@ export function AppTabs() {
             ) : null}
           </NativeTabs.Trigger>
           <NativeTabs.Trigger
+            contentStyle={contentStyle}
             name="contacts"
             disableAutomaticContentInsets
             disableScrollToTop
@@ -124,11 +139,21 @@ export function AppTabs() {
               </NativeTabs.Trigger.Badge>
             ) : null}
           </NativeTabs.Trigger>
-          <NativeTabs.Trigger name="explore" disableAutomaticContentInsets disableScrollToTop>
+          <NativeTabs.Trigger
+            contentStyle={contentStyle}
+            name="explore"
+            disableAutomaticContentInsets
+            disableScrollToTop
+          >
             <NativeTabs.Trigger.Label>{t('applications.title')}</NativeTabs.Trigger.Label>
             <NativeTabs.Trigger.Icon src={icons.apps} renderingMode="template" />
           </NativeTabs.Trigger>
-          <NativeTabs.Trigger name="me" disableAutomaticContentInsets disableScrollToTop>
+          <NativeTabs.Trigger
+            contentStyle={contentStyle}
+            name="me"
+            disableAutomaticContentInsets
+            disableScrollToTop
+          >
             <NativeTabs.Trigger.Label>{t('tabs.me')}</NativeTabs.Trigger.Label>
             {avatar?.key === avatarKey ? (
               <NativeTabs.Trigger.Icon src={avatar.source} renderingMode="original" />

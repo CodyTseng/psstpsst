@@ -2,7 +2,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useHeaderLayout } from '@/hooks/use-header-top-inset';
+import { SystemRail, useSystemRail } from '@/components/navigation/SystemRail';
 
 import { Avatar } from '@/components/common/Avatar';
 import { GroupAvatar } from '@/components/common/GroupAvatar';
@@ -25,6 +26,8 @@ import type { NearbyConnectionStatus } from '@/stores/proximity.store';
 import { useTranslation } from 'react-i18next';
 import { headerHeight, spacing, uiDensity } from '@/theme';
 
+import { useWallpaperTextShadow } from './use-wallpaper-text-shadow';
+
 const HEADER_AVATAR_INSET = 2;
 const HEADER_AVATAR_SIZE = uiDensity.headerActionSize - HEADER_AVATAR_INSET * 2;
 // Leave room for the circular outline around the corners of a group avatar cluster.
@@ -38,6 +41,7 @@ type Props = {
   fallbackName?: string;
   /** Optional in-memory picture used instead of a live profile picture. */
   pictureOverride?: string | number | null;
+  overWallpaper?: boolean;
   proximityConnectionStatus?: NearbyConnectionStatus;
   proximityNickname?: string | null;
   proximityDisplayName?: string | null;
@@ -54,6 +58,7 @@ export function ChatHeader({
   groupMemberPubkeys,
   fallbackName,
   pictureOverride,
+  overWallpaper = false,
   proximityConnectionStatus,
   proximityNickname,
   proximityDisplayName,
@@ -62,7 +67,9 @@ export function ChatHeader({
   detailsEnabled = true,
   otherUnreadOverride,
 }: Props) {
-  const insets = useSafeAreaInsets();
+  const { start, end, top, bottom } = useHeaderLayout();
+  const rail = useSystemRail();
+  const titleShadow = useWallpaperTextShadow(overWallpaper);
   const { t } = useTranslation();
   const [backWidth, setBackWidth] = useState(0);
   const accountPubkey = useActiveAccount((s) => s.activePubkey) ?? '';
@@ -125,25 +132,32 @@ export function ChatHeader({
     router.push(`/profile/${encodeURIComponent(counterpartyPubkey)}?chat=1`);
   }
 
-  const height = headerHeight + insets.top;
+  const height = headerHeight + top + bottom;
   const canOpenDetails = detailsEnabled && (isGroup ? !!conversationKey : !!counterpartyPubkey);
-  const titleSideClearance = Math.max(HEADER_SIDE_CLEARANCE, backWidth + spacing.lg + spacing.xs);
+  const titleSideClearance = Math.max(
+    end + HEADER_SIDE_CLEARANCE,
+    start + backWidth + spacing.lg + spacing.xs,
+  );
 
   return (
     <View style={[styles.header, { height }]}>
       <ChromeBackdrop scrollbarOcclusion="top" floatingFadeHeight={height} />
 
-      <View
-        style={[styles.backSlot, { top: insets.top }]}
-        onLayout={({ nativeEvent: { layout } }) => setBackWidth(layout.width)}
-      >
-        <HeaderBackButton onBack={backSafely} unreadCount={otherUnreadOverride ?? otherUnread} />
-      </View>
+      {rail ? (
+        <SystemRail onBack={backSafely} unread={otherUnreadOverride ?? otherUnread} />
+      ) : (
+        <View
+          style={[styles.backSlot, { top, bottom, start: spacing.lg + start }]}
+          onLayout={({ nativeEvent: { layout } }) => setBackWidth(layout.width)}
+        >
+          <HeaderBackButton onBack={backSafely} unreadCount={otherUnreadOverride ?? otherUnread} />
+        </View>
+      )}
 
       <View
         style={[
           styles.titleSlot,
-          { top: insets.top, start: titleSideClearance, end: titleSideClearance },
+          { top, bottom, start: titleSideClearance, end: titleSideClearance },
         ]}
       >
         <InteractivePressable
@@ -158,7 +172,7 @@ export function ChatHeader({
               weight="semibold"
               align="center"
               numberOfLines={1}
-              style={styles.titleName}
+              style={[styles.titleName, titleShadow]}
             >
               {name}
             </AppText>
@@ -170,7 +184,7 @@ export function ChatHeader({
               tone={proximityConnectionStatus === 'connected' ? 'success' : 'muted'}
               align="center"
               numberOfLines={1}
-              style={styles.titleLine}
+              style={[styles.titleLine, titleShadow]}
             >
               {proximityConnectionStatus === 'connected'
                 ? t('nearby.list_connected')
@@ -182,7 +196,7 @@ export function ChatHeader({
         </InteractivePressable>
       </View>
 
-      <View style={[styles.avatarSlot, { top: insets.top }]}>
+      <View style={[styles.avatarSlot, { top, bottom, end: spacing.lg + end }]}>
         <InteractivePressable
           accessibilityRole={canOpenDetails ? 'button' : undefined}
           accessibilityLabel={
@@ -225,7 +239,6 @@ const styles = StyleSheet.create({
   },
   titleSlot: {
     position: 'absolute',
-    bottom: 0,
     alignItems: 'center',
     justifyContent: 'center',
     pointerEvents: 'box-none',
@@ -252,8 +265,6 @@ const styles = StyleSheet.create({
   },
   avatarSlot: {
     position: 'absolute',
-    end: spacing.lg,
-    bottom: 0,
     justifyContent: 'center',
     pointerEvents: 'box-none',
   },
@@ -265,8 +276,6 @@ const styles = StyleSheet.create({
   },
   backSlot: {
     position: 'absolute',
-    start: spacing.lg,
-    bottom: 0,
     justifyContent: 'center',
     pointerEvents: 'box-none',
   },

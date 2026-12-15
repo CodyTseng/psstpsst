@@ -86,14 +86,15 @@ it.each([
       const list = root.findByType(BlurTargetView).findByType(FlatList);
       const backdrop = root.findByType(ChromeBackdrop);
       const button = root.findByType(AppButton);
-      const [screen, footer] = root.findAllByType(SafeAreaView);
+      const screen = root.findByType(SafeAreaView);
+      const footer = button.parent!;
       expect(screen.props.edges).toEqual(edges);
-      expect(footer?.props.edges).toEqual(edges);
       expect(footer.findByType(AppButton)).toBe(button);
       expect(root.findByType(BlurTargetView).findAllByType(AppButton)).toHaveLength(0);
       const blur = backdrop.findByType(BlurView);
       expect(blur.props.blurTarget).toBeDefined();
-      expect(blur.props.tint).toBe(preference === 'dark' ? 'systemChromeMaterialDark' : 'default');
+      expect(blur.props.tint).toBe('default');
+      expect(blur.props.intensity / blur.props.blurReductionFactor).toBe(8);
       expect(StyleSheet.flatten(footer.props.style)).toMatchObject({
         position: 'absolute',
         bottom: 0,

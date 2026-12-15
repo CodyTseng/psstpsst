@@ -33,7 +33,8 @@ export function ConversationsHeader({
 }: Props) {
   const { t } = useTranslation();
   const c = useThemeColors();
-  const NearbyIcon = proximityEnabled ? Radar2 : Radar;
+  const nearbySymbol = proximityEnabled ? 'Radar2' : 'Radar';
+  const NearbyIcon = { Radar, Radar2 }[nearbySymbol];
 
   return (
     <>
@@ -41,6 +42,23 @@ export function ConversationsHeader({
         tabRoot
         frosted={frosted}
         title={title}
+        railItems={[
+          { label: t('search.placeholder'), symbol: 'Search', onPress: onSearch },
+          {
+            label: t('conversations.nearby_action'),
+            symbol: nearbySymbol,
+            onPress: onNearby,
+          },
+          {
+            label: t('conversations.actions'),
+            symbol: 'Plus',
+            menu: actions.map((action) => ({
+              label: action.title,
+              systemImage: action.systemImage,
+              onPress: action.onPress,
+            })),
+          },
+        ]}
         right={
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
             <HeaderSearchButton onPress={onSearch} />

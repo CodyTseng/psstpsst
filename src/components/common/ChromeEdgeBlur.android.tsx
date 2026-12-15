@@ -3,11 +3,15 @@ import { BlurView } from 'expo-blur';
 import { useContext } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { useEffectiveColorScheme } from '@/theme';
-
 import type { ChromeEdgeBlurProps } from './chrome-edge-blur';
 import { EdgeFade } from './EdgeFade';
 import { ChromeBlurTarget } from './ChromeBlurTarget';
+
+// Expo 58 truncates the default tint alpha to an integer between 0 and 255.
+// Keep 255 * intensity / 100 * 0.44 below 1 without disabling the blur.
+// The native blur radius is intensity / blurReductionFactor.
+const intensity = 0.5;
+const blurRadius = 8;
 
 export function useChromeEdgeBlurAvailable() {
   return !!useContext(ChromeBlurTarget);
@@ -15,7 +19,6 @@ export function useChromeEdgeBlurAvailable() {
 
 export function ChromeEdgeBlur({ edge, height }: ChromeEdgeBlurProps) {
   const target = useContext(ChromeBlurTarget);
-  const scheme = useEffectiveColorScheme();
   if (!target) return null;
 
   return (
@@ -30,11 +33,9 @@ export function ChromeEdgeBlur({ edge, height }: ChromeEdgeBlurProps) {
       <BlurView
         blurTarget={target}
         blurMethod="dimezisBlurViewSdk31Plus"
-        intensity={24}
-        // Increase the radius without changing Expo's intensity-based tint.
-        blurReductionFactor={3}
-        // Expo's dark tint adds gray to content darker than RGB 25.
-        tint={scheme === 'dark' ? 'systemChromeMaterialDark' : 'default'}
+        intensity={intensity}
+        blurReductionFactor={intensity / blurRadius}
+        tint="default"
         style={StyleSheet.absoluteFill}
       />
     </MaskedView>

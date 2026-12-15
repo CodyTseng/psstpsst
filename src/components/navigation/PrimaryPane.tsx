@@ -5,6 +5,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { IS_IOS } from '@/lib/platform';
 import { useIsRTL } from '@/i18n/direction';
 import { clampTouchPrimaryPaneWidth, getPrimaryPaneWidth } from '@/lib/layout/wide-layout';
 import { useTouchLayoutStore } from '@/stores/touch-layout.store';
@@ -13,11 +14,19 @@ import { wideLayout } from '@/theme/layout';
 
 export type PrimaryPaneProps = {
   windowWidth: number;
+  tabHostWidth?: number;
+  fixedWidth?: number;
   children: ReactNode;
   onWidthChange?: (width: number) => void;
 };
 
-export function PrimaryPane({ windowWidth, children, onWidthChange }: PrimaryPaneProps) {
+export function PrimaryPane({
+  windowWidth,
+  tabHostWidth,
+  fixedWidth,
+  children,
+  onWidthChange,
+}: PrimaryPaneProps) {
   const c = useThemeColors();
   const { t } = useTranslation();
   const isRTL = useIsRTL();
@@ -85,7 +94,8 @@ export function PrimaryPane({ windowWidth, children, onWidthChange }: PrimaryPan
     windowWidth,
   ]);
 
-  const paneStyle = useAnimatedStyle(() => ({ width: paneWidth.get() }));
+  const paneStyle = useAnimatedStyle(() => ({ width: fixedWidth ?? paneWidth.get() }));
+  const tabHostStyle = useAnimatedStyle(() => ({ width: tabHostWidth ?? paneWidth.get() }));
   const activeIndicatorStyle = useAnimatedStyle(() => ({
     opacity: dragging.get() ? 1 : 0,
   }));
@@ -100,80 +110,94 @@ export function PrimaryPane({ windowWidth, children, onWidthChange }: PrimaryPan
   );
 
   return (
-    <Animated.View
-      onLayout={(event) => onWidthChange?.(event.nativeEvent.layout.width)}
-      style={[
-        {
-          flexShrink: 0,
-          // The centered touch target extends into the detail pane. Keep this pane
-          // above its later-rendered sibling so the grip remains fully visible and
-          // draggable from either side of the divider.
-          zIndex: 1,
-          borderEndWidth: StyleSheet.hairlineWidth,
-          borderEndColor: c.border,
-        },
-        paneStyle,
-      ]}
-    >
-      {children}
-      <GestureDetector gesture={resize}>
+    <>
+      {/* UIKit can only place tabs in the system rail when the controller reaches
+        the window edge. Keep it behind the panes so it never intercepts detail taps. */}
+      {IS_IOS ? (
         <Animated.View
-          accessibilityRole="adjustable"
-          accessibilityLabel={t('common.resize_sidebar')}
-          accessibilityValue={{
-            min: wideLayout.primaryMinWidth,
-            max: maximumWidth,
-            now: displayedWidth,
-          }}
-          accessibilityActions={[
-            { name: 'increment' },
-            { name: 'decrement' },
-            { name: 'activate' },
-          ]}
-          onAccessibilityAction={(event) => {
-            if (event.nativeEvent.actionName === 'increment') {
-              adjustWidth(wideLayout.paneResizeKeyboardStep);
-            } else if (event.nativeEvent.actionName === 'decrement') {
-              adjustWidth(-wideLayout.paneResizeKeyboardStep);
-            } else if (event.nativeEvent.actionName === 'activate') {
-              paneWidth.set(defaultWidth);
-              resetWidth();
-            }
-          }}
-          style={{
-            position: 'absolute',
-            top: 0,
-            bottom: 0,
-            end: -wideLayout.paneResizeTouchWidth / 2,
-            width: wideLayout.paneResizeTouchWidth,
-            zIndex: 1,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
+          style={[{ position: 'absolute', top: 0, bottom: 0, start: 0 }, tabHostStyle]}
         >
-          <View
-            style={{
-              position: 'absolute',
-              width: wideLayout.paneResizeIndicatorWidth,
-              height: wideLayout.paneResizeIndicatorHeight,
-              borderRadius: radius.full,
-              backgroundColor: c.border,
-            }}
-          />
-          <Animated.View
-            style={[
-              {
-                position: 'absolute',
-                width: wideLayout.paneResizeIndicatorWidth,
-                height: wideLayout.paneResizeIndicatorHeight,
-                borderRadius: radius.full,
-                backgroundColor: c.accent,
-              },
-              activeIndicatorStyle,
-            ]}
-          />
+          {children}
         </Animated.View>
-      </GestureDetector>
-    </Animated.View>
+      ) : null}
+      <Animated.View
+        pointerEvents="box-none"
+        onLayout={(event) => onWidthChange?.(event.nativeEvent.layout.width)}
+        style={[
+          {
+            flexShrink: 0,
+            // The centered touch target extends into the detail pane. Keep this pane
+            // above its later-rendered sibling so the grip remains fully visible and
+            // draggable from either side of the divider.
+            zIndex: 1,
+            borderEndWidth: StyleSheet.hairlineWidth,
+            borderEndColor: c.border,
+          },
+          paneStyle,
+        ]}
+      >
+        {IS_IOS ? null : children}
+        {fixedWidth === undefined ? (
+          <GestureDetector gesture={resize}>
+            <Animated.View
+              accessibilityRole="adjustable"
+              accessibilityLabel={t('common.resize_sidebar')}
+              accessibilityValue={{
+                min: wideLayout.primaryMinWidth,
+                max: maximumWidth,
+                now: displayedWidth,
+              }}
+              accessibilityActions={[
+                { name: 'increment' },
+                { name: 'decrement' },
+                { name: 'activate' },
+              ]}
+              onAccessibilityAction={(event) => {
+                if (event.nativeEvent.actionName === 'increment') {
+                  adjustWidth(wideLayout.paneResizeKeyboardStep);
+                } else if (event.nativeEvent.actionName === 'decrement') {
+                  adjustWidth(-wideLayout.paneResizeKeyboardStep);
+                } else if (event.nativeEvent.actionName === 'activate') {
+                  paneWidth.set(defaultWidth);
+                  resetWidth();
+                }
+              }}
+              style={{
+                position: 'absolute',
+                top: 0,
+                bottom: 0,
+                end: -wideLayout.paneResizeTouchWidth / 2,
+                width: wideLayout.paneResizeTouchWidth,
+                zIndex: 1,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <View
+                style={{
+                  position: 'absolute',
+                  width: wideLayout.paneResizeIndicatorWidth,
+                  height: wideLayout.paneResizeIndicatorHeight,
+                  borderRadius: radius.full,
+                  backgroundColor: c.border,
+                }}
+              />
+              <Animated.View
+                style={[
+                  {
+                    position: 'absolute',
+                    width: wideLayout.paneResizeIndicatorWidth,
+                    height: wideLayout.paneResizeIndicatorHeight,
+                    borderRadius: radius.full,
+                    backgroundColor: c.accent,
+                  },
+                  activeIndicatorStyle,
+                ]}
+              />
+            </Animated.View>
+          </GestureDetector>
+        ) : null}
+      </Animated.View>
+    </>
   );
 }

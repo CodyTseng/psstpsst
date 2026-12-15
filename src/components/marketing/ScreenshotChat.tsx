@@ -1,7 +1,7 @@
 import { useAssets } from 'expo-asset';
 import { useMemo } from 'react';
 import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useHeaderTopInset } from '@/hooks/use-header-top-inset';
 
 import { ChatHeader } from '@/components/chat/ChatHeader';
 import { ChatFileDropZone } from '@/components/chat/ChatFileDropZone';
@@ -15,7 +15,7 @@ import { AppScreen } from '@/components/common/AppScreen';
 import type { messages as messagesSchema } from '@/db/schema';
 import type { Rumor } from '@/db/schema/types';
 import { conversationAttachmentSources } from '@/lib/conversation/capabilities';
-import { getComposerBottomInset } from '@/lib/layout/bottom-chrome';
+import { useComposerBottomInset } from '@/hooks/use-composer-bottom-inset';
 import { buildFileTags } from '@/lib/nostr/file-tags';
 import type { ReactionAggregate } from '@/lib/nostr/reactions';
 import { useActiveAccount } from '@/stores/active-account.store';
@@ -132,7 +132,7 @@ export function ScreenshotChat({ previewId }: { previewId: string | undefined })
   const accountPubkey = useActiveAccount((state) => state.activePubkey) ?? '';
   const readUnreadCount = useScreenshotPreviewStore((state) => state.readUnreadCount);
   const timelineAnchorMs = useScreenshotPreviewStore((state) => state.timelineAnchorMs);
-  const insets = useSafeAreaInsets();
+  const composerBottom = useComposerBottomInset();
   const conversation = getScreenshotConversation(previewId, timelineAnchorMs);
   const messages = useMemo(
     () => buildMessages(accountPubkey, conversation),
@@ -148,13 +148,14 @@ export function ScreenshotChat({ previewId }: { previewId: string | undefined })
       ]),
     [photo],
   );
-  const topInset = headerHeight + insets.top;
-  const bottomInset = bottomBarHeight + getComposerBottomInset(insets.bottom);
+  const topInset = headerHeight + useHeaderTopInset();
+  const bottomInset = bottomBarHeight + composerBottom;
 
   return (
     <ScreenshotAttachmentContext.Provider value={attachmentUris}>
       <AppScreen
         edges={[]}
+        extendBackgroundUnderRail
         floatingHeader={
           <ChatHeader
             counterpartyPubkey={conversation.pubkey}

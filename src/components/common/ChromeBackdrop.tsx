@@ -1,8 +1,9 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { IS_ELECTRON, IS_IOS } from '@/lib/platform';
+import { IS_ELECTRON, IS_IOS, IS_IPHONE } from '@/lib/platform';
 import { spacing, useThemeColors } from '@/theme';
 
+import { useRailBackground } from './RailBackground';
 import { FrostedBackdrop } from './FrostedBackdrop';
 import { EdgeFade } from './EdgeFade';
 import { ChromeEdgeBlur, useChromeEdgeBlurAvailable } from './ChromeEdgeBlur';
@@ -20,7 +21,7 @@ type Props = {
 
 /**
  * The shared backdrop for persistent app chrome. Floating rows blur the
- * content progressively, with a separate tint for control legibility.
+ * content progressively. Use a page fade only when blur is unavailable.
  */
 export function ChromeBackdrop({
   frosted = true,
@@ -29,10 +30,11 @@ export function ChromeBackdrop({
   topBlurExtension = IS_IOS ? spacing.lg : spacing.sm,
 }: Props) {
   const c = useThemeColors();
+  const { width } = useWindowDimensions();
+  const railBackground = useRailBackground();
   const blurAvailable = useChromeEdgeBlurAvailable();
   const canBlur = frosted && blurAvailable;
   const edge = scrollbarOcclusion;
-  const headerFallback = edge === 'top' && !canBlur;
   const extension = edge === 'top' && canBlur ? topBlurExtension : 0;
   const fadeHeight = (floatingFadeHeight ?? 0) + extension;
   const electronOcclusionProps =
@@ -45,17 +47,25 @@ export function ChromeBackdrop({
       : {};
 
   return (
-    <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]} {...electronOcclusionProps}>
+    <View
+      style={[StyleSheet.absoluteFill, railBackground, { pointerEvents: 'none' }]}
+      {...electronOcclusionProps}
+    >
       {floatingFadeHeight !== undefined && edge ? (
         <View style={{ position: 'absolute', left: 0, right: 0, [edge]: 0, height: fadeHeight }}>
-          {canBlur ? <ChromeEdgeBlur edge={edge} height={fadeHeight} /> : null}
-          <EdgeFade
-            edge={edge}
-            color={c.background}
-            height={fadeHeight}
-            profile={headerFallback ? 'headerFallback' : 'blurTint'}
-            strength={canBlur ? 0.64 : headerFallback ? 1 : 0.86}
-          />
+          {canBlur ? (
+            <ChromeEdgeBlur edge={edge} height={fadeHeight} />
+          ) : (
+            // Redraw the fallback SVG at the new width when switching iPhone displays.
+            <EdgeFade
+              key={IS_IPHONE ? width : undefined}
+              edge={edge}
+              color={c.background}
+              height={fadeHeight}
+              profile={edge === 'top' ? 'headerFallback' : 'footerFallback'}
+              strength={edge === 'top' ? 1 : 0.86}
+            />
+          )}
         </View>
       ) : frosted ? (
         <FrostedBackdrop surface="background" />

@@ -2,11 +2,10 @@ import { Forward } from '@solar-icons/react-native/category/arrows-action/Linear
 import Trash2 from 'lucide-react-native/icons/trash-2';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/common/AppButton';
 import { ChromeBackdrop } from '@/components/common/ChromeBackdrop';
-import { getComposerBottomInset } from '@/lib/layout/bottom-chrome';
+import { useComposerBottomInset } from '@/hooks/use-composer-bottom-inset';
 import {
   bottomBarHeight,
   contentWidth,
@@ -37,12 +36,11 @@ export function SelectionActionBar({
 }: Props) {
   const { t } = useTranslation();
   const c = useThemeColors();
-  const insets = useSafeAreaInsets();
+  const safe = useComposerBottomInset();
   const enabled = count > 0;
   const forwardLabel = t('chat.actions.forward');
   const deleteLabel = t('common.delete');
   const deleteColor = accentTextOnSurface(c.danger, c.dangerSoft);
-  const safe = getComposerBottomInset(insets.bottom);
 
   return (
     <View style={{ marginTop: -(bottomBarHeight + safe), zIndex: 1 }}>

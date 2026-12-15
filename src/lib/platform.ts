@@ -3,6 +3,7 @@ import { Platform, type KeyboardAvoidingViewProps } from 'react-native';
 /** Platform identity is process-stable; expose constants instead of rechecking it. */
 export const IS_ANDROID = Platform.OS === 'android';
 export const IS_IOS = Platform.OS === 'ios';
+export const IS_IPHONE = Platform.OS === 'ios' && !Platform.isPad;
 export const IS_ELECTRON =
   Platform.OS === 'web' &&
   typeof window !== 'undefined' &&

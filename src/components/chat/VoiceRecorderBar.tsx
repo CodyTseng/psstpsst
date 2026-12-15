@@ -23,7 +23,6 @@ import X from 'lucide-react-native/icons/x';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChatComposerFeedbackSlot } from '@/components/chat/ChatComposerFeedbackSlot';
 import { AppText } from '@/components/common/AppText';
@@ -39,7 +38,7 @@ import {
   meteringToAmplitude,
   type VoiceMime,
 } from '@/lib/audio/voice';
-import { getComposerBottomInset } from '@/lib/layout/bottom-chrome';
+import { useComposerBottomInset } from '@/hooks/use-composer-bottom-inset';
 import { platform } from '@/platform';
 import { IS_ANDROID, IS_ELECTRON, IS_IOS } from '@/lib/platform';
 import { iconStrokeWidth } from '@/theme/icons';
@@ -99,7 +98,7 @@ export function VoiceRecorderBar({
   const nativeGlass = IS_IOS && nativeGlassAvailable;
   const reducedMotion = useReducedMotion();
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
+  const safe = useComposerBottomInset();
   const [feedbackHeight, setFeedbackHeight] = useState(0);
 
   const recorder = useAudioRecorder({
@@ -311,7 +310,6 @@ export function VoiceRecorderBar({
     borderRadius: cornerRadius,
   } as const;
   const waveformHeight = Math.min(spacing.xl, uiDensity.composerActionSize - 2 * spacing.sm);
-  const safe = getComposerBottomInset(insets.bottom);
 
   return (
     <View

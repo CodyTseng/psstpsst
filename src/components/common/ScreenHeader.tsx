@@ -1,6 +1,13 @@
 import { useState } from 'react';
-import { type LayoutChangeEvent, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  type LayoutChangeEvent,
+  type TextStyle,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { useHeaderLayout, useHeaderTopInset } from '@/hooks/use-header-top-inset';
+import { SystemRail, useSystemRail, type RailItem } from '@/components/navigation/SystemRail';
 
 import { backSafely } from '@/lib/navigation';
 import { headerHeight, spacing, uiDensity, useThemeColors } from '@/theme';
@@ -13,6 +20,7 @@ import { HeaderBackButton } from './HeaderBackButton';
 type Props = {
   /** Screen title. Omit for a bare back bar (e.g. over a large-title body). */
   title?: string;
+  titleStyle?: TextStyle;
   /** A primary tab with no back action by default. */
   tabRoot?: boolean;
   /** Optional interactive title control. Takes precedence over
@@ -26,6 +34,7 @@ type Props = {
   /** Optional trailing accessory (an `IconButton plain` or `AppButton
    * variant="text"`); balances the back chevron. */
   right?: React.ReactNode;
+  railItems?: RailItem[];
   /** Symmetric title clearance for wider accessory groups. */
   titleSideInset?: number;
   /** Optional leading accessory, after Back on a pushed screen. */
@@ -44,7 +53,7 @@ type Props = {
 
 /** Total content clearance for the status area and title row. */
 export function useScreenHeaderClearance() {
-  return headerHeight + useSafeAreaInsets().top;
+  return headerHeight + useHeaderTopInset();
 }
 
 /**
@@ -55,12 +64,14 @@ export function useScreenHeaderClearance() {
  */
 export function ScreenHeader({
   title,
+  titleStyle,
   tabRoot = false,
   titleControl,
   renderTitleControl,
   titleSideInset = spacing['3xl'] + spacing.xl,
   onBack,
   right,
+  railItems,
   left,
   back = !tabRoot,
   inFlow = false,
@@ -69,15 +80,34 @@ export function ScreenHeader({
   topOffset = 0,
 }: Props) {
   const c = useThemeColors();
-  const insets = useSafeAreaInsets();
-  // Cover the transparent desktop titlebar while keeping actions below it.
-  const topInset = insets.top + topOffset;
-  const height = headerHeight + topInset;
+  const header = useHeaderLayout();
+  const rail = useSystemRail(tabRoot) && !overMedia && !inFlow;
+  const railBack = rail && back && !left;
+  const railActions = rail && !!railItems?.length;
+  const textOnly = tabRoot && railActions && !left && !titleControl && !renderTitleControl;
+  const topInset = header.top + topOffset;
+  const height = headerHeight + topInset + header.bottom;
+  const actionInsets = {
+    paddingStart: spacing.lg + header.start,
+    paddingEnd: spacing.lg + header.end,
+  };
   const [leadingWidth, setLeadingWidth] = useState(0);
   const [trailingWidth, setTrailingWidth] = useState(0);
   const [titleWidth, setTitleWidth] = useState(0);
-  const actionWidth = Math.max(back || left ? leadingWidth : 0, right ? trailingWidth : 0);
-  const centeredInset = Math.max(titleSideInset, actionWidth + spacing.lg + spacing.xs);
+  const { width } = useWindowDimensions();
+  const start = Math.max(
+    titleSideInset,
+    actionInsets.paddingStart + (back || left ? leadingWidth : 0) + spacing.xs,
+  );
+  const end = Math.max(
+    titleSideInset,
+    actionInsets.paddingEnd + (right ? trailingWidth : 0) + spacing.xs,
+  );
+  const symmetric = Math.max(start, end);
+  // A long translated action beside the clock can consume the middle third.
+  // Use the actual free space instead of mirroring the clock on both sides.
+  const centeredInset =
+    (header.start || header.end) && symmetric > width / 3 ? { start, end } : symmetric;
   const hasTitleControl = !!(titleControl || renderTitleControl);
   const onTitleLayout = renderTitleControl
     ? ({ nativeEvent: { layout } }: LayoutChangeEvent) => setTitleWidth(layout.width)
@@ -99,6 +129,7 @@ export function ScreenHeader({
         userSelect: 'none',
         maxWidth: '100%',
         flexShrink: 1,
+        ...titleStyle,
       }}
     >
       {title}
@@ -113,20 +144,23 @@ export function ScreenHeader({
           : undefined
       }
     >
-      {back ? <HeaderBackButton onBack={onBack ?? backSafely} overMedia={overMedia} /> : null}
+      {back && !railBack ? (
+        <HeaderBackButton onBack={onBack ?? backSafely} overMedia={overMedia} />
+      ) : null}
       {left}
     </View>
   );
-  const trailingActions = right ? (
-    <View
-      style={styles.trailingActions}
-      onLayout={
-        tabRoot ? undefined : ({ nativeEvent: { layout } }) => setTrailingWidth(layout.width)
-      }
-    >
-      {right}
-    </View>
-  ) : null;
+  const trailingActions =
+    right && !railActions ? (
+      <View
+        style={styles.trailingActions}
+        onLayout={
+          tabRoot ? undefined : ({ nativeEvent: { layout } }) => setTrailingWidth(layout.width)
+        }
+      >
+        {right}
+      </View>
+    ) : null;
 
   return (
     <View
@@ -139,6 +173,12 @@ export function ScreenHeader({
         },
       ]}
     >
+      {railBack || railActions ? (
+        <SystemRail
+          onBack={railBack ? (onBack ?? backSafely) : undefined}
+          items={railActions ? railItems : undefined}
+        />
+      ) : null}
       {overMedia ? null : (
         <ChromeBackdrop
           frosted={!inFlow && frosted}
@@ -155,12 +195,14 @@ export function ScreenHeader({
             start: 0,
             end: 0,
             height: headerHeight,
-            justifyContent: 'center',
+            // Standalone titles have their own line padding.
+            paddingTop: textOnly ? spacing.xs / 2 : 0,
+            justifyContent: textOnly ? 'flex-start' : 'center',
           },
         ]}
       >
         {tabRoot ? (
-          <View style={[styles.passThrough, styles.actionRow, styles.tabRow]}>
+          <View style={[styles.passThrough, styles.actionRow, actionInsets, styles.tabRow]}>
             {back || left ? leadingActions : null}
             <View style={[styles.passThrough, styles.tabTitle]} onLayout={onTitleLayout}>
               {titleContent}
@@ -183,6 +225,7 @@ export function ScreenHeader({
                 StyleSheet.absoluteFill,
                 styles.passThrough,
                 styles.actionRow,
+                actionInsets,
                 styles.pushedRow,
               ]}
             >
@@ -203,8 +246,6 @@ const styles = StyleSheet.create({
   actionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingStart: spacing.lg,
-    paddingEnd: spacing.lg,
   },
   leadingActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   trailingActions: { height: uiDensity.headerActionSize, justifyContent: 'center', flexShrink: 0 },

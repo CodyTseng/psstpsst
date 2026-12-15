@@ -1,23 +1,16 @@
 import { Image } from 'expo-image';
-import { memo, useMemo } from 'react';
+import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { useChatWallpaper } from '@/hooks/use-chat-wallpaper';
-import type {
-  WallpaperEffects,
-  WallpaperScope,
-} from '@/services/preferences/chat-wallpaper.service';
+import { useRailBackground } from '@/components/common/RailBackground';
+import type { WallpaperEffects } from '@/services/preferences/chat-wallpaper.service';
 import { useThemeColors } from '@/theme';
 
 /** One stationary image behind the timeline, independent of list cells and composer state. */
-export const ChatWallpaper = memo(function ChatWallpaper(scope: WallpaperScope) {
-  const wallpaper = useChatWallpaper(scope);
-  return wallpaper ? <WallpaperCanvas {...wallpaper} /> : null;
-});
-
 // Unedited legacy choices retain their theme-dependent veil. The slider's midpoint is the original image.
 export function WallpaperCanvas({ uri, effects }: { uri: string; effects: WallpaperEffects }) {
   const c = useThemeColors();
+  const railBackground = useRailBackground();
   const source = useMemo(() => ({ uri }), [uri]);
   const { brightness, blurred } = effects;
   const tint =
@@ -30,7 +23,11 @@ export function WallpaperCanvas({ uri, effects }: { uri: string; effects: Wallpa
   return (
     <View
       accessible={false}
-      style={[StyleSheet.absoluteFill, { pointerEvents: 'none', overflow: 'hidden' }]}
+      style={[
+        StyleSheet.absoluteFill,
+        railBackground,
+        { pointerEvents: 'none', overflow: 'hidden' },
+      ]}
     >
       <Image
         source={source}

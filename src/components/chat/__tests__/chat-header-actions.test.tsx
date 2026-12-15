@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/common/AppText';
 import { Avatar } from '@/components/common/Avatar';
@@ -63,6 +63,30 @@ const snapshot = {
 
 let renderer: ReactTestRenderer;
 const count = () => renderer.root.findByType(HeaderBackButton).props.unreadCount;
+
+it.each([false, true])(
+  'protects the name and status only over a wallpaper (%s)',
+  (overWallpaper) => {
+    act(() => {
+      renderer = create(
+        <ChatHeader
+          counterpartyPubkey={peer}
+          fallbackName="Maya"
+          proximityConnectionStatus="connected"
+          overWallpaper={overWallpaper}
+        />,
+      );
+    });
+    const labels = renderer.root.findAllByType(AppText);
+    expect(labels).toHaveLength(2);
+    for (const label of labels) {
+      const style = StyleSheet.flatten(label.props.style);
+      const shadowKey = Platform.OS === 'web' ? 'textShadow' : 'textShadowColor';
+      expect(!!style[shadowKey]).toBe(overWallpaper);
+      expect(style.backgroundColor).toBeUndefined();
+    }
+  },
+);
 
 beforeEach(() => {
   jest.mocked(router.push).mockClear();

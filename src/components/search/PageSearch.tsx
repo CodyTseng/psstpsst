@@ -86,10 +86,14 @@ export function PageSearch({
       : searchBottomInset;
   const localInput = useRef<TextInput>(null);
   const fieldRef = inputRef ?? localInput;
+  // Remounting a restored tab during rotation must not take keyboard focus
+  // away from the detail. A fresh search still opens the keyboard.
+  const restoredTab = useRef(Platform.OS === 'ios' && tab && active);
   const SearchSurface = IS_ELECTRON ? DesktopSearchSurface : KeyboardSearchSurface;
 
   useEffect(() => {
-    if (!active || !focused || !autoFocus) return;
+    if (!active) restoredTab.current = false;
+    if (!active || !focused || !autoFocus || restoredTab.current) return;
     if (Platform.OS === 'android') {
       let retry: ReturnType<typeof setTimeout> | undefined;
       const frame = requestAnimationFrame(() => {

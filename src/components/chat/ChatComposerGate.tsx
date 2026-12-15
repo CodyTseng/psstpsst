@@ -5,14 +5,13 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChatComposerFeedbackSlot } from '@/components/chat/ChatComposerFeedbackSlot';
 import { AppText } from '@/components/common/AppText';
 import { ChromeBackdrop } from '@/components/common/ChromeBackdrop';
 import { FloatingMaterial } from '@/components/common/FloatingMaterial';
 import { InteractionOverlay } from '@/components/common/InteractionOverlay';
-import { getComposerBottomInset } from '@/lib/layout/bottom-chrome';
+import { useComposerBottomInset } from '@/hooks/use-composer-bottom-inset';
 import { bottomBarHeight, spacing, uiDensity, useThemeColors } from '@/theme';
 
 type Props = {
@@ -32,9 +31,8 @@ type FrameProps = {
 
 /** Stable composer chrome used by every support-gate state. */
 function ChatComposerFrame({ children, aboveInput, composerOcclusionExtra, onPress }: FrameProps) {
-  const insets = useSafeAreaInsets();
+  const safe = useComposerBottomInset();
   const [feedbackHeight, setFeedbackHeight] = useState(0);
-  const safe = getComposerBottomInset(insets.bottom);
   const cornerRadius = uiDensity.composerActionSize / 2;
   const bar = {
     minHeight: uiDensity.composerActionSize,

@@ -19,6 +19,7 @@ import { ConversationListItem } from '@/components/conversation/ConversationList
 import { ScreenshotConversations } from '@/components/marketing/ScreenshotConversations';
 import { usePrimaryPaneNavigation } from '@/components/navigation/primary-pane-navigation';
 import { loadChatPageRuntime } from '@/components/chat/chat-page-runtime-loader';
+import { useTabSearchField } from '@/components/search/tab-search-state';
 import { GlobalSearch } from '@/components/search/GlobalSearch';
 import { useMainInboxConversations, type ConversationWithLast } from '@/hooks/use-conversations';
 import { useRequestConversationDeletion } from '@/hooks/use-request-conversation-deletion';
@@ -110,7 +111,7 @@ function RealConversations() {
     void getProximityEnabled(accountPubkey).catch(() => {});
   }, [accountPubkey]);
   const qrScanRef = useRef<QrScanButtonHandle>(null);
-  const [searchActive, setSearchActive] = useState(false);
+  const [searchActive, setSearchActive] = useTabSearchField('inboxActive', false);
   const searchInput = useRef<TextInput>(null);
   const openSearch = useCallback(() => {
     if (searchActive) searchInput.current?.focus();

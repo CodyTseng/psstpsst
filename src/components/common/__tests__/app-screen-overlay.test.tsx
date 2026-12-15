@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppScreen, AppScreenHorizontalSafeArea } from '../AppScreen';
 import { ChromeBackdrop } from '../ChromeBackdrop';
+import { useRailBackground } from '../RailBackground';
 import { ChromeBlurTarget } from '../ChromeBlurTarget';
 
 jest.mock('@/theme', () => ({
@@ -14,9 +15,12 @@ jest.mock('@/theme', () => ({
 jest.mock('expo-blur', () => ({
   BlurTargetView: ({ children }: { children: React.ReactNode }) => children,
 }));
+let mockEdge: 'leading' | 'trailing' | null = null;
+let mockInsets = { left: 0, right: 0, bottom: 24 };
+jest.mock('expo-status-bar', () => ({ useVerticalBarEdgeIOS: () => mockEdge }));
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: ({ children }: { children: React.ReactNode }) => children,
-  useSafeAreaInsets: () => ({ bottom: 24 }),
+  useSafeAreaInsets: () => mockInsets,
 }));
 jest.mock('../ChromeBlurTarget', () => ({
   ...jest.requireActual('../ChromeBlurTarget'),
@@ -85,5 +89,50 @@ it('uses one Android scene capture for both edges but draws the chrome outside i
   } finally {
     act(() => renderer?.unmount());
     jest.mocked(ChromeBackdrop).mockReset();
+  }
+});
+
+it('extends only full-width artwork under the active rail and preserves the foreground on fold', () => {
+  let renderer!: ReactTestRenderer;
+  function Artwork() {
+    return <View testID="artwork" style={useRailBackground()} />;
+  }
+  function screen(edges: readonly ('left' | 'right')[] = ['left', 'right']) {
+    return (
+      <AppScreenHorizontalSafeArea edges={edges}>
+        <AppScreen edges={[]} extendBackgroundUnderRail>
+          <Artwork />
+          <View testID="composer" />
+        </AppScreen>
+      </AppScreenHorizontalSafeArea>
+    );
+  }
+  const artwork = () => renderer.root.findByProps({ testID: 'artwork' }).props.style;
+  try {
+    mockInsets = { left: 0, right: 84, bottom: 24 };
+    mockEdge = 'trailing';
+    act(() => {
+      renderer = create(screen());
+    });
+    const foreground = renderer.root.findByProps({ testID: 'composer' });
+    expect(renderer.root.findByType(SafeAreaView).props.edges).toEqual(['left', 'right']);
+    expect(artwork()).toMatchObject({ marginRight: -84 });
+    expect(foreground.props.style).toBeUndefined();
+
+    act(() => renderer.update(screen([])));
+    expect(artwork()).toBeUndefined();
+    expect(renderer.root.findByProps({ testID: 'composer' })).toBe(foreground);
+
+    mockEdge = 'leading';
+    mockInsets = { left: 76, right: 0, bottom: 24 };
+    act(() => renderer.update(screen()));
+    expect(artwork()).toMatchObject({ marginLeft: -76 });
+    mockEdge = null;
+    act(() => renderer.update(screen()));
+    expect(artwork()).toBeUndefined();
+  } finally {
+    mockEdge = null;
+    mockInsets = { left: 0, right: 0, bottom: 24 };
+    act(() => renderer?.unmount());
   }
 });

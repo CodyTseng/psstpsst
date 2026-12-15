@@ -11,7 +11,7 @@ type VerticalProps = {
   height: number;
   /** Curve used for a floating control backdrop or its blur mask. */
   profile?: keyof typeof profileStops;
-  /** Scale only the tint, leaving the blur mask at full strength. */
+  /** Scale the opacity of the gradient. */
   strength?: number;
   width?: never;
   edge: 'top' | 'bottom';
@@ -41,8 +41,8 @@ const profileStops = {
     [0.83, 0.7],
     [0.94, 0.26],
   ],
-  // The colour eases in more slowly than the blur, especially over bright media.
-  blurTint: [
+  // Keep the resting composer legible when live blur is unavailable.
+  footerFallback: [
     [0.1, 0.97],
     [0.2, 0.92],
     [0.3, 0.86],

@@ -1,7 +1,9 @@
 import { GlassView } from 'expo-glass-effect';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 
+import { HeaderCorner } from '@/hooks/use-header-top-inset';
+import { CenteredHeaderTitle } from '@/components/common/CenteredHeaderTitle';
 import { AppButton } from '@/components/common/AppButton';
 import { ChromeBackdrop } from '@/components/common/ChromeBackdrop';
 import { FloatingMaterial, GlassSurface } from '@/components/common/FloatingMaterial';
@@ -59,6 +61,50 @@ describe('SelectionHeader', () => {
     act(() => renderer?.unmount());
     renderer = undefined;
     mockPreference = 'light';
+  });
+
+  it.each([
+    ['light', lightPalette],
+    ['dark', darkPalette],
+  ] as const)(
+    'protects only the selection count over wallpaper in %s mode',
+    (preference, palette) => {
+      mockPreference = preference;
+      const props = { count: 2, onCancel: jest.fn() };
+      act(() => {
+        renderer = create(<SelectionHeader {...props} overWallpaper />);
+      });
+      const countStyle = () =>
+        renderer!.root.findByType(CenteredHeaderTitle).findByType(AppText).props.style;
+      const shadowKey = Platform.OS === 'web' ? 'textShadow' : 'textShadowColor';
+      expect(countStyle()[shadowKey]).toContain(palette.background);
+      expect(countStyle().color).toBe(palette.text);
+      expect(countStyle().backgroundColor).toBeUndefined();
+      expect(
+        renderer!.root.findByType(AppButton).findByType(AppText).props.style[shadowKey],
+      ).toBeUndefined();
+      act(() => {
+        renderer!.update(<SelectionHeader {...props} />);
+      });
+      expect(countStyle()[shadowKey]).toBeUndefined();
+    },
+  );
+
+  it('reserves both a leading clock and the measured Cancel button for RTL selection', () => {
+    act(() => {
+      renderer = create(
+        <HeaderCorner.Provider value={{ start: 144, end: 0, height: 82 }}>
+          <SelectionHeader count={10} onCancel={jest.fn()} />
+        </HeaderCorner.Provider>,
+      );
+    });
+    const cancel = renderer!.root.findByType(AppButton);
+    act(() => {
+      cancel.parent!.props.onLayout({ nativeEvent: { layout: { width: 144 } } });
+    });
+    expect(renderer!.root.findByType(CenteredHeaderTitle).props.sideInset).toMatchObject({
+      start: 308,
+    });
   });
 
   it.each([
@@ -143,6 +189,12 @@ describe('SelectionActionBar', () => {
         );
       });
       const root = renderer!.root;
+      if (Platform.OS === 'android') {
+        expect(root.findAllByType(GlassView)).toHaveLength(0);
+        expect(root.findAllByType(FloatingMaterial)).toHaveLength(2);
+        expect(root.findByProps({ fillColor: lightPalette.dangerSoft })).toBeDefined();
+        return;
+      }
       expect(root.findAllByType(GlassView)).toHaveLength(nativeGlass ? 2 : 0);
       expect(root.findByType(GlassSurface).props.color).toBe(lightPalette.dangerSoft);
       if (nativeGlass) {

@@ -2,7 +2,7 @@ import { useNavigation } from 'expo-router';
 import { usePrimaryPaneFocused } from '@/hooks/use-primary-pane-focused';
 import { UserPlus } from '@solar-icons/react-native/category/users/Linear/UserPlus';
 import { UsersGroupRounded as UsersGroup } from '@solar-icons/react-native/category/users/Linear/UsersGroupRounded';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Keyboard, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,6 +21,7 @@ import {
 } from '@/components/contacts/ContactSectionList';
 import { ContactListItem } from '@/components/conversation/ContactListItem';
 import { HeaderSearchButton } from '@/components/search/HeaderSearchButton';
+import { useTabSearchField } from '@/components/search/tab-search-state';
 import { PageSearch } from '@/components/search/PageSearch';
 import { useContactEntries, type ContactEntry } from '@/hooks/use-contact-entries';
 import { useHasUnreadRequests } from '@/hooks/use-conversations';
@@ -89,14 +90,17 @@ export default function Contacts() {
     void syncPersonalConfigs(accountPubkey).catch(() => {});
   }, [accountPubkey, preview]);
 
-  const [query, setQuery] = useState('');
-  const [searchActive, setSearchActive] = useState(false);
-  const openSearch = useCallback(() => setSearchActive(true), []);
+  const [query, setQuery] = useTabSearchField('contactsQuery', '');
+  const [searchActive, setSearchActive] = useTabSearchField('contactsActive', false);
+  const addContact = () => {
+    if (!preview) openInDetailPane('/add-contact');
+  };
+  const openSearch = useCallback(() => setSearchActive(true), [setSearchActive]);
   const exitSearch = useCallback(() => {
     setQuery('');
     setSearchActive(false);
     Keyboard.dismiss();
-  }, []);
+  }, [setQuery, setSearchActive]);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return null;
@@ -181,15 +185,25 @@ export default function Contacts() {
           <ScreenHeader
             tabRoot
             title={t('tabs.contacts')}
+            railItems={
+              hasUnreadRequests
+                ? undefined
+                : [
+                    {
+                      label: t('search.contacts_placeholder'),
+                      symbol: 'Search',
+                      onPress: openSearch,
+                    },
+                    { label: t('contacts.add'), symbol: 'UserPlus', onPress: addContact },
+                  ]
+            }
             right={
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
                 <HeaderSearchButton label={t('search.contacts_placeholder')} onPress={openSearch} />
                 <View>
                   <FloatingIconButton
                     size={uiDensity.headerActionSize}
-                    onPress={() => {
-                      if (!preview) openInDetailPane('/add-contact');
-                    }}
+                    onPress={addContact}
                     icon={<UserPlus size={uiDensity.headerActionIconSize} color={c.text} />}
                     accessibilityLabel={t('contacts.add')}
                   />

@@ -8,6 +8,8 @@ import {
   SearchShortcutPaneContext,
 } from '@/components/search/search-shortcut';
 
+import { RestingSurfaceHidden } from './tab-search-chrome';
+
 export const SEARCH_ACTIVATION_TRANSITION_MS = 250;
 
 type Props = {
@@ -70,8 +72,13 @@ export function SearchTransition({
     return () => animation.stop();
   }, [contentActive, progress]);
 
+  // A fold can remount a tab behind an open detail. It hasn't lost focus
+  // and must not dismiss the detail's keyboard or clear the restored query.
+  const wasFocused = useRef(focused);
   useEffect(() => {
-    if (closeOnBlur && !focused && active) onCancel();
+    const blurred = wasFocused.current && !focused;
+    wasFocused.current = focused;
+    if (closeOnBlur && blurred && active) onCancel();
   }, [active, closeOnBlur, focused, onCancel]);
 
   useEmptySearchScroll(restingSurface, focused && active && !contentActive, onCancel);
@@ -127,7 +134,9 @@ export function SearchTransition({
           contentActive ? styles.nonInteractive : styles.interactive,
         ]}
       >
-        {children}
+        <RestingSurfaceHidden.Provider value={contentActive}>
+          {children}
+        </RestingSurfaceHidden.Provider>
       </Animated.View>
 
       {contentActive || retainedContent ? (

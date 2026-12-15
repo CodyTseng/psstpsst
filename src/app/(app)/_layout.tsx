@@ -2,6 +2,8 @@ import { NappletOverlays } from '@/components/napplet/NappletOverlays';
 import { Redirect } from 'expo-router';
 
 import { MediaViewer } from '@/components/common/MediaViewer';
+import { TabSearchProvider } from '@/components/search/tab-search-state';
+import { SystemRailProvider } from '@/components/navigation/SystemRail';
 import { ResponsiveAppNavigator } from '@/components/navigation/ResponsiveAppNavigator';
 import { KeySyncRequestSheet } from '@/components/keysync/KeySyncRequestSheet';
 import { CustomEmojiSync } from '@/components/emoji/CustomEmojiSync';
@@ -21,7 +23,11 @@ export default function AppLayout() {
 
   return (
     <>
-      <ResponsiveAppNavigator backgroundColor={c.background} />
+      <SystemRailProvider>
+        <TabSearchProvider account={activePubkey}>
+          <ResponsiveAppNavigator backgroundColor={c.background} />
+        </TabSearchProvider>
+      </SystemRailProvider>
       <KeySyncRequestSheet />
       <NearbyChatRequestSheet />
       <CustomEmojiSync />

@@ -64,7 +64,7 @@ import { useElectronComposerTypingFocus } from '@/hooks/use-electron-composer-ty
 import { useIsRTL } from '@/i18n/direction';
 import { classifyMessageSendFailure } from '@/lib/chat/message-send-error';
 import { impact } from '@/lib/haptics';
-import { getComposerBottomInset } from '@/lib/layout/bottom-chrome';
+import { useComposerBottomInset } from '@/hooks/use-composer-bottom-inset';
 import { normalizeBareNostrUris } from '@/lib/nostr/normalize-content';
 import type { CustomEmoji } from '@/lib/nostr/custom-emoji';
 import type { ComposerFile } from '@/lib/attachments/composer-file';
@@ -562,7 +562,7 @@ export function ChatInput({
     emojiPanelSize.screenHeight === screenHeight && emojiPanelSize.screenWidth === screenWidth
       ? emojiPanelSize.height
       : fallbackEmojiHeight;
-  const SAFE = getComposerBottomInset(insets.bottom);
+  const SAFE = useComposerBottomInset();
   const panelCapacity = Math.max(SAFE, attachmentSlotHeight, emojiHeight);
   const attachmentOpen = trayOpen && panelMode === 'attachments';
   const emojiOpen = trayOpen && panelMode === 'emoji';

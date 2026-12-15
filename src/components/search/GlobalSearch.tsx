@@ -1,7 +1,8 @@
-import { type ReactNode, type RefObject, useState } from 'react';
+import { type ReactNode, type RefObject } from 'react';
 import type { TextInput } from 'react-native';
 
 import { GlobalSearchResults } from './GlobalSearchResults';
+import { useTabSearchField } from '@/components/search/tab-search-state';
 import { PageSearch } from './PageSearch';
 
 export function GlobalSearch({
@@ -23,7 +24,7 @@ export function GlobalSearch({
   onClose: () => void;
   children: ReactNode;
 }) {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useTabSearchField('inboxQuery', '');
   if (!active && query !== '') setQuery('');
   return (
     <PageSearch
