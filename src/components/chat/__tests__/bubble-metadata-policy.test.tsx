@@ -302,13 +302,11 @@ it.each(['single-line layout', 'missing text layout', 'missing viewport layout']
 );
 
 it.each([
-  [false, 'en-US', /^\d{1,2}:\d{2} [AP]M$/],
-  [true, 'en-US', /^\d{1,2}:\d{2} [AP]M$/],
-  [false, 'en-GB', /^\d{1,2}:\d{2} [ap]m$/],
-  [true, 'en-GB', /^\d{1,2}:\d{2} [ap]m$/],
+  ['en-US', /^\d{1,2}:\d{2} [AP]M$/],
+  ['en-GB', /^\d{1,2}:\d{2} [ap]m$/],
 ] as const)(
-  'updates a mounted bubble clock and whitespace reservation (lifted: %s, locale: %s)',
-  (liftedCopy, systemLocale, clockPattern) => {
+  'updates a mounted bubble clock and whitespace reservation (locale: %s)',
+  (systemLocale, clockPattern) => {
     dateTimePreferences.setState({ systemLocale });
     const presentation = {
       segments: [{ type: 'text', value: 'A message that ends near its time' }],
@@ -325,7 +323,6 @@ it.each([
           content="A message that ends near its time"
           isSelf
           createdAt={0}
-          liftedCopy={liftedCopy}
           presentation={presentation as never}
         />,
       );

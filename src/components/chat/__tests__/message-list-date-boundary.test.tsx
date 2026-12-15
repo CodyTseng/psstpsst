@@ -348,22 +348,43 @@ describe('MessageList boundaries and reply navigation', () => {
     expect(revealStyle(second.id)).toEqual({ height: 0 });
   });
 
-  it('exposes the stationary native viewport for menu measurement', () => {
-    const viewportRef = createRef<View>();
+  it('passes only the message and optional desktop bounds to its action handler', () => {
+    const onLongPress = jest.fn();
     act(() => {
-      list = create(<MessageList {...props({ viewportRef })} />);
+      list = create(<MessageList {...props({ onLongPress })} />);
     });
+    renderOldestRow();
+    const press = row.root.findByType(MessageBubble).props.onLongPress;
+    const rect = { x: 1, y: 2, width: 80, height: 44, pointer: { x: 40, y: 30 } };
+    press();
+    press(rect);
+    expect(onLongPress.mock.calls).toEqual([
+      [message, undefined],
+      [message, rect],
+    ]);
+  });
 
-    expect(viewportRef.current).toMatchObject({ measureInWindow: expect.any(Function) });
-    const viewport = list.root.findByType(MessageLayoutViewport);
-    expect(
-      viewport
-        .findAllByType(View)
-        .some(
-          (node) => node.props.collapsable === false && typeof node.props.onLayout === 'function',
-        ),
-    ).toBe(true);
-    expect(viewport.findByType(FlatList)).toBeDefined();
+  it('offers actions for a failed upload without rendering a copy', () => {
+    const onLongPressPending = jest.fn();
+    const upload = {
+      accountPubkey: 'self',
+      conversationKey: 'peer',
+      tempId: 'local-upload',
+      localUri: 'local-file',
+      mime: 'image/png',
+      status: 'failed',
+      messageOrderAt: 6,
+    } as const;
+    act(() => {
+      list = create(
+        <MessageList
+          {...props({ messages: [], pendingAttachments: [upload], onLongPressPending })}
+        />,
+      );
+    });
+    renderOldestRow();
+    row.root.findByType(PendingAttachmentBubble).props.onLongPress();
+    expect(onLongPressPending).toHaveBeenCalledWith(upload, undefined);
   });
 
   it('observes a disappearing received row only once it is viewable in the foreground', () => {

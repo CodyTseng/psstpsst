@@ -17,12 +17,7 @@ import { AppText } from '@/components/common/AppText';
 import { IconButton } from '@/components/common/IconButton';
 import { impact } from '@/lib/haptics';
 import { formatFileSize } from '@/lib/nostr/file-tags';
-import {
-  desktopContextMenuPoint,
-  IS_ELECTRON,
-  type DesktopContextMenuEvent,
-  type DesktopPointerPoint,
-} from '@/lib/platform';
+import { desktopContextMenuPoint, IS_ELECTRON, type DesktopContextMenuEvent } from '@/lib/platform';
 import { platform } from '@/platform';
 import { useVideoPoster } from '@/hooks/use-video-poster';
 import {
@@ -57,11 +52,7 @@ import {
   messageBubbleTopGap,
 } from './bubble-layout';
 import type { BubbleRect, MessageBubbleReplyPreview } from './MessageBubble';
-import {
-  messageBodyLayout,
-  useMessageRowWidth,
-  type MessageBodyLayout,
-} from './message-row-layout';
+import { messageBodyLayout, useMessageRowWidth } from './message-row-layout';
 import { QuotedReply } from './QuotedReply';
 import { AudioClock } from './audio-clock';
 import { VoiceWaveform } from './VoiceWaveform';
@@ -77,10 +68,7 @@ type Props = {
   separatorAbove?: boolean;
   replyTo?: MessageBubbleReplyPreview | null;
   onPressReply?: () => void;
-  onLongPress?: (rect: BubbleRect) => void;
-  /** Render only the measured bubble body inside the lifted context-menu copy. */
-  lifted?: boolean;
-  layout?: MessageBodyLayout;
+  onLongPress?: (rect?: BubbleRect) => void;
   /** Override the row canvas when reused in a non-chat preview. */
   rowBackground?: string;
 };
@@ -128,9 +116,7 @@ export function PendingAttachmentBubble({
   replyTo,
   onPressReply,
   onLongPress,
-  lifted = false,
   rowBackground,
-  layout: suppliedLayout,
 }: Props) {
   const { t } = useTranslation();
   const c = useThemeColors();
@@ -140,19 +126,18 @@ export function PendingAttachmentBubble({
     pending.status === 'preparing' ||
     pending.status === 'encrypting' ||
     pending.status === 'uploading';
-  const row = useMessageRowWidth(lifted ? 0 : BUBBLE_ROW_PADDING_HORIZONTAL * 2);
-  const hasSideAction = !lifted && (pausable || paused || failed);
+  const row = useMessageRowWidth(BUBBLE_ROW_PADDING_HORIZONTAL * 2);
+  const hasSideAction = pausable || paused || failed;
   const layout = useMemo(
     () =>
-      suppliedLayout ??
-      (row.width === undefined
+      row.width === undefined
         ? undefined
         : messageBodyLayout(
             row.width,
             ATTACHMENT_FAILURE_TARGET_SIZE,
             hasSideAction ? ATTACHMENT_FAILURE_TARGET_SIZE : 0,
-          )),
-    [suppliedLayout, row.width, hasSideAction],
+          ),
+    [row.width, hasSideAction],
   );
   const isAudio = pending.mime.startsWith('audio/');
   const isImage = pending.mime.startsWith('image/');
@@ -169,25 +154,26 @@ export function PendingAttachmentBubble({
   // just the trailing accessory tells the state (progress / alert / resume).
   const isFile = !isAudio && !isImage && !isVideo;
   const bubbleRef = useRef<View>(null);
-  function emitLongPress(withImpact: boolean, pointer?: DesktopPointerPoint) {
-    const node = bubbleRef.current;
-    if (!node || !onLongPress) return;
-    if (withImpact) impact('medium');
-    node.measureInWindow((x, y, width, height) =>
-      onLongPress({ x, y, width, height, pointer, layout }),
-    );
+  function emitLongPress() {
+    if (!onLongPress) return;
+    impact('medium');
+    onLongPress();
   }
   function handleContextMenu(event: DesktopContextMenuEvent) {
     event.preventDefault?.();
     event.stopPropagation?.();
-    if (!lifted) emitLongPress(false, desktopContextMenuPoint(event));
+    if (!onLongPress) return;
+    const pointer = desktopContextMenuPoint(event);
+    bubbleRef.current?.measureInWindow((x, y, width, height) =>
+      onLongPress({ x, y, width, height, pointer }),
+    );
   }
   const longPress = Gesture.LongPress()
     // Electron opens the menu only from `contextmenu`; holding the primary
     // mouse button must never act like a touch long-press.
-    .enabled(!IS_ELECTRON && !!onLongPress && !lifted)
+    .enabled(!IS_ELECTRON && !!onLongPress)
     .minDuration(300)
-    .onStart(() => runOnJS(emitLongPress)(true));
+    .onStart(() => runOnJS(emitLongPress)());
   // 'sent' = upload done, waiting for the DB bubble to take over: show the
   // bare image (no overlay) so the handoff is invisible.
   const showOverlay = pending.status !== 'sent';
@@ -237,10 +223,9 @@ export function PendingAttachmentBubble({
     <View
       onLayout={row.onLayout}
       style={{
-        width: lifted ? '100%' : undefined,
-        paddingHorizontal: lifted ? 0 : BUBBLE_ROW_PADDING_HORIZONTAL,
-        marginTop: lifted ? 0 : messageBubbleTopGap(groupStart, separatorAbove),
-        backgroundColor: lifted ? 'transparent' : (rowBackground ?? 'transparent'),
+        paddingHorizontal: BUBBLE_ROW_PADDING_HORIZONTAL,
+        marginTop: messageBubbleTopGap(groupStart, separatorAbove),
+        backgroundColor: rowBackground ?? 'transparent',
       }}
     >
       <View
@@ -249,10 +234,10 @@ export function PendingAttachmentBubble({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'flex-end',
-          minHeight: lifted ? undefined : ATTACHMENT_FAILURE_TARGET_SIZE,
+          minHeight: ATTACHMENT_FAILURE_TARGET_SIZE,
         }}
       >
-        {!lifted && (pausable || paused || failed) ? (
+        {hasSideAction ? (
           <View
             style={{
               width: ATTACHMENT_FAILURE_TARGET_SIZE,
@@ -278,8 +263,7 @@ export function PendingAttachmentBubble({
             collapsable={false}
             {...(IS_ELECTRON ? { onContextMenu: handleContextMenu } : {})}
             style={{
-              width: lifted ? '100%' : undefined,
-              alignSelf: lifted ? 'stretch' : 'flex-end',
+              alignSelf: 'flex-end',
               maxWidth: '100%',
               flexShrink: 1,
               minWidth: 0,
@@ -292,7 +276,7 @@ export function PendingAttachmentBubble({
                   contentPreview={replyTo.contentPreview}
                   onPress={onPressReply}
                   style={{
-                    maxWidth: layout?.quoteMaxWidth ?? (lifted ? '100%' : BUBBLE_MAX_WIDTH),
+                    maxWidth: layout?.quoteMaxWidth ?? BUBBLE_MAX_WIDTH,
                     alignSelf: 'flex-end',
                   }}
                 />

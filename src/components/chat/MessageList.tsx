@@ -76,7 +76,6 @@ import type { PendingAttachment } from '@/stores/pending-attachments.store';
 import type { PreparedBubbleRenderItem } from '@/services/conversation/message-tail-cache';
 
 import type { RemoteContentMode } from './BubbleBody';
-import type { LiftedBubble } from './MessageActionMenu';
 import {
   MESSAGE_HIGHLIGHT_CLEAR_MS,
   MESSAGE_HIGHLIGHT_REDUCED_CLEAR_MS,
@@ -217,7 +216,6 @@ export type MessageListHandle = {
 
 type Props = {
   ref?: Ref<MessageListHandle>;
-  viewportRef?: Ref<View>;
   composerSendEntrance?: RefObject<string | null>;
   messages: MessageRow[];
   pendingAttachments: PendingAttachment[];
@@ -289,11 +287,9 @@ type Props = {
   /** Hide unread and newly-arrived markers while retaining ordinary scrolling. */
   showNewMessageIndicators?: boolean;
   onSwipeReply?: (message: MessageRow) => void;
-  /** Long-press a bubble: hands up the message, its measured screen rect, and a
-   * ready-to-render lifted copy (reply/attachment already resolved here). */
-  onLongPress: (message: MessageRow, rect: BubbleRect, bubble: LiftedBubble) => void;
+  onLongPress: (message: MessageRow, rect?: BubbleRect) => void;
   /** Long-press a failed local upload into the shared action menu. */
-  onLongPressPending: (pending: PendingAttachment, rect: BubbleRect, bubble: LiftedBubble) => void;
+  onLongPressPending: (pending: PendingAttachment, rect?: BubbleRect) => void;
   onTapReaction: (message: MessageRow, reaction: ReactionAggregate) => void;
   onShowDelivery?: (messageId: string) => void;
   onRetryPending: (tempId: string) => void;
@@ -330,7 +326,6 @@ const DRAG_IDLE_DELAY_MS = 250;
 
 export function MessageList({
   ref,
-  viewportRef,
   composerSendEntrance,
   messages,
   pendingAttachments,
@@ -1920,23 +1915,7 @@ export function MessageList({
               }
               onLongPress={
                 item.pending.status === 'failed' && !selectionMode
-                  ? (rect) =>
-                      rowActionsRef.current.onLongPressPending(item.pending, rect, {
-                        content: '',
-                        isSelf: true,
-                        createdAt: item.pending.startedAt ?? 0,
-                        renderBody: (
-                          <PendingAttachmentBubble
-                            pending={item.pending}
-                            onStop={() => {}}
-                            onRetry={() => {}}
-                            onCancel={() => {}}
-                            replyTo={replyPreview}
-                            layout={rect.layout}
-                            lifted
-                          />
-                        ),
-                      })
+                  ? (rect) => rowActionsRef.current.onLongPressPending(item.pending, rect)
                   : undefined
               }
             />
@@ -2127,22 +2106,7 @@ export function MessageList({
               : () => rowActionsRef.current.onSwipeReply?.(msg)
           }
           onLongPress={
-            selectionMode
-              ? undefined
-              : (rect) =>
-                  rowActionsRef.current.onLongPress(msg, rect, {
-                    content: msg.content,
-                    tags: msg.tags,
-                    isSelf,
-                    createdAt: msg.createdAt,
-                    rumorId: msg.id,
-                    persistedDelivery,
-                    replyTo: replyPreview,
-                    attachment,
-                    attachmentSenderPubkey: attachmentSender,
-                    remoteContentMode,
-                    reactions,
-                  })
+            selectionMode ? undefined : (rect) => rowActionsRef.current.onLongPress(msg, rect)
           }
           onShowDelivery={
             canShowDelivery ? () => rowActionsRef.current.onShowDelivery?.(msg.id) : undefined
@@ -2447,7 +2411,6 @@ export function MessageList({
 
   return (
     <MessageLayoutViewport
-      ref={viewportRef}
       imageVisibility={imageVisibility}
       onCellFrame={
         hasTranslatedViewport || imageVisibility || onDisappearingMessagesVisible

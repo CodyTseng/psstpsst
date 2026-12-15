@@ -162,11 +162,14 @@ export const emojiSize = {
   chip: { fontSize: 13, lineHeight: 16 },
   /** Custom-emoji image inside a reaction chip. */
   reactionImage: 16,
-  /** The quick-reaction pill above a long-pressed message. */
+  /** Unicode emoji in the quick-reaction editor. */
   picker: { fontSize: 28, lineHeight: 32 },
-  /** Unicode emoji in the mobile message-action quick-reaction pill. */
+  /** Unicode and custom emoji in the message action sheet. */
+  sheetReaction: { fontSize: 23, lineHeight: 28 },
+  sheetReactionImage: 23,
+  /** Unicode emoji in the Electron quick-reaction pill. */
   quickReactionPill: { fontSize: 20, lineHeight: 24 },
-  /** Custom-emoji image in the mobile message-action quick-reaction pill. */
+  /** Custom-emoji image in the Electron quick-reaction pill. */
   quickReactionPillImage: 20,
   /** Custom-emoji image in quick-reaction editor tiles. */
   quickReactionImage: 28,

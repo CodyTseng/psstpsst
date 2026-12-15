@@ -30,12 +30,7 @@ import Reanimated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import {
-  messageBodyLayout,
-  useMessageRowWidth,
-  type MessageBodyLayout,
-  type MessageCellFrame,
-} from './message-row-layout';
+import { messageBodyLayout, useMessageRowWidth, type MessageCellFrame } from './message-row-layout';
 import { SelectionDot } from '@/components/common/SelectionDot';
 import { Avatar } from '@/components/common/Avatar';
 import { AppButton } from '@/components/common/AppButton';
@@ -91,24 +86,13 @@ export type MessageBubbleReplyPreview = {
   contentPreview: string;
 };
 
-/** The message visual cluster's on-screen rectangle (window coords), measured
- * when its action menu opens. The optional body sub-rect lets a clipped lifted
- * copy distinguish a cut bubble from a cut reactions row. */
+/** Electron uses the source bounds for hover dismissal. */
 export type BubbleRect = {
   x: number;
   y: number;
   width: number;
   height: number;
-  body?: {
-    offsetX: number;
-    offsetY: number;
-    width: number;
-    height: number;
-  };
-  /** Electron context-menu point in viewport coordinates. Touch holds omit it. */
   pointer?: DesktopPointerPoint;
-  /** Preserve row-relative constraints in the lifted message copy. */
-  layout?: MessageBodyLayout;
 };
 
 type Props = {
@@ -141,8 +125,7 @@ type Props = {
    * Constant per list, so it is left out of the memo comparator. */
   rowBackground?: string;
   onSwipeReply?: () => void;
-  /** Fired with the bubble's measured screen rect, to anchor the action menu. */
-  onLongPress?: (rect: BubbleRect) => void;
+  onLongPress?: (rect?: BubbleRect) => void;
   onShowDelivery?: () => void;
   /** Layout of a direct-message bubble from the bottom of its timeline cell. */
   onBodyFrame?: (messageId: string, frame: MessageCellFrame | null) => void;
@@ -232,11 +215,7 @@ function MessageBubbleBase({
     [row.width],
   );
 
-  // Measure the complete visual cluster (bubble + reactions) and the bubble body
-  // within it. Touch lifts that complete cluster; Electron retains the cluster
-  // only as its source hover target and anchors the menu to the pointer.
   const messageVisualRef = useRef<View>(null);
-  const bubbleRef = useRef<View>(null);
   const measuredHeights = useRef({ body: 0, cluster: 0 });
   const reportBodyFrame =
     onBodyFrame && rumorId
@@ -256,42 +235,20 @@ function MessageBubbleBase({
     },
     [onBodyFrame, rumorId],
   );
-  const emitLongPress = useCallback(
-    (withImpact: boolean, pointer?: DesktopPointerPoint) => {
-      const visualNode = messageVisualRef.current;
-      const bodyNode = bubbleRef.current;
-      if (!visualNode || !onLongPress) return;
-      if (withImpact) impact('medium');
-      visualNode.measureInWindow((x, y, width, height) => {
-        if (!bodyNode) {
-          onLongPress({ x, y, width, height, pointer, layout });
-          return;
-        }
-        bodyNode.measureInWindow((bodyX, bodyY, bodyWidth, bodyHeight) =>
-          onLongPress({
-            x,
-            y,
-            width,
-            height,
-            body: {
-              offsetX: bodyX - x,
-              offsetY: bodyY - y,
-              width: bodyWidth,
-              height: bodyHeight,
-            },
-            pointer,
-            layout,
-          }),
-        );
-      });
-    },
-    [onLongPress, layout],
-  );
+  const emitLongPress = useCallback(() => {
+    if (!onLongPress) return;
+    impact('medium');
+    onLongPress();
+  }, [onLongPress]);
 
   function handleContextMenu(event: DesktopContextMenuEvent) {
     event.preventDefault?.();
     event.stopPropagation?.();
-    emitLongPress(false, desktopContextMenuPoint(event));
+    if (!onLongPress) return;
+    const pointer = desktopContextMenuPoint(event);
+    messageVisualRef.current?.measureInWindow((x, y, width, height) =>
+      onLongPress({ x, y, width, height, pointer }),
+    );
   }
 
   // Signal-style touch swipe-to-reply: drag from logical trailing to leading and
@@ -358,10 +315,8 @@ function MessageBubbleBase({
     const longPress = Gesture.LongPress()
       .enabled(!IS_ELECTRON && !!onLongPress)
       .minDuration(300)
-      // The callback runs on recognition, never during render.
-      // eslint-disable-next-line react-hooks/refs
       .onStart(() => {
-        scheduleOnRN(emitLongPress, true);
+        scheduleOnRN(emitLongPress);
       });
     return Gesture.Simultaneous(swipe, longPress);
   }, [interactive, isRTL, onSwipeReply, onLongPress, emitLongPress, tx]);
@@ -479,7 +434,6 @@ function MessageBubbleBase({
 
             <Reanimated.View style={bubbleSlide}>
               <View
-                ref={bubbleRef}
                 collapsable={false}
                 onLayout={
                   onBodyFrame

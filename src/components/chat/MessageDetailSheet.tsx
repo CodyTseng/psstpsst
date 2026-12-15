@@ -449,7 +449,7 @@ export function MessageDetailSheet({
   // content. BottomSheet stays mounted while it slides out, but by then the
   // parent has cleared detailRumorId — so without this snapshot the sheet would
   // re-render with null props mid-close and flash the empty "Not recorded"
-  // peer state. (Same pattern as MessageActionMenu's dataRef.)
+  // peer state.
   const snapRef = useRef<{
     rumorId: string;
     rumor: Rumor | null;

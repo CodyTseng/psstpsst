@@ -32,7 +32,7 @@ import {
   type SetStateAction,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Keyboard, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -79,11 +79,9 @@ import { DmUnsupportedSheet } from '@/components/chat/DmUnsupportedSheet';
 import {
   MESSAGE_ACTION_MENU_ICON_SIZE,
   MessageActionMenu,
-  type LiftedBubble,
   type MessageMenuAction,
 } from '@/components/chat/MessageActionMenu';
 import type { BubbleRect } from '@/components/chat/MessageBubble';
-import { resolveMessageContentViewport } from '@/components/chat/message-action-menu-placement';
 import {
   EmojiPickerSheet,
   type EmojiPickerPopoverAnchor,
@@ -527,7 +525,6 @@ export default function ChatPageRuntime() {
         : cachedRelationship;
   const relationshipBarVisible = relationship === 'stranger' || relationship === 'blocked';
   const titleClearance = headerHeight + insets.top;
-  const topNoticeRef = useRef<View>(null);
   const [contactPromptHeight, setContactPromptHeight] = useState(contactPromptMinHeight);
   const graduatedHereRef = useRef(false);
   const relationshipMutationRef = useRef(0);
@@ -762,14 +759,13 @@ export default function ChatPageRuntime() {
             ) : null}
             {floatingContactPrompt ? (
               <ChatContactPrompt
-                ref={topNoticeRef}
                 top={titleClearance}
                 onLayout={({ nativeEvent: { layout } }) => setContactPromptHeight(layout.height)}
                 onAdd={handleAddContact}
                 onBlock={handleBlock}
               />
             ) : topNoticeVisible ? (
-              <View ref={topNoticeRef} collapsable={false} style={{ marginTop: titleClearance }}>
+              <View style={{ marginTop: titleClearance }}>
                 {reconnectNoticeVisible ? (
                   <NearbyReconnectNotice
                     reason={reconnectNoticeReason}
@@ -803,7 +799,6 @@ export default function ChatPageRuntime() {
                   composerInsets={composerInsets}
                   composerOcclusionExtra={composerOcclusionExtra}
                   topInset={contentTopInset}
-                  topOccluderRef={topNoticeRef}
                   liveDataReady={liveDataReady}
                   secondaryDataReady={secondaryDataReady}
                   routeActive={routeActive}
@@ -900,7 +895,6 @@ type ChatPageContentProps = {
   composerInsets?: ComposerInsets;
   composerOcclusionExtra: SharedValue<number>;
   topInset: number;
-  topOccluderRef: MutableRefObject<View | null>;
   liveDataReady: boolean;
   secondaryDataReady: boolean;
   routeActive: boolean;
@@ -926,7 +920,6 @@ function ChatPageContent({
   composerInsets,
   composerOcclusionExtra,
   topInset,
-  topOccluderRef,
   liveDataReady,
   secondaryDataReady,
   routeActive,
@@ -1054,7 +1047,6 @@ function ChatPageContent({
     proximityOwnershipLoaded &&
     conversation?.proximityAccountPubkey !== proximitySelfPubkey;
   const messageSelfPubkey = isProximity ? proximitySelfPubkey : (accountPubkey ?? undefined);
-  const menuQuickEmojis = quickEmojis;
   // Nearby peers have no relay-contact subscription; own-history chats do not
   // need one. Neither should wait indefinitely for a relationship verdict.
   const remoteContentMode = conversationRemoteContentMode(
@@ -1208,23 +1200,14 @@ function ChatPageContent({
   const messageListRef = useRef<MessageListHandle | null>(null);
   const [replyFocusRequestVersion, setReplyFocusRequestVersion] = useState(0);
   const [pendingReplyTarget, setPendingReplyTarget] = useState<MessageRow | null>(null);
-  // Long-press action-menu target: the message, its measured rect, and a
-  // ready-to-render lifted copy. Cleared on dismiss.
-  const [menuTarget, setMenuTarget] = useState<MessageRow | null>(null);
-  const [liftedTimedId, setLiftedTimedId] = useState<string | null>(null);
-  const [pendingMenuTarget, setPendingMenuTarget] = useState<PendingAttachment | null>(null);
-  // The lifted bubble's screen rect + render data, set/cleared as one (the menu
-  // is shown while this is non-null). `menuTarget` is tracked separately because
-  // it must outlive this across the "⋯" → emoji-picker handoff.
-  const [menuAnchor, setMenuAnchor] = useState<{
-    rect: BubbleRect;
-    bubble: LiftedBubble;
-    contentTop?: number;
-    contentBottom?: number;
+  // Keep the target through the handoff to the full reaction picker.
+  const [menu, setMenu] = useState<{
+    target: MessageRow | PendingAttachment;
+    rect?: BubbleRect;
   } | null>(null);
-  // The menu needs window coordinates from the stationary list viewport.
-  // Android's Expo blur target ref is for sampling and cannot measure a view.
-  const messageViewportRef = useRef<View>(null);
+  const menuTarget = menu && !('tempId' in menu.target) ? menu.target : null;
+  const pendingMenuTarget = menu && 'tempId' in menu.target ? menu.target : null;
+  const [menuTimedId, setMenuTimedId] = useState<string | null>(null);
   const backdropSourceRef = useRef<View>(null);
   useLayoutEffect(() => {
     if (!onBackdropSourceChange) return;
@@ -1245,23 +1228,12 @@ function ChatPageContent({
   const [emojiPickerMounted, setEmojiPickerMounted] = useState(false);
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
   const [emojiPickerAnchor, setEmojiPickerAnchor] = useState<EmojiPickerPopoverAnchor | null>(null);
-  // Hand off the overlay after the action menu has released its lifted copy.
   const [pendingPicker, setPendingPicker] = useState(false);
   const [pendingPickerAnchor, setPendingPickerAnchor] = useState<EmojiPickerPopoverAnchor | null>(
     null,
   );
-  // A reaction chosen from the pill, applied only after the menu has fully
-  // closed: adding a reaction grows the row (a chip appears) and the inverted
-  // list nudges the bubble up, which would otherwise misalign the still-showing
-  // lifted copy and flash a second bubble.
-  const [pendingReaction, setPendingReaction] = useState<{
-    target: MessageRow;
-    emoji: QuickReaction;
-  } | null>(null);
   const [detailRumorId, setDetailRumorId] = useState<string | null>(null);
   const [detailTimedId, setDetailTimedId] = useState<string | null>(null);
-  // "Info" was tapped: wait for the lifted copy to finish closing before the
-  // detail sheet can change focus and move its source message.
   const [pendingDetailId, setPendingDetailId] = useState<string | null>(null);
   const [pendingDeletion, setPendingDeletion] = useState<MessageRow | null>(null);
   const [deletion, setDeletion] = useState<{
@@ -1274,13 +1246,13 @@ function ChatPageContent({
   const [copyingPendingCounts, setCopyingPendingCounts] = useState<ReadonlyMap<string, number>>(
     () => new Map(),
   );
-  const [pendingCopyAttachment, setPendingCopyAttachment] = useState<
-    { meta: FileAttachmentMeta; senderPubkey?: string } | PendingAttachment | null
-  >(null);
-  const [pendingSaveUpload, setPendingSaveUpload] = useState<PendingAttachment | null>(null);
-  // Enter selection mode only *after* the action menu has fully closed, so the
-  // bubble's selection shift doesn't animate while the lifted copy is still
-  // retreating to the (un-shifted) original position — they'd visibly diverge.
+  type MenuAttachment = { meta: FileAttachmentMeta; message: MessageRow } | PendingAttachment;
+  const deletedMessageIdsRef = useRef(deletedMessageIds);
+  useLayoutEffect(() => {
+    deletedMessageIdsRef.current = deletedMessageIds;
+  }, [deletedMessageIds]);
+  const [pendingCopyAttachment, setPendingCopyAttachment] = useState<MenuAttachment | null>(null);
+  const [pendingSaveAttachment, setPendingSaveAttachment] = useState<MenuAttachment | null>(null);
   const [pendingSelectId, setPendingSelectId] = useState<string | null>(null);
   const [pendingPackPickerEmoji, setPendingPackPickerEmoji] = useState<CustomEmoji | null>(null);
   const [packPickerEmoji, setPackPickerEmoji] = useState<CustomEmoji | null>(null);
@@ -1290,21 +1262,21 @@ function ChatPageContent({
     coordinate?: string;
   } | null>(null);
 
-  const expiredMenu = liftedTimedId != null && deletedMessageIds.has(liftedTimedId);
+  const expiredMenu = menuTimedId != null && deletedMessageIds.has(menuTimedId);
   const expiredDetail = detailTimedId != null && deletedMessageIds.has(detailTimedId);
   useEffect(() => {
     if (!expiredMenu) return;
-    setMenuTarget(null);
-    setMenuAnchor(null);
-    setLiftedTimedId(null);
+    setMenu(null);
+    setMenuTimedId(null);
     setPendingReplyTarget(null);
-    setPendingReaction(null);
     setPendingPicker(false);
     setPendingPickerAnchor(null);
     setPendingSelectId(null);
     setPendingDeletion(null);
     setPendingDetailId(null);
     setPendingPackPickerEmoji(null);
+    setPendingSaveAttachment(null);
+    setPendingCopyAttachment(null);
   }, [expiredMenu]);
   useEffect(() => {
     if (!expiredDetail) return;
@@ -1501,6 +1473,9 @@ function ChatPageContent({
     // owns it. The list already hides sent placeholders, so this adds no row.
     const retained = new Set(copyingPendingCounts.keys());
     if (pendingMenuTarget) retained.add(pendingMenuTarget.tempId);
+    if (pendingSaveAttachment && 'localUri' in pendingSaveAttachment) {
+      retained.add(pendingSaveAttachment.tempId);
+    }
     if (pendingCopyAttachment && 'localUri' in pendingCopyAttachment) {
       retained.add(pendingCopyAttachment.tempId);
     }
@@ -1510,6 +1485,7 @@ function ChatPageContent({
     inFlight,
     pendingMenuTarget,
     pendingCopyAttachment,
+    pendingSaveAttachment,
     copyingPendingCounts,
     removeOnePending,
   ]);
@@ -1996,68 +1972,17 @@ function ChatPageContent({
     await reportSaveResult(result, savesToLibrary);
   }
 
-  function openMeasuredMenu(rect: BubbleRect, bubble: LiftedBubble) {
-    const node = messageViewportRef.current;
-    if (!node) {
-      setMenuAnchor({ rect, bubble });
-      return;
-    }
-
-    node.measureInWindow((_x, y, _w, h) => {
-      const setAnchor = (occlusionBottom?: number) => {
-        const viewport = resolveMessageContentViewport({
-          containerTop: y,
-          containerHeight: h,
-          topInset,
-          bottomInset:
-            composerClearance +
-            (composerInsets?.live.get() ?? 0) +
-            (composerInsets?.rowExtra?.get() ?? 0),
-          occlusionBottom,
-        });
-        setMenuAnchor({
-          rect,
-          bubble,
-          ...viewport,
-        });
-      };
-
-      // Relay relationship notices and the Nearby reconnect notice share this
-      // measured occlusion boundary, so lifted messages and their action
-      // surfaces never paint under either strip.
-      const occluder = topOccluderRef.current;
-      if (!occluder) {
-        setAnchor();
-        return;
-      }
-      occluder.measureInWindow((_barX, barY, _barW, barH) => setAnchor(barY + barH));
-    });
-  }
-
-  function handleLongPress(message: MessageRow, rect: BubbleRect, bubble: LiftedBubble) {
+  function handleLongPress(target: MessageRow | PendingAttachment, rect?: BubbleRect) {
+    if (!IS_ELECTRON) Keyboard.dismiss();
     setPendingReplyTarget(null);
-    setPendingMenuTarget(null);
-    setMenuTarget(message);
-    setLiftedTimedId(message.disappearAfterSeconds != null ? message.id : null);
-    openMeasuredMenu(rect, bubble);
-  }
-
-  function handlePendingLongPress(
-    pending: PendingAttachment,
-    rect: BubbleRect,
-    bubble: LiftedBubble,
-  ) {
-    setPendingReplyTarget(null);
-    setMenuTarget(null);
-    setPendingMenuTarget(pending);
-    setLiftedTimedId(null);
-    openMeasuredMenu(rect, bubble);
+    setMenuTimedId(
+      'disappearAfterSeconds' in target && target.disappearAfterSeconds != null ? target.id : null,
+    );
+    setMenu({ target, rect });
   }
 
   function closeMenu() {
-    setMenuTarget(null);
-    setPendingMenuTarget(null);
-    setMenuAnchor(null);
+    setMenu(null);
   }
 
   function startReply(message: MessageRow) {
@@ -2162,19 +2087,15 @@ function ChatPageContent({
   }
 
   function handleReactFromMenu(emoji: QuickReaction) {
-    if (menuTarget) setPendingReaction({ target: menuTarget, emoji });
     closeMenu();
+    if (menuTarget) void addReaction(menuTarget, emoji);
   }
 
-  /** "⋯" in the pill: wait for the lifted copy to finish closing before the
-   * full emoji picker can change focus and move its source message. Keeps
-   * `menuTarget` as the reaction target. */
   function handleOpenEmojiPicker(anchor?: EmojiPickerPopoverAnchor) {
-    const pointer = menuAnchor?.rect.pointer;
+    const pointer = menu?.rect?.pointer;
     const resolvedAnchor =
       anchor ??
       (IS_ELECTRON && pointer ? { x: pointer.x, y: pointer.y, width: 0, height: 0 } : undefined);
-    setMenuAnchor(null);
     setPendingPickerAnchor(resolvedAnchor ?? null);
     setPendingPicker(true);
   }
@@ -2186,20 +2107,20 @@ function ChatPageContent({
     setDetailRumorId(id);
   }
 
-  /** Fired once the action menu has fully closed + unmounted — now safe to mutate
-   * the row (react) or present another modal (picker) without the lifted copy
-   * still on screen. */
+  // A message may expire during dismissal or before the file picker's next frame.
+  function canUseMenuAttachment(attachment: MenuAttachment) {
+    if ('localUri' in attachment) return true;
+    const { id, expiresAt } = attachment.message;
+    return !deletedMessageIdsRef.current.has(id) && (expiresAt == null || expiresAt > Date.now());
+  }
+
+  // Present the next modal or focus the composer only after dismissal.
   function handleMenuClosed() {
-    setLiftedTimedId(null);
+    setMenuTimedId(null);
     if (pendingReplyTarget) {
       const target = pendingReplyTarget;
       setPendingReplyTarget(null);
       startReply(target);
-    }
-    if (pendingReaction) {
-      const { target, emoji } = pendingReaction;
-      setPendingReaction(null);
-      void addReaction(target, emoji);
     }
     if (pendingPicker) {
       setPendingPicker(false);
@@ -2237,7 +2158,8 @@ function ChatPageContent({
       setPackPickerEmoji(emoji);
       setPackPickerVisible(true);
     }
-    if (pendingCopyAttachment) {
+    if (pendingCopyAttachment) setPendingCopyAttachment(null);
+    if (pendingCopyAttachment && canUseMenuAttachment(pendingCopyAttachment)) {
       const attachment = pendingCopyAttachment;
       const pendingId = 'localUri' in attachment ? attachment.tempId : null;
       if (pendingId) {
@@ -2247,7 +2169,6 @@ function ChatPageContent({
           return next;
         });
       }
-      setPendingCopyAttachment(null);
       const operation =
         'localUri' in attachment
           ? (async () => {
@@ -2266,7 +2187,7 @@ function ChatPageContent({
             })()
           : copyAttachment(attachment.meta, {
               accountPubkey,
-              senderPubkey: attachment.senderPubkey,
+              senderPubkey: attachment.message.senderPubkey,
             });
       void operation
         .then(
@@ -2284,17 +2205,22 @@ function ChatPageContent({
           });
         });
     }
-    if (pendingSaveUpload) {
-      const upload = pendingSaveUpload;
-      setPendingSaveUpload(null);
-      void handleSavePendingUpload(upload);
+    if (pendingSaveAttachment) {
+      const attachment = pendingSaveAttachment;
+      setPendingSaveAttachment(null);
+      // Let the closing native Modal unmount before presenting the file picker.
+      requestAnimationFrame(() => {
+        if (!canUseMenuAttachment(attachment)) return;
+        if ('localUri' in attachment) void handleSavePendingUpload(attachment);
+        else void handleSaveAttachment(attachment.meta, attachment.message.senderPubkey);
+      });
     }
   }
 
   function handleEmojiPicked(emoji: string | CustomEmoji) {
     const target = menuTarget;
     setEmojiPickerOpen(false);
-    setMenuTarget(null);
+    setMenu(null);
     if (target) void addReaction(target, emoji);
   }
 
@@ -2324,14 +2250,15 @@ function ChatPageContent({
       await addReaction(message, reaction.customEmoji ?? reaction.emoji);
       return;
     }
+    if (reaction.selfReactionId) await retractReaction(message, reaction.selfReactionId);
+  }
+
+  async function retractReaction(message: MessageRow, reactionId: string) {
     const context = getReactionContext(message);
-    if (!context || !reaction.selfReactionId) return;
+    if (!context) return;
 
     try {
-      await conversationSendService.retractReaction({
-        ...context,
-        reactionId: reaction.selfReactionId,
-      });
+      await conversationSendService.retractReaction({ ...context, reactionId });
       recoverProximityDelivery();
     } catch {
       showToast(t('chat.reaction_retract_failed'), { variant: 'error', target: 'detail' });
@@ -2377,33 +2304,43 @@ function ChatPageContent({
   // saveable; its MIME type determines photo library versus file destination.
   const targetAttachment =
     menuTarget?.kind === 15 ? findFileMeta(menuTarget.content, menuTarget.tags) : null;
-  const targetAttachmentSender =
-    targetAttachment && menuTarget ? menuTarget.senderPubkey : undefined;
+  const menuAttachment =
+    pendingMenuTarget ??
+    (targetAttachment && menuTarget ? { meta: targetAttachment, message: menuTarget } : null);
   const menuSingleCustomEmoji = menuTarget ? singleCustomEmojiFromMessage(menuTarget) : null;
 
   // Action-menu rows for the long-pressed message. Reply is unavailable for
   // read-only Nearby history. Copy follows platform content capabilities; Save
   // is attachment-only, and Info is available for every message.
   const attachmentCopyAction: MessageMenuAction[] =
-    (pendingMenuTarget || targetAttachment) &&
-    platform.clipboard.canCopyAttachment((pendingMenuTarget || targetAttachment)?.mime)
+    menuAttachment &&
+    platform.clipboard.canCopyAttachment(pendingMenuTarget?.mime ?? targetAttachment?.mime)
       ? [
           {
             key: 'copy',
             label: t('chat.actions.copy'),
             icon: <Copy size={MESSAGE_ACTION_MENU_ICON_SIZE} color={c.text} />,
             onPress: () => {
-              if (pendingMenuTarget) setPendingCopyAttachment(pendingMenuTarget);
-              else if (targetAttachment)
-                setPendingCopyAttachment({
-                  meta: targetAttachment,
-                  senderPubkey: targetAttachmentSender,
-                });
+              setPendingCopyAttachment(menuAttachment);
               closeMenu();
             },
           },
         ]
       : [];
+  const attachmentSaveAction: MessageMenuAction[] = menuAttachment
+    ? [
+        {
+          key: 'save',
+          label: t('chat.actions.save'),
+          icon: <Download size={MESSAGE_ACTION_MENU_ICON_SIZE} color={c.text} />,
+          onPress: () => {
+            setPendingSaveAttachment(menuAttachment);
+            closeMenu();
+          },
+        },
+      ]
+    : [];
+
   const canDeleteForEveryone =
     !!accountPubkey &&
     !!deletion &&
@@ -2451,19 +2388,7 @@ function ChatPageContent({
   }
 
   const menuActions: MessageMenuAction[] = pendingMenuTarget
-    ? [
-        ...attachmentCopyAction,
-        {
-          key: 'save',
-          label: t('chat.actions.save'),
-          icon: <Download size={MESSAGE_ACTION_MENU_ICON_SIZE} color={c.text} />,
-          onPress: () => {
-            const upload = pendingMenuTarget;
-            if (upload) setPendingSaveUpload(upload);
-            closeMenu();
-          },
-        },
-      ]
+    ? [...attachmentCopyAction, ...attachmentSaveAction]
     : menuTarget
       ? [
           ...(!proximityHistoryReadOnly
@@ -2511,19 +2436,7 @@ function ChatPageContent({
                 } as MessageMenuAction,
               ]
             : []),
-          ...(targetAttachment
-            ? [
-                {
-                  key: 'save',
-                  label: t('chat.actions.save'),
-                  icon: <Download size={MESSAGE_ACTION_MENU_ICON_SIZE} color={c.text} />,
-                  onPress: () => {
-                    closeMenu();
-                    void handleSaveAttachment(targetAttachment, targetAttachmentSender);
-                  },
-                } as MessageMenuAction,
-              ]
-            : []),
+          ...attachmentSaveAction,
           ...(menuSingleCustomEmoji
             ? [
                 {
@@ -2567,8 +2480,6 @@ function ChatPageContent({
             onPress: () => {
               const id = menuTarget?.id ?? null;
               closeMenu();
-              // Defer entering selection mode until the menu's exit finishes
-              // (handleMenuClosed), so the bubble shift doesn't race the lifted copy.
               if (id) setPendingSelectId(id);
             },
           },
@@ -2598,16 +2509,6 @@ function ChatPageContent({
             : []),
         ]
       : [];
-
-  // Six configured slots and a handful of aggregates: keeping this local avoids
-  // introducing hooks below the screen's loading early-return branches.
-  const quickReactionKeys = new Set(menuQuickEmojis.map(quickReactionKey));
-  const reactedReactionKeys = menuTarget
-    ? (reactionsByMessageId[menuTarget.id] ?? [])
-        .filter((reaction) => reaction.selfReacted)
-        .map((reaction) => quickReactionKey(reaction.customEmoji ?? reaction.emoji))
-        .filter((reactionKey) => quickReactionKeys.has(reactionKey))
-    : [];
 
   const composerReplyTo = replyingTo
     ? {
@@ -2688,7 +2589,6 @@ function ChatPageContent({
           ) : null}
           <MessageList
             ref={messageListRef}
-            viewportRef={messageViewportRef}
             messages={isProximity && !messageSelfPubkey ? [] : displayMessages}
             composerSendEntrance={composerSendEntrance}
             pendingAttachments={inFlight}
@@ -2733,7 +2633,7 @@ function ChatPageContent({
             showNewMessageIndicators={unreadIndicatorsEnabled}
             onSwipeReply={proximityHistoryReadOnly ? undefined : startReply}
             onLongPress={handleLongPress}
-            onLongPressPending={handlePendingLongPress}
+            onLongPressPending={handleLongPress}
             onTapReaction={proximityHistoryReadOnly ? () => {} : handleTapReaction}
             onShowDelivery={openMessageDetail}
             onStopPending={handleStopPending}
@@ -2873,20 +2773,20 @@ function ChatPageContent({
           ) : null}
           {!expiredMenu ? (
             <MessageActionMenu
-              visible={!!menuAnchor}
-              rect={menuAnchor?.rect ?? null}
-              bubble={menuAnchor?.bubble ?? null}
-              contentTop={menuAnchor?.contentTop}
-              contentBottom={menuAnchor?.contentBottom}
-              quickEmojis={menuQuickEmojis}
-              reactedReactionKeys={reactedReactionKeys}
+              visible={menu != null && !pendingPicker && !emojiPickerOpen}
+              rect={menu?.rect}
+              quickEmojis={quickEmojis}
+              reactions={menuTarget ? reactionsByMessageId[menuTarget.id] : undefined}
               onReact={handleReactFromMenu}
+              onRetract={(id) => {
+                closeMenu();
+                if (menuTarget) void retractReaction(menuTarget, id);
+              }}
               onMore={handleOpenEmojiPicker}
               actions={menuActions}
               onClose={closeMenu}
               onClosed={handleMenuClosed}
-              skipCloseAnimation={pendingPicker}
-              hideReactions={proximityHistoryReadOnly}
+              hideReactions={proximityHistoryReadOnly || !!pendingMenuTarget}
             />
           ) : null}
           <AddEmojiToPackSheet
@@ -2907,7 +2807,7 @@ function ChatPageContent({
               standaloneCustomEmojis={emojiCollection.standalone}
               onClose={() => {
                 setEmojiPickerOpen(false);
-                setMenuTarget(null);
+                setMenu(null);
               }}
               onClosed={() => setEmojiPickerMounted(false)}
               onSelect={handleEmojiPicked}

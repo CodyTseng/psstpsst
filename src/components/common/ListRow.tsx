@@ -111,7 +111,7 @@ type Props = Pick<
    * `inline` = compact metadata aligned with surrounding text;
    * `search` = the shared three-column search layout. */
   variant?: Variant;
-  /** Compact single-line list rows, or content-height inline metadata with expanded hit slop. */
+  /** Compact grouped actions and single-line list rows, or content-height inline metadata with expanded hit slop. */
   compact?: boolean;
   /** Inset the highlight to follow the shared surface's radius. */
   feedbackSurfaceRadius?: number;
@@ -206,7 +206,8 @@ export function ListRow({
   const hasTwoLineContent = (hasSubtitle && !inlineSubtitle) || hasBelowValue;
   const multilineValue = hasTrailingValue && valueMultiline;
   const multilineContent = multilineValue || (hasSubtitle && !inlineSubtitle && subtitleMultiline);
-  const flexibleHeight = multilineContent || iconWidth !== undefined;
+  const compactGroup = grouped && compact;
+  const flexibleHeight = multilineContent || iconWidth !== undefined || compactGroup;
   // Column preservation only applies when title and value compete side by side.
   // A single text stack must yield to its trailing accessory so long labels,
   // subtitles, and identifiers stay inside the row.
@@ -218,11 +219,13 @@ export function ListRow({
   const isEmbedded = !grouped && variant === 'embedded';
   const isInline = !grouped && variant === 'inline';
   const compactInline = isInline && compact;
-  const rowHeight = compactInline
-    ? spacing.xl
-    : isInline || (variant === 'list' && compact)
-      ? uiDensity.listRowCompactHeight
-      : ROW_HEIGHT;
+  const rowHeight = compactGroup
+    ? spacing['3xl']
+    : compactInline
+      ? spacing.xl
+      : isInline || (variant === 'list' && compact)
+        ? uiDensity.listRowCompactHeight
+        : ROW_HEIGHT;
   const rowRadius = isCard || isPlain || isInline ? radius.lg : 0;
   const rowPadding = isInline ? spacing.sm : isPlain ? PLAIN_PADDING_H : ROW_PADDING_H;
   const titleText = (

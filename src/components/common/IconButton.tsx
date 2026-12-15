@@ -53,6 +53,7 @@ type Props = {
   /** For positioning (absolute floats) — not for restyling the circle. */
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
+  accessibilityState?: PressableProps['accessibilityState'];
 };
 
 /**
@@ -93,6 +94,7 @@ export function IconButton({
   hitSlop,
   style,
   accessibilityLabel,
+  accessibilityState,
 }: Props) {
   const c = useThemeColors();
   const buttonFeedbackInset = useContext(ButtonGroupFeedbackContext);
@@ -159,6 +161,8 @@ export function IconButton({
       hitSlop={hitSlop}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={accessibilityState}
+      aria-pressed={IS_ELECTRON ? accessibilityState?.selected : undefined}
       style={({ pressed }) => [
         {
           width,

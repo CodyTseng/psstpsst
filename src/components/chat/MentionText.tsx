@@ -15,7 +15,7 @@ type Props = {
  * An inline `nostr:` mention rendered as the user's display name, prefixed with
  * `@`, underlined, and tappable to open their profile. A nested `<Text>` so it
  * flows inside the message body's `AppText`. Name resolution is shared with the
- * name card via `useDisplayName`, so list bubble and lifted long-press copy match.
+ * name card via `useDisplayName`.
  */
 export function MentionText({ pubkey, color }: Props) {
   const { name } = useDisplayName(pubkey);

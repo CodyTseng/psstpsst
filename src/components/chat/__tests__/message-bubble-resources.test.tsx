@@ -295,7 +295,7 @@ it.each(
   },
 );
 
-it('captures the original row constraints for a lifted attachment copy', () => {
+it('opens attachment actions without waiting for any layout or window measurement', () => {
   const onLongPress = jest.fn();
   let renderer!: ReactTestRenderer;
   try {
@@ -314,23 +314,12 @@ it('captures the original row constraints for a lifted attachment copy', () => {
         />,
       );
     });
-    const row = renderer.root.findAllByType(View).find((node) => !!node.props.onLayout)!;
-    act(() => {
-      row.props.onLayout({ nativeEvent: { layout: { width: 390 } } });
-    });
-    const sourceLayout = renderer.root.findByType(BubbleBody).props.layout;
-    for (const node of renderer.root.findAll((node) =>
-      jest.isMockFunction(node.instance?.measureInWindow),
-    )) {
-      node.instance.measureInWindow.mockImplementation((callback: Function) =>
-        callback(0, 0, 284, 200),
-      );
-    }
     act(() => {
       mockLongPressHandlers.onStart();
     });
     expect(onLongPress).toHaveBeenCalledTimes(1);
-    expect(onLongPress.mock.calls[0][0].layout).toBe(sourceLayout);
+    expect(onLongPress).toHaveBeenCalledWith();
+    expect(impact).toHaveBeenCalledWith('medium');
   } finally {
     act(() => renderer?.unmount());
   }

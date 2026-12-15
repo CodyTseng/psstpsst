@@ -1,6 +1,5 @@
 import { ForbiddenCircle as Ban } from '@solar-icons/react-native/category/ui/Linear/ForbiddenCircle';
 import { UserPlusRounded as UserPlus } from '@solar-icons/react-native/category/users/Linear/UserPlusRounded';
-import type { Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
@@ -10,7 +9,6 @@ import { contentWidth, iconSize, spacing, uiDensity, useThemeColors } from '@/th
 export const contactPromptMinHeight = uiDensity.button.md.height + spacing.xs * 2;
 
 type Props = {
-  ref?: Ref<View>;
   /** Position above the timeline when rendered inside a conversation. */
   top?: number;
   onLayout?: (event: LayoutChangeEvent) => void;
@@ -19,17 +17,12 @@ type Props = {
 };
 
 /** Contact actions for a 1:1 thread whose counterparty is not saved yet. */
-export function ChatContactPrompt({ ref, top, onLayout, onAdd, onBlock }: Props) {
+export function ChatContactPrompt({ top, onLayout, onAdd, onBlock }: Props) {
   const { t } = useTranslation();
   const c = useThemeColors();
 
   return (
-    <View
-      ref={ref}
-      collapsable={false}
-      onLayout={onLayout}
-      style={top === undefined ? undefined : [styles.overlay, { top }]}
-    >
+    <View onLayout={onLayout} style={top === undefined ? undefined : [styles.overlay, { top }]}>
       <View style={styles.row}>
         <View style={styles.action}>
           <AppButton

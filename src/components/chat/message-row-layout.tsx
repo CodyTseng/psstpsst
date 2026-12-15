@@ -1,12 +1,4 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  useState,
-  type ReactNode,
-  type Ref,
-} from 'react';
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import {
   ImageVisibilityStoreContext,
@@ -48,13 +40,11 @@ export function messageBodyLayout(
 
 /** Measure the conversation pane once, rather than measuring every virtualized row. */
 export function MessageLayoutViewport({
-  ref,
   children,
   imageVisibility = null,
   onCellFrame = null,
   timedCellFramesOnly = false,
 }: {
-  ref?: Ref<View>;
   children: ReactNode;
   imageVisibility?: ImageVisibilityStore | null;
   onCellFrame?: CellFrameReporter | null;
@@ -72,12 +62,7 @@ export function MessageLayoutViewport({
     [onCellFrame, timedCellFramesOnly],
   );
   return (
-    <View
-      ref={ref}
-      collapsable={ref ? false : undefined}
-      style={{ flex: 1 }}
-      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-    >
+    <View style={{ flex: 1 }} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
       <MessageViewportWidth.Provider value={width}>
         <MessageCellFrameContext value={frameReporter}>
           <ImageVisibilityStoreContext value={imageVisibility}>

@@ -174,29 +174,6 @@ describe('pending attachment transfer controls', () => {
     });
   }
 
-  it('retains the original card width when rendering a lifted pending copy', () => {
-    act(() => {
-      renderer = create(
-        <PendingAttachmentBubble
-          pending={{ ...BASE, mime: 'application/pdf', status: 'paused' }}
-          onStop={onStop}
-          onRetry={onRetry}
-          onCancel={onCancel}
-          lifted
-          layout={{ quoteMaxWidth: 204, attachmentMaxWidth: 204 }}
-        />,
-      );
-    });
-    const row = renderer!.root.findAllByType(View).find((node) => !!node.props.onLayout)!;
-    act(() => {
-      row.props.onLayout({ nativeEvent: { layout: { width: 204 } } });
-    });
-    const card = renderer!.root
-      .findAllByType(InteractivePressable)
-      .find((node) => node.props.accessibilityLabel === 'common.resume')!;
-    expect(StyleSheet.flatten(card.props.style).width).toBe(204);
-  });
-
   it.each(['image/png', 'video/mp4', 'application/pdf', 'audio/mp4'])(
     'reserves cancellation space for a quoted %s in a narrow pane',
     (mime) => {

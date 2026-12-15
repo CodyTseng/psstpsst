@@ -74,17 +74,8 @@ type Props = {
   layout?: MessageBodyLayout;
   attachment?: FileAttachmentMeta | null;
   attachmentSenderPubkey?: string;
-  /** Hide the in-bubble timestamp + delivery glyph. Used by the long-press
-   * `MessageActionMenu` for a **clipped** lifted copy — a truncated preview that
-   * fades out before its end has no business showing a (cut-off) send time. */
+  /** Hide the in-bubble timestamp and delivery glyph. */
   hideMeta?: boolean;
-  /** Square off the top / bottom corners. The long-press lifted copy sets these
-   * on the edge it **clips** so the cut reads as a flat slice of the bubble, not
-   * the bubble's own rounded corner peeking into the fade. */
-  squareTop?: boolean;
-  squareBottom?: boolean;
-  /** This message's conversation key — lets an image attachment open the
-   * swipeable conversation media pager (absent on the lifted long-press copy). */
   conversationKey?: string;
   proximity?: boolean;
   /** Auto-load trusted content, silently hold during transitions, or require
@@ -94,8 +85,6 @@ type Props = {
   onPressReply?: () => void;
   /** Tap the meta row → open the per-relay delivery sheet (own messages). */
   onShowDelivery?: () => void;
-  /** The parent provides the source body width when row constraints are unavailable. */
-  liftedCopy?: boolean;
   /** Cache-warmed pure render model; omitted callers reuse the same id cache. */
   presentation?: PreparedMessagePresentation;
 };
@@ -119,10 +108,7 @@ type InlineMessageSegment = Exclude<MessageSegment, { type: 'event' }>;
 /**
  * The visual core of a message bubble — the coloured rounded card with its
  * (optional) quoted reply, body (text or attachment), and the in-bubble
- * timestamp + delivery glyph. Shared by `MessageBubble` (in the list, wrapped in
- * the swipe/long-press gestures) and by the long-press `MessageActionMenu`
- * (the lifted copy floated over the blurred backdrop), so the lifted bubble is
- * pixel-identical to the one in the list — including live delivery status.
+ * timestamp + delivery glyph.
  */
 function BubbleBodyBase({
   content,
@@ -137,14 +123,11 @@ function BubbleBodyBase({
   attachment,
   attachmentSenderPubkey,
   hideMeta,
-  squareTop,
-  squareBottom,
   conversationKey,
   proximity = false,
   remoteContentMode: conversationMode = 'hold',
   onPressReply,
   onShowDelivery,
-  liftedCopy = false,
   presentation: preparedPresentation,
   liveDelivery,
 }: BubbleBodyBaseProps) {
@@ -215,7 +198,6 @@ function BubbleBodyBase({
   const compactText = useCompactMessageText(
     plainText &&
       !hideMeta &&
-      !liftedCopy &&
       !replyTo &&
       !attachment &&
       !contentBlocks &&
@@ -311,8 +293,6 @@ function BubbleBodyBase({
     options: {
       showReply: boolean;
       showMeta: boolean;
-      squareTop?: boolean;
-      squareBottom?: boolean;
     },
   ) {
     return (
@@ -324,12 +304,7 @@ function BubbleBodyBase({
           backgroundColor: bubbleBg,
           paddingVertical: BUBBLE_PADDING_VERTICAL,
           paddingHorizontal: BUBBLE_PADDING_HORIZONTAL,
-          // A clipped lifted copy squares the cut edge so the slice is flat — the
-          // bubble's own rounded corner must not peek into the fade.
-          borderTopStartRadius: options.squareTop ? 0 : radius.lg,
-          borderTopEndRadius: options.squareTop ? 0 : radius.lg,
-          borderBottomStartRadius: options.squareBottom ? 0 : radius.lg,
-          borderBottomEndRadius: options.squareBottom ? 0 : radius.lg,
+          borderRadius: radius.lg,
           // Quote-to-text gap: 4 (tighter than the 6px block-stacking gap used
           // when prose mixes with reference/media cards) — 6 read too distant.
           gap: 4,
@@ -522,7 +497,7 @@ function BubbleBodyBase({
             contentPreview={replyTo.contentPreview}
             onPress={onPressReply}
             style={{
-              maxWidth: layout?.quoteMaxWidth ?? (liftedCopy ? '100%' : BUBBLE_MAX_WIDTH),
+              maxWidth: layout?.quoteMaxWidth ?? BUBBLE_MAX_WIDTH,
               alignSelf: isSelf ? 'flex-end' : 'flex-start',
             }}
           />
@@ -598,7 +573,7 @@ function BubbleBodyBase({
             contentPreview={replyTo.contentPreview}
             onPress={onPressReply}
             style={{
-              maxWidth: layout?.quoteMaxWidth ?? (liftedCopy ? '100%' : BUBBLE_MAX_WIDTH),
+              maxWidth: layout?.quoteMaxWidth ?? BUBBLE_MAX_WIDTH,
               alignSelf: isSelf ? 'flex-end' : 'flex-start',
             }}
           />
@@ -649,7 +624,7 @@ function BubbleBodyBase({
             contentPreview={replyTo.contentPreview}
             onPress={onPressReply}
             style={{
-              maxWidth: layout?.quoteMaxWidth ?? (liftedCopy ? '100%' : BUBBLE_MAX_WIDTH),
+              maxWidth: layout?.quoteMaxWidth ?? BUBBLE_MAX_WIDTH,
               alignSelf: isSelf ? 'flex-end' : 'flex-start',
             }}
           />
@@ -703,10 +678,7 @@ function BubbleBodyBase({
           backgroundColor: bubbleBg,
           paddingVertical: BUBBLE_PADDING_VERTICAL,
           paddingHorizontal: BUBBLE_PADDING_HORIZONTAL,
-          borderTopStartRadius: squareTop ? 0 : radius.lg,
-          borderTopEndRadius: squareTop ? 0 : radius.lg,
-          borderBottomStartRadius: squareBottom ? 0 : radius.lg,
-          borderBottomEndRadius: squareBottom ? 0 : radius.lg,
+          borderRadius: radius.lg,
           gap: spacing.sm,
         }}
       >
@@ -773,10 +745,7 @@ function BubbleBodyBase({
           backgroundColor: bubbleBg,
           paddingVertical: BUBBLE_PADDING_VERTICAL,
           paddingHorizontal: BUBBLE_PADDING_HORIZONTAL,
-          borderTopStartRadius: squareTop ? 0 : radius.lg,
-          borderTopEndRadius: squareTop ? 0 : radius.lg,
-          borderBottomStartRadius: squareBottom ? 0 : radius.lg,
-          borderBottomEndRadius: squareBottom ? 0 : radius.lg,
+          borderRadius: radius.lg,
           gap: 6,
         }}
       >
@@ -835,8 +804,6 @@ function BubbleBodyBase({
   return renderTextBubble(segments as InlineMessageSegment[], {
     showReply: true,
     showMeta: !hideMeta,
-    squareTop,
-    squareBottom,
   });
 }
 
@@ -854,12 +821,9 @@ function areBubbleBodyPropsEqual(a: Props, b: Props): boolean {
     a.attachment === b.attachment &&
     a.attachmentSenderPubkey === b.attachmentSenderPubkey &&
     a.hideMeta === b.hideMeta &&
-    a.squareTop === b.squareTop &&
-    a.squareBottom === b.squareBottom &&
     a.conversationKey === b.conversationKey &&
     a.proximity === b.proximity &&
     a.remoteContentMode === b.remoteContentMode &&
-    a.liftedCopy === b.liftedCopy &&
     a.layout?.quoteMaxWidth === b.layout?.quoteMaxWidth &&
     a.layout?.attachmentMaxWidth === b.layout?.attachmentMaxWidth &&
     a.presentation === b.presentation &&

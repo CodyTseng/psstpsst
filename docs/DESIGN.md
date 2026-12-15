@@ -84,9 +84,10 @@ decoration. Reserve expressive media and emoji for user content.
 - Use equal-width action slots and fixed selection-indicator slots. Preserve
   control and content geometry as loading, selection, and feedback change.
 - Keep chat reactions directly below the bubble at the same logical edge.
-  Tap a highlighted reaction chip below the message to withdraw your reaction.
-  The quick and full emoji pickers add reactions. Picking the same emoji again
-  in either picker leaves the existing reaction in place.
+  Tap a reaction chip or quick reaction to add it or withdraw your own reaction.
+  Mark selected quick reactions with a small dot below the emoji using the
+  exact theme accent. Keep the glyph and tap target in place. The full emoji
+  picker only adds reactions and ignores repeat selections.
   Keep sender, reply, and delivery metadata legible without shifting bubble
   geometry. Fit wrapped plain text bubbles to their widest laid-out line,
   including any timestamp space, without adding a line break. Settle the width
@@ -116,7 +117,7 @@ Liquid Glass on supported iOS versions. On Android and Electron, use a smooth,
 opaque neutral fill and a thin single-color border from the first visible frame.
 Apply the material once to
 the shared contour of form fields, searches, toolbar actions, the bottom tab
-bar, segmented tracks, the chat composer, menus, quick reactions, tappable
+bar, segmented tracks, the chat composer, menus, desktop quick reactions, tappable
 incoming-message banners, and bottom toasts. Use the
 native switch on iOS and a floating track on
 Android and Electron. Give
@@ -484,20 +485,20 @@ loading so actions and metadata stay accessible.
   iOS use regular Liquid Glass where supported, with the opaque theme surface
   as fallback.
   Fit the menu inside the safe viewport and allow long menus to scroll.
-- Use floating material for the quick reaction bar and match the four-unit
+- On Electron, use floating material for the quick reaction bar and match the four-unit
   clearance between the menu edge and its highlight. Include the grouped
   button feedback inset in that clearance. Match the gap between buttons to
   the bar's container padding. Keep equal button and icon sizes
   on Android and Electron. Fit the bar inside the safe viewport and use a
   filled ellipsis glyph for More.
-  On Electron, keep both surfaces clear of the right-click point and stack
+  Keep both surfaces clear of the right-click point and stack
   them with a small gap when space allows. Scroll the action panel when room
   is limited.
-  On touch, place the message action panel and quick reactions in separate
-  bounds. Keep the message preview aligned to the original bubble. Try both
-  sides and use the optional top gutter before clipping the preview. Scroll
-  the action panel when the full menu exceeds the safe viewport. On Android,
-  keep both controls above the open keyboard without dismissing it.
+- On iOS and Android, long-pressing a message opens a handle-only bottom sheet.
+  Dismiss the keyboard. Spread quick reactions evenly across a fixed row on the
+  sheet background, without a separate capsule or shadow. Keep the scrollable
+  commands in a compact list group and destructive actions in their own group.
+  Leave the original message in the timeline without a floating preview.
 - Inline filters preserve their task and selection context.
   Exclude fading, non-interactive surfaces from keyboard navigation and
   assistive technology.

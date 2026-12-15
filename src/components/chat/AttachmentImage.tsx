@@ -32,8 +32,7 @@ type Props = {
   isSelf?: boolean;
   overlay?: React.ReactNode;
   /** This message's conversation + id + time. When present, tapping opens the
-   * swipeable conversation media pager anchored/focused here; absent (e.g. the
-   * long-press lifted copy), it falls back to the single-image lightbox. */
+   * swipeable conversation media pager here. Otherwise use the single-image lightbox. */
   conversationKey?: string;
   messageId?: string;
   orderAt?: number;
