@@ -15,7 +15,8 @@ export async function scanQrFromLibrary(
   });
   if (result.canceled) return;
   const barcodes = await scanFromURLAsync(result.assets[0].uri, ['qr']).catch(() => []);
-  const data = barcodes.find((barcode) => barcode.data.trim())?.data;
+  // iOS can detect a binary QR code without returning a text payload.
+  const data = barcodes.find((barcode) => barcode.data?.trim())?.data;
   if (data) onScanned(data);
   else await platform.confirmationDialog.notify(noCode);
 }

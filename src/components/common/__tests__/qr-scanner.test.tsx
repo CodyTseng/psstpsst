@@ -17,6 +17,8 @@ jest.mock('react-native', () => {
   };
   return Object.defineProperties({}, descriptors);
 });
+// Expo's web transform imports Modal directly, bypassing the React Native mock.
+jest.mock('react-native-web/dist/exports/Modal', () => jest.requireMock('react-native').Modal);
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 jest.mock('react-native-reanimated', () => ({ useReducedMotion: () => false }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
@@ -60,24 +62,41 @@ jest.mock('../scanner-close-button', () => ({ ScannerCloseButton: () => null }))
 
 afterEach(() => jest.restoreAllMocks());
 
-it('skips cancelled photos, preserves QR data and reports an unreadable code once', async () => {
-  const scanned = jest.fn();
+describe('scanQrFromLibrary', () => {
   const noCode = { title: 'No code', okLabel: 'OK' };
-  mockPick
-    .mockResolvedValueOnce({ canceled: true })
-    .mockResolvedValue({ canceled: false, assets: [{ uri: 'photo' }] });
-  await scanQrFromLibrary(scanned, noCode);
-  expect(mockRead).not.toHaveBeenCalled();
-  mockRead.mockResolvedValueOnce([{ data: ' ' }, { data: ' raw ' }]);
-  await scanQrFromLibrary(scanned, noCode);
-  expect(mockRead).toHaveBeenCalledWith('photo', ['qr']);
-  expect(scanned).toHaveBeenCalledWith(' raw ');
-  expect(mockNotify).not.toHaveBeenCalled();
-  mockRead.mockRejectedValueOnce(new Error('Unreadable'));
-  await scanQrFromLibrary(scanned, noCode);
-  expect(scanned).toHaveBeenCalledTimes(1);
-  expect(mockNotify).toHaveBeenCalledTimes(1);
-  expect(mockNotify).toHaveBeenCalledWith(noCode);
+  const scanned = jest.fn();
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockPick.mockResolvedValue({ canceled: false, assets: [{ uri: 'photo' }] });
+  });
+
+  it('skips cancelled photos', async () => {
+    mockPick.mockResolvedValueOnce({ canceled: true });
+    await scanQrFromLibrary(scanned, noCode);
+    expect(mockRead).not.toHaveBeenCalled();
+    expect(mockNotify).not.toHaveBeenCalled();
+  });
+
+  it('skips binary and blank codes and preserves the first text payload', async () => {
+    mockRead.mockResolvedValueOnce([{ type: 'qr' }, { data: ' ' }, { data: ' raw ' }]);
+    await scanQrFromLibrary(scanned, noCode);
+    expect(mockRead).toHaveBeenCalledWith('photo', ['qr']);
+    expect(scanned).toHaveBeenCalledTimes(1);
+    expect(scanned).toHaveBeenCalledWith(' raw ');
+    expect(mockNotify).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['binary code', () => Promise.resolve([{ type: 'qr' }])],
+    ['decoder error', () => Promise.reject(new Error('Unreadable'))],
+  ] as const)('shows the no-code notice once for a %s', async (_, decode) => {
+    mockRead.mockImplementationOnce(decode);
+    await scanQrFromLibrary(scanned, noCode);
+    expect(scanned).not.toHaveBeenCalled();
+    expect(mockNotify).toHaveBeenCalledTimes(1);
+    expect(mockNotify).toHaveBeenCalledWith(noCode);
+  });
 });
 
 it('excludes the scanner surface from window dragging every time it opens', async () => {
