@@ -177,7 +177,7 @@
     "licenses:refresh": "node scripts/generate-licenses.mjs --refresh",
     "licenses:check": "node scripts/generate-licenses.mjs --check",
     "licenses:test": "node --test scripts/licenses/*.test.mjs",
-    "test:notification-extension": "node --test scripts/notification-extension/processor.test.mjs",
+    "test:notification-extension": "node --test scripts/notification-extension/*.test.mjs",
     "napplet:prelude": "node scripts/generate-napplet-prelude.mjs && node scripts/generate-napp-helpers.mjs",
     "test:napplet-browser": "node --test scripts/napplet-browser.test.mjs scripts/page-appearance.test.mjs scripts/napp-streams.test.mjs",
     "test:local-relay": "node --test scripts/local-relay.test.mjs scripts/local-relay-ios.test.mjs",

@@ -101,16 +101,12 @@ JavaScript-only updates cannot add the extension or shared-storage capabilities.
 
 Enable Push Notifications on the main App IDs, register each notification App
 Group, and provision both extension IDs (`chat.psstpsst.app.notifications` and
-`chat.psstpsst.app.dev.notifications`). The extension requires Apple's approved
+`chat.psstpsst.app.dev.notifications`). The config plugin enables
 [`com.apple.developer.usernotifications.filtering`](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.usernotifications.filtering)
-capability for reliable local alert suppression. Its entitlement declaration is
-**temporarily disabled while Apple approval is pending**, allowing signed-device
-integration testing without filtering. Find `TODO(APNS_FILTERING_APPROVAL)` in
-`plugins/with-notification-extension.js` to restore it after approval for each
-extension App ID. Regenerate provisioning profiles and rerun prebuild for both
-app variants, then inspect the actual signed entitlements before testing filtering.
-Until restored, duplicate, muted and other suppressed events may still produce
-a generic system alert even though local processing decides not to notify.
+only on the notification service extension. Enable Notification Filtering for
+both extension App IDs and refresh any provisioning profiles that lack it.
+Rerun prebuild for each variant and verify the signed extension has the
+entitlement set to `true` before testing alert suppression on a device.
 
 Errors, unavailable keys, incompatible schema and an exhausted execution window
 return empty content. Complete suppression depends on the approved entitlement
@@ -130,8 +126,7 @@ The Communication Notifications entitlement is configured only on the containing
 main app target, following Apple's sample. The extension provides intent-based
 content without declaring that entitlement. `INSendMessageIntent` activity metadata
 is configured for both. Enable Communication Notifications on the main App ID
-and refresh its provisioning profile; filtering remains separately gated on
-Apple's approval.
+and refresh its provisioning profile.
 
 Run `npm run test:notification-extension` for real encrypted-event/database tests.
 On macOS it also compiles the shipping Swift bridge and runs the same processor

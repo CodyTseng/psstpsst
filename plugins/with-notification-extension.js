@@ -41,12 +41,7 @@ module.exports = function withNotificationExtension(config) {
   const extensionEntitlements = {
     'com.apple.security.application-groups': [appGroup],
     'keychain-access-groups': [keychainGroup],
-    // TODO(APNS_FILTERING_APPROVAL): Temporarily disabled so device builds can
-    // be signed while Apple's Notification (NSE) Filtering approval is pending.
-    // After approval for each extension App ID, uncomment the entitlement below,
-    // regenerate provisioning profiles, and rerun prebuild for both app variants.
-    // Without it, local suppression cannot guarantee that no system alert appears.
-    // 'com.apple.developer.usernotifications.filtering': true,
+    'com.apple.developer.usernotifications.filtering': true,
   };
   config = withEntitlementsPlist(config, (mod) => {
     // Communication Notifications belongs to the containing app target.

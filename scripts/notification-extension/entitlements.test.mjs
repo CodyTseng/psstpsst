@@ -13,6 +13,26 @@ const videoOptions = appConfig.plugins.find((plugin) => plugin[0] === 'expo-vide
 const projectRoot = fileURLToPath(new URL('../../', import.meta.url));
 
 for (const { id } of Object.values(identities)) {
+  test(`${id}: enables notification filtering only on the service extension`, async () => {
+    const config = withNotificationExtension({
+      name: 'PsstPsst',
+      slug: 'psstpsst',
+      ios: { bundleIdentifier: id },
+    });
+    const result = await compileModsAsync(config, {
+      projectRoot,
+      platforms: ['ios'],
+      introspect: true,
+      ignoreExistingNativeFiles: true,
+    });
+    const filtering = 'com.apple.developer.usernotifications.filtering';
+    const extension = result.extra.eas.build.experimental.ios.appExtensions.find(
+      (entry) => entry.bundleIdentifier === `${id}.notifications`,
+    );
+    assert.equal(extension.entitlements[filtering], true);
+    assert.equal(result._internal.modResults.ios.entitlements[filtering], undefined);
+  });
+
   test(`${id}: removes unused background modes while preserving remote notifications`, async () => {
     const config = {
       name: 'PsstPsst',
