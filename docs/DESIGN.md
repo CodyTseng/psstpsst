@@ -158,7 +158,7 @@ Quotes, command suggestions, and extra lines expand the composer without
 extending the fade.
 On Android, use one live blur layer per floating edge and taper its opacity
 with a gradient mask. Sample the opaque page background and scrolling content
-from a blur target outside the floating chrome.
+from a blur target outside the floating chrome. Keep the blur noise-free.
 Keep individual control material within its contour. Compare
 the visible outer edges of bordered controls, including the stroke, when
 aligning them with the page gutter. Use the opaque theme surface when

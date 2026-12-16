@@ -329,7 +329,6 @@ describe('Button feedback', () => {
   it('draws opaque outlined Android controls even inside a backdrop target', () => {
     const android = jest.replaceProperty(platformFlags, 'IS_ANDROID', true);
     const electron = jest.replaceProperty(platformFlags, 'IS_ELECTRON', false);
-    const hairline = jest.spyOn(StyleSheet, 'hairlineWidth', 'get').mockReturnValue(0.5);
     const target = { current: null };
     try {
       act(() => {
@@ -351,9 +350,11 @@ describe('Button feedback', () => {
         borderWidth: 1,
       });
       expect(accent).toMatchObject({ backgroundColor: lightPalette.accent, borderWidth: 1 });
-      expect(solid).toMatchObject({ borderColor: lightPalette.border, borderWidth: 0.5 });
+      expect(solid).toMatchObject({
+        borderColor: lightPalette.border,
+        borderWidth: StyleSheet.hairlineWidth,
+      });
     } finally {
-      hairline.mockRestore();
       electron.restore();
       android.restore();
     }

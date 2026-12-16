@@ -1,6 +1,8 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { StyleSheet, View } from 'react-native';
 
+import { IS_ANDROID, IS_ELECTRON } from '@/lib/platform';
+
 import { AppButton } from '../AppButton';
 import { AppText } from '../AppText';
 import { FloatingMaterial, GlassSurface } from '../FloatingMaterial';
@@ -107,7 +109,7 @@ describe('AppButton layout', () => {
   );
 
   it.each(['primary', 'danger'] as const)(
-    'retains the %s glass and tint while disabled or loading',
+    'retains the %s material and tint while disabled or loading',
     async (variant) => {
       const fill = variant === 'primary' ? lightPalette.accent : lightPalette.dangerSoft;
       const button = (state: 'enabled' | 'disabled' | 'loading') => (
@@ -122,13 +124,23 @@ describe('AppButton layout', () => {
       await act(async () => {
         renderer = create(button('enabled'));
       });
-      const surface = renderer!.root.findByType(GlassSurface);
+      const custom = IS_ANDROID || IS_ELECTRON;
+      const surface = renderer!.root.findByType(custom ? FloatingMaterial : GlassSurface);
       for (const state of ['disabled', 'loading'] as const) {
         await act(async () => {
           renderer!.update(button(state));
         });
         const pressable = renderer!.root.findByType(InteractivePressable);
         expect(pressable.props.disabled).toBe(true);
+        if (custom) {
+          expect(renderer!.root.findByType(FloatingMaterial)).toBe(surface);
+          expect(surface.props).toMatchObject({
+            fillColor: fill,
+            solid: true,
+            cornerRadius: radius.full,
+          });
+          continue;
+        }
         expect(pressable.props.style({ pressed: false })).toMatchObject({
           backgroundColor: 'transparent',
           opacity: 1,
@@ -173,7 +185,11 @@ describe('AppButton layout', () => {
       borderRadius: radius.full,
       backgroundColor: lightPalette.accent,
     });
-    expect(renderer!.root.findAllByType(FloatingMaterial)).toHaveLength(0);
+    if (IS_ANDROID || IS_ELECTRON) {
+      expect(renderer!.root.findByType(FloatingMaterial).props.fillColor).toBe(lightPalette.accent);
+    } else {
+      expect(renderer!.root.findAllByType(FloatingMaterial)).toHaveLength(0);
+    }
 
     act(() => {
       renderer!.update(<AppButton label="Save" variant="floating" onPress={onPress} />);
