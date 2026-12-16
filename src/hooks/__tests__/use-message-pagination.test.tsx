@@ -229,6 +229,28 @@ describe('chat cursor pagination', () => {
     expect(queries.filter((query) => query.includes('"rumor"'))).toHaveLength(databaseReads);
   });
 
+  it('reuses unchanged reactions on older pages and refreshes them after deletion', async () => {
+    // Put the reaction outside the initial live query, in the next cursor batch.
+    sqlite.exec("UPDATE messages SET kind=7, content='+', reply_to_id='350' WHERE id='355'");
+    for (let page = 0; page < 3; page++) await act(async () => result.loadOlder());
+    const reactions = result.reactionsByMessageId['350'];
+    expect(reactions).toMatchObject([{ emoji: '👍', count: 1 }]);
+    await act(async () => result.loadOlder());
+    expect(result.reactionsByMessageId['350']).toBe(reactions);
+    sqlite.exec("UPDATE messages SET deleted=1 WHERE id='355'");
+    await act(async () => emitMessageDeletion('account', 'conversation', '355'));
+    expect(result.reactionsByMessageId['350']).toBeUndefined();
+  });
+
+  it('stops paging once the final buffered page is released', async () => {
+    for (let page = 0; page < 23 && result.hasMore; page++) {
+      await act(async () => result.loadOlder());
+    }
+    expect(result.messages).toHaveLength(421);
+    expect(result.hasMore).toBe(false);
+    expect(result.bubbleMessages).toHaveLength(420);
+  });
+
   it('removes a deleted message from retained history after the live tail refreshes', async () => {
     await act(async () => result.loadOlder());
     const older = result.bubbleMessages[0].id;
@@ -322,23 +344,31 @@ describe('chat cursor pagination', () => {
     expect(queries.filter((query) => query.includes('"rumor"'))).toHaveLength(0);
   });
 
-  it('retains the reading window across a burst larger than the live tail', async () => {
-    await act(async () => result.loadOlder());
-    const retainedIds = new Set(result!.messages.map((message) => message.id));
-    const insert = sqlite.prepare(
-      'INSERT INTO messages (account_pubkey, id, conversation_key, sender_pubkey, kind, content, created_at, order_at, reply_to_id, subject, tags, rumor, delivery_status, delivery_error, source_relays, deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, NULL, NULL, NULL, 0)',
-    );
-    for (let i = 421; i <= 500; i++) {
-      insert.run('account', String(i), 'conversation', 'peer', 14, 'new', 1001, i, '[]', '{}');
-    }
-    await act(async () => notifyMessagesChanged());
+  it.each([21, 80])(
+    'keeps rows ordered and unique after a burst of %i, deletion and further paging',
+    async (size) => {
+      await act(async () => result.loadOlder());
+      const first = Number(result.bubbleMessages[0].id);
+      const last = 420 + size;
+      const insert = sqlite.prepare(
+        'INSERT INTO messages (account_pubkey, id, conversation_key, sender_pubkey, kind, content, created_at, order_at, reply_to_id, subject, tags, rumor, delivery_status, delivery_error, source_relays, deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, NULL, NULL, NULL, 0)',
+      );
+      for (let i = 421; i <= last; i++) {
+        insert.run('account', String(i), 'conversation', 'peer', 14, 'new', 1001, i, '[]', '{}');
+      }
+      await act(async () => notifyMessagesChanged());
 
-    for (const id of retainedIds) {
-      expect(result!.messages.some((message) => message.id === id)).toBe(true);
-    }
-    for (let id = 421; id <= 500; id++) {
-      expect(result!.messages.some((message) => message.id === String(id))).toBe(true);
-    }
-    expect(result!.messages.at(-1)?.id).toBe('500');
-  });
+      const ids = () => result.bubbleMessages.map((row) => Number(row.id));
+      const expected = Array.from({ length: last - first + 1 }, (_, i) => first + i);
+      expect(ids()).toEqual(expected);
+      sqlite.prepare('UPDATE messages SET deleted = 1 WHERE id = ?').run(String(last));
+      await act(async () => {
+        emitMessageDeletion('account', 'conversation', String(last));
+        await notifyMessagesChanged();
+      });
+      expect(ids()).toEqual(expected.slice(0, -1));
+      await act(async () => result.loadOlder());
+      expect(ids()).toEqual(Array.from({ length: last - first + 20 }, (_, i) => first - 20 + i));
+    },
+  );
 });

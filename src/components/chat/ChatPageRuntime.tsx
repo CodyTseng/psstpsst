@@ -192,6 +192,7 @@ import {
 } from '@/lib/conversation/capabilities';
 
 const BASE_ATTACHMENT_SOURCES = conversationAttachmentSources(false);
+const EMPTY_MESSAGE_IDS: ReadonlySet<string> = new Set();
 
 type MessageRow = typeof messagesSchema.$inferSelect;
 
@@ -1139,17 +1140,19 @@ function ChatPageContent({
       focusAnchor({ id: routeFocusId, orderAt });
     }
   }, [routeFocusId, routeFocusRequestId, params.focusOrderAt, params.focusAt, focusAnchor]);
-  const loadedMessageIds = useMemo(
-    () => new Set(messages.map((message) => message.id)),
-    [messages],
-  );
-
   // Optimistic text bubbles: rendered the instant Send is tapped, before the
   // rumor is written to the DB and round-tripped through the live query — so a
   // sent message appears immediately. The optimistic row uses the deterministic
   // rumor id from the start, so the DB handoff preserves the FlatList key and
   // cannot restart the in-progress scroll-to-tail animation.
   const [optimistic, setOptimistic] = useState<MessageRow[]>([]);
+  const inFlight = useInFlightAttachmentsFor(accountPubkey ?? '', conversationKey);
+  // Only pending sends need to reconcile local placeholders against stored IDs.
+  const needsMessageIds = optimistic.length > 0 || inFlight.some((item) => item.status === 'sent');
+  const loadedMessageIds = useMemo(
+    () => (needsMessageIds ? new Set(messages.map((message) => message.id)) : EMPTY_MESSAGE_IDS),
+    [messages, needsMessageIds],
+  );
   // Storage may publish the same ID before its first list cell mounts.
   const composerSendEntrance = useRef<string | null>(null);
 
@@ -1193,7 +1196,6 @@ function ChatPageContent({
     setOptimistic([]);
   }, [conversationKey]);
 
-  const inFlight = useInFlightAttachmentsFor(accountPubkey ?? '', conversationKey);
   const enqueuePending = usePendingAttachmentsStore((s) => s.enqueue);
   const removeOnePending = usePendingAttachmentsStore((s) => s.removeOne);
   const markSendingPending = usePendingAttachmentsStore((s) => s.markSending);
@@ -1298,8 +1300,6 @@ function ChatPageContent({
     setDetailRumorId(null);
     setDetailTimedId(null);
   }, [expiredDetail]);
-
-  const messageIds = loadedMessageIds;
 
   useEffect(() => {
     if (
@@ -1494,9 +1494,9 @@ function ChatPageContent({
     if (pendingCopyAttachment && 'localUri' in pendingCopyAttachment) {
       retained.add(pendingCopyAttachment.tempId);
     }
-    reconcileRenderedPendingAttachments(inFlight, messageIds, retained, removeOnePending);
+    reconcileRenderedPendingAttachments(inFlight, loadedMessageIds, retained, removeOnePending);
   }, [
-    messageIds,
+    loadedMessageIds,
     inFlight,
     pendingMenuTarget,
     pendingCopyAttachment,

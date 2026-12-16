@@ -77,6 +77,53 @@ const EMPTY_MESSAGE_ROWS: MessageRow[] = [];
 const EMPTY_PRESENTATIONS: Record<string, PreparedMessagePresentation> = {};
 const EMPTY_RENDER_ITEMS: Record<string, PreparedBubbleRenderItem> = {};
 
+function oldestBubble(rows: readonly MessageRow[]) {
+  for (let i = rows.length - 1; i >= 0; i--) {
+    if (rows[i].kind !== 7) return rows[i];
+  }
+}
+
+// Preserve reaction arrays for unchanged targets when the window grows. The
+// ordered source rows also cover removals and changes to the latest self reaction.
+class MessageReactionCache {
+  private previousRows = new Map<string, MessageRow[]>();
+  private previousReactions: Record<string, ReactionAggregate[]> = {};
+
+  constructor(
+    private readonly selfPubkey: string,
+    private readonly proximity: boolean,
+  ) {}
+
+  split(rows: MessageRow[]) {
+    const byTarget = new Map<string, MessageRow[]>();
+    const bubbleMessages = rows.filter((row) => {
+      if (row.kind !== 7) return true;
+      if (row.replyToId) {
+        const bucket = byTarget.get(row.replyToId);
+        if (bucket) bucket.push(row);
+        else byTarget.set(row.replyToId, [row]);
+      }
+      return false;
+    });
+    const reactionsByMessageId: Record<string, ReactionAggregate[]> = {};
+    for (const [id, sources] of byTarget) {
+      const old = this.previousRows.get(id);
+      if (old && old.length === sources.length && sources.every((row, i) => row === old[i])) {
+        reactionsByMessageId[id] = this.previousReactions[id];
+        continue;
+      }
+      reactionsByMessageId[id] = aggregateReactionsByTarget(
+        sources,
+        this.selfPubkey,
+        this.proximity,
+      )[id];
+    }
+    this.previousRows = byTarget;
+    this.previousReactions = reactionsByMessageId;
+    return { bubbleMessages, reactionsByMessageId };
+  }
+}
+
 class ReplyTargetPageCache {
   readonly #messages: Record<string, MessageRow> = {};
   readonly #requestedIds = new Set<string>();
@@ -423,11 +470,10 @@ export function useMessages(
   const olderRows = activeAnchorWindow?.olderRows ?? EMPTY_MESSAGE_ROWS;
   const newerRows = activeAnchorWindow?.newerRows ?? EMPTY_MESSAGE_ROWS;
 
-  const tailLoadedNewestFirst = useMemo(
+  const tailNewestFirst = useMemo(
     () => mergeNewestFirstRows(tailRows, tailHistory),
     [tailHistory, tailRows],
   );
-  const tailNewestFirst = tailLoadedNewestFirst;
   // A burst of reactions can crowd all visible bubbles out of the bounded
   // tail. Show the latest actual message without advancing the paging cursor.
   const tailHasBubble = tailNewestFirst.some((row) => row.kind !== 7);
@@ -475,10 +521,10 @@ export function useMessages(
     remainingTailPreviews.some((row, index) => row !== retainedTailPreviews[index]);
   const visibleTailPreviews = previewsChanged ? remainingTailPreviews : retainedTailPreviews;
   if (previewsChanged) setRetainedTailPreviews(remainingTailPreviews);
-  const tailLoadedNewestFirstRef = useRef(tailLoadedNewestFirst);
+  const tailNewestFirstRef = useRef(tailNewestFirst);
   useLayoutEffect(() => {
-    tailLoadedNewestFirstRef.current = tailLoadedNewestFirst;
-  }, [tailLoadedNewestFirst]);
+    tailNewestFirstRef.current = tailNewestFirst;
+  }, [tailNewestFirst]);
   const tailOlderPrefetchRef = useRef(tailOlderPrefetch);
   useLayoutEffect(() => {
     tailOlderPrefetchRef.current = tailOlderPrefetch;
@@ -697,27 +743,30 @@ export function useMessages(
     const previous = previousTailRowsRef.current;
     previousTailRowsRef.current = tailRows;
     const authoritativeRows = tail.data.slice(0, MESSAGE_HISTORY_FETCH_SIZE);
-    const currentTailIds = new Set(tailRows.map((row) => row.id));
-    const exposedIds = new Set(tailLoadedNewestFirst.map((row) => row.id));
+    const liveOverflow = authoritativeRows.slice(MESSAGES_PAGE_SIZE);
+    // Reconcile only when live data changes. Releasing a buffered history page
+    // must not replay the live overflow or reset the history cursor's hasMore.
+    const exposedIds = new Set(tailNewestFirstRef.current.map((row) => row.id));
     const rowsToExpose: MessageRow[] = [];
     if (previous.length > 0) {
+      const currentTailIds = new Set(tailRows.map((row) => row.id));
       const shiftedOut = previous.filter(
         (row) => !currentTailIds.has(row.id) && !observedDeletions.has(row.id),
       );
-      if (shiftedOut.length > 0) {
-        rowsToExpose.push(...shiftedOut);
-        for (const row of shiftedOut) exposedIds.add(row.id);
-      }
+      for (const row of shiftedOut) exposedIds.add(row.id);
       const previousNewest = previous[0];
       const liveOverlap = authoritativeRows.some((row) =>
         previous.some((oldRow) => oldRow.id === row.id),
       );
-      for (const row of authoritativeRows.slice(MESSAGES_PAGE_SIZE)) {
+      for (const row of liveOverflow) {
         if (isMessageOrderNewer(row, previousNewest) && !exposedIds.has(row.id)) {
           rowsToExpose.push(row);
           exposedIds.add(row.id);
         }
       }
+      // The new overflow is newer than the entire previous tail. Keep the
+      // input to mergeNewestFirstRows ordered even when a burst replaces it.
+      rowsToExpose.push(...shiftedOut);
       if (!liveOverlap && authoritativeRows.length === MESSAGE_HISTORY_FETCH_SIZE) {
         const generation = ++tailGapGenerationRef.current;
         const initialCursor = authoritativeRows[authoritativeRows.length - 1];
@@ -762,34 +811,21 @@ export function useMessages(
         })().catch(() => {});
       }
     }
-    if (rowsToExpose.length > 0) {
-      startTransition(() => {
-        setTailHistory((current) => mergeNewestFirstRows(current, rowsToExpose));
-      });
-    }
-    const overflow = authoritativeRows
-      .slice(MESSAGES_PAGE_SIZE)
-      .filter((row) => !exposedIds.has(row.id));
+    const overflow = liveOverflow.filter((row) => !exposedIds.has(row.id));
     startTransition(() => {
+      if (rowsToExpose.length > 0) {
+        setTailHistory((current) => mergeNewestFirstRows(current, rowsToExpose));
+      }
       if (overflow.length > 0) {
         setTailOlderPrefetch((current) => mergeNewestFirstRows(overflow, current));
       }
       setTailHasMore(tail.data.length > MESSAGE_HISTORY_FETCH_SIZE);
     });
-  }, [
-    observedDeletions,
-    anchor,
-    base,
-    hydrateReplyTargets,
-    tail.data,
-    tailLoadedNewestFirst,
-    tailReady,
-    tailRows,
-  ]);
+  }, [observedDeletions, anchor, base, hydrateReplyTargets, tail.data, tailReady, tailRows]);
 
   useEffect(() => {
     if (!liveDataEnabled || !tailReady || anchor) return;
-    const oldestMessage = [...tailNewestFirst].reverse().find((row) => row.kind !== 7);
+    const oldestMessage = oldestBubble(tailNewestFirst);
     const generation = ++boundaryLoadGenerationRef.current;
     if (!oldestMessage) {
       startTransition(() => setTailOlderBoundary(null));
@@ -822,7 +858,7 @@ export function useMessages(
 
   useEffect(() => {
     if (!anchor || !activeAnchorWindow?.loaded) return;
-    const oldestMessage = [...olderRows].reverse().find((row) => row.kind !== 7);
+    const oldestMessage = oldestBubble(olderRows);
     const generation = ++boundaryLoadGenerationRef.current;
     if (!oldestMessage) {
       startTransition(() => setAnchorOlderBoundary(null));
@@ -1013,20 +1049,20 @@ export function useMessages(
         : retainedAscending,
     [deletedMessageIds, retainedAscending],
   );
-  const bubbleMessages = useMemo(
-    () =>
-      !anchor && tailWindow.prepared?.rowsAscending === ascending
-        ? tailWindow.prepared.messagesAscending
-        : ascending.filter((row) => row.kind !== 7),
-    [anchor, ascending, tailWindow.prepared],
+  const reactionCache = useMemo(
+    () => new MessageReactionCache(selfPubkey, proximity),
+    [selfPubkey, proximity],
   );
-  const reactionsByMessageId = useMemo(
-    () =>
-      !anchor && tailWindow.prepared?.rowsAscending === ascending
-        ? tailWindow.prepared.reactionsByMessageId
-        : aggregateReactionsByTarget(ascending, selfPubkey, proximity),
-    [anchor, ascending, proximity, selfPubkey, tailWindow.prepared],
-  );
+  const { bubbleMessages, reactionsByMessageId } = useMemo(() => {
+    const prepared = tailWindow.prepared;
+    if (!anchor && prepared?.rowsAscending === ascending) {
+      return {
+        bubbleMessages: prepared.messagesAscending,
+        reactionsByMessageId: prepared.reactionsByMessageId,
+      };
+    }
+    return reactionCache.split(ascending);
+  }, [anchor, ascending, reactionCache, tailWindow.prepared]);
   // Only the navigation-warmed tail is prepared eagerly. Historical batches
   // stay raw until FlatList actually renders a cell; `prepareMessagePresentation`
   // owns a bounded id cache, so revisiting a mounted row remains cheap without
@@ -1183,7 +1219,7 @@ export function useMessages(
       if (tailPrefetchingRef.current || !tailHasMore) return;
 
       const cachedRows = tailOlderPrefetchRef.current;
-      const loadedRows = tailLoadedNewestFirstRef.current;
+      const loadedRows = tailNewestFirstRef.current;
       const cursor = cachedRows[cachedRows.length - 1] ?? loadedRows[loadedRows.length - 1];
       if (!cursor) {
         tailRevealAfterPrefetchRef.current = false;

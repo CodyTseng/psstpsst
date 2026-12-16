@@ -3,6 +3,8 @@ import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import ChevronUp from 'lucide-react-native/icons/chevron-up';
 import { router } from 'expo-router';
 import {
+  memo,
+  type ReactElement,
   useCallback,
   useEffect,
   useImperativeHandle,
@@ -323,6 +325,30 @@ const UNREAD_DIVIDER_MIN_COUNT = 15;
 
 const ANCHORED_VISIBLE_POSITION = { minIndexForVisible: 1 } as const;
 const DRAG_IDLE_DELAY_MS = 250;
+
+// FlatList can call renderItem for the entire buffer on a page or spinner update.
+// Compare the individual row inputs before preparing text, dates and gestures.
+// Keeping the cache on the mounted row releases it when FlatList evicts the cell.
+type MessageRowInputs = {
+  item: Extract<ListItem, { kind: 'message' }>;
+  atTail: boolean;
+  // Refresh relative day labels on the first list update after midnight.
+  calendarDay: string;
+  boundarySender: string | undefined;
+  target: MessageRow | null;
+  replyDeleted: boolean;
+  reactions: ReactionAggregate[] | undefined;
+  delivery: MessageDelivery | undefined;
+  preparedPresentation: ReturnType<typeof prepareMessagePresentation> | undefined;
+  selected: boolean;
+  highlightTick: number;
+};
+
+const TimelineMessage = memo(function TimelineMessage(
+  props: MessageRowInputs & { render: (inputs: MessageRowInputs) => ReactElement },
+) {
+  return props.render(props);
+});
 
 export function MessageList({
   ref,
@@ -1855,81 +1881,41 @@ export function MessageList({
   const openGroupMemberProfile = useCallback((pubkey: string) => {
     router.push(`/profile/${encodeURIComponent(pubkey)}`);
   }, []);
-  const renderItem = useCallback(
-    ({ item, index }: ListRenderItemInfo<ListItem>) => {
+  const replyPreviewFor = useCallback(
+    (target: MessageRow | null, deleted: boolean): MessageBubbleReplyPreview => {
+      let contentPreview = '…';
+      if (deleted || target?.deleted) contentPreview = t('chat.message_delete.deleted');
+      else if (target?.disappearAfterSeconds != null) contentPreview = t('chat.disappearing.title');
+      else if (target?.kind === 15) contentPreview = attachmentLabel(target.tags, attachmentLabels);
+      else if (target) contentPreview = target.content;
+      return {
+        senderPubkey: target?.senderPubkey ?? '',
+        senderDisplayName: target
+          ? replySenderName(target.senderPubkey, profileMap[target.senderPubkey])
+          : null,
+        contentPreview,
+      };
+    },
+    [attachmentLabels, profileMap, replySenderName, t],
+  );
+  const renderMessage = useCallback(
+    ({
+      item,
+      atTail,
+      boundarySender,
+      target,
+      replyDeleted,
+      reactions,
+      delivery,
+      preparedPresentation,
+      selected,
+      highlightTick,
+    }: MessageRowInputs) => {
       const older = item.older;
-      if (item.kind === 'pending') {
-        // Pending attachments are always our own. Match MessageBubble's
-        // sender-run spacing: tight after another own row, wider after a peer.
-        const olderIsSelf =
-          older?.kind === 'pending' ||
-          (older?.kind === 'message' && isMessageFromSelf(older.message, selfPubkey, proximity));
-        const replyId = item.pending.replyToId;
-        const target = replyId ? resolveTarget(replyId) : null;
-        const replyDeleted = !!replyId && (deletedMessageIds?.has(replyId) || target?.deleted);
-        const profile = target ? profileMap[target.senderPubkey] : null;
-        const replyPreview: MessageBubbleReplyPreview | null = target
-          ? {
-              senderPubkey: target.senderPubkey,
-              senderDisplayName: replySenderName(target.senderPubkey, profile),
-              contentPreview: replyDeleted
-                ? t('chat.message_delete.deleted')
-                : target.disappearAfterSeconds != null
-                  ? t('chat.disappearing.title')
-                  : target.kind === 15
-                    ? attachmentLabel(target.tags, attachmentLabels)
-                    : target.content,
-            }
-          : replyId
-            ? {
-                senderPubkey: '',
-                senderDisplayName: null,
-                contentPreview: replyDeleted ? t('chat.message_delete.deleted') : '…',
-              }
-            : null;
-        const dateLabel = startsLoadedTimelineDay(item, older ?? undefined, item.boundaryCreatedAt)
-          ? formatDateSeparator(timelineItemCreatedAt(item), dateTimeFormatPreferences)
-          : null;
-        return (
-          <>
-            <PendingAttachmentBubble
-              pending={item.pending}
-              onStop={(id) => rowActionsRef.current.onStopPending(id)}
-              onRetry={(id) => rowActionsRef.current.onRetryPending(id)}
-              onCancel={(id) => {
-                pinTailAfterPendingRemovalRef.current =
-                  rowActionsRef.current.tailMode && atBottomRef.current;
-                rowActionsRef.current.onCancelPending(id);
-              }}
-              groupStart={startsLoadedSenderGroup(true, older ? olderIsSelf : item.boundaryIsSelf)}
-              separatorAbove={dateLabel != null}
-              replyTo={replyPreview}
-              onPressReply={
-                replyId
-                  ? () =>
-                      rowActionsRef.current.scrollToMessage(replyId, undefined, {
-                        kind: 'pending',
-                        id: item.pending.tempId,
-                      })
-                  : undefined
-              }
-              onLongPress={
-                item.pending.status === 'failed' && !selectionMode
-                  ? (rect) => rowActionsRef.current.onLongPressPending(item.pending, rect)
-                  : undefined
-              }
-            />
-            {dateLabel ? <DateSeparator label={dateLabel} /> : null}
-          </>
-        );
-      }
       const msg = item.message;
       const preparedRow = item.prepared;
-      const olderMessageId = older?.kind === 'message' ? older.message.id : null;
       const preparedNeighboursMatch =
-        preparedRow != null &&
-        ((older?.kind === 'message' && preparedRow.olderMessageId === olderMessageId) ||
-          (!older && preparedRow.olderMessageId == null));
+        older?.kind === 'message' && preparedRow?.olderMessageId === older.message.id;
 
       // When the older neighbour is on a different day (or the loaded boundary
       // is), this message starts a new day and gets a separator above it.
@@ -1944,12 +1930,17 @@ export function MessageList({
       // The unread divider sits above the first message past the watermark.
       const showUnread = msg.id === firstUnreadId;
       const separatorAbove = showUnread || showDate;
-      const parsedAction = group ? parseGroupAction(msg.tags) : { status: 'none' as const };
-      const systemAction = parsedAction.status === 'valid';
-      if (systemAction) {
-        const persistedDelivery =
-          deliveriesByMessageId[msg.id] ??
-          (msg.deliveryStatus ? { rumorId: msg.id, phase: msg.deliveryStatus, copies: [] } : null);
+      const persistedDelivery =
+        delivery ??
+        (msg.deliveryStatus ? { rumorId: msg.id, phase: msg.deliveryStatus, copies: [] } : null);
+      const unreadDivider = showUnread ? (
+        <UnreadDivider
+          label={t('chat.unread_divider')}
+          onLayout={hasTranslatedViewport ? recordUnreadDivider : undefined}
+          viewRef={measureInlineUnread ? inlineUnreadDivider : undefined}
+        />
+      ) : null;
+      if (group && parseGroupAction(msg.tags).status === 'valid') {
         return (
           <>
             <GroupSystemMessage
@@ -1961,50 +1952,15 @@ export function MessageList({
                 canShowDelivery ? () => rowActionsRef.current.onShowDelivery?.(msg.id) : undefined
               }
             />
-            {showUnread ? (
-              <UnreadDivider
-                label={t('chat.unread_divider')}
-                onLayout={hasTranslatedViewport ? recordUnreadDivider : undefined}
-                viewRef={measureInlineUnread ? inlineUnreadDivider : undefined}
-              />
-            ) : null}
+            {unreadDivider}
             {dateLabel ? <DateSeparator label={dateLabel} /> : null}
           </>
         );
       }
 
-      let replyPreview: MessageBubbleReplyPreview | null = null;
-      const replyDeleted = msg.replyToId != null && deletedMessageIds?.has(msg.replyToId);
-      if (msg.replyToId) {
-        const target = preparedRow?.replyTarget ?? resolveTarget(msg.replyToId);
-        if (target) {
-          const profile = profileMap[target.senderPubkey];
-          replyPreview = {
-            senderPubkey: target.senderPubkey,
-            senderDisplayName: replySenderName(target.senderPubkey, profile),
-            contentPreview:
-              replyDeleted || target.deleted
-                ? t('chat.message_delete.deleted')
-                : target.disappearAfterSeconds != null
-                  ? t('chat.disappearing.title')
-                  : target.kind === 15
-                    ? attachmentLabel(target.tags, attachmentLabels)
-                    : target.content,
-          };
-        } else {
-          // Not in the window and not in the local DB — we never received it.
-          replyPreview = {
-            senderPubkey: '',
-            senderDisplayName: null,
-            contentPreview: replyDeleted ? t('chat.message_delete.deleted') : '…',
-          };
-        }
-      }
-
-      const reactions = preparedRow?.reactions ?? reactionsByMessageId[msg.id] ?? [];
       const presentation =
         preparedRow?.presentation ??
-        presentationsByMessageId[msg.id] ??
+        preparedPresentation ??
         prepareMessagePresentation({
           messageId: msg.id,
           disappearing: msg.disappearAfterSeconds != null,
@@ -2014,57 +1970,31 @@ export function MessageList({
         });
       const attachment = presentation.attachment;
       const isSelf = isMessageFromSelf(msg, selfPubkey, proximity);
-      const persistedDelivery =
-        deliveriesByMessageId[msg.id] ??
-        (msg.deliveryStatus
-          ? {
-              rumorId: msg.id,
-              phase: msg.deliveryStatus,
-              copies: [],
-            }
-          : null);
-      // Starts a new sender run (wider top gap) when the older neighbour is from
-      // a different sender — in a 1:1
-      // thread that's exactly each self ↔ other switch. Consecutive same-sender
-      // messages stay tight.
       const olderIsSelf =
         older?.kind === 'pending' ||
         (older?.kind === 'message' && isMessageFromSelf(older.message, selfPubkey, proximity));
-      const olderAction =
-        group && older?.kind === 'message'
-          ? parseGroupAction(older.message.tags)
-          : { status: 'none' as const };
-      const olderIsSystem = olderAction.status === 'valid';
+      const olderIsSystem =
+        group &&
+        older?.kind === 'message' &&
+        parseGroupAction(older.message.tags).status === 'valid';
       const olderSenderChanged =
         group && older?.kind === 'message' && older.message.senderPubkey !== msg.senderPubkey;
-      const boundarySenderChanged =
-        group &&
-        !older &&
-        oldestBoundary != null &&
-        oldestBoundary.senderPubkey !== msg.senderPubkey;
       const groupStart = !older
-        ? boundarySenderChanged || startsLoadedSenderGroup(isSelf, item.boundaryIsSelf)
-        : preparedNeighboursMatch
-          ? showDate || showUnread || olderIsSystem || olderSenderChanged || preparedRow.groupStart
-          : !older ||
-            showDate ||
-            showUnread ||
-            olderIsSystem ||
-            olderSenderChanged ||
-            isSelf !== olderIsSelf;
+        ? (boundarySender != null && boundarySender !== msg.senderPubkey) ||
+          startsLoadedSenderGroup(isSelf, item.boundaryIsSelf)
+        : separatorAbove ||
+          olderIsSystem ||
+          olderSenderChanged ||
+          (preparedNeighboursMatch ? preparedRow.groupStart : isSelf !== olderIsSelf);
       const newer = item.newer;
-      const newerAction =
-        group && newer?.kind === 'message'
-          ? parseGroupAction(newer.message.tags)
-          : { status: 'none' as const };
-      const newerIsSystem = newerAction.status === 'valid';
       const groupRunEnd =
-        !newer ||
-        newer.kind !== 'message' ||
-        newerIsSystem ||
-        isDifferentDay(newer.message.createdAt, msg.createdAt) ||
-        newer.message.id === firstUnreadId ||
-        newer.message.senderPubkey !== msg.senderPubkey;
+        group &&
+        !isSelf &&
+        (newer?.kind !== 'message' ||
+          parseGroupAction(newer.message.tags).status === 'valid' ||
+          isDifferentDay(newer.message.createdAt, msg.createdAt) ||
+          newer.message.id === firstUnreadId ||
+          newer.message.senderPubkey !== msg.senderPubkey);
       const senderProfile = group ? profileMap[msg.senderPubkey] : null;
       const groupSenderName =
         group && !isSelf ? replySenderName(msg.senderPubkey, senderProfile) : null;
@@ -2090,8 +2020,8 @@ export function MessageList({
               : undefined
           }
           persistedDelivery={persistedDelivery}
-          replyTo={replyPreview}
-          reactions={reactions}
+          replyTo={msg.replyToId ? replyPreviewFor(target, replyDeleted) : null}
+          reactions={reactions ?? []}
           attachment={attachment}
           attachmentSenderPubkey={attachmentSender}
           presentation={presentation}
@@ -2112,7 +2042,7 @@ export function MessageList({
             canShowDelivery ? () => rowActionsRef.current.onShowDelivery?.(msg.id) : undefined
           }
           onPressReply={
-            msg.replyToId && !replyDeleted && !resolveTarget(msg.replyToId)?.deleted
+            msg.replyToId && !replyDeleted
               ? () =>
                   rowActionsRef.current.scrollToMessage(msg.replyToId!, undefined, {
                     kind: 'message',
@@ -2120,41 +2050,128 @@ export function MessageList({
                   })
               : undefined
           }
-          highlighted={flashTarget?.id === msg.id}
-          highlightTick={flashTarget?.id === msg.id ? flashTarget.tick : 0}
+          highlighted={highlightTick !== 0}
+          highlightTick={highlightTick}
           groupStart={groupStart}
           groupSenderPubkey={group && !isSelf ? msg.senderPubkey : undefined}
           groupSenderName={groupSenderName}
           groupSenderPicture={senderProfile?.picture}
           showGroupSenderName={group && !isSelf && groupStart}
-          showGroupSenderAvatar={group && !isSelf && groupRunEnd}
+          showGroupSenderAvatar={groupRunEnd}
           onGroupSenderPress={group ? () => openGroupMemberProfile(msg.senderPubkey) : undefined}
           separatorAbove={separatorAbove}
           onTapReaction={(r) => rowActionsRef.current.onTapReaction(msg, r)}
           selectionMode={selectionMode}
           selectionShiftStyle={selectionShiftStyle}
-          selected={selectedIds?.has(msg.id) ?? false}
+          selected={selected}
           onToggleSelect={() => rowActionsRef.current.onToggleSelect?.(msg.id)}
         />
       );
-      const content = (
+      return (
         <>
           <MessageSendBubble
             id={msg.id}
-            atTail={index === 0}
+            atTail={atTail}
             topGap={messageBubbleTopGap(groupStart, separatorAbove)}
           >
             {bubble}
           </MessageSendBubble>
-          {showUnread ? (
-            <UnreadDivider
-              label={t('chat.unread_divider')}
-              onLayout={hasTranslatedViewport ? recordUnreadDivider : undefined}
-              viewRef={measureInlineUnread ? inlineUnreadDivider : undefined}
-            />
-          ) : null}
+          {unreadDivider}
           {dateLabel ? <DateSeparator label={dateLabel} /> : null}
         </>
+      );
+    },
+    [
+      accountPubkey,
+      canShowDelivery,
+      canSwipeReply,
+      onDisappearingMessagesVisible,
+      recordDisappearingFrame,
+      group,
+      openGroupMemberProfile,
+      dateTimeFormatPreferences,
+      firstUnreadId,
+      hasTranslatedViewport,
+      interactive,
+      measureInlineUnread,
+      recordUnreadDivider,
+      profileMap,
+      proximity,
+      remoteContentMode,
+      replyPreviewFor,
+      replySenderName,
+      selectionMode,
+      selectionShiftStyle,
+      selfPubkey,
+      t,
+    ],
+  );
+  const calendarDay = new Date().toDateString();
+  const boundarySender = oldestBoundary?.senderPubkey;
+  const renderItem = useCallback(
+    ({ item, index }: ListRenderItemInfo<ListItem>) => {
+      const older = item.older;
+      const replyId = item.kind === 'pending' ? item.pending.replyToId : item.message.replyToId;
+      const resolved = replyId ? resolveTarget(replyId) : null;
+      const replyDeleted = !!replyId && (!!deletedMessageIds?.has(replyId) || !!resolved?.deleted);
+      if (item.kind === 'pending') {
+        // Pending attachments are always our own. Match MessageBubble's
+        // sender-run spacing: tight after another own row, wider after a peer.
+        const olderIsSelf =
+          older?.kind === 'pending' ||
+          (older?.kind === 'message' && isMessageFromSelf(older.message, selfPubkey, proximity));
+        const dateLabel = startsLoadedTimelineDay(item, older ?? undefined, item.boundaryCreatedAt)
+          ? formatDateSeparator(timelineItemCreatedAt(item), dateTimeFormatPreferences)
+          : null;
+        return (
+          <>
+            <PendingAttachmentBubble
+              pending={item.pending}
+              onStop={(id) => rowActionsRef.current.onStopPending(id)}
+              onRetry={(id) => rowActionsRef.current.onRetryPending(id)}
+              onCancel={(id) => {
+                pinTailAfterPendingRemovalRef.current =
+                  rowActionsRef.current.tailMode && atBottomRef.current;
+                rowActionsRef.current.onCancelPending(id);
+              }}
+              groupStart={startsLoadedSenderGroup(true, older ? olderIsSelf : item.boundaryIsSelf)}
+              separatorAbove={dateLabel != null}
+              replyTo={replyId ? replyPreviewFor(resolved, replyDeleted) : null}
+              onPressReply={
+                replyId
+                  ? () =>
+                      rowActionsRef.current.scrollToMessage(replyId, undefined, {
+                        kind: 'pending',
+                        id: item.pending.tempId,
+                      })
+                  : undefined
+              }
+              onLongPress={
+                item.pending.status === 'failed' && !selectionMode
+                  ? (rect) => rowActionsRef.current.onLongPressPending(item.pending, rect)
+                  : undefined
+              }
+            />
+            {dateLabel ? <DateSeparator label={dateLabel} /> : null}
+          </>
+        );
+      }
+      const msg = item.message;
+      const content = (
+        <TimelineMessage
+          render={renderMessage}
+          calendarDay={calendarDay}
+          item={item}
+          atTail={index === 0}
+          boundarySender={group && !older ? boundarySender : undefined}
+          target={item.prepared?.replyTarget ?? resolved}
+          replyDeleted={replyDeleted}
+          reactions={item.prepared?.reactions ?? reactionsByMessageId[msg.id]}
+          delivery={deliveriesByMessageId[msg.id]}
+          preparedPresentation={presentationsByMessageId[msg.id]}
+          selected={selectedIds?.has(msg.id) ?? false}
+          highlightTick={flashTarget?.id === msg.id ? flashTarget.tick : 0}
+        />
       );
       return removing.has(msg.id) ? (
         <RemovingMessageRow id={msg.id} play={!deferRemovalAnimations} onFinished={finishRemoval}>
@@ -2164,43 +2181,26 @@ export function MessageList({
         content
       );
     },
-    // Date formatters read the preference snapshot outside React; invalidate visible cells on changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       deletedMessageIds,
       deferRemovalAnimations,
       finishRemoval,
       removing,
-      accountPubkey,
-      attachmentLabels,
-      canShowDelivery,
-      canSwipeReply,
-      onDisappearingMessagesVisible,
-      recordDisappearingFrame,
-      conversationKey,
       group,
-      openGroupMemberProfile,
-      oldestBoundary,
+      calendarDay,
+      boundarySender,
       dateTimeFormatPreferences,
       deliveriesByMessageId,
-      firstUnreadId,
       flashTarget,
-      hasTranslatedViewport,
-      interactive,
-      measureInlineUnread,
-      recordUnreadDivider,
       presentationsByMessageId,
-      profileMap,
       proximity,
+      selfPubkey,
       reactionsByMessageId,
-      remoteContentMode,
-      replySenderName,
+      renderMessage,
+      replyPreviewFor,
       resolveTarget,
       selectedIds,
       selectionMode,
-      selectionShiftStyle,
-      selfPubkey,
-      t,
     ],
   );
   const historyIndicator = (
@@ -2251,6 +2251,8 @@ export function MessageList({
       // are exposed incrementally, while FlatList owns view virtualization;
       // reducing this window causes visible blanks on fast flings.
       windowSize={21}
+      // Let measured edges drift by 40% of a viewport between Android buffer updates.
+      windowShiftThreshold={Platform.OS === 'android' ? 0.4 : undefined}
       // Android clipping and inverted transforms can detach visible cells.
       // Virtualization still unmounts rows outside the render window.
       removeClippedSubviews={false}

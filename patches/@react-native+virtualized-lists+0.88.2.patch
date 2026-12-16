@@ -1,0 +1,78 @@
+diff --git a/node_modules/@react-native/virtualized-lists/Lists/VirtualizedList.d.ts b/node_modules/@react-native/virtualized-lists/Lists/VirtualizedList.d.ts
+--- a/node_modules/@react-native/virtualized-lists/Lists/VirtualizedList.d.ts
++++ b/node_modules/@react-native/virtualized-lists/Lists/VirtualizedList.d.ts
+@@ -380,4 +380,6 @@
+    */
+   windowSize?: number | undefined;
++  /** Tolerance for moving measured overscan edges in viewport lengths. */
++  windowShiftThreshold?: number | undefined;
+ 
+   /**
+diff --git a/node_modules/@react-native/virtualized-lists/Lists/VirtualizedListProps.js b/node_modules/@react-native/virtualized-lists/Lists/VirtualizedListProps.js
+--- a/node_modules/@react-native/virtualized-lists/Lists/VirtualizedListProps.js
++++ b/node_modules/@react-native/virtualized-lists/Lists/VirtualizedListProps.js
+@@ -283,4 +283,5 @@
+    */
+   windowSize?: ?number,
++  windowShiftThreshold?: number,
+ };
+ 
+diff --git a/node_modules/@react-native/virtualized-lists/Lists/VirtualizedList.js b/node_modules/@react-native/virtualized-lists/Lists/VirtualizedList.js
+--- a/node_modules/@react-native/virtualized-lists/Lists/VirtualizedList.js
++++ b/node_modules/@react-native/virtualized-lists/Lists/VirtualizedList.js
+@@ -655,4 +655,5 @@
+         this._listMetrics,
+         this._scrollMetrics,
++        props.windowShiftThreshold,
+       );
+       invariant(
+@@ -1103,6 +1104,7 @@
+ 
+     // 4. Render the ScrollView
++    const {windowShiftThreshold, ...scrollViewProps} = this.props;
+     const scrollProps = {
+-      ...this.props,
++      ...scrollViewProps,
+       onContentSizeChange: this._onContentSizeChange,
+       onLayout: this._onLayout,
+diff --git a/node_modules/@react-native/virtualized-lists/Lists/VirtualizeUtils.js b/node_modules/@react-native/virtualized-lists/Lists/VirtualizeUtils.js
+--- a/node_modules/@react-native/virtualized-lists/Lists/VirtualizeUtils.js
++++ b/node_modules/@react-native/virtualized-lists/Lists/VirtualizeUtils.js
+@@ -111,4 +111,5 @@
+     ...
+   },
++  windowShiftThreshold: number = 0,
+ ): {
+   first: number,
+@@ -165,4 +166,31 @@
+       : last;
+   const visible = {first, last};
++
++  // Small reversals can repeatedly detach and recreate the same distant rows.
++  // Reuse only a fully measured buffer that still covers the actual viewport.
++  if (
++    windowShiftThreshold > 0 &&
++    windowSize > 3 &&
++    zoomScale === 1 &&
++    fillPreference === 'none' &&
++    prev.first >= 0 && prev.last < itemCount &&
++    // Both edge callbacks check the previous range before the window updates.
++    (overscanFirst > 0 || prev.first === 0) &&
++    (overscanLast < itemCount - 1 || prev.last === itemCount - 1) &&
++    prev.first <= first && prev.last >= last
++  ) {
++    const start = listMetrics.getCellMetrics(prev.first, props);
++    const end = listMetrics.getCellMetrics(prev.last, props);
++    const slack = Math.min(windowShiftThreshold, 0.5) * visibleLength;
++    if (
++      start?.isMounted && end?.isMounted &&
++      (prev.first === 0 || start.offset <= overscanBegin + slack) &&
++      start.offset + start.length >= overscanBegin - slack &&
++      end.offset <= overscanEnd + slack &&
++      (prev.last === itemCount - 1 || end.offset + end.length >= overscanEnd - slack)
++    ) {
++      return prev;
++    }
++  }
+ 
+   // We want to limit the number of new cells we're rendering per batch so that we can fill the

@@ -3,6 +3,7 @@ import { FlatList, Platform, StyleSheet, View } from 'react-native';
 import { createRef, type ComponentProps } from 'react';
 
 import { MessageList, type MessageListHandle } from '../MessageList';
+import { prepareMessagePresentation } from '@/lib/chat/message-presentation';
 import { MessageBubble } from '../MessageBubble';
 import { RemovingMessageRow } from '../RemovingMessageRow';
 import { PendingAttachmentBubble } from '../PendingAttachmentBubble';
@@ -76,7 +77,11 @@ jest.mock('react-native-reanimated', () => ({
     quad: jest.fn(),
   },
   runOnJS: (callback: unknown) => callback,
-  useAnimatedStyle: (callback: () => unknown) => callback(),
+  useAnimatedStyle: (callback: () => unknown) => {
+    // Keep unchanged handles stable, as Reanimated does across parent renders.
+    const style = callback();
+    return jest.requireActual('react').useMemo(() => style, [JSON.stringify(style)]);
+  },
   useAnimatedReaction: (prepare: unknown, react: unknown) => mockClipReaction(prepare, react),
   useReducedMotion: () => mockReducedMotion,
   useSharedValue: (value: unknown) => {
@@ -98,8 +103,10 @@ jest.mock('react-native-reanimated', () => ({
     return value;
   },
 }));
+const mockTranslate = (key: string) => key;
+const mockEmptyMap = {};
 jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({ t: mockTranslate }),
 }));
 jest.mock('@/i18n', () => ({ language: 'en', t: (key: string) => key }));
 jest.mock('@/i18n/direction', () => ({
@@ -111,14 +118,14 @@ jest.mock('@/stores/theme.store', () => ({
     selector({ accent: 'blue', preference: mockPreference }),
 }));
 jest.mock('@/hooks/use-messages', () => ({ MESSAGES_PAGE_SIZE: 60 }));
-jest.mock('@/hooks/use-contacts', () => ({ useContactsMap: () => ({}) }));
-jest.mock('@/hooks/use-profile', () => ({ useProfilesMap: () => ({}) }));
+jest.mock('@/hooks/use-contacts', () => ({ useContactsMap: () => mockEmptyMap }));
+jest.mock('@/hooks/use-profile', () => ({ useProfilesMap: () => mockEmptyMap }));
 jest.mock('@/hooks/use-electron-history-pagination', () => ({
   useElectronHistoryPagination: jest.fn(),
 }));
 jest.mock('@/lib/perf/chat-open', () => ({ markChatMessageListMounted: jest.fn() }));
 jest.mock('@/lib/chat/message-presentation', () => ({
-  prepareMessagePresentation: () => ({ attachment: null }),
+  prepareMessagePresentation: jest.fn(() => ({ attachment: null })),
 }));
 jest.mock('@/components/common/FrostedBackdrop', () => ({ FrostedBackdrop: () => null }));
 jest.mock('@/components/common/IconButton', () => ({ IconButton: () => null }));
@@ -225,10 +232,7 @@ describe('MessageList boundaries and reply navigation', () => {
     cell: { y: number; height: number },
     bubble = { y: 0, height: cell.height },
   ) {
-    const flatList = list.root.findByType(FlatList).props;
-    const index = flatList.data.get(id);
-    const item = flatList.data[index];
-    const body = flatList.renderItem({ item, index }).props.children[0].props.children;
+    const body = list.root.findAllByType(MessageBubble).find((node) => node.props.rumorId === id)!;
     list.root.findByType(MessageLayoutViewport).props.onCellFrame(`m:${id}`, cell);
     body.props.onBodyFrame(id, bubble);
   }
@@ -1492,6 +1496,103 @@ describe('MessageList boundaries and reply navigation', () => {
     }));
   }
 
+  it('keeps the full buffer and stabilizes short drags only on Android', () => {
+    act(() => {
+      list = create(<MessageList {...props()} />);
+    });
+    const timeline = list.root.findByType(FlatList).props;
+    expect(timeline.windowSize).toBe(21);
+    expect(timeline.removeClippedSubviews).toBe(false);
+    expect(timeline.windowShiftThreshold).toBe(Platform.OS === 'android' ? 0.4 : undefined);
+  });
+
+  it('prepares only new messages and the previous edge when appending history', () => {
+    const history = loadedHistory(40);
+    const initial = props({
+      messages: history.slice(20),
+      oldestBoundary: { createdAt, senderPubkey: 'self' },
+    });
+    const prepare = jest.mocked(prepareMessagePresentation);
+    act(() => {
+      list = create(<MessageList {...initial} />);
+    });
+    prepare.mockClear();
+    act(() => {
+      list.update(
+        <MessageList
+          {...initial}
+          loadingOlder
+          oldestBoundary={{ createdAt, senderPubkey: 'self' }}
+        />,
+      );
+    });
+    expect(prepare).not.toHaveBeenCalled();
+    act(() => {
+      list.update(<MessageList {...initial} messages={history} reactionsByMessageId={{}} />);
+    });
+    const ids = prepare.mock.calls.map(([input]) => input.messageId);
+    expect(ids.sort()).toEqual(
+      history
+        .slice(0, 21)
+        .map((item) => item.id)
+        .sort(),
+    );
+  });
+
+  it('refreshes the group sender label when only the preceding peer changes', () => {
+    const initial = props({
+      messages: [{ ...message, senderPubkey: 'alice' }],
+      group: true,
+      oldestBoundary: { createdAt, senderPubkey: 'alice' },
+    });
+    act(() => {
+      list = create(<MessageList {...initial} />);
+    });
+    expect(list.root.findByType(MessageBubble).props.showGroupSenderName).toBe(false);
+    act(() => {
+      list.update(<MessageList {...initial} oldestBoundary={{ createdAt, senderPubkey: 'bob' }} />);
+    });
+    expect(list.root.findByType(MessageBubble).props.showGroupSenderName).toBe(true);
+  });
+
+  it('updates a retained row when its quote, reaction, selection or delivery changes', () => {
+    const history = loadedHistory(3);
+    const target = history[0];
+    const reply = { ...history[2], replyToId: target.id };
+    const initial = props({ messages: [history[1], reply], selectionMode: true });
+    act(() => {
+      list = create(<MessageList {...initial} />);
+    });
+    const bubble = () =>
+      list.root.findAllByType(MessageBubble).find((node) => node.props.rumorId === reply.id)!.props;
+    expect(bubble().replyTo.contentPreview).toBe('…');
+    const reactions = [
+      { emoji: '👍', customEmoji: null, count: 1, selfReacted: false, selfReactionId: null },
+    ];
+    let current = initial;
+    function update(change: Partial<Props>) {
+      current = { ...current, ...change };
+      act(() => {
+        list.update(<MessageList {...current} />);
+      });
+    }
+    update({ referencedById: { [target.id]: target } });
+    expect(bubble().replyTo.contentPreview).toBe(target.content);
+    update({ reactionsByMessageId: { [reply.id]: reactions } });
+    expect(bubble().reactions).toBe(reactions);
+    update({ selectedIds: new Set([reply.id]) });
+    expect(bubble().selected).toBe(true);
+    update({
+      deliveriesByMessageId: {
+        [reply.id]: { rumorId: reply.id, phase: 'signing', copies: [] },
+      },
+    });
+    expect(bubble().persistedDelivery.phase).toBe('signing');
+    update({ deletedMessageIds: new Set([target.id]) });
+    expect(bubble().replyTo.contentPreview).toBe('chat.message_delete.deleted');
+    expect(bubble().onPressReply).toBeUndefined();
+  });
+
   function reportVisible(indices: number[]) {
     const flatList = list.root.findByType(FlatList);
     act(() => {
@@ -1697,9 +1798,11 @@ describe('MessageList boundaries and reply navigation', () => {
     act(() => {
       row = create(flatList.props.renderItem({ item: flatList.props.data[index], index }));
     });
+    const pending = row.root.findByType(PendingAttachmentBubble).props;
+    expect(pending.replyTo.contentPreview).toBe(target.content);
     scroll.mockClear();
     act(() => {
-      row.root.findByType(PendingAttachmentBubble).props.onPressReply();
+      pending.onPressReply();
     });
     expect(scroll).toHaveBeenCalledWith({ index: 98, viewPosition: 0.5, animated: true });
     expect(onFocusAnchor).not.toHaveBeenCalled();

@@ -20,6 +20,10 @@ export function mergeNewestFirstRows<Row extends MessageOrderKey>(
   if (left.length === 0) return [...right];
   if (right.length === 0) return [...left];
 
+  // Cursor pages are internally unique and an event's chronology is immutable.
+  // The usual append needs no ID set. Live overlap still takes the merge below.
+  if (isMessageOrderNewer(left[left.length - 1], right[0])) return left.concat(right);
+
   const merged: Row[] = [];
   const seen = new Set<string>();
   let leftIndex = 0;
