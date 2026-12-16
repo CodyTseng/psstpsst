@@ -112,11 +112,7 @@ export function SettingsHub() {
   const chevron = <ChevronRight size={18} color={c.textMuted} />;
 
   return (
-    <AppScreen
-      edges={[]}
-      floatingTabBar
-      floatingHeader={<ScreenHeader tabRoot title={t('tabs.me')} />}
-    >
+    <AppScreen edges={[]} floatingHeader={<ScreenHeader tabRoot title={t('tabs.me')} />}>
       <ScrollView
         ref={scrollRef}
         contentContainerStyle={{

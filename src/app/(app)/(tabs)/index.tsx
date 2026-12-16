@@ -344,7 +344,6 @@ function RealConversations() {
     >
       <AppScreen
         edges={[]}
-        floatingTabBar
         floatingHeader={
           <ConversationsHeader
             frosted={items.length > 0}

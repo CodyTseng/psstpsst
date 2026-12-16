@@ -61,7 +61,7 @@ it.each([['left', 'right'], ['right']] as const)(
   },
 );
 
-it('uses one Android scene capture for both edges but draws the chrome outside it', () => {
+it('keeps the Android header outside the capture without adding a bottom backdrop', () => {
   const targets: unknown[] = [];
   jest.mocked(ChromeBackdrop).mockImplementation(function BackdropProbe() {
     const target = useContext(ChromeBlurTarget);
@@ -72,11 +72,7 @@ it('uses one Android scene capture for both edges but draws the chrome outside i
   try {
     act(() => {
       renderer = create(
-        <AppScreen
-          edges={[]}
-          floatingTabBar
-          floatingHeader={<ChromeBackdrop scrollbarOcclusion="top" />}
-        >
+        <AppScreen edges={[]} floatingHeader={<ChromeBackdrop scrollbarOcclusion="top" />}>
           <View testID="content" />
         </AppScreen>,
       );
@@ -86,9 +82,8 @@ it('uses one Android scene capture for both edges but draws the chrome outside i
     expect(capture.findAllByType(ChromeBackdrop)).toHaveLength(0);
     expect(
       renderer.root.findAllByType(ChromeBackdrop).map((chrome) => chrome.props.scrollbarOcclusion),
-    ).toEqual(['top', 'bottom']);
+    ).toEqual(['top']);
     expect(targets[0]).toBeDefined();
-    expect(targets[1]).toBe(targets[0]);
   } finally {
     act(() => renderer?.unmount());
     jest.mocked(ChromeBackdrop).mockReset();

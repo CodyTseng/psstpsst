@@ -1,6 +1,6 @@
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { IS_ELECTRON, IS_IOS, IS_IPHONE } from '@/lib/platform';
+import { IS_ANDROID, IS_ELECTRON, IS_IOS, IS_IPHONE } from '@/lib/platform';
 import { spacing, useThemeColors } from '@/theme';
 
 import { useRailBackground } from './RailBackground';
@@ -18,6 +18,24 @@ type Props = {
   /** Extra fade below a blurred header. Set to zero if already included in its height. */
   topBlurExtension?: number;
 };
+
+function scrollbarProps(edge: Props['scrollbarOcclusion']) {
+  return IS_ELECTRON && edge ? { dataSet: { psstpsstScrollbarOcclusion: edge } } : {};
+}
+
+/** Tab bars and page actions outside the conversation timeline. */
+export function PageFooterBackdrop({ height }: { height: number }) {
+  if (IS_ANDROID) return null;
+  if (IS_ELECTRON) {
+    return (
+      <View
+        style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}
+        {...scrollbarProps('bottom')}
+      />
+    );
+  }
+  return <ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight={height} />;
+}
 
 /**
  * The shared backdrop for persistent app chrome. Floating rows blur the
@@ -37,19 +55,11 @@ export function ChromeBackdrop({
   const edge = scrollbarOcclusion;
   const extension = edge === 'top' && canBlur ? topBlurExtension : 0;
   const fadeHeight = (floatingFadeHeight ?? 0) + extension;
-  const electronOcclusionProps =
-    IS_ELECTRON && scrollbarOcclusion
-      ? {
-          dataSet: {
-            psstpsstScrollbarOcclusion: scrollbarOcclusion,
-          },
-        }
-      : {};
 
   return (
     <View
       style={[StyleSheet.absoluteFill, railBackground, { pointerEvents: 'none' }]}
-      {...electronOcclusionProps}
+      {...scrollbarProps(edge)}
     >
       {floatingFadeHeight !== undefined && edge ? (
         <View style={{ position: 'absolute', left: 0, right: 0, [edge]: 0, height: fadeHeight }}>

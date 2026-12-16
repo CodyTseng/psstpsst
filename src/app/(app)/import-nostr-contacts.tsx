@@ -11,7 +11,7 @@ import { Avatar } from '@/components/common/Avatar';
 import { AppButton } from '@/components/common/AppButton';
 import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
-import { ChromeBackdrop } from '@/components/common/ChromeBackdrop';
+import { PageFooterBackdrop } from '@/components/common/ChromeBackdrop';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
 import { SelectionDot } from '@/components/common/SelectionDot';
 import { useProfilesMap } from '@/hooks/use-profile';
@@ -25,6 +25,7 @@ import {
 import { showToast } from '@/stores/toast.store';
 import { useActiveAccount } from '@/stores/active-account.store';
 import { radius, spacing, uiDensity, useThemeColors } from '@/theme';
+import { usesOpaqueFloatingMaterial } from '@/theme/floating-material';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -243,16 +244,24 @@ export default function ImportNostrContacts() {
               paddingBottom: actionBottom,
             }}
           >
-            <ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight={footerHeight} />
-            <AppButton
-              label={t('import_contacts.import_selected', { count: selectedCount })}
-              variant="primary"
-              tintedGlass
-              loading={importing}
-              disabled={selectedCount === 0 || allAdded}
-              onLayout={(event) => setButtonHeight(event.nativeEvent.layout.height)}
-              onPress={() => void importSelected()}
-            />
+            <PageFooterBackdrop height={footerHeight} />
+            <View
+              style={
+                usesOpaqueFloatingMaterial()
+                  ? { backgroundColor: c.background, borderRadius: radius.full }
+                  : undefined
+              }
+            >
+              <AppButton
+                label={t('import_contacts.import_selected', { count: selectedCount })}
+                variant="primary"
+                tintedGlass
+                loading={importing}
+                disabled={selectedCount === 0 || allAdded}
+                onLayout={(event) => setButtonHeight(event.nativeEvent.layout.height)}
+                onPress={() => void importSelected()}
+              />
+            </View>
           </View>
         ) : null
       }

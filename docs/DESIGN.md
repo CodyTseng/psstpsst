@@ -76,7 +76,7 @@ decoration. Reserve expressive media and emoji for user content.
   areas. Embedded content receives only insets the host has yet to reserve.
 - Use hairlines to separate fixed chrome and panes. Reveal scroll-driven
   separators without shifting layout. Floating navigation and composer rows
-  let content pass behind the controls and fade into the screen edge. Keep
+  let content pass behind the controls. Keep
   the timeline visible through the gap below the input and the resting safe area.
   Give the inline attachment and emoji panels their own floating material.
   Round both top corners to match bottom sheets on Android and iOS.
@@ -146,17 +146,20 @@ screens share the same state and actions across runtimes.
 Use an opaque page background for headers that sit above the scroll viewport.
 In Relay settings, keep the title on that opaque background and let the form
 scroll behind the fixed tabs with the shared progressive blur. Use a progressive
-blur behind floating chrome only where content extends under it. Blur is strongest
-at the window edge and tapers toward clear scrolling content. Carry the top
-blur below the title row without adding layout clearance. Fade the blur
-itself at both edges. Do not overlay a page colour or dimming layer on live
+blur behind floating chrome only where content extends under it. On Android
+and Electron, reserve bottom-edge blur and its fallback fade for conversation
+timelines. Leave the area around tab bars and other page actions clear.
+Blur is strongest at the window edge and tapers toward clear scrolling
+content. Carry the top blur below the title row without adding layout
+clearance. Fade the blur itself at each enabled edge.
+Do not overlay a page colour or dimming layer on live
 blur. Keep the backdrop mounted while content can scroll behind the Chats
 header and conversation chrome, including the resting composer. When blur
 is unavailable, use a page fade that is stronger behind the title.
 Anchor the composer fade to the top of the resting single-line field.
 Quotes, command suggestions, and extra lines expand the composer without
 extending the fade.
-On Android, use one live blur layer per floating edge and taper its opacity
+On Android, use one live blur layer per blurred edge and taper its opacity
 with a gradient mask. Sample the opaque page background and scrolling content
 from a blur target outside the floating chrome. Keep the blur noise-free.
 Keep individual control material within its contour. Compare

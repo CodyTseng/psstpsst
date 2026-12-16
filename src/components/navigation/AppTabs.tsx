@@ -23,8 +23,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AccountSwitcherSheet } from '@/components/account/AccountSwitcherSheet';
 import { AccountTabIcon } from '@/components/account/AccountTabIcon';
-import { ChromeBackdrop } from '@/components/common/ChromeBackdrop';
-import { supportsChromeBlurTarget } from '@/components/common/ChromeBlurTarget';
+import { PageFooterBackdrop } from '@/components/common/ChromeBackdrop';
 import { FloatingMaterial } from '@/components/common/FloatingMaterial';
 import { TabIconWithBadge } from '@/components/navigation/tab-icon-with-badge';
 import { PrimaryPaneNavigationProvider } from '@/components/navigation/primary-pane-navigation';
@@ -107,9 +106,7 @@ export function AppTabs() {
                 style={StyleSheet.absoluteFill}
                 onLayout={({ nativeEvent }) => setBarWidth(nativeEvent.layout.width)}
               >
-                {supportsChromeBlurTarget ? null : (
-                  <ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight={barHeight} />
-                )}
+                <PageFooterBackdrop height={barHeight} />
                 <View
                   style={[
                     styles.barSurface,

@@ -6,10 +6,11 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import ImportNostrContacts from '@/app/(app)/import-nostr-contacts';
 import { AppButton } from '@/components/common/AppButton';
 import { AppScreenHorizontalSafeArea } from '@/components/common/AppScreen';
-import { ChromeBackdrop } from '@/components/common/ChromeBackdrop';
+import { ChromeBackdrop, PageFooterBackdrop } from '@/components/common/ChromeBackdrop';
 import { InteractivePressable } from '@/components/common/InteractivePressable';
 import { SelectionDot } from '@/components/common/SelectionDot';
-import { spacing, uiDensity } from '@/theme';
+import * as platform from '@/lib/platform';
+import { darkPalette, lightPalette, radius, spacing, uiDensity } from '@/theme';
 
 let mockPreference: 'light' | 'dark' = 'light';
 let mockBottom = 0;
@@ -35,7 +36,6 @@ jest.mock('@/components/common/ScreenHeader', () => ({
   ScreenHeader: () => null,
   useScreenHeaderClearance: () => 64,
 }));
-jest.mock('@/components/common/AppButton', () => ({ AppButton: () => null }));
 jest.mock('@/components/common/Avatar', () => ({ Avatar: () => null }));
 jest.mock('@/components/common/AppText', () => ({ AppText: () => null }));
 jest.mock(
@@ -59,12 +59,18 @@ jest.mock('@/stores/theme.store', () => ({
 }));
 
 it.each([
-  { preference: 'light', bottom: 34, gap: 34, edges: ['left', 'right'] },
-  { preference: 'dark', bottom: 0, gap: spacing.lg, edges: ['right'] },
-  { preference: 'dark', bottom: 8, gap: spacing.lg, edges: ['left'] },
+  { host: 'Android', preference: 'light', bottom: 34, gap: 34, edges: ['left', 'right'] },
+  { host: 'Android', preference: 'dark', bottom: 0, gap: spacing.lg, edges: ['right'] },
+  { host: 'Android', preference: 'dark', bottom: 8, gap: spacing.lg, edges: ['left'] },
+  { host: 'Electron', preference: 'light', bottom: 0, gap: spacing.lg, edges: ['left', 'right'] },
+  { host: 'Electron', preference: 'dark', bottom: 0, gap: spacing.lg, edges: ['left', 'right'] },
 ] as const)(
-  'blurs behind the import action in $preference with bottom inset $bottom',
-  async ({ preference, bottom, gap, edges }) => {
+  'keeps the $host import button opaque over a clear footer in $preference with bottom inset $bottom',
+  async ({ host, preference, bottom, gap, edges }) => {
+    jest.replaceProperty(platform, 'IS_ANDROID', host === 'Android');
+    jest.replaceProperty(platform, 'IS_ELECTRON', host === 'Electron');
+    jest.replaceProperty(platform, 'IS_WEB', host === 'Electron');
+    jest.replaceProperty(platform, 'IS_IOS', false);
     mockBottom = bottom;
     mockPreference = preference;
     jest.useFakeTimers();
@@ -84,17 +90,20 @@ it.each([
       });
 
       const list = root.findByType(BlurTargetView).findByType(FlatList);
-      const backdrop = root.findByType(ChromeBackdrop);
       const button = root.findByType(AppButton);
       const screen = root.findByType(SafeAreaView);
-      const footer = button.parent!;
+      const footer = root.findByType(PageFooterBackdrop).parent!;
+      const palette = preference === 'dark' ? darkPalette : lightPalette;
+      expect(StyleSheet.flatten(button.parent!.props.style)).toMatchObject({
+        backgroundColor: palette.background,
+        borderRadius: radius.full,
+      });
+      expect(StyleSheet.flatten(footer.props.style).backgroundColor).toBeUndefined();
       expect(screen.props.edges).toEqual(edges);
       expect(footer.findByType(AppButton)).toBe(button);
       expect(root.findByType(BlurTargetView).findAllByType(AppButton)).toHaveLength(0);
-      const blur = backdrop.findByType(BlurView);
-      expect(blur.props.blurTarget).toBeDefined();
-      expect(blur.props.tint).toBe('default');
-      expect(blur.props.intensity / blur.props.blurReductionFactor).toBe(8);
+      expect(footer.findAllByType(ChromeBackdrop)).toHaveLength(0);
+      expect(footer.findAllByType(BlurView)).toHaveLength(0);
       expect(StyleSheet.flatten(footer.props.style)).toMatchObject({
         position: 'absolute',
         bottom: 0,
@@ -102,10 +111,6 @@ it.each([
         paddingHorizontal: spacing.lg,
       });
       const height = uiDensity.button.md.height + spacing.lg + gap;
-      expect(backdrop.props).toMatchObject({
-        scrollbarOcclusion: 'bottom',
-        floatingFadeHeight: height,
-      });
       expect(list.props.contentContainerStyle.paddingBottom).toBe(height);
       expect(button.props).toMatchObject({ variant: 'primary', tintedGlass: true, disabled: true });
       expect(list.findByType(SelectionDot).props.selected).toBe(false);
@@ -123,11 +128,11 @@ it.each([
           nativeEvent: { layout: { height: uiDensity.button.md.height + 20 } },
         });
       });
-      expect(backdrop.props.floatingFadeHeight).toBe(height + 20);
       expect(list.props.contentContainerStyle.paddingBottom).toBe(height + 20);
     } finally {
       act(() => renderer?.unmount());
       jest.useRealTimers();
+      jest.restoreAllMocks();
     }
   },
 );

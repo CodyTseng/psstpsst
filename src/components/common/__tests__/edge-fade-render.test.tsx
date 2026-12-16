@@ -3,7 +3,7 @@ import { Dimensions, StyleSheet, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import Svg, { LinearGradient, Stop } from 'react-native-svg';
 
-import { ChromeBackdrop } from '../ChromeBackdrop';
+import { ChromeBackdrop, PageFooterBackdrop } from '../ChromeBackdrop';
 import { ChromeBlurTarget } from '../ChromeBlurTarget';
 import { EdgeFade } from '../EdgeFade';
 import * as platform from '@/lib/platform';
@@ -140,7 +140,7 @@ describe('EdgeFade logical positioning', () => {
     ['Android', 'dark'],
     ['Electron', 'light'],
     ['Electron', 'dark'],
-  ] as const)('keeps %s %s content visible under both floating rows', (runtime, scheme) => {
+  ] as const)('keeps %s %s conversation blur at both edges', (runtime, scheme) => {
     jest.replaceProperty(platform, 'IS_IOS', runtime === 'iOS');
     jest.replaceProperty(platform, 'IS_ANDROID', runtime === 'Android');
     jest.replaceProperty(platform, 'IS_ELECTRON', runtime === 'Electron');
@@ -160,6 +160,32 @@ describe('EdgeFade logical positioning', () => {
       { edge: 'bottom', height: 52 },
     ]);
   });
+
+  it.each(['Android', 'Electron', 'iOS', 'Web'])(
+    'applies the %s page footer policy without changing scrollbar clearance',
+    (runtime) => {
+      jest.replaceProperty(platform, 'IS_IOS', runtime === 'iOS');
+      jest.replaceProperty(platform, 'IS_ANDROID', runtime === 'Android');
+      jest.replaceProperty(platform, 'IS_ELECTRON', runtime === 'Electron');
+      act(() => {
+        renderer = create(<PageFooterBackdrop height={52} />);
+      });
+      expect(renderer!.root.findAllByType(EdgeFade)).toHaveLength(0);
+      if (runtime === 'Android') {
+        expect(renderer!.toJSON()).toBeNull();
+      } else if (runtime === 'Electron') {
+        expect(renderer!.root.findAllByType(LiveBlur)).toHaveLength(0);
+        expect(renderer!.root.findByType(View).props.dataSet).toEqual({
+          psstpsstScrollbarOcclusion: 'bottom',
+        });
+      } else {
+        expect(renderer!.root.findByType(LiveBlur).props).toMatchObject({
+          edge: 'bottom',
+          height: 52,
+        });
+      }
+    },
+  );
 
   it('pins the fixed fade to the bottom while the scrollbar frame fills its parent', () => {
     mockCanBlur = false;

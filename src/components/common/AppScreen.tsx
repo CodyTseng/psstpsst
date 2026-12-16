@@ -1,14 +1,12 @@
 import { BlurTargetView } from 'expo-blur';
-import { createContext, type ReactNode, type RefObject, useContext, useRef } from 'react';
+import { createContext, type ReactNode, useContext, useRef } from 'react';
 import { StatusBar, StyleSheet, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { PageAppearance } from '@/lib/page-appearance';
-import { getFloatingTabBarLayout } from '@/lib/layout/bottom-chrome';
 import { useEffectiveColorScheme, useThemeColors } from '@/theme';
 
 import { RailBackgroundProvider } from './RailBackground';
-import { ChromeBackdrop } from './ChromeBackdrop';
 import { ChromeBlurTarget, supportsChromeBlurTarget } from './ChromeBlurTarget';
 
 type Props = {
@@ -18,8 +16,6 @@ type Props = {
   /** Floating chrome drawn above the screen body, outside its blur target. */
   floatingHeader?: ReactNode;
   floatingFooter?: ReactNode;
-  /** Keep Android tab chrome next to the scene it samples. */
-  floatingTabBar?: boolean;
   /** Window-edge chrome bypasses horizontal padding while retaining vertical safe areas. */
   windowOverlay?: ReactNode;
   /** Vertical safe-area edges. Horizontal safe areas are always applied so
@@ -63,7 +59,6 @@ export function AppScreen({
   extendBackgroundUnderRail = false,
   floatingHeader,
   floatingFooter,
-  floatingTabBar = false,
   windowOverlay,
   edges = ['top', 'bottom'],
   appearance,
@@ -75,9 +70,7 @@ export function AppScreen({
   const scheme = useEffectiveColorScheme();
   const horizontalEdges = useAppScreenHorizontalEdges();
   const blurTarget = useRef<View>(null);
-  const blurFloatingTabBar = supportsChromeBlurTarget && floatingTabBar;
-  const useBlurTarget =
-    supportsChromeBlurTarget && (!!floatingHeader || !!floatingFooter || blurFloatingTabBar);
+  const useBlurTarget = supportsChromeBlurTarget && (!!floatingHeader || !!floatingFooter);
   const dark = statusBarFollowsAppearance && appearance ? appearance.dark : scheme === 'dark';
   const backgroundColor = transparent ? 'transparent' : (appearance?.background ?? c.background);
   const screen = (
@@ -99,7 +92,6 @@ export function AppScreen({
           </ChromeBlurTarget.Provider>
         </View>
       </SafeAreaView>
-      {blurFloatingTabBar ? <TabEdgeBlur target={blurTarget} /> : null}
       {windowOverlay ? (
         <SafeAreaView
           edges={edges}
@@ -115,26 +107,5 @@ export function AppScreen({
     <RailBackgroundProvider enabled={horizontalEdges.length === 2}>{screen}</RailBackgroundProvider>
   ) : (
     screen
-  );
-}
-
-function TabEdgeBlur({ target }: { target: RefObject<View | null> }) {
-  const { bottom } = useSafeAreaInsets();
-  const { height } = getFloatingTabBarLayout(bottom);
-  return (
-    <ChromeBlurTarget.Provider value={target}>
-      <View
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height,
-          pointerEvents: 'none',
-        }}
-      >
-        <ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight={height} />
-      </View>
-    </ChromeBlurTarget.Provider>
   );
 }

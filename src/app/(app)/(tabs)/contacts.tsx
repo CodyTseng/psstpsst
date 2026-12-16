@@ -180,7 +180,6 @@ export default function Contacts() {
     >
       <AppScreen
         edges={[]}
-        floatingTabBar
         floatingHeader={
           <ScreenHeader
             tabRoot

@@ -402,7 +402,6 @@ function AccountExplore({
     >
       <AppScreen
         edges={[]}
-        floatingTabBar
         floatingHeader={
           <>
             {rail ? (
