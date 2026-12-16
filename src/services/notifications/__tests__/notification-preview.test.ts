@@ -1,4 +1,5 @@
 import type { Rumor } from '@/db/schema/types';
+import { buildNotificationContent } from '../notification-policy';
 import { getNotificationPreview } from '../notification-preview';
 
 let mockRows: Record<string, string | null>[] = [];
@@ -135,6 +136,57 @@ describe('getNotificationPreview', () => {
       messageContent: 'group.name_changed',
       avatarUrl: null,
       group: true,
+    });
+  });
+});
+
+describe('group notification bodies with sender and content enabled', () => {
+  const sender = 'a'.repeat(64);
+  const member = 'b'.repeat(64);
+
+  it.each<[Partial<Rumor>, string]>([
+    [{ tags: [['action', 'invite', member]] }, 'group.invited'],
+    [{ tags: [['action', 'remove', member]] }, 'group.removed'],
+    [{ tags: [['action', 'remove', sender]] }, 'group.left'],
+    [
+      {
+        tags: [
+          ['action', 'rename'],
+          ['subject', 'Home'],
+        ],
+      },
+      'group.renamed',
+    ],
+    [
+      {
+        tags: [
+          ['action', 'rename'],
+          ['subject', ''],
+        ],
+      },
+      'group.cleared_name',
+    ],
+    [{}, 'Alice: Hello'],
+    [
+      { kind: 15, tags: [['file-type', 'image/jpeg']] },
+      'Alice: conversations.attachment_image_preview',
+    ],
+    [{ kind: 7, content: '+' }, 'Alice: conversations.reaction_preview_emoji'],
+  ])('formats %j as %s', async (overrides, body) => {
+    mockRows = [{ name: 'Family', petname: 'Alice' }];
+    const content = await buildNotificationContent(
+      rumor({ pubkey: sender, ...overrides }),
+      1,
+      'account-pubkey',
+      {
+        conversation: { conversationKey: 'group:family', groupId: 'family', deliveryKind: 'relay' },
+        preferences: { showSender: true, showMessageContent: true },
+      },
+    );
+    expect(content).toMatchObject({
+      title: 'Family',
+      body,
+      communication: { senderName: 'Alice', groupName: 'Family' },
     });
   });
 });

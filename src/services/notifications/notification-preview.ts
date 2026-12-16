@@ -141,6 +141,7 @@ export async function getNotificationPreview(
           : rumor.kind === KIND_REACTION
             ? reactionText
             : rumor.content.trim() || null;
+      if (senderName && messageContent) messageContent = `${senderName}: ${messageContent}`;
     }
     return {
       displayName: groupName,

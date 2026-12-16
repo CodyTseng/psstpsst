@@ -75,12 +75,7 @@ export async function buildNotificationContent(
     title,
     subtitle: title !== genericTitle && count > 1 ? genericTitle : undefined,
     body: showMessageContent
-      ? preview?.group &&
-        contentPreferences.showSender &&
-        preview.senderName &&
-        preview.messageContent
-        ? `${preview.senderName}: ${preview.messageContent}`
-        : (preview?.messageContent ?? undefined)
+      ? (preview?.messageContent ?? undefined)
       : i18n.t('notifications.open_to_view_message'),
     communication: contentPreferences.showSender
       ? {
