@@ -119,6 +119,8 @@ export function SearchTransition({
     <View ref={surface} style={styles.root}>
       <Animated.View
         ref={restingSurface}
+        // Fade overlapping children together so Android keeps closed swipe actions covered.
+        needsOffscreenAlphaCompositing
         {...(Platform.OS === 'web' ? { inert: contentActive } : {})}
         aria-hidden={contentActive || undefined}
         accessibilityElementsHidden={contentActive}

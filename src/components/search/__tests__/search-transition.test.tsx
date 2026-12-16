@@ -54,12 +54,9 @@ describe('SearchTransition', () => {
       );
     });
 
-    expect(renderer!.root.findByProps({ testID: 'resting-content' })).toBeTruthy();
-    expect(
-      StyleSheet.flatten(
-        renderer!.root.findByProps({ testID: 'resting-content' }).parent?.props?.style,
-      )?.pointerEvents,
-    ).toBe('none');
+    expect(renderer!.root.findByProps({ testID: 'resting-content' })).toBe(restingContent);
+    expect(restingContent.parent?.props.needsOffscreenAlphaCompositing).toBe(true);
+    expect(StyleSheet.flatten(restingContent.parent?.props.style)?.pointerEvents).toBe('none');
     expect(renderer!.root.findAllByProps({ testID: 'active-content' }).length).toBeGreaterThan(0);
   });
 
