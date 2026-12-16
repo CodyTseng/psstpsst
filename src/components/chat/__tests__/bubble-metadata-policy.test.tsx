@@ -3,7 +3,7 @@ import Check from 'lucide-react-native/icons/check';
 import Timer from 'lucide-react-native/icons/timer';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
-import { StyleSheet, View } from 'react-native';
+import { PixelRatio, Platform, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/common/AppText';
 import { createThemePalettes, type ThemeColors } from '@/theme/palette';
 import { MessageDeliveryStatus } from '../MessageDeliveryStatus';
@@ -223,6 +223,67 @@ it.each([
     act(() => renderer.unmount());
   },
 );
+
+it('reuses only a matching verified Android layout when a plain message remounts', () => {
+  const presentation = {
+    segments: [{ type: 'text', value: 'Wrapped message' }],
+    customEmojiMap: new Map(),
+    embeddedMedia: new Map(),
+  };
+  const mount = (width = 300, self = true, model = presentation) => {
+    let renderer!: ReactTestRenderer;
+    act(() => {
+      renderer = create(
+        <BubbleBody
+          content="Wrapped message"
+          isSelf={self}
+          createdAt={0}
+          presentation={model as never}
+          layout={{ quoteMaxWidth: width, attachmentMaxWidth: width }}
+        />,
+      );
+    });
+    const text = () =>
+      renderer.root.findAllByType(AppText).find((node) => node.props.variant === 'message')!;
+    return {
+      pending: () => textBubbleSurface(renderer).props['aria-hidden'],
+      width: () => StyleSheet.flatten(text().parent?.props.style)?.width,
+      measure: () =>
+        act(() => {
+          text().props.onTextLayout({ nativeEvent: { lines: [{ width: 190 }, { width: 55 }] } });
+        }),
+      unmount: () => act(() => renderer.unmount()),
+    };
+  };
+  const partial = mount();
+  partial.measure();
+  partial.unmount();
+  const initial = mount();
+  expect(initial.pending()).toBe(true);
+  initial.measure();
+  initial.measure();
+  initial.unmount();
+  const back = mount();
+  if (Platform.OS === 'android') {
+    expect(back.pending()).toBeUndefined();
+    expect(back.width()).toBe(191);
+  } else {
+    expect(back.pending()).toBe(true);
+  }
+  back.unmount();
+  for (const next of [mount(250), mount(300, false), mount(300, true, { ...presentation })]) {
+    expect(next.pending()).toBe(true);
+    next.unmount();
+  }
+  const scale = jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(1.85);
+  try {
+    const resized = mount();
+    expect(resized.pending()).toBe(true);
+    resized.unmount();
+  } finally {
+    scale.mockRestore();
+  }
+});
 
 it.each(['single-line layout', 'missing text layout', 'missing viewport layout'])(
   'reveals the natural width after %s',

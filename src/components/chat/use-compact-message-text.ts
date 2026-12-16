@@ -1,28 +1,74 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Platform, type TextLayoutEvent, type View } from 'react-native';
+import { PixelRatio, Platform, type TextLayoutEvent, type View } from 'react-native';
 
 const MEASUREMENT_TIMEOUT_MS = 150;
+
+// Let a virtualized Android row reuse its verified text layout on remount.
+// Weak keys follow the presentation cache without retaining evicted messages.
+type TextLayout = {
+  spacer: string;
+  limit: number;
+  scale: number;
+  fontScale: number;
+  width: number | undefined;
+  lines: number;
+};
+const layouts = new WeakMap<object, TextLayout>();
 
 /** Fit a wrapped plain-text bubble to its longest line, including the timestamp. */
 export function useCompactMessageText(
   text: string | undefined,
   spacer: string,
   limit: number | undefined,
+  presentation?: object,
 ) {
   const ref = useRef<View>(null);
   const layoutKey = useMemo(() => ({ text, spacer, limit }), [text, spacer, limit]);
-  const [measurement, setMeasurement] = useState<{
-    key: typeof layoutKey | null;
-    width: number | undefined;
-    lines: number;
-    ready: boolean;
-    revealed: boolean;
-  }>();
+  const [measurement, setMeasurement] = useState<
+    | {
+        key: typeof layoutKey | null;
+        width: number | undefined;
+        lines: number;
+        ready: boolean;
+        revealed: boolean;
+      }
+    | undefined
+  >(() => {
+    if (!presentation || !text || !limit) return;
+    const cached = layouts.get(presentation);
+    if (
+      cached &&
+      cached.limit === limit &&
+      cached.spacer === spacer &&
+      cached.fontScale === PixelRatio.getFontScale() &&
+      cached.scale === PixelRatio.get()
+    ) {
+      return {
+        key: layoutKey,
+        width: cached.width,
+        lines: cached.lines,
+        ready: true,
+        revealed: true,
+      };
+    }
+  });
   const current = measurement?.key === layoutKey ? measurement : undefined;
   const eligible = !!text && !!spacer && (limit === undefined || limit > 0);
   const pending = eligible && !measurement?.revealed;
   const canMeasure =
     eligible && limit !== undefined && measurement?.key !== null && !current?.ready;
+
+  useEffect(() => {
+    if (!presentation || !current?.ready || !limit || current.lines <= 0) return;
+    layouts.set(presentation, {
+      spacer,
+      limit,
+      scale: PixelRatio.get(),
+      fontScale: PixelRatio.getFontScale(),
+      width: current.width,
+      lines: current.lines,
+    });
+  }, [current, limit, presentation, spacer]);
 
   const measure = useCallback(
     (width: number, lines: number, measuredAtWidth: number | undefined) => {

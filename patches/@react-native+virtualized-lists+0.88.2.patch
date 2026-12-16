@@ -35,16 +35,56 @@ diff --git a/node_modules/@react-native/virtualized-lists/Lists/VirtualizedList.
 +      ...scrollViewProps,
        onContentSizeChange: this._onContentSizeChange,
        onLayout: this._onLayout,
+@@ -1204,3 +1206,3 @@
+-  componentDidUpdate(prevProps: VirtualizedListProps) {
++  componentDidUpdate(prevProps: VirtualizedListProps, prevState: State) {
+     const {data, extraData, getItemLayout} = this.props;
+     if (data !== prevProps.data || extraData !== prevProps.extraData) {
+@@ -1229,5 +1231,12 @@
+     // never trigger a new layout or bounds change, so we need to check again
+     // after rendering more cells.
+-    if (getItemLayout != null) {
++    // A fling can end before the first row returns to the window. Recheck
++    // after that commit, but not when pagination changed the item count.
++    const reachedStart =
++      (this.props.windowShiftThreshold ?? 0) > 0 &&
++      prevState.cellsAroundViewport.first > 0 &&
++      this.state.cellsAroundViewport.first === 0 &&
++      prevProps.getItemCount(prevProps.data) === this.props.getItemCount(data);
++    if (getItemLayout != null || reachedStart) {
+       this._maybeCallOnEdgeReached();
+     }
 diff --git a/node_modules/@react-native/virtualized-lists/Lists/VirtualizeUtils.js b/node_modules/@react-native/virtualized-lists/Lists/VirtualizeUtils.js
 --- a/node_modules/@react-native/virtualized-lists/Lists/VirtualizeUtils.js
 +++ b/node_modules/@react-native/virtualized-lists/Lists/VirtualizeUtils.js
-@@ -111,4 +111,5 @@
+@@ -26,4 +26,5 @@
+   listMetrics: ListMetricsAggregator,
+   zoomScale: number = 1,
++  fillGaps: boolean = false,
+ ): Array<number> {
+   const itemCount = props.getItemCount(props.data);
+@@ -54,3 +55,8 @@
+       }
+     }
++    // An offset between two measured rows belongs to the next row.
++    // Keep the normal fallback outside the list (header and footer).
++    if (fillGaps && left > right && left > 0 && left < itemCount) {
++      result[offsetIndex] = left;
++    }
+   }
+@@ -111,4 +117,5 @@
      ...
    },
 +  windowShiftThreshold: number = 0,
  ): {
    first: number,
-@@ -165,4 +166,31 @@
+@@ -157,4 +164,5 @@
+     listMetrics,
+     zoomScale,
++    windowShiftThreshold > 0,
+   );
+   overscanFirst = overscanFirst == null ? 0 : overscanFirst;
+@@ -165,4 +173,38 @@
        : last;
    const visible = {first, last};
 +
@@ -54,7 +94,7 @@ diff --git a/node_modules/@react-native/virtualized-lists/Lists/VirtualizeUtils.
 +    windowShiftThreshold > 0 &&
 +    windowSize > 3 &&
 +    zoomScale === 1 &&
-+    fillPreference === 'none' &&
++    Math.abs(velocity) < 5 &&
 +    prev.first >= 0 && prev.last < itemCount &&
 +    // Both edge callbacks check the previous range before the window updates.
 +    (overscanFirst > 0 || prev.first === 0) &&
@@ -63,7 +103,14 @@ diff --git a/node_modules/@react-native/virtualized-lists/Lists/VirtualizeUtils.
 +  ) {
 +    const start = listMetrics.getCellMetrics(prev.first, props);
 +    const end = listMetrics.getCellMetrics(prev.last, props);
-+    const slack = Math.min(windowShiftThreshold, 0.5) * visibleLength;
++    // Keep a full window through a stop or reversal, leaving at least half
++    // the buffer ahead. Never freeze an incomplete batch or a resized window.
++    const full = start != null && end != null &&
++      end.offset + end.length - start.offset >= windowSize * visibleLength &&
++      end.offset - start.offset - start.length <= windowSize * visibleLength;
++    const slack = full && windowSize >= 11
++      ? overscanLength / 4
++      : Math.min(windowShiftThreshold, 0.5) * visibleLength;
 +    if (
 +      start?.isMounted && end?.isMounted &&
 +      (prev.first === 0 || start.offset <= overscanBegin + slack) &&
@@ -76,3 +123,34 @@ diff --git a/node_modules/@react-native/virtualized-lists/Lists/VirtualizeUtils.
 +  }
  
    // We want to limit the number of new cells we're rendering per batch so that we can fill the
+@@ -170,5 +212,28 @@
+   // could be staring at white space for a long time waiting for a bunch of offscreen content to
+   // render.
+-  let newCellCount = newRangeCount(prev, visible);
++
++  // A fling can move the viewport just past the mounted range. Spending
++  // the batch in the fling direction first can then discard the entire
++  // previous window. Bridge the gap only if it fits the same batch.
++  if (
++    windowShiftThreshold > 0 &&
++    prev.first <= prev.last &&
++    (last < prev.first || first > prev.last) &&
++    // Prefer an endpoint reachable in this batch: edge callbacks run
++    // before the next range update, possibly on the last scroll event.
++    !(last < prev.first && overscanFirst === 0 && last < maxToRenderPerBatch) &&
++    !(first > prev.last && overscanLast === itemCount - 1 && itemCount - first <= maxToRenderPerBatch) &&
++    prev.first <= overscanLast && prev.last >= overscanFirst
++  ) {
++    const joined = {
++      first: Math.max(overscanFirst, Math.min(first, prev.first)),
++      last: Math.min(overscanLast, Math.max(last, prev.last)),
++    };
++    if (newRangeCount(prev, joined) <= maxToRenderPerBatch) {
++      first = joined.first;
++      last = joined.last;
++    }
++  }
++  let newCellCount = newRangeCount(prev, {first, last});
+-
++
+   while (true) {
