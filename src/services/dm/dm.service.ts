@@ -3,22 +3,7 @@ import {
   recordNotificationEvent,
   type NotificationConversationState,
 } from '@/services/notifications/notification-events.service';
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  gt,
-  inArray,
-  isNotNull,
-  isNull,
-  lt,
-  lte,
-  ne,
-  or,
-  sql,
-} from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import type { Event, EventTemplate } from 'nostr-tools';
 
 import { db } from '@/db/client';
@@ -79,8 +64,10 @@ import { nextRumorTimestamp, rumorTimestampFromOrderAt, type RumorTimestamp } fr
 import {
   canApplyMessageDeletion,
   isDeletableMessage,
+  isOwnDeletionEvent,
   isSelfAddressedMessageDeletion,
   resolvePendingMessageDeletions,
+  withUserDeletionSource,
 } from './message-deletions';
 import { buildSigner } from '../account/account.service';
 import { canReceiveForAccount } from '../account/account-receive-guard';
@@ -108,6 +95,13 @@ import {
   clearReactionPreviewForDeletedTarget,
   recordReactionPreview,
 } from '../conversation/reaction-preview.service';
+import {
+  advanceReadForOwnEvent,
+  countUnreadCapped,
+  markReadFields,
+  UNREAD_CAP,
+  unreadWhere,
+} from '../conversation/conversation-read.service';
 import { isClearedConversationMessage } from '../conversation/conversation-history';
 import { authoredExpirationTags } from '../conversation/message-expiry-preference';
 import { subscribeToStoredMessageExpiry } from '../conversation/message-expiry-signal';
@@ -202,20 +196,6 @@ function maxCursor(a: ReadCursor | null, b: ReadCursor | null): ReadCursor | nul
   return isMessageOrderNewer(a, b) ? a : b;
 }
 
-/** SQL predicate: a message is strictly after the `(order_at, id)` cursor. */
-function unreadAfterCursor(c: ReadCursor) {
-  if (!c.id) return gt(messages.orderAt, c.orderAt);
-  return or(
-    gt(messages.orderAt, c.orderAt),
-    and(eq(messages.orderAt, c.orderAt), lt(messages.id, c.id)),
-  );
-}
-
-/** Stored `unreadCount` never exceeds this — once a conversation hits it the
- * badge reads "99+", so there's no point counting (or storing) further. The
- * count query is bounded by it too, so a huge unread tail is never scanned. */
-const UNREAD_CAP = 100;
-
 const deletionTargetFields = {
   id: messages.id,
   conversationKey: messages.conversationKey,
@@ -231,9 +211,12 @@ function privateArchiveDeletionRumor(
   accountPubkey: string,
   targetId: string,
   targetKind: number,
+  ownDeletion: Rumor | null,
 ): Rumor {
-  const timestamp = nextRumorTimestamp();
-  return buildRumor(
+  const timestamp = ownDeletion
+    ? rumorTimestampFromOrderAt(messageOrderAt(ownDeletion))
+    : nextRumorTimestamp();
+  const marker = buildRumor(
     {
       kind: KIND_MESSAGE_DELETION,
       content: '',
@@ -243,12 +226,14 @@ function privateArchiveDeletionRumor(
           ['e', targetId],
           ['k', String(targetKind)],
           ['p', accountPubkey],
+          ...(ownDeletion ? [] : [['archive', 'peer-deletion']]),
         ],
         timestamp.millisecond,
       ),
     },
     accountPubkey,
   );
+  return ownDeletion ? withUserDeletionSource(marker, accountPubkey) : marker;
 }
 
 function scrubbedRumor(rumor: Pick<Rumor, 'id' | 'kind' | 'pubkey' | 'created_at'>): Rumor {
@@ -260,38 +245,6 @@ function scrubbedRumor(rumor: Pick<Rumor, 'id' | 'kind' | 'pubkey' | 'created_at
     content: '',
     tags: [],
   };
-}
-
-/** The unread set: kind-14/15 messages in this account's view of the
- * conversation after `cursor` (or all of them when nothing's been read). */
-function unreadWhere(accountPubkey: string, conversationKey: string, cursor: ReadCursor | null) {
-  const base = and(
-    eq(messages.accountPubkey, accountPubkey),
-    eq(messages.conversationKey, conversationKey),
-    inArray(messages.kind, [14, 15]),
-    eq(messages.deleted, false),
-  );
-  return cursor ? and(base, unreadAfterCursor(cursor)) : base;
-}
-
-/** Count the unread set, capped at {@link UNREAD_CAP} (a `LIMIT`ed subquery, so
- * the scan stops there). `exec` is `db` or a transaction — both share `select`. */
-async function countUnreadCapped(
-  exec: Pick<typeof db, 'select'>,
-  accountPubkey: string,
-  conversationKey: string,
-  cursor: ReadCursor | null,
-  profile?: PerfSpan | null,
-): Promise<number> {
-  return profileAsync(profile, 'db.countUnread', async () => {
-    const sub = exec
-      .select({ one: sql`1`.as('one') })
-      .from(messages)
-      .where(unreadWhere(accountPubkey, conversationKey, cursor))
-      .limit(UNREAD_CAP)
-      .as('u');
-    return (await exec.select({ n: count() }).from(sub).get())?.n ?? 0;
-  });
 }
 
 type ConversationDeletionBoundary = {
@@ -845,28 +798,9 @@ export class DmService {
 
   /** Zero out unreadCount and advance the read cursor to the newest message. */
   async markConversationAsRead(accountPubkey: string, conversationKey: string): Promise<void> {
-    const newest = await db
-      .select({ id: messages.id, createdAt: messages.createdAt, orderAt: messages.orderAt })
-      .from(messages)
-      .where(
-        and(
-          eq(messages.accountPubkey, accountPubkey),
-          eq(messages.conversationKey, conversationKey),
-          inArray(messages.kind, [14, 15]),
-          eq(messages.deleted, false),
-        ),
-      )
-      .orderBy(desc(messages.orderAt), asc(messages.id))
-      .limit(1);
     await db
       .update(conversations)
-      .set({
-        unreadCount: 0,
-        // Fall back to now only if the conversation somehow has no real message.
-        lastReadAt: newest[0]?.createdAt ?? Math.floor(Date.now() / 1000),
-        lastReadOrderAt: newest[0]?.orderAt ?? Date.now(),
-        lastReadMessageId: newest[0]?.id ?? null,
-      })
+      .set(markReadFields())
       .where(
         and(
           eq(conversations.accountPubkey, accountPubkey),
@@ -882,7 +816,7 @@ export class DmService {
    *
    * - `lastReadOrderAt` / `lastReadMessageId` — the persisted `(order_at, id)`
    *   cursor where the divider sits. Message persistence advances it for our
-   *   own sends (including sends synced from another device) and for messages
+   *   own sends and reactions (including synced ones) and for messages
    *   received while the conversation is active. Null means there is no prior
    *   read history to divide from.
    * - `unreadCount` — the unread tally past that cursor (kind 14/15), capped at
@@ -1045,7 +979,13 @@ export class DmService {
           },
           accountPubkey,
         );
-        const result = await this.storeMessageDeletion(tx, accountPubkey, target, rumor, true);
+        const result = await this.storeMessageDeletion(
+          tx,
+          accountPubkey,
+          target,
+          withUserDeletionSource(rumor, accountPubkey),
+          true,
+        );
         if (typeof result === 'string') changes.push({ id, conversationKey: result });
       }
       return changes;
@@ -1313,9 +1253,8 @@ export class DmService {
       return null;
 
     if (!(await this.recordMessageDeletion(tx, accountPubkey, rumor, enqueue))) return false;
-    if (target.deleted) return true;
-
     if (
+      !target.deleted &&
       target.disappearAfterSeconds != null &&
       !isSelfAddressedMessageDeletion(rumor, accountPubkey)
     ) {
@@ -1323,11 +1262,21 @@ export class DmService {
       await this.recordMessageDeletion(
         tx,
         accountPubkey,
-        privateArchiveDeletionRumor(accountPubkey, target.id, target.kind),
+        privateArchiveDeletionRumor(
+          accountPubkey,
+          target.id,
+          target.kind,
+          rumor.pubkey === accountPubkey ? rumor : null,
+        ),
         false,
       );
     }
-    return this.hideDeletedMessage(tx, accountPubkey, target);
+    if (!target.deleted) await this.hideDeletedMessage(tx, accountPubkey, target);
+    // Count after hiding the target. Automatic expiry and archive markers skip this path.
+    if (isOwnDeletionEvent(rumor, accountPubkey, target.disappearAfterSeconds != null)) {
+      await advanceReadForOwnEvent(tx, accountPubkey, target.conversationKey, rumor);
+    }
+    return target.deleted ? true : target.conversationKey;
   }
 
   private async hideDeletedMessage(
@@ -1564,8 +1513,8 @@ export class DmService {
         .orderBy(desc(messages.orderAt), asc(messages.id))
         .limit(1)
         .get();
+      // An own reaction can arrive during the undo window before its target.
       const keepReadCursor =
-        newest &&
         conversation.lastReadOrderAt !== null &&
         conversation.lastReadOrderAt > deletedOrderAt &&
         !futureIds.includes(conversation.lastReadMessageId ?? '');
@@ -2175,7 +2124,12 @@ export class DmService {
       // Enqueue an authenticated deletion before metadata I/O so a
       // concurrent relay cannot overtake it with the target.
       if (deletion) {
-        await this.applyMessageDeletion(accountPubkey, rumor, true, isCurrent);
+        await this.applyMessageDeletion(
+          accountPubkey,
+          withUserDeletionSource(rumor, accountPubkey),
+          true,
+          isCurrent,
+        );
         if (!isCurrent()) {
           outcome = 'stale';
           return null;
@@ -3062,6 +3016,7 @@ export class DmService {
           accountPubkey,
           rumor,
           false,
+          disappearAfterSeconds !== null,
         );
         const expired = expiresAt !== null && expiresAt <= Date.now();
         const deleted = pendingDeletion !== null || expired;
@@ -3100,12 +3055,39 @@ export class DmService {
         );
         if (inserted.length === 0) return false;
 
+        const ownEvent =
+          pendingDeletion?.ownDeletion ??
+          (!deleted && rumor.kind === KIND_REACTION && rumor.pubkey === accountPubkey
+            ? rumor
+            : null);
+        if (ownEvent) {
+          if (!conversation) {
+            // History can deliver a reaction and its retraction before the first
+            // chat. Keep the cursor and target addressable without opening a request.
+            await tx.insert(conversations).values({
+              accountPubkey,
+              conversationKey,
+              deleted: true,
+              createdAt: rumor.created_at,
+              createdOrderAt: orderAt,
+              updatedAt: rumor.created_at,
+              updatedOrderAt: orderAt,
+            });
+          }
+          await advanceReadForOwnEvent(tx, accountPubkey, conversationKey, ownEvent);
+        }
+
         if (scrub) {
           if (pendingDeletion && !pendingDeletion.selfAddressed) {
             await this.recordMessageDeletion(
               tx,
               accountPubkey,
-              privateArchiveDeletionRumor(accountPubkey, rumor.id, rumor.kind),
+              privateArchiveDeletionRumor(
+                accountPubkey,
+                rumor.id,
+                rumor.kind,
+                pendingDeletion.ownDeletion,
+              ),
               false,
             );
           }
@@ -3120,10 +3102,10 @@ export class DmService {
           });
         }
 
-        // Reactions have an independent cursor and never modify ordinary conversation state.
+        // Our reactions advance reads only. Peer reactions have a separate preview cursor.
         if (rumor.kind === KIND_REACTION) {
           const arrival = options.intake === 'live' || options.intake === 'recovery';
-          if (!deleted && (arrival || options.recoveryPreview)) {
+          if (!deleted && rumor.pubkey !== accountPubkey && (arrival || options.recoveryPreview)) {
             await recordReactionPreview(
               tx,
               { accountPubkey, conversationKey },
@@ -3160,7 +3142,7 @@ export class DmService {
         // order — see the out-of-order branch below.
         const bumpUnread = !isOutgoing && !isActive && isVisibleMessage;
 
-        if (deleted && conversation) return 'hidden';
+        if (deleted && (conversation || ownEvent)) return 'hidden';
 
         // The inbox-vs-request gate is per-conversation (`hasReplied`): a stranger's
         // first message lands in Requests until we reply, and deleting a chat resets
@@ -3188,6 +3170,8 @@ export class DmService {
         let afterForNotification: NotificationConversationState | null = null;
 
         if (!conversation) {
+          const read = advanceRead ? { orderAt, id: rumor.id } : null;
+          const unreadCount = bumpUnread ? 1 : 0;
           await profileAsync(profile, 'db.insertConversation', () =>
             tx
               .insert(conversations)
@@ -3202,12 +3186,10 @@ export class DmService {
                 lastMessageAt: isVisibleMessage ? rumor.created_at : null,
                 lastMessageOrderAt: isVisibleMessage ? orderAt : null,
                 lastMessageId: isVisibleMessage ? rumor.id! : null,
-                unreadCount: bumpUnread ? 1 : 0,
-                // Seed the read cursor at this message when we've seen up to it (own
-                // send / active view) — so it never counts as unread against us.
-                lastReadAt: advanceRead ? rumor.created_at : null,
-                lastReadOrderAt: advanceRead ? orderAt : null,
-                lastReadMessageId: advanceRead ? rumor.id! : null,
+                unreadCount,
+                lastReadAt: read ? Math.floor(read.orderAt / 1000) : null,
+                lastReadOrderAt: read?.orderAt ?? null,
+                lastReadMessageId: read?.id ?? null,
                 hasReplied: repliedNow,
               })
               .run(),
@@ -3216,7 +3198,7 @@ export class DmService {
             deleted: false,
             hasReplied: repliedNow,
             muted: false,
-            unreadCount: bumpUnread ? 1 : 0,
+            unreadCount,
             lastMessageId: isVisibleMessage ? rumor.id! : null,
           };
         } else {

@@ -1,6 +1,10 @@
+import {
+  advanceReadForOwnEvent,
+  countUnreadCapped,
+} from '@/services/conversation/conversation-read.service';
 import { pinnedOnArrival } from '@/services/conversation/pin-preference';
 import { recordNotificationEvent } from '@/services/notifications/notification-events.service';
-import { and, asc, desc, eq, inArray, lt, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, lt, notInArray, sql } from 'drizzle-orm';
 
 import { db } from '@/db/client';
 import {
@@ -67,7 +71,6 @@ export type ReceiveGroupRumorResult = {
   hiddenIds?: ReadonlySet<string>;
 };
 
-const UNREAD_CAP = 100;
 const GROUP_PENDING_CAP = 256;
 const ACCOUNT_PENDING_CAP = 2_048;
 
@@ -98,36 +101,6 @@ function parseMembers(value: string[] | null): string[] {
   return Array.isArray(value) ? value : [];
 }
 
-function unreadAfterCursor(orderAt: number, eventId: string) {
-  return or(
-    sql`${messages.orderAt} > ${orderAt}`,
-    and(eq(messages.orderAt, orderAt), lt(messages.id, eventId)),
-  );
-}
-
-async function countUnread(
-  tx: Tx,
-  accountPubkey: string,
-  conversationKey: string,
-  cursor: { orderAt: number; id: string } | null,
-): Promise<number> {
-  const rows = await tx
-    .select({ id: messages.id })
-    .from(messages)
-    .where(
-      and(
-        eq(messages.accountPubkey, accountPubkey),
-        eq(messages.conversationKey, conversationKey),
-        inArray(messages.kind, [KIND_CHAT, KIND_FILE]),
-        eq(messages.deleted, false),
-        cursor ? unreadAfterCursor(cursor.orderAt, cursor.id) : undefined,
-      ),
-    )
-    .orderBy(asc(messages.orderAt), desc(messages.id))
-    .limit(UNREAD_CAP);
-  return rows.length;
-}
-
 async function insertGroupMessage(
   tx: Tx,
   accountPubkey: string,
@@ -140,7 +113,8 @@ async function insertGroupMessage(
 ): Promise<boolean> {
   if (isClearedConversationMessage(historyBoundary, rumor.id, messageOrderAt(rumor))) return false;
   const subject = parseGroupSubject(rumor.tags);
-  const deleted = (await resolvePendingMessageDeletions(tx, accountPubkey, rumor, true)) !== null;
+  const pendingDeletion = await resolvePendingMessageDeletions(tx, accountPubkey, rumor, true);
+  const deleted = pendingDeletion !== null;
   const inserted = await tx
     .insert(messages)
     .values({
@@ -173,6 +147,12 @@ async function insertGroupMessage(
       scope: 'all_recipient_relays',
       createdAt: Math.floor(Date.now() / 1000),
     });
+  }
+  // Membership replay can accept our earlier events while processing a peer event.
+  const ownEvent =
+    pendingDeletion?.ownDeletion ?? (!deleted && rumor.pubkey === accountPubkey ? rumor : null);
+  if (ownEvent) {
+    await advanceReadForOwnEvent(tx, accountPubkey, conversationKey, ownEvent);
   }
   if (rumor.kind === KIND_FILE) {
     await recordAttachmentMedia(tx, rumor, accountPubkey, conversationKey);
@@ -321,14 +301,14 @@ async function refreshConversationMessageState(
     .orderBy(desc(messages.orderAt), asc(messages.id))
     .limit(1);
 
-  const ownOrActive = !hidden && (rumor.pubkey === accountPubkey || active);
+  const readOnArrival = !hidden && active;
   const eventCursor = { orderAt: messageOrderAt(rumor), id: rumor.id! };
   const previousCursor =
     conversation.lastReadOrderAt == null
       ? null
       : { orderAt: conversation.lastReadOrderAt, id: conversation.lastReadMessageId ?? '' };
-  const readCursor = ownOrActive ? newestCursor(previousCursor, eventCursor) : previousCursor;
-  const unread = await countUnread(tx, accountPubkey, conversationKey, readCursor);
+  const readCursor = readOnArrival ? newestCursor(previousCursor, eventCursor) : previousCursor;
+  const unread = await countUnreadCapped(tx, accountPubkey, conversationKey, readCursor);
   const acceptedByOwnActivity =
     !hidden && (options.intake === 'local' || rumor.pubkey === accountPubkey);
   const acceptedBySavedGroup =
@@ -352,7 +332,7 @@ async function refreshConversationMessageState(
             lastReadOrderAt: readCursor.orderAt,
             lastReadMessageId: readCursor.id || null,
             lastReadAt:
-              ownOrActive && readCursor.orderAt === eventCursor.orderAt
+              readOnArrival && readCursor.orderAt === eventCursor.orderAt
                 ? rumor.created_at
                 : conversation.lastReadAt,
           }

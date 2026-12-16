@@ -240,6 +240,13 @@ it('never tags new group text, files, or reactions with expiry', async () => {
       targetMessageId: text.rumorId,
       emoji: '👍',
     });
+    expect(
+      sqlite
+        .prepare(
+          'SELECT last_read_message_id, last_message_id FROM conversations WHERE account_pubkey = ? AND conversation_key = ?',
+        )
+        .get(ACCOUNT, conversationKey),
+    ).toEqual({ last_read_message_id: reaction.rumorId, last_message_id: file.rumorId });
     for (const { rumorId } of [text, file, reaction]) {
       const row = sqlite
         .prepare('SELECT tags, expires_at FROM messages WHERE account_pubkey = ? AND id = ?')
@@ -440,6 +447,97 @@ it('keeps legacy create content readable even when it arrives after ordinary con
   legacy.created_at = 400;
   legacy.tags.push(['action', 'create']);
   await expect(receive(legacy)).resolves.toMatchObject({ stored: true });
+});
+
+it.each(['new', 'deleted'])(
+  'applies an own reaction before the first message in a %s group',
+  async (state) => {
+    const h = 'own-reaction-' + state;
+    const message = recoveryRumor(h);
+    const mine = {
+      ...recoveryRumor(h, '👍'),
+      pubkey: ACCOUNT,
+      kind: 7,
+      created_at: 501,
+      tags: [
+        ['p', BOB],
+        ['p', CAROL],
+        ['h', h],
+        ['e', message.id],
+      ],
+    };
+    const receive = (rumor: Rumor) =>
+      groupReceiveService.receive({
+        accountPubkey: ACCOUNT,
+        rumor,
+        intake: 'history',
+        active: false,
+        senderBlocked: false,
+        syncCursor: null,
+      });
+    if (state === 'deleted') {
+      const { dmService } = jest.requireActual(
+        '../../dm/dm.service',
+      ) as typeof import('../../dm/dm.service');
+      const key = groupConversationKey(h);
+      await receive({ ...recoveryRumor(h), created_at: 400 });
+      await dmService.deleteConversation(ACCOUNT, key, { orderAt: 450000, futureMessages: [] });
+      await expect(receive(mine)).resolves.toMatchObject({ stored: true });
+      expect(
+        mockDatabase!.sqlite
+          .prepare(
+            'SELECT deleted, has_replied, last_message_id FROM conversations WHERE account_pubkey = ? AND group_id = ?',
+          )
+          .get(ACCOUNT, h),
+      ).toEqual({ deleted: 1, has_replied: 0, last_message_id: null });
+      await expect(receive(message)).resolves.toMatchObject({ stored: true });
+    } else {
+      await expect(receive(mine)).resolves.toMatchObject({ stored: false });
+      await expect(receive(message)).resolves.toMatchObject({ stored: true, promoted: [mine] });
+    }
+    expect(
+      mockDatabase!.sqlite
+        .prepare(
+          'SELECT unread_count, last_read_message_id, last_message_id FROM conversations WHERE account_pubkey = ? AND group_id = ?',
+        )
+        .get(ACCOUNT, h),
+    ).toEqual({ unread_count: 0, last_read_message_id: mine.id, last_message_id: message.id });
+  },
+);
+
+it('reads through a synced rename once the group history authorizes it', async () => {
+  const h = 'own-rename-before-bootstrap';
+  const first = recoveryRumor(h);
+  const mine = {
+    ...recoveryRumor(h, ''),
+    pubkey: ACCOUNT,
+    created_at: 501,
+    tags: [
+      ['p', BOB],
+      ['p', CAROL],
+      ['h', h],
+      ['action', 'rename'],
+      ['subject', 'New name'],
+    ],
+  };
+  const receive = (event: Rumor) =>
+    groupReceiveService.receive({
+      accountPubkey: ACCOUNT,
+      rumor: event,
+      intake: 'history',
+      active: false,
+      senderBlocked: false,
+      syncCursor: null,
+    });
+  await expect(receive(mine)).resolves.toMatchObject({ stored: false });
+  await expect(receive(first)).resolves.toMatchObject({ stored: true, promoted: [mine] });
+  expect(
+    mockDatabase!.sqlite
+      .prepare(
+        'SELECT unread_count, last_read_message_id FROM conversations WHERE account_pubkey = ? AND group_id = ?',
+      )
+      .get(ACCOUNT, h),
+  ).toEqual({ unread_count: 0, last_read_message_id: mine.id });
 });
 
 it('releases a pending reaction when ordinary content establishes the group', async () => {
@@ -1629,6 +1727,16 @@ describe('private message deletions', () => {
         sqlite.prepare('SELECT count(*) AS n FROM message_fts WHERE id = ?').get(target.id)?.n,
       ).toBe(deleted ? 0 : 1);
       expect(hasEvent(target)).toBe(!deleted);
+      if (requestAuthor === ACCOUNT) {
+        expect(
+          sqlite
+            .prepare(
+              'SELECT last_read_message_id FROM conversations WHERE account_pubkey = ? AND conversation_key = ?',
+            )
+            .get(ACCOUNT, chat === 'group' ? groupConversationKey(h) : author)
+            ?.last_read_message_id,
+        ).toBe(deletion.id);
+      }
       expect(
         sqlite
           .prepare(
@@ -1759,6 +1867,13 @@ describe('private message deletions', () => {
           .get(ACCOUNT);
         const sent = JSON.parse(String(row?.rumor)) as Rumor;
         expect(sent).toMatchObject({ kind: 5, pubkey: ACCOUNT });
+        expect(
+          sqlite
+            .prepare(
+              'SELECT last_read_message_id FROM conversations WHERE account_pubkey = ? AND conversation_key = ?',
+            )
+            .get(ACCOUNT, groupConversationKey(h))?.last_read_message_id,
+        ).toBe(sent.id);
         expect(sent.tags).toContainEqual(['e', target.id]);
         expect(sent.tags.filter(([name]) => name === 'p')).toEqual(
           forEveryone
@@ -1839,6 +1954,13 @@ describe('private message deletions', () => {
         )
         .get(ACCOUNT);
       const request = JSON.parse(String(row?.rumor)) as Rumor;
+      expect(
+        sqlite
+          .prepare(
+            'SELECT last_read_message_id FROM conversations WHERE account_pubkey = ? AND conversation_key = ?',
+          )
+          .get(ACCOUNT, key)?.last_read_message_id,
+      ).toBe(request.id);
       expect(request.tags.filter(([name]) => name === 'p')).toEqual([
         ['p', BOB],
         ['p', CAROL],
@@ -2002,7 +2124,7 @@ describe('private message deletions', () => {
   });
 });
 
-it('only notifies for reactions to the local member’s own message, with no change to unread', async () => {
+it('keeps incoming reaction alerts separate from read advancement by the local member', async () => {
   const h = 'own-reaction-notification';
   const own = rumor(
     '9',
@@ -2055,10 +2177,9 @@ it('only notifies for reactions to the local member’s own message, with no cha
     });
   await receive(own);
   await receive(peer);
-  for (const ignored of [react('de', CAROL, peer.id), react('df', ACCOUNT, own.id)]) {
-    await expect(receive(ignored)).resolves.toMatchObject({ stored: true });
-    expect(hasEvent(ignored)).toBe(false);
-  }
+  const ignored = react('de', CAROL, peer.id);
+  await expect(receive(ignored)).resolves.toMatchObject({ stored: true });
+  expect(hasEvent(ignored)).toBe(false);
   const incoming = react('cd', CAROL, own.id);
   await expect(receive(incoming)).resolves.toMatchObject({ stored: true });
   expect(hasEvent(incoming)).toBe(true);
@@ -2105,6 +2226,17 @@ it('only notifies for reactions to the local member’s own message, with no cha
   expect(hasEvent(caughtUp)).toBe(false);
   expect(readState()).toMatchObject({
     unread_count: 1,
+    last_message_id: peer.id,
+    updated_order_at: 101000,
+    reaction_preview_event_id: caughtUp.id,
+    reaction_preview_pending: 1,
+  });
+
+  const mine = { ...react('df', ACCOUNT, peer.id), created_at: 105 };
+  await expect(receive(mine)).resolves.toMatchObject({ stored: true });
+  expect(hasEvent(mine)).toBe(false);
+  expect(readState()).toEqual({
+    unread_count: 0,
     last_message_id: peer.id,
     updated_order_at: 101000,
     reaction_preview_event_id: caughtUp.id,

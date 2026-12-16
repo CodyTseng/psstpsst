@@ -41,7 +41,7 @@ import {
   settleRelayTarget,
 } from './delivery-status';
 import type { EncryptionKeypair } from './encryption-key.service';
-import { isSelfAddressedMessageDeletion } from './message-deletions';
+import { isSelfAddressedMessageDeletion, withoutDeletionSource } from './message-deletions';
 import { resolvePeerMessagingMetadata } from './peer-encryption-key.service';
 
 const PUBLISH_TIMEOUT_MS = 10_000;
@@ -474,7 +474,7 @@ class RelayMessageOutbox {
       return true;
     }
 
-    const { rumor } = jobRumor;
+    const rumor = message ? message.rumor : withoutDeletionSource(jobRumor.rumor);
     // Scrubbing keeps the target duration, so a resumed job can still pick its retry policy.
     const targetId = isSelfAddressedMessageDeletion(rumor, job.accountPubkey)
       ? rumor.tags.find(([key]) => key === 'e')?.[1]

@@ -79,8 +79,17 @@ local state. Only production consumes production updates.
   reactions beyond a prior forward checkpoint can advance it.
   Viewing the conversation clears the pending flag while retaining the cursor.
   Retracting a reaction clears the pending flag and any queued notification
-  for that event while preserving a newer preview. Reactions leave ordinary
-  unread counts and list ordering untouched.
+  for that event while preserving a newer preview. Reactions never change list
+  ordering or add unread messages.
+- Each accepted event authored by the local user advances the conversation's
+  read cursor through its event time and ID, including synced messages, group
+  actions, reactions, retractions and deletions. A pending deletion must match a
+  valid target first. Later messages stay unread. Opening the chat cannot rewind
+  the cursor. Expiry and automatic archive cleanup do not count as user actions.
+  Account-only archive markers for peer deletions of timed messages carry
+  `["archive", "peer-deletion"]`. User-authored self-addressed deletions retain
+  `archiveDeletionSource: "user"` in local storage and backups only. When older
+  archives lack a source, hide the timed target without advancing reads.
 - Deleting a conversation clears its local history and keeps a receive cutoff
   after the conversation reopens. Capture it when deletion is requested and
   apply it at the end of the undo window. Intake applies the cutoff before storing

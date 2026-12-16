@@ -46,7 +46,7 @@ export const conversations = sqliteTable(
     pinned: integer('pinned', { mode: 'boolean' }).notNull().default(false),
     lastReadAt: integer('last_read_at'),
     lastReadOrderAt: integer('last_read_order_at'),
-    /** Id of the newest message read here. Together with `lastReadOrderAt` it
+    /** Id of the latest read message or own event. Together with `lastReadOrderAt` it
      * forms the same `(order_at, id)` cursor used by the message list. */
     lastReadMessageId: text('last_read_message_id'),
     /** Raw h-tag value. Null keeps direct and Nearby conversations unchanged. */

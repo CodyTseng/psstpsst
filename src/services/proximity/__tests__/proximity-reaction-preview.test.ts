@@ -13,6 +13,7 @@ import {
   ProximityErrorCode,
   ProximityMessageStatus,
 } from '../proximity-protocol';
+import * as identity from '../proximity-identity.service';
 import { proximityService } from '../proximity-runtime.service';
 
 jest.mock('@/db/client', () => {
@@ -377,6 +378,103 @@ it('does not surface a Nearby reaction whose valid retraction arrived first', as
   expect((await takeNotificationEvents(account, 'foreground')).events).toHaveLength(0);
 });
 
+it('waits for an archived Nearby reaction before reading through its latest retraction', async () => {
+  jest.spyOn(identity, 'hasProximityIdentity').mockResolvedValue(false);
+  sqlite.exec('DELETE FROM messages; DELETE FROM conversations;');
+  for (const at of [170, 190, 211]) {
+    const chat = buildRumor(
+      { kind: 14, content: 'Hello', created_at: at, tags: [['p', localIdentity]] },
+      peer,
+    );
+    await runtime.handleMessage(endpoint, encodeRumor(chat));
+  }
+  const mine = buildRumor(
+    {
+      kind: 7,
+      content: '👍',
+      created_at: 180,
+      tags: [
+        ['p', peer],
+        ['e', 'cc'.repeat(32)],
+      ],
+    },
+    localIdentity,
+  );
+  const remove = (at: number) =>
+    buildRumor(
+      {
+        kind: 5,
+        content: '',
+        created_at: at,
+        tags: [
+          ['p', peer],
+          ['e', mine.id],
+          ['k', '7'],
+        ],
+      },
+      localIdentity,
+    );
+  const state = sqlite.prepare('SELECT unread_count, last_read_message_id FROM conversations');
+  expect(state.get()).toEqual({ unread_count: 3, last_read_message_id: null });
+  const latest = remove(210);
+  for (const request of [latest, remove(185)]) {
+    expect(await proximityService.importRumors(account, localIdentity, [request])).toMatchObject({
+      inserted: 1,
+    });
+    expect(state.get()).toEqual({ unread_count: 3, last_read_message_id: null });
+  }
+  await proximityService.importRumors(account, localIdentity, [mine]);
+  expect(state.get()).toEqual({ unread_count: 1, last_read_message_id: latest.id });
+  expect(sqlite.prepare('SELECT deleted FROM messages WHERE id = ?').get(mine.id)?.deleted).toBe(1);
+});
+
+it('reads through a local Nearby reaction without replacing the last message', async () => {
+  jest
+    .spyOn(proximityService, 'assertConversationWritable')
+    .mockResolvedValue(runtime.identity as never);
+  jest.spyOn(runtime, 'drain').mockResolvedValue(undefined);
+  const mine = await proximityService.sendReaction({
+    accountPubkey: account,
+    peerPubkey: peer,
+    targetMessageId: 'cc'.repeat(32),
+    emoji: '👍',
+    timestamp: { createdAt: 200, millisecond: 0, orderAt: 200000 },
+  });
+  expect(
+    sqlite
+      .prepare('SELECT unread_count, last_read_message_id, last_message_id FROM conversations')
+      .get(),
+  ).toEqual({ unread_count: 0, last_read_message_id: mine.id, last_message_id: 'aa'.repeat(32) });
+  for (const at of [180, 201]) {
+    const chat = buildRumor(
+      { kind: 14, content: 'Hello', created_at: at, tags: [['p', localIdentity]] },
+      peer,
+    );
+    await runtime.handleMessage(endpoint, encodeRumor(chat));
+    expect(
+      sqlite.prepare('SELECT unread_count, last_read_message_id FROM conversations').get(),
+    ).toEqual({ unread_count: at > 200 ? 1 : 0, last_read_message_id: mine.id });
+  }
+});
+
+it('clears earlier unread messages when sending a Nearby reply', async () => {
+  jest
+    .spyOn(proximityService, 'assertConversationWritable')
+    .mockResolvedValue(runtime.identity as never);
+  jest.spyOn(runtime, 'drain').mockResolvedValue(undefined);
+  const mine = await proximityService.sendMessage({
+    accountPubkey: account,
+    peerPubkey: peer,
+    content: 'Reply',
+  });
+  expect(
+    sqlite.prepare('SELECT unread_count, last_read_message_id FROM conversations').get(),
+  ).toEqual({
+    unread_count: 0,
+    last_read_message_id: mine.id,
+  });
+});
+
 it('queues a local Nearby retraction only for the owning identity', async () => {
   jest
     .spyOn(proximityService, 'assertConversationWritable')
@@ -400,6 +498,9 @@ it('queues a local Nearby retraction only for the owning identity', async () => 
     .all();
   expect(jobs).toHaveLength(1);
   expect(jobs[0].deleted).toBe(1);
+  expect(
+    sqlite.prepare('SELECT last_read_message_id FROM conversations').get()?.last_read_message_id,
+  ).toBe(JSON.parse(String(jobs[0].rumor)).id);
   expect(JSON.parse(String(jobs[0].rumor))).toMatchObject({
     kind: 5,
     pubkey: localIdentity,

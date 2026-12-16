@@ -1,4 +1,8 @@
 import {
+  advanceReadForOwnEvent,
+  countUnreadCapped,
+} from '@/services/conversation/conversation-read.service';
+import {
   clearReactionPreviewForDeletedTarget,
   recordReactionPreview,
 } from '@/services/conversation/reaction-preview.service';
@@ -3307,6 +3311,9 @@ class ProximityService {
           pendingPayload: { version: 1, deliveryKind: 'proximity', rumor },
         });
       }
+      if (target && rumor.pubkey === localPubkey) {
+        await advanceReadForOwnEvent(tx, accountPubkey, peerPubkey, rumor);
+      }
       if (!target || target.deleted) return true;
       await tx.update(messages).set({ deleted: true }).where(targetScope);
       await tx
@@ -3539,10 +3546,11 @@ class ProximityService {
         return null;
       if (isClearedConversationMessage(existing, rumor.id, orderAt)) return false;
       if (!existing && reaction) return null;
+      let retraction: Rumor | undefined;
       if (reaction) {
         // An authenticated request can precede the target in a restored archive.
-        deleted = !!(await tx
-          .select({ id: messages.id })
+        const latest = await tx
+          .select({ rumor: messages.rumor })
           .from(messages)
           .where(
             and(
@@ -3553,7 +3561,11 @@ class ProximityService {
               eq(messages.senderPubkey, rumor.pubkey),
             ),
           )
-          .get());
+          .orderBy(desc(messages.orderAt), asc(messages.id))
+          .limit(1)
+          .get();
+        retraction = latest?.rumor;
+        deleted = !!retraction;
       }
       const inserted = await tx
         .insert(messages)
@@ -3584,7 +3596,9 @@ class ProximityService {
         await recordEmbeddedMedia(tx, rumor, accountPubkey, peerPubkey);
       }
       if (reaction) {
-        if (!archive && incoming && !deleted) {
+        if (!incoming) {
+          await advanceReadForOwnEvent(tx, accountPubkey, peerPubkey, retraction ?? rumor);
+        } else if (!archive && incoming && !deleted) {
           wakeSystemNotifications = await recordReactionPreview(
             tx,
             { accountPubkey, conversationKey: peerPubkey },
@@ -3642,6 +3656,18 @@ class ProximityService {
             { orderAt, id: rumor.id! },
             { orderAt: existing.lastMessageOrderAt, id: existing.lastMessageId },
           );
+        const afterRead =
+          existing.lastReadOrderAt == null ||
+          isMessageOrderNewer(
+            { orderAt, id: rumor.id },
+            { orderAt: existing.lastReadOrderAt, id: existing.lastReadMessageId ?? '' },
+          );
+        const advanceRead = markRead && afterRead && (!archive || newest || !incoming);
+        const unreadCount = advanceRead
+          ? newest
+            ? 0
+            : await countUnreadCapped(tx, accountPubkey, peerPubkey, { orderAt, id: rumor.id })
+          : existing.unreadCount + (afterRead && !markRead ? 1 : 0);
         await tx
           .update(conversations)
           .set({
@@ -3652,9 +3678,8 @@ class ProximityService {
               orderAt,
               messageId: rumor.id!,
             }),
-            unreadCount:
-              existing.unreadCount + (incoming && !archive && activePeer !== peerPubkey ? 1 : 0),
-            ...(markRead && (!archive || newest)
+            unreadCount,
+            ...(advanceRead
               ? {
                   lastReadAt: rumor.created_at,
                   lastReadOrderAt: orderAt,

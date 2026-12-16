@@ -874,6 +874,85 @@ it.each([false, true])(
   },
 );
 
+it.each([true, false])(
+  'hides a legacy timed deletion without reading unrelated messages (marker first: %s)',
+  async (markerFirst) => {
+    const peer = (markerFirst ? '83' : '84').repeat(32);
+    const target = { ...timedMessage(markerFirst ? 'd701' : 'd702'), pubkey: peer };
+    const earlier = {
+      ...target,
+      id: (markerFirst ? 'd703' : 'd704').padStart(64, '0'),
+      created_at: target.created_at - 1,
+      tags: [['p', ACCOUNT]],
+      content: 'Still unread',
+    };
+    const marker = buildRumor(
+      {
+        kind: 5,
+        content: '',
+        created_at: target.created_at + 1,
+        tags: [
+          ['e', target.id],
+          ['k', '14'],
+          ['p', ACCOUNT],
+          ['ms', '123'],
+        ],
+      },
+      ACCOUNT,
+    );
+    const restore = () => dmService.importRumors(ACCOUNT, [parseBackupRumor(marker)!]);
+    await receiver.storeRumor(earlier, ACCOUNT, undefined, undefined, { intake: 'live' });
+    if (markerFirst) await restore();
+    await receiver.storeRumor(target, ACCOUNT, undefined, undefined, { intake: 'history' });
+    if (!markerFirst) await restore();
+    expect(messageRow(target.id)?.deleted).toBe(1);
+    expect(
+      mockDatabase!.sqlite
+        .prepare(
+          'SELECT unread_count, last_read_order_at FROM conversations WHERE account_pubkey = ? AND conversation_key = ?',
+        )
+        .get(ACCOUNT, peer),
+    ).toEqual({ unread_count: 1, last_read_order_at: null });
+  },
+);
+
+it('preserves a user deletion of timed text through backup without changing the wire event', async () => {
+  const account = '8c'.repeat(32);
+  const message = timedMessage('d705', account);
+  const sqlite = mockDatabase!.sqlite;
+  sqlite
+    .prepare(
+      "INSERT INTO accounts (pubkey, signer_type, added_at, sort_order) VALUES (?, 'nsec', 1, 0)",
+    )
+    .run(account);
+  await receiver.storeRumor(message, account, undefined, undefined, { intake: 'live' });
+  await dmService.deleteMessage(account, message.id, false);
+  mockArchiveMessages.clear();
+  await exportAccountArchive(account, { includeAttachments: false });
+  const [file] = mockArchiveMessages.values();
+  const archived = parseBackupRumor(JSON.parse(file))!;
+  expect(archived).toMatchObject({ archiveDeletionSource: 'user', kind: 5 });
+  const { withoutDeletionSource } =
+    jest.requireActual<typeof import('../message-deletions')>('../message-deletions');
+  const wire = withoutDeletionSource(archived);
+  expect(wire).not.toHaveProperty('archiveDeletionSource');
+  expect(parseBackupRumor(wire)?.id).toBe(archived.id);
+
+  for (const table of ['relay_outbox_jobs', 'message_deletions', 'messages', 'conversations']) {
+    sqlite.prepare(`DELETE FROM ${table} WHERE account_pubkey = ?`).run(account);
+  }
+  await dmService.importRumors(account, [archived]);
+  await receiver.storeRumor(message, account, undefined, undefined, { intake: 'history' });
+  expect(messageRow(message.id, account)?.deleted).toBe(1);
+  expect(
+    sqlite
+      .prepare(
+        'SELECT last_read_message_id FROM conversations WHERE account_pubkey = ? AND conversation_key = ?',
+      )
+      .get(account, TIMED_PEER)?.last_read_message_id,
+  ).toBe(archived.id);
+});
+
 it('exports a restorable self deletion when the original timed text was deleted by its author', async () => {
   const account = 'f'.repeat(64);
   const message = timedMessage('b', account);
@@ -914,6 +993,7 @@ it('exports a restorable self deletion when the original timed text was deleted 
     ['e', message.id],
     ['k', '14'],
     ['p', account],
+    ['archive', 'peer-deletion'],
   ]);
 
   sqlite
@@ -936,6 +1016,13 @@ it('exports a restorable self deletion when the original timed text was deleted 
     await receiver.storeRumor(message, account, undefined, undefined, { intake: 'history' }),
   ).toBe('hidden');
   expect(messageRow(message.id, account)).toMatchObject({ deleted: 1, content: '' });
+  expect(
+    sqlite
+      .prepare(
+        'SELECT last_read_order_at FROM conversations WHERE account_pubkey = ? AND conversation_key = ?',
+      )
+      .get(account, TIMED_PEER)?.last_read_order_at,
+  ).toBeNull();
 });
 
 it.each([true, false])(
@@ -1400,6 +1487,237 @@ describe('direct reaction previews', () => {
     );
   });
 
+  const readState = () =>
+    mockDatabase!.sqlite
+      .prepare(
+        `SELECT unread_count, last_read_at, last_read_order_at, last_read_message_id,
+                last_message_id, updated_order_at, reaction_preview_pending, deleted, has_replied
+         FROM conversations WHERE account_pubkey = ? AND conversation_key = ?`,
+      )
+      .get(ACCOUNT, REACTION_PEER);
+
+  it('advances the read cursor on a local reaction and again on retraction', async () => {
+    await dmService.markConversationAsUnread(ACCOUNT, REACTION_PEER);
+    const { rumorId } = await dmService.sendReaction({
+      accountPubkey: ACCOUNT,
+      recipientPubkeys: [REACTION_PEER],
+      targetMessageId: REACTION_TARGET,
+      emoji: '👍',
+    });
+    expect(readState()).toMatchObject({
+      unread_count: 0,
+      last_read_message_id: rumorId,
+      last_message_id: REACTION_TARGET,
+      updated_order_at: 400000,
+      reaction_preview_pending: 0,
+    });
+    await dmService.captureUnreadAndMarkRead(ACCOUNT, REACTION_PEER);
+    expect(readState()?.last_read_message_id).toBe(rumorId);
+    await dmService.markConversationAsUnread(ACCOUNT, REACTION_PEER);
+    await dmService.retractReaction(ACCOUNT, REACTION_PEER, rumorId);
+    const deletion = mockDatabase!.sqlite
+      .prepare(
+        'SELECT id, order_at FROM message_deletions WHERE account_pubkey = ? AND rumor LIKE ?',
+      )
+      .get(ACCOUNT, '%' + rumorId + '%');
+    await dmService.captureUnreadAndMarkRead(ACCOUNT, REACTION_PEER);
+    expect(readState()).toMatchObject({
+      last_read_message_id: deletion?.id,
+      last_read_order_at: deletion?.order_at,
+      unread_count: 0,
+      last_message_id: REACTION_TARGET,
+    });
+  });
+
+  it('reads through our synced deletion but leaves newer messages unread', async () => {
+    const incoming = (id: string, at: number) =>
+      directReaction(id, at, { kind: 14, content: 'text', tags: [['p', ACCOUNT]] });
+    const target = incoming('d1', 460);
+    const later = incoming('d3', 510);
+    for (const message of [target, incoming('d2', 480), later]) await receiveReaction(message);
+    const remove = (id: string, author: string, at: number): Rumor => ({
+      id: id.repeat(32),
+      kind: 5,
+      pubkey: author,
+      created_at: at,
+      content: '',
+      tags: [
+        ['p', ACCOUNT],
+        ['e', target.id],
+        ['k', '14'],
+        ['ms', '123'],
+      ],
+    });
+    await dmService.importRumors(ACCOUNT, [remove('d4', REACTION_PEER, 490)]);
+    expect(readState()).toMatchObject({ unread_count: 2, last_read_message_id: REACTION_TARGET });
+    const mine = remove('d5', ACCOUNT, 500);
+    await dmService.importRumors(ACCOUNT, [mine]);
+    await dmService.importRumors(ACCOUNT, [remove('d6', ACCOUNT, 470)]);
+    expect(readState()).toMatchObject({
+      unread_count: 1,
+      last_read_message_id: mine.id,
+      last_read_order_at: 500123,
+      last_message_id: later.id,
+    });
+    expect(await dmService.captureUnreadAndMarkRead(ACCOUNT, REACTION_PEER)).toMatchObject({
+      firstUnreadMessageId: later.id,
+    });
+  });
+
+  it('marks other earlier messages read when deleting one incoming message locally', async () => {
+    for (const id of ['a7', 'a8'])
+      await receiveReaction(directReaction(id, 460, { kind: 14, content: 'text' }));
+    await dmService.deleteMessage(ACCOUNT, 'a8'.repeat(32), false);
+    expect(readState()).toMatchObject({ unread_count: 0, last_message_id: 'a7'.repeat(32) });
+  });
+
+  it.each([true, false])(
+    'remembers a retraction before the first chat message (deletion first: %s)',
+    async (first) => {
+      const peer = (first ? '87' : '88').repeat(32);
+      const source = directReaction(first ? '8a' : '8b', 451, {
+        kind: 14,
+        pubkey: peer,
+        tags: [['p', ACCOUNT]],
+      });
+      const reaction = directReaction(first ? '8c' : '8d', 460, {
+        pubkey: ACCOUNT,
+        tags: [
+          ['p', peer],
+          ['e', source.id],
+        ],
+      });
+      const deletion: Rumor = {
+        id: (first ? '8e' : '8f').repeat(32),
+        kind: 5,
+        pubkey: ACCOUNT,
+        created_at: 490,
+        tags: [
+          ['p', peer],
+          ['e', reaction.id],
+          ['k', '7'],
+        ],
+        content: '',
+      };
+      const incoming = dmService as unknown as {
+        applyMessageDeletion(account: string, rumor: Rumor, pending: boolean): Promise<unknown>;
+      };
+      if (first) await incoming.applyMessageDeletion(ACCOUNT, deletion, true);
+      await receiveReaction(reaction, 'history');
+      if (!first) await incoming.applyMessageDeletion(ACCOUNT, deletion, true);
+      await receiveReaction(source, 'history');
+      expect(
+        mockDatabase!.sqlite
+          .prepare(
+            'SELECT unread_count, last_read_message_id, last_message_id FROM conversations WHERE account_pubkey = ? AND conversation_key = ?',
+          )
+          .get(ACCOUNT, peer),
+      ).toEqual({ unread_count: 0, last_read_message_id: deletion.id, last_message_id: source.id });
+      expect(messageRow(reaction.id)?.deleted).toBe(1);
+    },
+  );
+
+  it('reads through a synced reaction only, even with late messages and older reactions', async () => {
+    const mine = (id: string, at: number) =>
+      directReaction(id, at, {
+        pubkey: ACCOUNT,
+        tags: [
+          ['p', REACTION_PEER],
+          ['e', REACTION_TARGET],
+          ['ms', '123'],
+        ],
+      });
+    const incoming = (id: string, at: number) =>
+      directReaction(id, at, { kind: 14, content: 'text' });
+    await receiveReaction(incoming('b1', 450));
+    const later = incoming('b2', 501);
+    await receiveReaction(later);
+    const reaction = mine('f4', 500);
+    await receiveReaction(reaction, 'recovery');
+    await receiveReaction(mine('f5', 420), 'history');
+    await receiveReaction(incoming('b3', 499), 'history');
+    expect(hasEvent(reaction)).toBe(false);
+    expect(readState()).toMatchObject({
+      unread_count: 1,
+      last_read_at: 500,
+      last_read_order_at: 500123,
+      last_read_message_id: reaction.id,
+      last_message_id: later.id,
+      updated_order_at: 501123,
+    });
+    expect(await dmService.captureUnreadAndMarkRead(ACCOUNT, REACTION_PEER)).toMatchObject({
+      unreadCount: 1,
+      firstUnreadMessageId: later.id,
+    });
+  });
+
+  it.each(['during', 'after'])(
+    'keeps a synced reaction received %s deletion without reopening the chat',
+    async (timing) => {
+      const remove = () =>
+        dmService.deleteConversation(ACCOUNT, REACTION_PEER, {
+          orderAt: 450000,
+          futureMessages: [],
+        });
+      const incoming = (id: string, at: number) =>
+        directReaction(id, at, { kind: 14, content: 'text', tags: [['p', ACCOUNT]] });
+      const original = incoming('a1', 499);
+      const later = incoming('a2', 501);
+      const mine = directReaction('a3', 500, {
+        pubkey: ACCOUNT,
+        tags: [
+          ['p', REACTION_PEER],
+          ['e', original.id],
+          ['ms', '123'],
+        ],
+      });
+      if (timing === 'after') await remove();
+      await receiveReaction(mine, 'recovery');
+      if (timing === 'during') await remove();
+      expect(readState()).toMatchObject({
+        deleted: 1,
+        has_replied: 0,
+        last_message_id: null,
+        unread_count: 0,
+      });
+      await receiveReaction(original, 'history');
+      await receiveReaction(later);
+      expect(readState()).toMatchObject({
+        unread_count: 1,
+        last_read_order_at: 500123,
+        last_read_message_id: mine.id,
+      });
+      expect(await dmService.captureUnreadAndMarkRead(ACCOUNT, REACTION_PEER)).toMatchObject({
+        unreadCount: 1,
+        firstUnreadMessageId: later.id,
+      });
+    },
+  );
+
+  it('recovers an own reaction received before the first direct message', async () => {
+    const peer = '73'.repeat(32);
+    const target = '74'.repeat(32);
+    const mine = directReaction('75', 502, {
+      pubkey: ACCOUNT,
+      tags: [
+        ['p', peer],
+        ['e', target],
+      ],
+    });
+    await receiveReaction(mine, 'history');
+    await receiveReaction(
+      directReaction('74', 501, { kind: 14, pubkey: peer, tags: [['p', ACCOUNT]] }),
+      'history',
+    );
+    expect(
+      mockDatabase!.sqlite
+        .prepare(
+          'SELECT unread_count, last_read_message_id, last_message_id FROM conversations WHERE account_pubkey = ? AND conversation_key = ?',
+        )
+        .get(ACCOUNT, peer),
+    ).toEqual({ unread_count: 0, last_read_message_id: mine.id, last_message_id: target });
+  });
+
   it('surfaces new forward-caught reactions without alerting or surfacing overlap history', async () => {
     const history = new DmService() as unknown as {
       accountPubkey: string;
@@ -1533,16 +1851,6 @@ describe('direct reaction previews', () => {
     for (const [reaction, intake] of [
       [directReaction('f2', 599), 'history'],
       [directReaction('f3', 598), 'archive'],
-      [
-        directReaction('f4', 597, {
-          pubkey: ACCOUNT,
-          tags: [
-            ['p', REACTION_PEER],
-            ['e', REACTION_TARGET],
-          ],
-        }),
-        'live',
-      ],
       [directReaction('f5', 596, { content: 'arbitrary text 👍' }), 'live'],
       [directReaction('f6', 595, { pubkey: PEER }), 'live'],
     ] as const) {
