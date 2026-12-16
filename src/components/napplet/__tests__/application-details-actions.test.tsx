@@ -128,20 +128,25 @@ it('invalidates a pending native selection when its intent, account or app chang
     renderer = create(render());
   });
   const selectedKey = membershipItem().key;
+  const scope = () => renderer.root.findByType(ScreenHeader).props.railItems[0].scope;
+  const originalScope = scope();
   expect(renderer.root.findByType(ScreenHeader).props.railItems[0]).toMatchObject({
-    keyedTrigger: HeaderActionMenuButton,
+    symbol: 'Ellipsis',
     menu: expect.arrayContaining([expect.objectContaining({ key: selectedKey })]),
   });
 
   mockAdded = true;
   act(() => renderer.update(render()));
+  expect(scope()).toEqual(originalScope);
   expect(membershipItem().title).toBe('applications.remove_app');
   expect(items().some((item) => item.key === selectedKey)).toBe(false);
 
   mockAdded = false;
   act(() => renderer.update(render(app, 'another-account')));
+  expect(scope()).not.toEqual(originalScope);
   expect(membershipItem().key).not.toBe(selectedKey);
 
   act(() => renderer.update(render({ ...app, key: 'another-app' })));
+  expect(scope()).not.toEqual(originalScope);
   expect(membershipItem().key).not.toBe(selectedKey);
 });

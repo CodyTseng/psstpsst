@@ -184,18 +184,15 @@ export default function Contacts() {
           <ScreenHeader
             tabRoot
             title={t('tabs.contacts')}
-            railItems={
-              hasUnreadRequests
-                ? undefined
-                : [
-                    {
-                      label: t('search.contacts_placeholder'),
-                      symbol: 'Search',
-                      onPress: openSearch,
-                    },
-                    { label: t('contacts.add'), symbol: 'UserPlus', onPress: addContact },
-                  ]
-            }
+            railItems={[
+              { label: t('search.contacts_placeholder'), symbol: 'Search', onPress: openSearch },
+              {
+                label: t('contacts.add'),
+                symbol: 'UserPlus',
+                unreadDot: hasUnreadRequests,
+                onPress: addContact,
+              },
+            ]}
             right={
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
                 <HeaderSearchButton label={t('search.contacts_placeholder')} onPress={openSearch} />

@@ -511,8 +511,9 @@ restore the user's preferred width when the display flattens.
   standard trigger-owned actions when it preserves selection and dismissal.
   Use `HeaderActionMenuButton` for toolbar command menus, including the
   Chats add button and both conversation and app details overflow buttons.
-  When commands can change while a menu is open, keep the keyed trigger
-  on the system rail too. Ignore a selection if its command has expired.
+  On a vertical system rail, use native menu items. Custom triggers stay
+  in the horizontal header. Ignore a selection if its command has expired,
+  even when another command now occupies the same position.
   On iOS 26 and later, standalone native menu triggers use a UIKit glass
   button as the animation source. Grouped triggers share their group's
   surface and still use the guarded native menu. Older builds or systems use

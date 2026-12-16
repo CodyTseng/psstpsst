@@ -1,6 +1,8 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { router } from 'expo-router';
 
+import { AppScreen } from '@/components/common/AppScreen';
+import { PageSearch } from '@/components/search/PageSearch';
 import Contacts from '@/app/(app)/(tabs)/contacts';
 import NewChat from '@/app/(app)/new-chat';
 import NewGroup from '@/app/(app)/new-group';
@@ -21,6 +23,7 @@ const mockEntries = [
 const mockOpenDetail = jest.fn();
 const mockNavigation = { addListener: () => () => {} };
 let mockLoaded = true;
+let mockUnreadRequests = false;
 let mockPreference: 'light' | 'dark' = 'light';
 
 jest.mock(
@@ -45,7 +48,7 @@ jest.mock('@/components/navigation/primary-pane-navigation', () => ({
   usePrimaryPaneNavigation: () => ({ open: mockOpenDetail, selection: {} }),
 }));
 jest.mock('@/hooks/use-primary-pane-focused', () => ({ usePrimaryPaneFocused: () => true }));
-jest.mock('@/hooks/use-conversations', () => ({ useHasUnreadRequests: () => false }));
+jest.mock('@/hooks/use-conversations', () => ({ useHasUnreadRequests: () => mockUnreadRequests }));
 jest.mock('@/services/relay/personal-configs.service', () => ({
   syncPersonalConfigs: () => Promise.resolve(),
 }));
@@ -99,10 +102,33 @@ describe('separate conversation creation tasks', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockLoaded = true;
+    mockUnreadRequests = false;
     mockPreference = 'light';
   });
   afterEach(() => {
     act(() => renderer?.unmount());
+  });
+
+  it('keeps search and add on the rail when a request arrives', () => {
+    const actions = () => renderer.root.findByType(AppScreen).props.floatingHeader.props.railItems;
+    act(() => {
+      renderer = create(<Contacts />);
+    });
+    expect(actions()[1].unreadDot).toBe(false);
+    mockUnreadRequests = true;
+    act(() => renderer.update(<Contacts />));
+    expect(actions()).toMatchObject([
+      { symbol: 'Search' },
+      { symbol: 'UserPlus', unreadDot: true },
+    ]);
+    act(() => {
+      actions()[1].onPress();
+    });
+    expect(mockOpenDetail).toHaveBeenCalledWith('/add-contact');
+    act(() => {
+      actions()[0].onPress();
+    });
+    expect(renderer.root.findByType(PageSearch).props.active).toBe(true);
   });
 
   it('places Note to Self below Group chats and excludes it from alphabetical rows', () => {

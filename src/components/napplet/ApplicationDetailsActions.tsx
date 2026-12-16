@@ -109,7 +109,12 @@ export function ApplicationDetailsActions({
     <ScreenHeader
       title={title}
       railItems={[
-        { label: menuLabel, symbol: 'Ellipsis', menu: items, keyedTrigger: HeaderActionMenuButton },
+        {
+          label: menuLabel,
+          symbol: 'Ellipsis',
+          scope: JSON.stringify([owner, entry.key]),
+          menu: items,
+        },
       ]}
       right={<HeaderActionMenuButton symbol="ellipsis" label={menuLabel} items={items} />}
     />

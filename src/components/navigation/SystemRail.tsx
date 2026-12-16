@@ -19,10 +19,7 @@ import { StyleSheet } from 'react-native';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type {
-  HeaderActionMenuButton,
-  HeaderActionMenuButtonItem,
-} from '@/components/common/HeaderActionMenuButton';
+import type { HeaderActionMenuButtonItem } from '@/components/common/HeaderActionMenuButton';
 import { useIsRTL } from '@/i18n/direction';
 import { DisplayDivision, type Corner } from '@/platform/display-division';
 import { iosDensity } from '@/theme/layout';
@@ -62,16 +59,25 @@ function railIcon(name: SymbolName): NativeStackHeaderItemButton['icon'] {
   return { type: 'image', source: artwork[name], tinted: true };
 }
 
-type Action = { disabled?: boolean; label: string; symbol: SymbolName; onPress: () => void };
+type Action = {
+  unreadDot?: boolean;
+  disabled?: boolean;
+  label: string;
+  symbol: SymbolName;
+  onPress: () => void;
+};
 export type RailItem =
   | Action
   | {
       label: string;
       symbol: 'Plus' | 'Ellipsis';
+      /** Invalidate pending commands when the target changes in place. */
+      scope?: string;
       menu: HeaderActionMenuButtonItem[];
-      /** Dynamic rows need native events identified by key, not by menu position. */
-      keyedTrigger?: typeof HeaderActionMenuButton;
     };
+
+// The screens patch preserves these opaque IDs when routing native selections.
+let nextRailCommandId = 0;
 
 type RailHost = { setOptions(options: NativeStackNavigationOptions): void };
 const Rail = createContext<RailHost | null>(null);
@@ -132,6 +138,7 @@ export function SystemRail({ onClose, onBack, unread = 0, items }: Props) {
   const hidden = useContext(RestingSurfaceHidden);
   const focused = useIsFocused() && !hidden;
   const { t } = useTranslation();
+  const commandIds = useRef(new Map<string, string>());
   const latest = useRef({ onClose, onBack, items });
   // Native items should change only with their visible configuration. Keep event
   // handlers current without rebuilding the system menu on each list update.
@@ -142,11 +149,15 @@ export function SystemRail({ onClose, onBack, unread = 0, items }: Props) {
   const hasBack = !!onBack || close;
   // Menu glyphs are React elements. Only the serializable command properties
   // (including their keys) determine the native configuration.
-  const appearance = JSON.stringify(items, (key, value) =>
-    key === 'icon' ? undefined : key === 'keyedTrigger' ? true : value,
-  );
+  const appearance = JSON.stringify(items, (key, value) => (key === 'icon' ? undefined : value));
   useLayoutEffect(() => {
-    if (!parent || !focused) return;
+    if (!parent || !focused) {
+      commandIds.current.clear();
+      return;
+    }
+    // Keep IDs only for commands still present on this focused page. A sync
+    // may replace Add with Remove while a Share selection is in flight.
+    const nextIds = new Map<string, string>();
     const back: NativeStackHeaderItem[] = hasBack
       ? [
           {
@@ -172,34 +183,26 @@ export function SystemRail({ onClose, onBack, unread = 0, items }: Props) {
           const action = current.menu.find((row) => row.key === key);
           if (action && !action.disabled) action.onPress();
         };
-        // Native stack menu IDs are positional. The shared UIKit trigger
-        // returns the original command key even after a membership sync.
-        if (item.keyedTrigger) {
-          return {
-            type: 'custom',
-            hidesSharedBackground: true,
-            element: (
-              <item.keyedTrigger
-                label={item.label}
-                symbol={item.symbol === 'Plus' ? 'plus' : 'ellipsis'}
-                items={item.menu.map((row) => ({ ...row, onPress: () => select(row.key) }))}
-              />
-            ),
-          };
-        }
         type MenuItems = Extract<NativeStackHeaderItem, { type: 'menu' }>['menu']['items'];
         const groups: MenuItems[] = [[]];
         item.menu.forEach((entry, i) => {
           if (entry.separatorBefore && i > 0) groups.push([]);
-          groups[groups.length - 1].push({
+          const command = JSON.stringify([index, item.symbol, item.scope, entry.key]);
+          const menuId = commandIds.current.get(command) ?? `rail-${++nextRailCommandId}`;
+          nextIds.set(command, menuId);
+          const row: Extract<MenuItems[number], { type: 'action' }> & { menuId: string } = {
+            menuId,
             type: 'action',
             label: entry.title,
             icon: entry.systemImage ? { type: 'sfSymbol', name: entry.systemImage } : undefined,
             state: entry.selected === undefined ? undefined : entry.selected ? 'on' : 'off',
             disabled: entry.disabled,
             destructive: entry.tone === 'danger',
-            onPress: () => select(entry.key),
-          });
+            onPress: () => {
+              if (commandIds.current.get(command) === menuId) select(entry.key);
+            },
+          };
+          groups[groups.length - 1].push(row);
         });
         return {
           type: 'menu',
@@ -223,6 +226,10 @@ export function SystemRail({ onClose, onBack, unread = 0, items }: Props) {
         label: item.label,
         icon,
         disabled: item.disabled,
+        badge: item.unreadDot ? { value: '' } : undefined,
+        accessibilityLabel: item.unreadDot
+          ? [item.label, t('conversations.unread')].join(', ')
+          : item.label,
         onPress: () => {
           const action = latest.current.items?.[index];
           if (action && 'onPress' in action && action.symbol === item.symbol && !action.disabled)
@@ -230,6 +237,7 @@ export function SystemRail({ onClose, onBack, unread = 0, items }: Props) {
         },
       };
     });
+    commandIds.current = nextIds;
     parent.setOptions({
       headerShown: true,
       headerTitle: '',

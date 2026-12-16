@@ -1,0 +1,45 @@
+diff --git a/node_modules/react-native-screens/lib/commonjs/components/helpers/prepareHeaderBarButtonItems.js b/node_modules/react-native-screens/lib/commonjs/components/helpers/prepareHeaderBarButtonItems.js
+--- a/node_modules/react-native-screens/lib/commonjs/components/helpers/prepareHeaderBarButtonItems.js
++++ b/node_modules/react-native-screens/lib/commonjs/components/helpers/prepareHeaderBarButtonItems.js
+@@ -38,7 +38,10 @@
+         xcassetName,
+         imageSource,
+         templateSource,
+-        menuId: `${currentPath}-${index}-${side}`
++        menuId:
++          'menuId' in menuItem && typeof menuItem.menuId === 'string'
++            ? menuItem.menuId
++            : `${currentPath}-${index}-${side}`
+       };
+     })
+   };
+diff --git a/node_modules/react-native-screens/lib/module/components/helpers/prepareHeaderBarButtonItems.js b/node_modules/react-native-screens/lib/module/components/helpers/prepareHeaderBarButtonItems.js
+--- a/node_modules/react-native-screens/lib/module/components/helpers/prepareHeaderBarButtonItems.js
++++ b/node_modules/react-native-screens/lib/module/components/helpers/prepareHeaderBarButtonItems.js
+@@ -33,7 +33,10 @@
+         xcassetName,
+         imageSource,
+         templateSource,
+-        menuId: `${currentPath}-${index}-${side}`
++        menuId:
++          'menuId' in menuItem && typeof menuItem.menuId === 'string'
++            ? menuItem.menuId
++            : `${currentPath}-${index}-${side}`
+       };
+     })
+   };
+diff --git a/node_modules/react-native-screens/src/components/helpers/prepareHeaderBarButtonItems.ts b/node_modules/react-native-screens/src/components/helpers/prepareHeaderBarButtonItems.ts
+--- a/node_modules/react-native-screens/src/components/helpers/prepareHeaderBarButtonItems.ts
++++ b/node_modules/react-native-screens/src/components/helpers/prepareHeaderBarButtonItems.ts
+@@ -48,7 +48,10 @@
+         xcassetName,
+         imageSource,
+         templateSource,
+-        menuId: `${currentPath}-${index}-${side}`,
++        menuId:
++          'menuId' in menuItem && typeof menuItem.menuId === 'string'
++            ? menuItem.menuId
++            : `${currentPath}-${index}-${side}`,
+       };
+     }),
+   };

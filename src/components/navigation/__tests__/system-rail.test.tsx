@@ -263,18 +263,20 @@ it('gives the viewer exclusive ownership of the rail until it closes', () => {
   }
 });
 
-it('ignores a stale Add selection after syncing membership in an open rail menu', () => {
-  const add = jest.fn(),
+it('keeps Share but rejects a stale Add when membership syncs in an open rail menu', () => {
+  const share = jest.fn(),
+    add = jest.fn(),
     remove = jest.fn();
-  const render = (added: boolean) => (
+  const render = (added: boolean, scope = 'current') => (
     <SystemRailProvider>
       <SystemRail
         items={[
           {
             label: 'Actions',
             symbol: 'Ellipsis',
-            keyedTrigger: () => <></>,
+            scope,
             menu: [
+              { key: 'share', title: 'Share', icon: <></>, onPress: share },
               {
                 key: added ? 'remove' : 'add',
                 title: added ? 'Remove' : 'Add',
@@ -287,28 +289,43 @@ it('ignores a stale Add selection after syncing membership in an open rail menu'
       />
     </SystemRailProvider>
   );
-  const action = () => {
+  const actions = () => {
     const menu = mockHost.setOptions.mock.lastCall![0].unstable_headerRightItems?.({
       tintColor: 'black',
       canGoBack: true,
     })[0];
-    if (menu?.type !== 'custom') throw new Error('Expected a key-aware menu');
-    return (menu.element.props as { items: { key: string; onPress(): void }[] }).items[0];
+    if (menu?.type !== 'menu') throw new Error('Expected native menu');
+    // Screens dispatches a menu event by looking up its ID in the latest menu.
+    const { prepareHeaderBarButtonItems } = jest.requireActual(
+      'react-native-screens/src/components/helpers/prepareHeaderBarButtonItems',
+    );
+    const [prepared] = prepareHeaderBarButtonItems([menu], 'right');
+    return prepared.menu.items as { menuId: string; onPress(): void }[];
   };
   let tree!: ReactTestRenderer;
   try {
     act(() => {
       tree = create(render(false));
     });
-    const pending = action();
-    expect(pending.key).toBe('add');
+    const [pendingShare, pendingAdd] = actions();
+    const dispatch = (id: string) =>
+      actions()
+        .find((row) => row.menuId === id)
+        ?.onPress();
+    expect(pendingShare.menuId).toEqual(expect.any(String));
     act(() => tree.update(render(true)));
-    pending.onPress();
+    dispatch(pendingShare.menuId);
+    expect(share).toHaveBeenCalledTimes(1);
+    dispatch(pendingAdd.menuId);
+    pendingAdd.onPress();
     expect(add).not.toHaveBeenCalled();
     expect(remove).not.toHaveBeenCalled();
-    expect(action().key).toBe('remove');
-    action().onPress();
+    actions()[1].onPress();
     expect(remove).toHaveBeenCalledTimes(1);
+    act(() => tree.update(render(true, 'other')));
+    dispatch(pendingShare.menuId);
+    pendingShare.onPress();
+    expect(share).toHaveBeenCalledTimes(1);
   } finally {
     act(() => tree?.unmount());
   }
@@ -360,5 +377,39 @@ it('keeps the menu sections, selections, disabled states and destructive actions
     expect(remove).toHaveBeenCalledTimes(1);
   } finally {
     act(() => tree.unmount());
+  }
+});
+
+it('adds and clears the unread indicator on a native rail button', () => {
+  const render = (unreadDot: boolean) => (
+    <SystemRailProvider>
+      <SystemRail
+        items={[{ label: 'Search user', symbol: 'UserPlus', unreadDot, onPress: jest.fn() }]}
+      />
+    </SystemRailProvider>
+  );
+  const button = () =>
+    mockHost.setOptions.mock.lastCall![0].unstable_headerRightItems?.({
+      tintColor: 'black',
+      canGoBack: false,
+    })[0];
+  let tree!: ReactTestRenderer;
+  try {
+    act(() => {
+      tree = create(render(true));
+    });
+    expect(button()).toMatchObject({
+      type: 'button',
+      badge: { value: '' },
+      accessibilityLabel: 'Search user, conversations.unread',
+    });
+    act(() => tree.update(render(false)));
+    expect(button()).toMatchObject({
+      type: 'button',
+      badge: undefined,
+      accessibilityLabel: 'Search user',
+    });
+  } finally {
+    act(() => tree?.unmount());
   }
 });

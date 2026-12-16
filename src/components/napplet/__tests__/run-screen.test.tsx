@@ -280,6 +280,27 @@ it('uses a localized fallback for unexpected launch errors', () => {
   act(() => renderer.unmount());
 });
 
+it('offers close and More on the Napplet rail at the root', () => {
+  let renderer!: ReactTestRenderer;
+  try {
+    act(() => {
+      renderer = create(<NappletRunScreen />);
+    });
+    const { railClose, railItems } = renderer.root.findByType(ScreenHeader).props;
+    expect(railItems).toMatchObject([{ label: 'applications.runtime_more', disabled: false }]);
+    act(() => {
+      railItems[0].onPress();
+    });
+    expect(nappletService.openPanel).toHaveBeenCalledWith('about');
+    act(() => {
+      railClose();
+    });
+    expect(nappletService.stop).toHaveBeenCalledTimes(1);
+  } finally {
+    act(() => renderer?.unmount());
+  }
+});
+
 it('places explicit close at the start and sends system back to the app', async () => {
   let renderer!: ReactTestRenderer;
   act(() => {
