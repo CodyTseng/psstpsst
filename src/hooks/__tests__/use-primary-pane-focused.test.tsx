@@ -7,22 +7,15 @@ import { usePrimaryPaneFocused } from '../use-primary-pane-focused';
 let mockWide = true;
 let mockFocused = false;
 let mockSelected = 'chats';
-const mockListeners = new Set<() => void>();
-const mockNavigation = {
-  getState: () => ({
-    index: mockSelected === 'chats' ? 0 : 1,
-    routes: [{ key: 'chats' }, { key: 'contacts' }],
-  }),
-  addListener: jest.fn((_event: string, listener: () => void) => {
-    mockListeners.add(listener);
-    return () => {
-      mockListeners.delete(listener);
-    };
-  }),
-};
+jest.mock('expo-router/react-navigation', () => ({
+  useNavigationState: (select: (state: { index: number; routes: { key: string }[] }) => boolean) =>
+    select({
+      index: mockSelected === 'chats' ? 0 : 1,
+      routes: [{ key: 'chats' }, { key: 'contacts' }],
+    }),
+}));
 jest.mock('expo-router', () => ({
   useIsFocused: () => mockFocused,
-  useNavigation: () => mockNavigation,
   useRoute: () => ({ key: 'chats' }),
 }));
 jest.mock('@/components/navigation/primary-pane-navigation', () => ({
@@ -33,8 +26,6 @@ beforeEach(() => {
   mockWide = true;
   mockFocused = false;
   mockSelected = 'chats';
-  mockNavigation.addListener.mockClear();
-  mockListeners.clear();
 });
 
 it('keeps primary search active beside a focused detail, then cancels on tab change', () => {
@@ -60,14 +51,13 @@ it('keeps primary search active beside a focused detail, then cancels on tab cha
   expect(onCancel).not.toHaveBeenCalled();
   act(() => {
     mockSelected = 'contacts';
-    mockListeners.forEach((listener) => listener());
+    renderer.update(<Search />);
   });
   expect(renderer.root.findByType(SearchTransition).props.focused).toBe(false);
   expect(onCancel).toHaveBeenCalledTimes(1);
   act(() => {
     renderer.unmount();
   });
-  expect(mockListeners.size).toBe(0);
 });
 
 it('uses ordinary route focus in a compact layout and updates when resized', () => {
@@ -82,7 +72,6 @@ it('uses ordinary route focus in a compact layout and updates when resized', () 
     renderer = create(<Probe />);
   });
   expect(value).toBe(false);
-  expect(mockNavigation.addListener).not.toHaveBeenCalled();
   mockFocused = true;
   act(() => {
     renderer.update(<Probe />);
@@ -99,7 +88,6 @@ it('uses ordinary route focus in a compact layout and updates when resized', () 
     renderer.update(<Probe />);
   });
   expect(value).toBe(false);
-  expect(mockListeners.size).toBe(0);
   act(() => {
     renderer.unmount();
   });

@@ -33,7 +33,7 @@ jest.mock('@/services/explore/search-history', () => ({
 const mockNavigate = jest.fn();
 const mockTabsNavigation = {
   addListener: jest.fn(() => () => {}),
-  getState: () => ({ index: 0, routes: [{ name: 'explore' }] }),
+  getState: () => ({ index: 0, routes: [{ name: 'explore', key: 'explore' }] }),
 };
 let mockHandoff: string | undefined;
 let mockFocused = true;
@@ -42,6 +42,11 @@ let mockExplore: { account: string | null; loaded: boolean; entries: ExploreEntr
   loaded: true,
   entries: [],
 };
+jest.mock('expo-router/react-navigation', () => ({
+  useNavigationState: (
+    select: (state: ReturnType<typeof mockTabsNavigation.getState>) => boolean,
+  ) => select(mockTabsNavigation.getState()),
+}));
 jest.mock('expo-router', () => ({
   router: { push: (href: string) => mockNavigate(href) },
   useLocalSearchParams: () => ({ searchHandoff: mockHandoff }),

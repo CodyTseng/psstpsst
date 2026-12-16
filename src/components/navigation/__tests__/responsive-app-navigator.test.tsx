@@ -164,6 +164,7 @@ it('keeps primary search through both folds and discards it on account changes',
   const resize = (width: number, height: number) =>
     act(async () => Dimensions.set({ window: { ...original, width, height } }));
   let root!: ReactTestRenderer;
+  const warn = jest.spyOn(console, 'warn');
   try {
     await resize(466, 678);
     await act(async () => {
@@ -193,7 +194,11 @@ it('keeps primary search through both folds and discards it on account changes',
     expect(root.root.findAllByType(TextInput)).toHaveLength(0);
     await start();
     expect(input().props.value).toBe('');
+    expect(warn).not.toHaveBeenCalledWith(
+      expect.stringContaining('navigation.getState() was called during render'),
+    );
   } finally {
+    warn.mockRestore();
     await act(async () => root?.unmount());
     Dimensions.set({ window: original });
   }
