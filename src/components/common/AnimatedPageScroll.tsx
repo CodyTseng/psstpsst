@@ -1,5 +1,11 @@
 import { useCallback, useRef, type Ref } from 'react';
-import { ScrollView, type ScrollViewProps, View } from 'react-native';
+import {
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  ScrollView,
+  type ScrollViewProps,
+  View,
+} from 'react-native';
 import type { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Animated, {
   ReduceMotion,
@@ -128,29 +134,48 @@ export function AndroidScroll({
   };
   // Android throttles scroll events before Reanimated sees them. Keep the
   // thumb on the native cadence and sample only FlatList's JS work.
-  const lastSample = useRef<{ time: number; content: number; viewport: number } | null>(null);
+  const lastSample = useRef<{ time: number; y: number; content: number; viewport: number } | null>(
+    null,
+  );
   const { onScroll, scrollEventThrottle } = props;
   if (timeline && scrollEventThrottle != null && scrollEventThrottle > 16) {
     callbacks.scrollEventThrottle = 16;
-    callbacks.onScroll = (event) => {
+    const sample = (event: NativeSyntheticEvent<NativeScrollEvent>, settled: boolean) => {
       const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
       const previous = lastSample.current;
-      // An edge or a layout adjustment can be the last event of a gesture.
       if (
         previous &&
-        event.timeStamp - previous.time < scrollEventThrottle &&
         previous.content === contentSize.height &&
-        previous.viewport === layoutMeasurement.height &&
-        contentOffset.y > 0 &&
-        contentOffset.y + layoutMeasurement.height < contentSize.height
-      )
-        return;
+        previous.viewport === layoutMeasurement.height
+      ) {
+        // FlatList only updates visible rows on scroll. Flush a missed final
+        // position before the list handles drag or animation end.
+        if (settled) {
+          if (previous.y === contentOffset.y) return;
+        } else if (
+          event.timeStamp - previous.time < scrollEventThrottle &&
+          contentOffset.y > 0 &&
+          contentOffset.y + layoutMeasurement.height < contentSize.height
+        ) {
+          return;
+        }
+      }
       lastSample.current = {
         time: event.timeStamp,
+        y: contentOffset.y,
         content: contentSize.height,
         viewport: layoutMeasurement.height,
       };
       onScroll?.(event);
+    };
+    callbacks.onScroll = (event) => sample(event, false);
+    callbacks.onScrollEndDrag = (event) => {
+      sample(event, true);
+      props.onScrollEndDrag?.(event);
+    };
+    callbacks.onMomentumScrollEnd = (event) => {
+      sample(event, true);
+      props.onMomentumScrollEnd?.(event);
     };
   }
   return (

@@ -104,13 +104,11 @@ it('updates the Android thumb every frame while sampling ordinary message list w
   jest.replaceProperty(platform, 'IS_IOS', false);
   jest.replaceProperty(platform, 'IS_ANDROID', true);
   const onScroll = jest.fn();
-  const onMomentumScrollEnd = jest.fn();
   const page = (interval: number) => (
     <PageScrollView
       timeline={{ top: 100, bottom: 84 }}
       scrollEventThrottle={interval}
       onScroll={onScroll}
-      onMomentumScrollEnd={onMomentumScrollEnd}
     />
   );
   act(() => {
@@ -118,7 +116,6 @@ it('updates the Android thumb every frame while sampling ordinary message list w
   });
   const scroll = () => renderer.root.findByType(ScrollView).props;
   expect(scroll().scrollEventThrottle).toBe(16);
-  expect(scroll().onMomentumScrollEnd).toBe(onMomentumScrollEnd);
   const move = (timeStamp: number, y: number, content = 1000, viewport = 400) =>
     scroll().onScroll({
       timeStamp,
@@ -143,6 +140,66 @@ it('updates the Android thumb every frame while sampling ordinary message list w
   expect(scroll().scrollEventThrottle).toBe(16);
   expect(scroll().onScroll).toBe(onScroll);
 });
+
+it.each(['onScrollEndDrag', 'onMomentumScrollEnd'] as const)(
+  'updates visible Android messages before %s without duplicating the last sample',
+  (end) => {
+    jest.replaceProperty(platform, 'IS_IOS', false);
+    jest.replaceProperty(platform, 'IS_ANDROID', true);
+    let visible: number[] = [];
+    const settled = jest.fn(() => visible);
+    const onScroll = jest.fn();
+    act(() => {
+      renderer = create(
+        <FlatList
+          inverted
+          data={[0, 1, 2, 3, 4, 5, 6, 7]}
+          renderItem={() => <View />}
+          getItemLayout={(_, index) => ({ index, length: 200, offset: index * 200 })}
+          viewabilityConfig={{ itemVisiblePercentThreshold: 1 }}
+          onViewableItemsChanged={({ viewableItems }) => {
+            visible = viewableItems.map(({ item }) => item);
+          }}
+          scrollEventThrottle={64}
+          onScroll={onScroll}
+          onScrollEndDrag={settled}
+          onMomentumScrollEnd={settled}
+          renderScrollComponent={(props) => (
+            <PageScrollView {...props} timeline={{ top: 100, bottom: 84 }} />
+          )}
+        />,
+      );
+    });
+    const scroll = () => renderer.root.findByType(ScrollView).props;
+    const layoutMeasurement = { width: 300, height: 600 };
+    const event = (timeStamp: number, y: number) => ({
+      timeStamp,
+      nativeEvent: {
+        contentOffset: { x: 0, y },
+        contentSize: { width: 300, height: 1600 },
+        layoutMeasurement,
+      },
+    });
+    act(() => {
+      scroll().onLayout({ nativeEvent: { layout: layoutMeasurement } });
+      scroll().onContentSizeChange(300, 1600);
+      scroll().onScroll(event(200, 200));
+      scroll().onScroll(event(233, 400));
+    });
+    expect(visible).toEqual([1, 2, 3]);
+    act(() => {
+      scroll()[end](event(233, 400));
+    });
+    expect(settled.mock.results[0].value).toEqual([2, 3, 4]);
+    expect(onScroll).toHaveBeenCalledTimes(2);
+    act(() => {
+      scroll().onScroll(event(320, 600));
+      scroll()[end](event(330, 600));
+    });
+    expect(settled).toHaveBeenCalledTimes(2);
+    expect(onScroll).toHaveBeenCalledTimes(3);
+  },
+);
 
 it.each(['ios', 'android'])('clears the pinned month on the inverted %s album', (os) => {
   jest.replaceProperty(platform, 'IS_IOS', os === 'ios');
