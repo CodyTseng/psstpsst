@@ -570,11 +570,9 @@ This last command publishes publicly; `zsp check` only verifies and reads state.
 Leave release notes to the selected GitHub release rather than hard-coding
 the first version's changelog in `zapstore.yaml`.
 
-The disabled F-Droid submission draft lives in
-[`fdroid/metadata/chat.psstpsst.app.yml`](../fdroid/metadata/chat.psstpsst.app.yml).
-Complete the toolchain, release-commit, signing-fingerprint, and reproducibility
-steps in [`fdroid/README.md`](../fdroid/README.md) before submitting it. Local
-YAML validation does not establish F-Droid build or inclusion readiness.
+F-Droid's [live recipe](https://gitlab.com/fdroid/fdroiddata/-/blob/master/metadata/chat.psstpsst.app.yml)
+tracks release tags and generates the four ABI builds automatically.
+Routine releases need no version bump in the [local recipe](../fdroid/README.md).
 
 The APK asset has a stable basename, while F-Droid's `Binaries` URL remains
 versioned by the `v%v` release-tag path. This gives each reproducibility check a
@@ -590,20 +588,11 @@ automation, Zapstore recommends a NIP-46 bunker through `SIGN_WITH`; the current
 workflow neither reads this variable nor publishes to Zapstore. Follow the
 [Zapstore publishing guide](https://zapstore.dev/help/publish).
 
-For the official F-Droid repository, submit source and a build recipe to
-`fdroiddata`; uploading a GitHub APK alone does not list the app. F-Droid normally
-builds and signs apps itself. To distribute this developer-signed APK, the recipe
-must reproduce it and specify the upstream binary URL and allowed signing
-certificate fingerprint (`Binaries`/`binary` and `AllowedAPKSigningKeys`). F-Droid
-can then verify the APK without receiving the private key.
+F-Droid independently builds each APK and verifies it against the signed
+GitHub Release asset and the certificate in `AllowedAPKSigningKeys`. Check
+the live recipe when changing the Android toolchain. Any required recipe
+changes belong in `fdroiddata`.
 
-The `v0.2.2` APK did not pass that reproducibility check because it used Expo
-prebuilt modules while the F-Droid-compliant rebuild compiled them from source.
-Starting with the next release, GitHub uses the same pinned F-Droid container,
-source directory, source-built Expo modules, Node/npm, JDK, Gradle, SDK, NDK,
-CMake, and commit timestamp as the F-Droid recipe. A successful GitHub build is
-still not sufficient: compare the signed release candidate with an independent
-F-Droid recipe build before enabling a new build block.
 Mobile notifications use the project's local native module. CI rejects FCM and
 the removed notification SDK in Android's release runtime dependency tree.
 Android barcode scanning uses ZXing-C++ through the patched Expo Camera module.
@@ -825,10 +814,8 @@ Release commit messages must be exactly `chore(release): v<version>`, such as
 2. Increase `app.json`'s `expo.android.versionCode` for each Android update and
    `expo.ios.buildNumber` for each iOS upload. Both are maintained explicitly;
    neither is derived from CI run numbers. Use the same Android version code
-   across channels for the same release. Update the F-Droid recipe and its build
-   command example, and name the Fastlane changelog after that version code.
-   Update `CHANGELOG.md` for the release version and the Android Fastlane
-   summary for Android users.
+   across channels for the same release. Update `CHANGELOG.md` and copy the
+   Android Fastlane summary to all five installed version codes.
 3. Configure all five macOS and all four Android secrets before the first tag
    run. Windows signing remains separately configured through `WIN_CSC_LINK`
    and `WIN_CSC_KEY_PASSWORD`.
@@ -838,8 +825,8 @@ Release commit messages must be exactly `chore(release): v<version>`, such as
    and verify the signed candidate with F-Droid's signature-copy comparison.
 5. Push the matching version tag when ready. Review the resulting draft Release
    and publish it only when its installers and update metadata are complete.
-6. Publish the release to Zapstore and follow up on the F-Droid build recipe and
-   reproducibility checks. Build and distribute iOS separately through Xcode.
+6. Publish the release to Zapstore and monitor F-Droid's automatic builds
+   and reproducibility checks. Build and distribute iOS separately through Xcode.
 
 ## Third-party notices
 

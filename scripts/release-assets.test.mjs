@@ -76,6 +76,12 @@ test('Android releases build packages once before signing', () => {
   assert.match(signing.run, /release\/fdroid-build\/app-release\.apk/);
 });
 
+test('Android release builds preinstall the compile SDK and build tools', () => {
+  const script = readFileSync(new URL('scripts/build-android-reproducible.sh', root), 'utf8');
+  assert.ok(script.includes("'platforms;android-37.0'"));
+  assert.ok(script.includes("'build-tools;37.0.0'"));
+});
+
 test('release validation reports only missing assets', () => {
   const directory = mkdtempSync(join(tmpdir(), 'psstpsst-release-assets-'));
   try {
@@ -98,13 +104,14 @@ test('F-Droid ABI builds select matching binaries and increasing version codes',
   const metadata = yaml.load(
     readFileSync(new URL('fdroid/metadata/chat.psstpsst.app.yml', root), 'utf8'),
   );
-  const counter = require('../app.json').expo.android.versionCode;
+  const builds = metadata.Builds.filter((build) => build.versionName === metadata.CurrentVersion);
+  const counter = Math.floor(metadata.CurrentVersionCode / 10);
   const abis = ['armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'];
   const architectures = ['arm32', 'arm64', 'x86', 'x64'];
-  assert.equal(metadata.Builds.length, abis.length);
+  assert.equal(builds.length, abis.length);
   assert.equal(metadata.CurrentVersionCode, counter * 10 + abis.length);
   for (const [index, abi] of abis.entries()) {
-    const build = metadata.Builds[index];
+    const build = builds[index];
     assert.equal(build.versionCode, counter * 10 + index + 1);
     assert.ok(build.versionCode < (counter + 1) * 10);
     assert.equal(metadata.VercodeOperation[index], `10 * %c + ${index + 1}`);

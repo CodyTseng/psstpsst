@@ -1,0 +1,9 @@
+PsstPsst 26.12.1
+
+- Redesigned PsstPsst for Android.
+- Sync pinned chats across your devices.
+- Deleting a chat clears local history. Undo within five seconds.
+- Edit and preview chat wallpapers.
+- Improved message delivery and tracking.
+- Chats reopen faster and scroll more smoothly.
+- Fixed keyboard overlap in split screen.

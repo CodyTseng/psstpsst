@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-readonly IMAGE="registry.gitlab.com/fdroid/fdroidserver:buildserver-trixie@sha256:1ea8bef1820bff06c2974e31b4fc4c79c364cd24231b86e71fa4b926797e0dac"
+readonly IMAGE="registry.gitlab.com/fdroid/fdroidserver:buildserver-trixie@sha256:dee12d536b891127ee984a699ce6542486f652b740f9f8ed56a9fa5b9c8a2bf2"
 readonly PROJECT_DIR="/home/vagrant/build/chat.psstpsst.app"
 
 if [[ "${1:-}" == "--check-image" ]]; then
@@ -133,8 +133,10 @@ if [[ "${PSSTPSST_FDROID_USER:-}" != "1" ]]; then
   fi
   sdkmanager --sdk_root=/opt/android-sdk \
     'platforms;android-36' \
+    'platforms;android-37.0' \
     'build-tools;35.0.0' \
     'build-tools;36.0.0' \
+    'build-tools;37.0.0' \
     'cmake;3.22.1' \
     'ndk;27.1.12297006'
 

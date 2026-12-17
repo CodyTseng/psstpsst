@@ -1,5 +1,30 @@
 # Changelog
 
+## [26.12.1]
+
+- Redesigned PsstPsst on mobile and desktop.
+- Sync pinned chats across your devices.
+- Deleting a chat clears local history. Undo within five seconds.
+- Edit and preview chat wallpapers.
+- Choose when to request key sync.
+- Improved message delivery and tracking.
+- Improved encryption key rotation and recovery.
+- Chats reopen faster and scroll more smoothly.
+- Fixed outdated chat previews.
+
+### iOS
+
+- Added support for iPhone Duo.
+
+### Android
+
+- Fixed keyboard overlap in split screen.
+- Fixed chat animations freezing.
+
+### Desktop
+
+- Fixed camera controls hidden by the title bar.
+
 ## [26.11.4]
 
 - Fixed missing translations on retry buttons.

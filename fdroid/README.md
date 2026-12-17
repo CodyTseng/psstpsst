@@ -1,18 +1,12 @@
 # F-Droid source builds
 
-`metadata/chat.psstpsst.app.yml` is the submission draft for the official
-F-Droid repository. Its four ABI entries remain disabled until a new upstream
-release containing these changes passes F-Droid's independent verification.
-The previous MR passed reproducibility for **26.9.1**, using an older build
-configuration; that result does not certify this new Java 21/R8/ABI build.
+The [local recipe](metadata/chat.psstpsst.app.yml) is a reference copy of the
+[upstream recipe](https://gitlab.com/fdroid/fdroiddata/-/blob/d13c5c958eeca1c5daff50e5241c6ee88cc66719/metadata/chat.psstpsst.app.yml).
+Update it as needed.
 
-An earlier validation run on 2026-11-05 passed Linux unsigned Release APK builds
-for all four ABIs and the universal package, including R8/resource shrinking and
-APK content checks, with temporary memory and concurrency overrides. CI now explicitly selects an 8 GiB Gradle heap, 1 GiB Metaspace, and two
-workers; a full Linux build with these CI settings remains unverified. Local toolchain checks confirmed that all 60 Android Java compile tasks
-select JDK 21 and bytecode target 17; a Java 17 launcher also selects the Java 21
-daemon through the project criteria. A complete Linux AAB build, independent APK
-byte comparison, and F-Droid signature verification remain unverified.
+F-Droid uses its [live recipe](https://gitlab.com/fdroid/fdroiddata/-/blob/master/metadata/chat.psstpsst.app.yml)
+to detect version tags, read `app.json` and generate four ABI builds. Our own
+release builds use [the Android build script](../scripts/build-android-reproducible.sh).
 
 ## Shared build configuration
 
@@ -101,16 +95,13 @@ bind-mount snapshot for inspection. The output directory records the container I
 snapshot after diagnosis. Successful containers and snapshots are still removed.
 These diagnostic settings do not reuse project outputs between independent builds.
 
-## Updating the submission
+## Checking a release
 
-1. Build a new upstream release; do not replace assets on an existing release.
-2. Set each metadata entry to the new version, ABI version code, and full source
-   commit hash. Check that all four upstream APKs have `AllowedAPKSigningKeys`.
-3. Copy the draft into a fdroiddata checkout. Remove `disable` in the validation
-   copy and run `fdroid readmeta`, `fdroid lint`, `fdroid rewritemeta`, and
-   `fdroid build --server chat.psstpsst.app:<ABI version code>` for every ABI.
-4. Submit only the verified entries. Enable `AutoUpdateMode: Version` after
-   `fdroid checkupdates` correctly generates all four ABI entries.
+Check that the four signed APKs are available under the matching release tag.
+Monitor F-Droid's build and signature verification results. If a toolchain
+change requires a recipe update, test it in a separate `fdroiddata` checkout
+with `fdroid build --server chat.psstpsst.app:<ABI version code>` for each ABI.
+Submit recipe changes upstream.
 
 ## References
 
