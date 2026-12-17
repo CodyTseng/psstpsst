@@ -1,5 +1,8 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { View, type LayoutChangeEvent } from 'react-native';
+import { PixelRatio, View, type LayoutChangeEvent } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { useWindowLayout } from '@/hooks/use-window-layout';
+import { IS_MOBILE } from '@/lib/platform';
 import {
   ImageVisibilityStoreContext,
   type ImageVisibilityStore,
@@ -38,6 +41,12 @@ export function messageBodyLayout(
   };
 }
 
+// Android window and layout callbacks can represent the same physical
+// width with different floating-point precision. Use one cache key for both.
+function paneWidth(width: number) {
+  return IS_MOBILE ? PixelRatio.roundToNearestPixel(width) : width;
+}
+
 /** Measure the conversation pane once, rather than measuring every virtualized row. */
 export function MessageLayoutViewport({
   children,
@@ -50,7 +59,16 @@ export function MessageLayoutViewport({
   onCellFrame?: CellFrameReporter | null;
   timedCellFramesOnly?: boolean;
 }) {
-  const [width, setWidth] = useState(0);
+  // A single native pane fills the safe area. Start with its known width so
+  // opening a conversation can use verified bubble layouts on the first render.
+  // Split panes and system rails need the actual container measurement.
+  const window = useWindowLayout();
+  const insets = useContext(SafeAreaInsetsContext);
+  const [width, setWidth] = useState(() =>
+    IS_MOBILE && !window.wide && !window.edge && insets
+      ? paneWidth(Math.max(0, window.width - insets.left - insets.right))
+      : 0,
+  );
   const frameReporter = useMemo(
     () =>
       onCellFrame
@@ -62,7 +80,10 @@ export function MessageLayoutViewport({
     [onCellFrame, timedCellFramesOnly],
   );
   return (
-    <View style={{ flex: 1 }} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+    <View
+      style={{ flex: 1 }}
+      onLayout={(event) => setWidth(paneWidth(event.nativeEvent.layout.width))}
+    >
       <MessageViewportWidth.Provider value={width}>
         <MessageCellFrameContext value={frameReporter}>
           <ImageVisibilityStoreContext value={imageVisibility}>

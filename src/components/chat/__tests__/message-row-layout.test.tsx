@@ -1,5 +1,7 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { View } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { IS_MOBILE } from '@/lib/platform';
 
 import { fitAttachmentMediaBox, ATTACHMENT_FAILURE_TARGET_SIZE } from '../attachment-layout';
 import {
@@ -7,6 +9,9 @@ import {
   messageBodyLayout,
   useMessageRowWidth,
 } from '../message-row-layout';
+
+const mockWindow = { width: 400, wide: false, edge: null as string | null };
+jest.mock('@/hooks/use-window-layout', () => ({ useWindowLayout: () => mockWindow }));
 
 jest.mock('@/services/preferences/device-preferences.service', () => ({
   getDevicePreference: jest.fn(),
@@ -16,6 +21,7 @@ jest.mock('@/services/preferences/device-preferences.service', () => ({
 let renderer: ReactTestRenderer;
 afterEach(() => {
   act(() => renderer?.unmount());
+  Object.assign(mockWindow, { wide: false, edge: null });
 });
 
 it.each([320, 360, 375, 390, 393])(
@@ -50,6 +56,42 @@ it('keeps pending quote and card budgets clear of their separate action slot', (
   const layout = messageBodyLayout(rowWidth, 44, 44);
   expect(layout.quoteMaxWidth + 44).toBeLessThanOrEqual(rowWidth);
   expect(layout.attachmentMaxWidth + 44).toBe(rowWidth);
+});
+
+it.each([
+  [false, null, IS_MOBILE ? 348 : undefined],
+  [true, null, undefined],
+  [false, 'left', undefined],
+] as const)('seeds only a single native pane (wide %s, rail %s)', (wide, edge, expected) => {
+  Object.assign(mockWindow, { wide, edge });
+  const reads: (number | undefined)[] = [];
+  function Row() {
+    reads.push(useMessageRowWidth(32).width);
+    return null;
+  }
+  act(() => {
+    renderer = create(
+      <SafeAreaInsetsContext.Provider value={{ top: 0, bottom: 0, left: 8, right: 12 }}>
+        <MessageLayoutViewport>
+          <Row />
+        </MessageLayoutViewport>
+      </SafeAreaInsetsContext.Provider>,
+    );
+  });
+  expect(reads[0]).toBe(expected);
+  if (expected !== undefined) {
+    const count = reads.length;
+    act(() => {
+      renderer.root
+        .findByType(View)
+        .props.onLayout({ nativeEvent: { layout: { width: 380.00001 } } });
+    });
+    expect(reads).toHaveLength(count);
+  }
+  act(() => {
+    renderer.root.findByType(View).props.onLayout({ nativeEvent: { layout: { width: 362 } } });
+  });
+  expect(reads.at(-1)).toBe(330);
 });
 
 it('shares one pane measurement across rows and only updates for width changes', () => {

@@ -3,7 +3,7 @@ import Check from 'lucide-react-native/icons/check';
 import Timer from 'lucide-react-native/icons/timer';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
-import { PixelRatio, Platform, StyleSheet, View } from 'react-native';
+import { PixelRatio, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/common/AppText';
 import { createThemePalettes, type ThemeColors } from '@/theme/palette';
 import { MessageDeliveryStatus } from '../MessageDeliveryStatus';
@@ -224,28 +224,31 @@ it.each([
   },
 );
 
-it('reuses only a matching verified Android layout when a plain message remounts', () => {
+it('reuses only a matching verified native layout when a plain message remounts', () => {
   const presentation = {
     segments: [{ type: 'text', value: 'Wrapped message' }],
     customEmojiMap: new Map(),
     embeddedMedia: new Map(),
   };
-  const mount = (width = 300, self = true, model = presentation) => {
+  const mount = (width: number | null = 300, self = true, model = presentation) => {
     let renderer!: ReactTestRenderer;
+    const render = (pane: number | null) => (
+      <BubbleBody
+        content="Wrapped message"
+        isSelf={self}
+        createdAt={0}
+        presentation={model as never}
+        layout={pane === null ? undefined : { quoteMaxWidth: pane, attachmentMaxWidth: pane }}
+      />
+    );
     act(() => {
-      renderer = create(
-        <BubbleBody
-          content="Wrapped message"
-          isSelf={self}
-          createdAt={0}
-          presentation={model as never}
-          layout={{ quoteMaxWidth: width, attachmentMaxWidth: width }}
-        />,
-      );
+      renderer = create(render(width));
     });
     const text = () =>
       renderer.root.findAllByType(AppText).find((node) => node.props.variant === 'message')!;
     return {
+      layout: (pane: number) => act(() => renderer.update(render(pane))),
+      onTextLayout: () => text().props.onTextLayout,
       pending: () => textBubbleSurface(renderer).props['aria-hidden'],
       width: () => StyleSheet.flatten(text().parent?.props.style)?.width,
       measure: () =>
@@ -264,13 +267,23 @@ it('reuses only a matching verified Android layout when a plain message remounts
   initial.measure();
   initial.unmount();
   const back = mount();
-  if (Platform.OS === 'android') {
-    expect(back.pending()).toBeUndefined();
-    expect(back.width()).toBe(191);
-  } else {
-    expect(back.pending()).toBe(true);
-  }
+  expect(back.pending()).toBeUndefined();
+  expect(back.width()).toBe(191);
+  expect(back.onTextLayout()).toBeUndefined();
   back.unmount();
+
+  // A split pane may report its width only after the message rows mount.
+  const delayed = mount(null);
+  expect(delayed.pending()).toBe(true);
+  delayed.layout(300);
+  expect(delayed.pending()).toBeUndefined();
+  expect(delayed.width()).toBe(191);
+  expect(delayed.onTextLayout()).toBeUndefined();
+  delayed.layout(250);
+  expect(delayed.pending()).toBeUndefined();
+  expect(delayed.width()).toBeUndefined();
+  delayed.unmount();
+
   for (const next of [mount(250), mount(300, false), mount(300, true, { ...presentation })]) {
     expect(next.pending()).toBe(true);
     next.unmount();
@@ -282,6 +295,27 @@ it('reuses only a matching verified Android layout when a plain message remounts
     resized.unmount();
   } finally {
     scale.mockRestore();
+  }
+
+  // If verification is too slow, keep the measured natural layout, never
+  // the unverified narrower candidate, when opening the conversation again.
+  jest.useFakeTimers();
+  try {
+    const slow = mount(310);
+    slow.measure();
+    expect(slow.width()).toBe(191);
+    act(() => {
+      jest.advanceTimersByTime(150);
+    });
+    expect(slow.width()).toBeUndefined();
+    slow.unmount();
+    const reopened = mount(310);
+    expect(reopened.pending()).toBeUndefined();
+    expect(reopened.width()).toBeUndefined();
+    expect(reopened.onTextLayout()).toBeUndefined();
+    reopened.unmount();
+  } finally {
+    jest.useRealTimers();
   }
 });
 

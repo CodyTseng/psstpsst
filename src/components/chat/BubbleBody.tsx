@@ -208,7 +208,7 @@ function BubbleBodyBase({
       : undefined,
     blockMetaSpacer,
     layout && layout.quoteMaxWidth - BUBBLE_PADDING_HORIZONTAL * 2,
-    Platform.OS === 'android' && !presentation.disappearing ? presentation : undefined,
+    Platform.OS !== 'web' && !presentation.disappearing ? presentation : undefined,
   );
   const androidHanBaselineStyle =
     Platform.OS === 'android' && HAN_SCRIPT.test(content) ? ANDROID_HAN_BASELINE_STYLE : undefined;

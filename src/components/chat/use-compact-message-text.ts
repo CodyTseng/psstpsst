@@ -3,7 +3,7 @@ import { PixelRatio, Platform, type TextLayoutEvent, type View } from 'react-nat
 
 const MEASUREMENT_TIMEOUT_MS = 150;
 
-// Let a virtualized Android row reuse its verified text layout on remount.
+// Reuse verified native layouts across chat opens and virtualized row remounts.
 // Weak keys follow the presentation cache without retaining evicted messages.
 type TextLayout = {
   spacer: string;
@@ -24,16 +24,9 @@ export function useCompactMessageText(
 ) {
   const ref = useRef<View>(null);
   const layoutKey = useMemo(() => ({ text, spacer, limit }), [text, spacer, limit]);
-  const [measurement, setMeasurement] = useState<
-    | {
-        key: typeof layoutKey | null;
-        width: number | undefined;
-        lines: number;
-        ready: boolean;
-        revealed: boolean;
-      }
-    | undefined
-  >(() => {
+  // The pane width can arrive after the first render. Look up the snapshot
+  // when its constraints become known, before requesting another text layout.
+  const cachedLayout = useMemo(() => {
     if (!presentation || !text || !limit) return;
     const cached = layouts.get(presentation);
     if (
@@ -51,7 +44,19 @@ export function useCompactMessageText(
         revealed: true,
       };
     }
-  });
+  }, [layoutKey, limit, presentation, spacer, text]);
+  const [measured, setMeasurement] = useState<
+    | {
+        key: typeof layoutKey | null;
+        width: number | undefined;
+        lines: number;
+        ready: boolean;
+        revealed: boolean;
+      }
+    | undefined
+  >(cachedLayout);
+  const measurement = measured ?? cachedLayout;
+  if (!measured && cachedLayout) setMeasurement(cachedLayout);
   const current = measurement?.key === layoutKey ? measurement : undefined;
   const eligible = !!text && !!spacer && (limit === undefined || limit > 0);
   const pending = eligible && !measurement?.revealed;
@@ -109,11 +114,18 @@ export function useCompactMessageText(
     // A late viewport must not retighten a bubble already shown at natural width.
     const timeout = setTimeout(
       () =>
-        setMeasurement((previous) =>
-          previous?.revealed
-            ? previous
-            : { key: null, width: undefined, lines: 0, ready: true, revealed: true },
-        ),
+        setMeasurement((previous) => {
+          if (previous?.revealed) return previous;
+          // If only the tighter width timed out, the natural layout was
+          // measured successfully. Reuse that fallback on the next open.
+          return {
+            key: previous?.key ?? null,
+            width: undefined,
+            lines: previous?.lines ?? 0,
+            ready: true,
+            revealed: true,
+          };
+        }),
       MEASUREMENT_TIMEOUT_MS,
     );
     return () => clearTimeout(timeout);
