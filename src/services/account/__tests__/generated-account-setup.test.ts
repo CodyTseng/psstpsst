@@ -8,6 +8,7 @@ import {
   generateEncryptionKeypair,
   publishEncryptionKeyAnnouncement,
 } from '../../dm/encryption-key.service';
+import { queueInitialMediaServers } from '../../files/media-server.service';
 import { queueInitialDmRelays } from '../../relay/relay-list.service';
 import { configurationPublishRelays } from '../../relay/relay-router';
 
@@ -52,6 +53,12 @@ jest.mock('../../dm/encryption-key.service', () => ({
     },
   ),
 }));
+jest.mock('../../files/media-server.service', () => ({
+  KIND_BLOSSOM_SERVER_LIST: 10063,
+  queueInitialMediaServers: jest.fn(async () => {
+    mockEvents.set(10063, mockEvent(10063));
+  }),
+}));
 jest.mock('../../relay/relay-list.service', () => ({
   loadAccountDmRelays: async () => ['wss://local.example'],
   queueInitialDmRelays: jest.fn(async () => {
@@ -95,10 +102,10 @@ beforeEach(() => {
   mockEncryptionPubkey = null;
 });
 
-it('persists the first local key and both relay declarations before completing setup', async () => {
+it('persists the first local key, relay declarations and Blossom list before completing setup', async () => {
   const metadata = await initializeGeneratedAccount('self', new AbortController().signal);
   expect(mockEncryptionPubkey).toBe('local-key');
-  expect([...mockEvents.keys()]).toEqual([10044, 10050, 10002]);
+  expect([...mockEvents.keys()]).toEqual([10044, 10050, 10002, 10063]);
   expect(mockEvents.get(10002)?.tags.every((tag) => tag[2] === 'write')).toBe(true);
   expect(mockAccount.localSetupPending).toBe(false);
   expect(metadata).toMatchObject({
@@ -107,7 +114,7 @@ it('persists the first local key and both relay declarations before completing s
     announcement: mockEvents.get(10044),
   });
   expect(jest.mocked(completeGeneratedAccountSetup).mock.invocationCallOrder[0]).toBeGreaterThan(
-    jest.mocked(queueInitialDmRelays).mock.invocationCallOrder[0],
+    jest.mocked(queueInitialMediaServers).mock.invocationCallOrder[0],
   );
 });
 
@@ -124,6 +131,32 @@ it('reuses a persisted key and declaration after interrupted relay-list persiste
   expect(generateEncryptionKeypair).toHaveBeenCalledTimes(1);
   expect(publishEncryptionKeyAnnouncement).toHaveBeenCalledTimes(1);
   expect(mockAccount.localSetupPending).toBe(false);
+});
+
+it('retries only the missing Blossom list after a failed local commit', async () => {
+  jest.mocked(queueInitialMediaServers).mockRejectedValueOnce(new Error('storage unavailable'));
+  await expect(initializeGeneratedAccount('self', new AbortController().signal)).rejects.toThrow(
+    'storage unavailable',
+  );
+  expect(mockAccount.localSetupPending).toBe(true);
+  expect(completeGeneratedAccountSetup).not.toHaveBeenCalled();
+  const relays = mockEvents.get(10002);
+  await initializeGeneratedAccount('self', new AbortController().signal);
+  expect(mockEvents.get(10002)).toBe(relays);
+  expect(mockEvents.has(10063)).toBe(true);
+  expect(queueInitialDmRelays).toHaveBeenCalledTimes(1);
+  expect(publishEncryptionKeyAnnouncement).toHaveBeenCalledTimes(1);
+  expect(mockAccount.localSetupPending).toBe(false);
+});
+
+it('preserves a custom Blossom declaration while initializing missing relays', async () => {
+  const servers = mockEvent(10063, [['server', 'https://custom.example/']]);
+  mockEvents.set(10063, servers);
+  await initializeGeneratedAccount('self', new AbortController().signal);
+  expect(mockEvents.get(10063)).toBe(servers);
+  expect(queueInitialMediaServers).not.toHaveBeenCalled();
+  expect(mockEvents.has(10002)).toBe(true);
+  expect(mockEvents.has(10050)).toBe(true);
 });
 
 it('preserves existing read/write relays when setup still needs a DM declaration', async () => {
@@ -154,6 +187,7 @@ it('finishes an interrupted completion without re-signing persisted declarations
   const announcement = mockEvents.get(10044);
   await initializeGeneratedAccount('self', new AbortController().signal);
   expect(mockEvents.get(10044)).toBe(announcement);
+  expect(queueInitialMediaServers).toHaveBeenCalledTimes(1);
   expect(generateEncryptionKeypair).toHaveBeenCalledTimes(1);
   expect(publishEncryptionKeyAnnouncement).toHaveBeenCalledTimes(1);
   expect(queueInitialDmRelays).toHaveBeenCalledTimes(1);

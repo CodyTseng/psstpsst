@@ -168,8 +168,10 @@ remote snapshot.
 Only newly inserted, locally generated identities receive `local_setup_pending`.
 Existing accounts default to false during migration, and imported identities do
 not receive this marker. Marked setup generates or reuses a local messaging key,
-persists its declaration and the default routing declarations, then clears the
-marker. Interrupted attempts reuse the saved key and completed declarations.
+then queues its announcement (10044), DM inbox (10050), NIP-65 write defaults
+(10002), and default Blossom server list (10063) before clearing the marker.
+The signed Blossom list and local media servers commit together. Interrupted
+attempts reuse the saved key and each completed declaration independently.
 
 The UI becomes ready after local setup. The first live messaging session uses
 the persisted local metadata and skips its initial history pass; subscriptions

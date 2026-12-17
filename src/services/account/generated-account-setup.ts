@@ -7,6 +7,7 @@ import {
   loadEncryptionKeypair,
   publishEncryptionKeyAnnouncement,
 } from '../dm/encryption-key.service';
+import { KIND_BLOSSOM_SERVER_LIST, queueInitialMediaServers } from '../files/media-server.service';
 import { loadAccountDmRelays, queueInitialDmRelays } from '../relay/relay-list.service';
 import { prepareConfiguration, publishConfiguration } from '../relay/configuration-publish.service';
 import { configurationPublishRelays } from '../relay/relay-router';
@@ -53,8 +54,11 @@ async function finishLocalSetup(
   const key = currentKey ?? (await generateEncryptionKeypair(accountPubkey));
   checkCurrent();
   await setAccountEncryptionPubkey(accountPubkey, key.pubkey);
-  const metadataKeys = [10044, 10050, 10002].map((kind) => ({ pubkey: accountPubkey, kind }));
-  const [announcement, inbox, outbox] = await getReplaceableEvents(metadataKeys);
+  const metadataKeys = [10044, 10050, 10002, KIND_BLOSSOM_SERVER_LIST].map((kind) => ({
+    pubkey: accountPubkey,
+    kind,
+  }));
+  const [announcement, inbox, outbox, mediaServers] = await getReplaceableEvents(metadataKeys);
   checkCurrent();
   if (!announcement || getEncryptionPubkeyFromEvent(announcement) !== key.pubkey) {
     await publishEncryptionKeyAnnouncement({ signer, encryptionPubkey: key.pubkey, relays: [] });
@@ -81,6 +85,10 @@ async function finishLocalSetup(
       undefined,
       null,
     );
+  }
+  checkCurrent();
+  if (!mediaServers) {
+    await queueInitialMediaServers(accountPubkey, signer);
   }
   checkCurrent();
   const [localAnnouncement] = await getReplaceableEvents([metadataKeys[0]]);

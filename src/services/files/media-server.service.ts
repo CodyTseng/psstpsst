@@ -12,6 +12,7 @@ import {
 
 import {
   canApplyConfigurationEvent,
+  publishConfiguration,
   saveRoutingSettings,
 } from '../relay/configuration-publish.service';
 import { DISCOVERY_RELAYS } from '@/lib/nostr/relay-url';
@@ -22,6 +23,7 @@ import {
   persistRoutingSettingsEvent,
   readRoutingSettingsEdit,
 } from '../relay/routing-settings-edits';
+import type { Signer } from '../signer/signer.interface';
 
 /** BUD-03 "User Server List" — the account's preferred Blossom media servers. */
 export const KIND_BLOSSOM_SERVER_LIST = 10063;
@@ -80,6 +82,25 @@ export async function loadSenderMediaServers(senderPubkey: string): Promise<stri
     if (servers.size === 8) break;
   }
   return [...servers];
+}
+
+/** Sign and persist the initial BUD-03 list before local setup completes. */
+export async function queueInitialMediaServers(
+  accountPubkey: string,
+  signer: Signer,
+): Promise<void> {
+  await publishConfiguration(
+    accountPubkey,
+    signer,
+    {
+      kind: KIND_BLOSSOM_SERVER_LIST,
+      content: '',
+      tags: DEFAULT_BLOSSOM_SERVERS.map((url) => ['server', normalizeBlossomUrl(url)]),
+      created_at: Math.floor(Date.now() / 1000),
+    },
+    persistRoutingSettingsEvent,
+    null,
+  );
 }
 
 /** Apply the preferred media servers and schedule their BUD-03 declaration. */

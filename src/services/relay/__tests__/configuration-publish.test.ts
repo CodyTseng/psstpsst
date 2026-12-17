@@ -540,6 +540,35 @@ function mediaServerService() {
   ) as typeof import('../../files/media-server.service');
 }
 
+it('persists the initial Blossom declaration offline and publishes the same event on recovery', async () => {
+  const { queueInitialMediaServers } = mediaServerService();
+  const save = queueInitialMediaServers(SELF, mockSigner);
+  await jest.runAllTimersAsync();
+  await save;
+
+  const signed = (await pending(10063))!.event;
+  expect(signed).toMatchObject({
+    kind: 10063,
+    pubkey: SELF,
+    content: '',
+    tags: [['server', 'https://blossom.jumble.social/']],
+  });
+  expect(
+    sqlite.prepare('SELECT server_url FROM media_server_lists WHERE account_pubkey = ?').all(SELF),
+  ).toEqual([{ server_url: 'https://blossom.jumble.social/' }]);
+  expect(mockPublish).not.toHaveBeenCalled();
+
+  await start();
+  await worker.flush();
+  expect((await pending(10063))?.attempts).toBe(1);
+  mockPublish.mockResolvedValueOnce(results(2));
+  mockNetwork({ isConnected: true, isInternetReachable: true });
+  await jest.advanceTimersByTimeAsync(1_100);
+  expect(mockPublish).toHaveBeenLastCalledWith(expect.objectContaining({ event: signed }));
+  expect(mockSigner.signEvent).toHaveBeenCalledTimes(1);
+  expect(await pending(10063)).toBeNull();
+});
+
 it('commits ordered media servers locally and coalesces edits across worker restarts', async () => {
   await start();
   mockNetwork({ isConnected: false, isInternetReachable: false });
