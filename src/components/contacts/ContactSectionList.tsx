@@ -1,3 +1,4 @@
+import { renderPageScroll } from '@/components/common/PageScrollView';
 import { usePageGutter } from '@/hooks/use-header-top-inset';
 import { forwardRef, useCallback, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { SectionList, View } from 'react-native';
@@ -175,6 +176,7 @@ export const ContactSectionList = forwardRef<ContactSectionListHandle, Props>(
     return (
       <View style={{ flex: 1 }}>
         <SectionList
+          renderScrollComponent={renderPageScroll}
           ref={sectionListRef}
           sections={sections}
           keyExtractor={(item) => item.pubkey}

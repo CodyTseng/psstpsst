@@ -1,3 +1,4 @@
+import { renderPageScroll } from '@/components/common/PageScrollView';
 import { useErrorToast } from '@/hooks/use-error-toast';
 import { SquareArrowRightUp } from '@solar-icons/react-native/category/arrows/Linear/SquareArrowRightUp';
 import { useLocalSearchParams } from 'expo-router';
@@ -67,6 +68,7 @@ export default function OpenSourceProject() {
   return (
     <AppScreen edges={['bottom']} floatingHeader={<ScreenHeader title={t('licenses.details')} />}>
       <FlatList
+        renderScrollComponent={renderPageScroll}
         key={id}
         data={chunks ?? EMPTY_CHUNKS}
         keyExtractor={chunkKey}

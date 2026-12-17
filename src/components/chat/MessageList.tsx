@@ -45,6 +45,7 @@ import { iconStrokeWidth } from '@/theme/icons';
 import { radius, spacing, uiDensity, useThemeColors } from '@/theme';
 
 import type { messages as messagesSchema } from '@/db/schema';
+import { PageScrollView } from '@/components/common/PageScrollView';
 import { AppText } from '@/components/common/AppText';
 import { CountBadge } from '@/components/common/CountBadge';
 import { IconButton } from '@/components/common/IconButton';
@@ -2216,6 +2217,22 @@ export function MessageList({
   const timeline = waitingForFocus ? null : (
     <FlatList
       key={listWindowKey}
+      renderScrollComponent={
+        Platform.OS === 'web'
+          ? undefined
+          : (props) => (
+              <PageScrollView
+                {...props}
+                timeline={{
+                  top: topInset,
+                  bottom: bottomInset,
+                  translation: composerInset,
+                  rowExtra: composerRowExtra,
+                  feedback: composerOcclusionExtra,
+                }}
+              />
+            )
+      }
       ref={TimelineTouchView ? attachTimelineList : listRef}
       data={data}
       style={{

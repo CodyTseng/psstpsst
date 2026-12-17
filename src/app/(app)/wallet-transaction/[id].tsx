@@ -1,10 +1,11 @@
+import { PageScrollView } from '@/components/common/PageScrollView';
 import { useLocalSearchParams } from 'expo-router';
 import { formatDateTime } from '@/lib/time';
 import { useDateTimePreferences } from '@/stores/date-time.store';
 import Check from 'lucide-react-native/icons/check';
 import { Copy } from '@solar-icons/react-native/category/ui/Linear/Copy';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
@@ -60,7 +61,7 @@ export default function WalletTransactionDetailScreen() {
 
   return (
     <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('wallet.transaction')} />}>
-      <ScrollView
+      <PageScrollView
         contentContainerStyle={{
           padding: spacing.lg,
           paddingTop: titleClearance + spacing.lg,
@@ -136,7 +137,7 @@ export default function WalletTransactionDetailScreen() {
             {t('wallet.transaction_missing')}
           </AppText>
         )}
-      </ScrollView>
+      </PageScrollView>
     </AppScreen>
   );
 }

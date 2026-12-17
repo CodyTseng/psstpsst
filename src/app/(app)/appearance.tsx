@@ -1,5 +1,6 @@
+import { PageScrollView } from '@/components/common/PageScrollView';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AccentPicker } from '@/components/common/AccentPicker';
 import { AppScreen } from '@/components/common/AppScreen';
@@ -26,7 +27,7 @@ export default function AppearanceSettings() {
 
   return (
     <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('settings.appearance')} />}>
-      <ScrollView
+      <PageScrollView
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
           paddingTop: titleClearance + spacing.sm,
@@ -52,7 +53,7 @@ export default function AppearanceSettings() {
         <ListGroup>
           <ChatWallpaperRow />
         </ListGroup>
-      </ScrollView>
+      </PageScrollView>
     </AppScreen>
   );
 }

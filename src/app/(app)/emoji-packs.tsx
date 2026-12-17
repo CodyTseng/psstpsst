@@ -1,3 +1,4 @@
+import { renderPageScroll } from '@/components/common/PageScrollView';
 /* eslint-disable react-hooks/immutability -- Reanimated SharedValue updates are intentional in UI-thread gesture worklets. */
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
@@ -251,6 +252,7 @@ export default function EmojiPacksScreen() {
       }
     >
       <FlatList
+        renderScrollComponent={renderPageScroll}
         data={editing ? editingPacks : minePacks}
         keyExtractor={(pack) => pack.coordinate}
         extraData={editing}

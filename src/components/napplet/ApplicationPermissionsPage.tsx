@@ -1,6 +1,7 @@
+import { PageScrollView } from '@/components/common/PageScrollView';
 import { useErrorToast } from '@/hooks/use-error-toast';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, ScrollView } from 'react-native';
+import { ActivityIndicator } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { AppScreen } from '@/components/common/AppScreen';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
@@ -26,7 +27,7 @@ export function ApplicationPermissionsPage({
       edges={[]}
       floatingHeader={<ScreenHeader title={t('applications.permissions_manage')} />}
     >
-      <ScrollView
+      <PageScrollView
         contentContainerStyle={{ padding: spacing.lg, paddingTop: clearance, gap: spacing.xl }}
       >
         {application ? (
@@ -39,7 +40,7 @@ export function ApplicationPermissionsPage({
         ) : !error ? (
           <ActivityIndicator color={c.accent} />
         ) : null}
-      </ScrollView>
+      </PageScrollView>
     </AppScreen>
   );
 }

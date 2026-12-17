@@ -1,3 +1,4 @@
+import { renderPageScroll } from '@/components/common/PageScrollView';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, View } from 'react-native';
@@ -62,6 +63,7 @@ export function ScreenshotConversations() {
       }
     >
       <FlatList
+        renderScrollComponent={renderPageScroll}
         data={conversations}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ paddingBottom: bottomClearance }}

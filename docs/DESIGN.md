@@ -152,6 +152,9 @@ timelines. Leave the area around tab bars and other page actions clear.
 Blur is strongest at the window edge and tapers toward clear scrolling
 content. Carry the top blur below the title row without adding layout
 clearance. Fade the blur itself at each enabled edge.
+Keep vertical scroll indicators inside the clear viewport, one small gap
+beyond the full fade and the live composer bounds. Preserve the content's
+scroll range and its movement behind the chrome.
 Do not overlay a page colour or dimming layer on live
 blur. Keep the backdrop mounted while content can scroll behind the Chats
 header and conversation chrome, including the resting composer. When blur

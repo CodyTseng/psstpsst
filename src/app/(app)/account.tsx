@@ -1,3 +1,4 @@
+import { PageScrollView } from '@/components/common/PageScrollView';
 import { copyIdentityBackup } from '@/services/account/account.service';
 import { router } from 'expo-router';
 import { DirectionalChevron as ChevronRight } from '@/components/common/DirectionalChevron';
@@ -5,7 +6,6 @@ import { ChatRound as MessageCircle } from '@solar-icons/react-native/category/m
 import { Copy } from '@solar-icons/react-native/category/ui/Linear/Copy';
 import { KeySquare2 as FileKey2 } from '@solar-icons/react-native/category/security/Linear/KeySquare2';
 import { useTranslation } from 'react-i18next';
-import { ScrollView } from 'react-native';
 
 import { AppButton } from '@/components/common/AppButton';
 import { AppScreen } from '@/components/common/AppScreen';
@@ -58,7 +58,7 @@ export default function AccountSettings() {
 
   return (
     <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('settings.account')} />}>
-      <ScrollView
+      <PageScrollView
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
           paddingTop: titleClearance + spacing.sm,
@@ -89,7 +89,7 @@ export default function AccountSettings() {
         </ListGroup>
 
         <AppButton label={t('account.remove')} variant="danger" onPress={handleRemoveAccount} />
-      </ScrollView>
+      </PageScrollView>
     </AppScreen>
   );
 }

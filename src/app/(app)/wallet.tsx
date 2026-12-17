@@ -1,3 +1,4 @@
+import { PageScrollView } from '@/components/common/PageScrollView';
 import { IS_WEB } from '@/lib/platform';
 import { useErrorToast } from '@/hooks/use-error-toast';
 import { router, useFocusEffect, useNavigation } from 'expo-router';
@@ -7,7 +8,7 @@ import { InfoCircle as Info } from '@solar-icons/react-native/category/ui/Linear
 import { Wallet } from '@solar-icons/react-native/category/money/Linear/Wallet';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Animated, Easing, ScrollView, View } from 'react-native';
+import { Animated, Easing, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/common/AppButton';
@@ -225,7 +226,7 @@ export default function WalletScreen() {
         />
       }
     >
-      <ScrollView
+      <PageScrollView
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
           paddingTop: topClearance + spacing.sm,
@@ -334,7 +335,7 @@ export default function WalletScreen() {
             <AppButton label={t('wallet.add')} variant="primary" onPress={openAddWallet} />
           </View>
         )}
-      </ScrollView>
+      </PageScrollView>
 
       {accountPubkey ? (
         <WalletPickerSheet

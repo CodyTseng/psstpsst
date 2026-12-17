@@ -1,3 +1,5 @@
+import { useContext, useLayoutEffect } from 'react';
+import { ReportHeaderFade } from './scroll-indicator';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { IS_ANDROID, IS_ELECTRON, IS_IOS, IS_IPHONE } from '@/lib/platform';
@@ -56,13 +58,23 @@ export function ChromeBackdrop({
   const extension = edge === 'top' && canBlur ? topBlurExtension : 0;
   const fadeHeight = (floatingFadeHeight ?? 0) + extension;
 
+  const reportHeader = useContext(ReportHeaderFade);
+  useLayoutEffect(() => {
+    if (IS_ELECTRON || edge !== 'top' || floatingFadeHeight === undefined || !reportHeader) return;
+    reportHeader(fadeHeight);
+    return () => reportHeader(0);
+  }, [edge, fadeHeight, floatingFadeHeight, reportHeader]);
+
   return (
     <View
       style={[StyleSheet.absoluteFill, railBackground, { pointerEvents: 'none' }]}
       {...scrollbarProps(edge)}
     >
       {floatingFadeHeight !== undefined && edge ? (
-        <View style={{ position: 'absolute', left: 0, right: 0, [edge]: 0, height: fadeHeight }}>
+        <View
+          {...scrollbarProps(edge === 'top' ? edge : undefined)}
+          style={{ position: 'absolute', left: 0, right: 0, [edge]: 0, height: fadeHeight }}
+        >
           {canBlur ? (
             <ChromeEdgeBlur edge={edge} height={fadeHeight} />
           ) : (

@@ -1,3 +1,4 @@
+import { renderPageScroll } from '@/components/common/PageScrollView';
 import { router, useIsFocused } from 'expo-router';
 import { memo, type ReactElement, useDeferredValue, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -75,6 +76,7 @@ export default function OpenSource() {
     const data = searching ? projects : (catalog?.projects ?? EMPTY_PROJECTS);
     return (
       <FlatList
+        renderScrollComponent={renderPageScroll}
         key={searching ? deferredQuery : 'catalog'}
         data={data}
         keyExtractor={projectKey}

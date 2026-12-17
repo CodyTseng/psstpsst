@@ -1,11 +1,12 @@
 import { BlurTargetView } from 'expo-blur';
-import { createContext, type ReactNode, useContext, useRef } from 'react';
+import { createContext, type ReactNode, useContext, useRef, useState } from 'react';
 import { StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { PageAppearance } from '@/lib/page-appearance';
 import { useEffectiveColorScheme, useThemeColors } from '@/theme';
 
+import { HeaderFadeHeight, ReportHeaderFade } from './scroll-indicator';
 import { RailBackgroundProvider } from './RailBackground';
 import { ChromeBlurTarget, supportsChromeBlurTarget } from './ChromeBlurTarget';
 
@@ -69,6 +70,7 @@ export function AppScreen({
   const c = useThemeColors();
   const scheme = useEffectiveColorScheme();
   const horizontalEdges = useAppScreenHorizontalEdges();
+  const [headerFade, setHeaderFade] = useState(0);
   const blurTarget = useRef<View>(null);
   const useBlurTarget = supportsChromeBlurTarget && (!!floatingHeader || !!floatingFooter);
   const dark = statusBarFollowsAppearance && appearance ? appearance.dark : scheme === 'dark';
@@ -79,17 +81,21 @@ export function AppScreen({
       <SafeAreaView style={{ flex: 1 }} edges={[...horizontalEdges, ...edges]}>
         {/* Anchor absolute headers and footers to the usable content box, inside the system rail. */}
         <View style={{ flex: 1 }}>
-          {useBlurTarget ? (
-            <BlurTargetView ref={blurTarget} style={{ flex: 1 }}>
-              <View style={{ flex: 1, backgroundColor }}>{children}</View>
-            </BlurTargetView>
-          ) : (
-            children
-          )}
-          <ChromeBlurTarget.Provider value={useBlurTarget ? blurTarget : undefined}>
-            {floatingHeader}
-            {floatingFooter}
-          </ChromeBlurTarget.Provider>
+          <ReportHeaderFade.Provider value={setHeaderFade}>
+            <HeaderFadeHeight.Provider value={headerFade}>
+              {useBlurTarget ? (
+                <BlurTargetView ref={blurTarget} style={{ flex: 1 }}>
+                  <View style={{ flex: 1, backgroundColor }}>{children}</View>
+                </BlurTargetView>
+              ) : (
+                children
+              )}
+            </HeaderFadeHeight.Provider>
+            <ChromeBlurTarget.Provider value={useBlurTarget ? blurTarget : undefined}>
+              {floatingHeader}
+              {floatingFooter}
+            </ChromeBlurTarget.Provider>
+          </ReportHeaderFade.Provider>
         </View>
       </SafeAreaView>
       {windowOverlay ? (

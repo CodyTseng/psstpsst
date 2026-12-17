@@ -1,3 +1,4 @@
+import { renderPageScroll } from '@/components/common/PageScrollView';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { FlatList, View } from 'react-native';
@@ -25,6 +26,7 @@ export default function CommonGroupsScreen() {
     >
       {loaded ? (
         <FlatList
+          renderScrollComponent={renderPageScroll}
           data={groups}
           keyExtractor={(item) => item.conversation.conversationKey}
           contentContainerStyle={{ paddingTop: clearance }}

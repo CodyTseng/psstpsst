@@ -1,3 +1,4 @@
+import { renderPageScroll } from '@/components/common/PageScrollView';
 import { router } from 'expo-router';
 import { ForbiddenCircle as Ban } from '@solar-icons/react-native/category/ui/Linear/ForbiddenCircle';
 import { useEffect, useState } from 'react';
@@ -59,6 +60,7 @@ export default function BlockedUsers() {
         </View>
       ) : (
         <FlatList
+          renderScrollComponent={renderPageScroll}
           data={shown}
           contentContainerStyle={{ paddingTop: titleClearance }}
           keyExtractor={(pubkey) => pubkey}

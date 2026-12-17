@@ -1,3 +1,4 @@
+import { renderPageScroll } from '@/components/common/PageScrollView';
 import { router, useLocalSearchParams } from 'expo-router';
 import LogOut from 'lucide-react-native/icons/log-out';
 import Pencil from 'lucide-react-native/icons/pencil';
@@ -138,6 +139,7 @@ export default function GroupInfoScreen() {
         <View style={{ flex: 1, paddingTop: clearance + spacing.sm }} />
       ) : (
         <FlatList
+          renderScrollComponent={renderPageScroll}
           data={members}
           keyExtractor={(pubkey) => pubkey}
           contentContainerStyle={{

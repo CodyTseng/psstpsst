@@ -1,9 +1,9 @@
+import { PageScrollView } from '@/components/common/PageScrollView';
 import { router } from 'expo-router';
 import { Widget } from '@solar-icons/react-native/category/settings/Linear/Widget';
 import Radio from 'lucide-react-native/icons/radio';
 import RotateCcwClock from 'lucide-react-native/icons/rotate-ccw-clock';
 import { useTranslation } from 'react-i18next';
-import { ScrollView } from 'react-native';
 
 import { AppScreen } from '@/components/common/AppScreen';
 import { DirectionalChevron } from '@/components/common/DirectionalChevron';
@@ -20,7 +20,7 @@ export default function ExploreSettingsScreen() {
 
   return (
     <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('settings.title')} />}>
-      <ScrollView
+      <PageScrollView
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
           paddingTop: clearance + spacing.sm,
@@ -47,7 +47,7 @@ export default function ExploreSettingsScreen() {
             onPress={() => router.push('/explore-discovery-relays')}
           />
         </ListGroup>
-      </ScrollView>
+      </PageScrollView>
     </AppScreen>
   );
 }

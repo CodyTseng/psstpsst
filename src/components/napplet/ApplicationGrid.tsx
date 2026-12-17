@@ -1,3 +1,4 @@
+import { renderPageScroll } from '@/components/common/PageScrollView';
 import {
   memo,
   useCallback,
@@ -481,6 +482,7 @@ function AppGrid({
         <View ref={viewport} testID="application-grid" style={{ flex: 1 }} onLayout={measure}>
           {width > 0 ? (
             <Animated.FlatList
+              renderScrollComponent={renderPageScroll}
               ref={list}
               key={columns}
               data={visibleItems}

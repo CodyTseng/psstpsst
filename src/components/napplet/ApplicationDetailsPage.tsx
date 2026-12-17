@@ -1,6 +1,7 @@
+import { PageScrollView } from '@/components/common/PageScrollView';
 import { useErrorToast } from '@/hooks/use-error-toast';
 import { useCallback, useState, type ReactNode } from 'react';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { AppScreen } from '@/components/common/AppScreen';
 import { AppButton } from '@/components/common/AppButton';
@@ -147,7 +148,7 @@ function ApplicationDetailsContent({
             header={header}
           />
         ) : (
-          <ScrollView style={{ flex: 1 }}>{header}</ScrollView>
+          <PageScrollView style={{ flex: 1 }}>{header}</PageScrollView>
         )}
       </View>
     </AppScreen>

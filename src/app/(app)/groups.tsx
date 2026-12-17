@@ -1,3 +1,4 @@
+import { renderPageScroll } from '@/components/common/PageScrollView';
 import { router, useIsFocused } from 'expo-router';
 import { UsersGroupRounded as UsersGroup } from '@solar-icons/react-native/category/users/Linear/UsersGroupRounded';
 import { useMemo } from 'react';
@@ -46,6 +47,7 @@ export default function GroupsScreen() {
     <AppScreen edges={['bottom']} floatingHeader={<ScreenHeader title={t('group.list_title')} />}>
       {loaded ? (
         <FlatList
+          renderScrollComponent={renderPageScroll}
           data={groups}
           keyExtractor={(item) => item.conversation.conversationKey}
           contentContainerStyle={{

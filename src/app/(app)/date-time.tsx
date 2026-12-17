@@ -1,5 +1,6 @@
+import { PageScrollView } from '@/components/common/PageScrollView';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
@@ -30,7 +31,7 @@ export default function DateTimeSettings() {
   const clearance = useScreenHeaderClearance();
   return (
     <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('date_time.title')} />}>
-      <ScrollView
+      <PageScrollView
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
           paddingTop: clearance + spacing.sm,
@@ -73,7 +74,7 @@ export default function DateTimeSettings() {
             />
           </OptionGroup>
         </View>
-      </ScrollView>
+      </PageScrollView>
     </AppScreen>
   );
 }

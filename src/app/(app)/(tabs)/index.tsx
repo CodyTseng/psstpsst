@@ -1,3 +1,4 @@
+import { renderPageScroll } from '@/components/common/PageScrollView';
 import { router, useNavigation } from 'expo-router';
 import { usePrimaryPaneFocused } from '@/hooks/use-primary-pane-focused';
 import { ChatRound as MessageCircle } from '@solar-icons/react-native/category/messages/Linear/ChatRound';
@@ -414,6 +415,7 @@ function RealConversations() {
             }}
           >
             <FlatList
+              renderScrollComponent={renderPageScroll}
               ref={listRef}
               data={items}
               extraData={listExtraData}

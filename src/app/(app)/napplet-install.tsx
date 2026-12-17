@@ -1,6 +1,6 @@
+import { PageScrollView } from '@/components/common/PageScrollView';
 import { tryOpenApplicationWindow } from '@/services/explore/windows';
 import { useState } from 'react';
-import { ScrollView } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { AppScreen } from '@/components/common/AppScreen';
@@ -48,7 +48,7 @@ export default function NappletInstallScreen() {
   }
   return (
     <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('applications.install_link')} />}>
-      <ScrollView
+      <PageScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           padding: spacing.lg,
@@ -86,7 +86,7 @@ export default function NappletInstallScreen() {
           loading={busy}
           onPress={() => lookup(value)}
         />
-      </ScrollView>
+      </PageScrollView>
     </AppScreen>
   );
 }

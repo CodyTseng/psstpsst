@@ -1,5 +1,6 @@
+import { PageScrollView } from '@/components/common/PageScrollView';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
@@ -32,7 +33,7 @@ export function ScreenshotNearby() {
   const peers = buildScreenshotConversations(anchor).slice(0, 4);
   return (
     <AppScreen edges={['bottom']} floatingHeader={<ScreenHeader title={t('nearby.title')} />}>
-      <ScrollView
+      <PageScrollView
         contentContainerStyle={{
           paddingTop: top + spacing.sm,
           paddingHorizontal: spacing.lg,
@@ -107,7 +108,7 @@ export function ScreenshotNearby() {
             ))}
           </View>
         </View>
-      </ScrollView>
+      </PageScrollView>
     </AppScreen>
   );
 }

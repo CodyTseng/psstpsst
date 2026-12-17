@@ -1,3 +1,4 @@
+import { renderPageScroll } from '@/components/common/PageScrollView';
 import { useErrorToast } from '@/hooks/use-error-toast';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
@@ -60,6 +61,7 @@ function PublisherApplications({ pubkey }: { pubkey: string }) {
       floatingHeader={<ScreenHeader title={t('applications.publisher_apps')} />}
     >
       <FlatList
+        renderScrollComponent={renderPageScroll}
         data={state.entries}
         keyExtractor={(entry) => entry.key}
         initialNumToRender={12}

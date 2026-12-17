@@ -1,3 +1,4 @@
+import { PageScrollView } from '@/components/common/PageScrollView';
 import { formatDate } from '@/lib/time';
 import { useDateTimePreferences } from '@/stores/date-time.store';
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
@@ -5,7 +6,7 @@ import { Refresh as RefreshCw } from '@solar-icons/react-native/category/arrows/
 import { ClockCircle as Clock3 } from '@solar-icons/react-native/category/time/Linear/ClockCircle';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, type TextInput, View } from 'react-native';
+import { type TextInput, View } from 'react-native';
 
 import { ActionRow } from '@/components/common/ActionRow';
 import { AppInput } from '@/components/common/AppInput';
@@ -158,7 +159,7 @@ export default function EncryptionKeySettings() {
 
   return (
     <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('key_rotation.title')} />}>
-      <ScrollView
+      <PageScrollView
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
           paddingTop: titleClearance + spacing.sm,
@@ -233,7 +234,7 @@ export default function EncryptionKeySettings() {
             {t('key_rotation.purpose')}
           </AppText>
         </View>
-      </ScrollView>
+      </PageScrollView>
 
       {IS_ELECTRON ? (
         // Desktop edits the interval in the centered input dialog — the

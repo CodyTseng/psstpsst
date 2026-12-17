@@ -1,3 +1,4 @@
+import { PageScrollView } from '@/components/common/PageScrollView';
 import { usePageGutter } from '@/hooks/use-header-top-inset';
 import { ListRow } from '@/components/common/ListRow';
 import ArrowUpLeft from 'lucide-react-native/icons/arrow-up-left';
@@ -14,7 +15,7 @@ import { cacheApplicationAddress, discoveryStore } from '@/services/explore/disc
 import { useApplicationFavorite } from '@/hooks/use-application-favorite';
 import { useExploreShare } from '@/hooks/use-explore-share';
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { Keyboard, ScrollView, type TextInput, View } from 'react-native';
+import { Keyboard, type TextInput, View } from 'react-native';
 import { DelayedActivityIndicator } from '@/components/common/DelayedActivityIndicator';
 import RotateCcwClock from 'lucide-react-native/icons/rotate-ccw-clock';
 import { iconStrokeWidth } from '@/theme/icons';
@@ -502,13 +503,13 @@ function AccountExplore({
               bottomInset={bottomInset}
             />
           ) : (
-            <ScrollView
+            <PageScrollView
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{ flexGrow: 1, paddingBottom: bottomInset }}
             >
               {restingHeader}
               {discovery ? null : <Empty />}
-            </ScrollView>
+            </PageScrollView>
           )}
         </View>
       </AppScreen>

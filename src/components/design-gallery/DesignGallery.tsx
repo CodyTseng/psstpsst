@@ -1,3 +1,4 @@
+import { renderPageScroll } from '@/components/common/PageScrollView';
 import { IS_WEB } from '@/lib/platform';
 import { Asset } from 'expo-asset';
 import Check from 'lucide-react-native/icons/check';
@@ -164,6 +165,7 @@ function GalleryScreen({
     >
       <AppContentColumn>
         <FlatList<Guideline | GalleryExample>
+          renderScrollComponent={renderPageScroll}
           key={page}
           data={entries}
           keyExtractor={(entry) => entry.title}

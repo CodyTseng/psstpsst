@@ -1,3 +1,4 @@
+import { PageScrollView } from '@/components/common/PageScrollView';
 import { useDateTimePreferences } from '@/stores/date-time.store';
 import { Bell } from '@solar-icons/react-native/category/notifications/Linear/Bell';
 import { ChatRoundUnread } from '@solar-icons/react-native/category/messages/Linear/ChatRoundUnread';
@@ -6,7 +7,7 @@ import { ServerSquare } from '@solar-icons/react-native/category/devices/Linear/
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { DirectionalChevron } from '@/components/common/DirectionalChevron';
 import { AppScreen } from '@/components/common/AppScreen';
@@ -175,7 +176,7 @@ export default function NotificationsSettings() {
 
   return (
     <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('notifications.title')} />}>
-      <ScrollView
+      <PageScrollView
         contentContainerStyle={{
           padding: spacing.lg,
           paddingTop: titleClearance + spacing.sm,
@@ -347,7 +348,7 @@ export default function NotificationsSettings() {
             {t('notifications.unread_indicators_note')}
           </AppText>
         </View>
-      </ScrollView>
+      </PageScrollView>
       <TimeOfDayPicker
         visible={editingDndField !== null}
         onClose={() => setEditingDndField(null)}

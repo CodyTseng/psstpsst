@@ -1,5 +1,5 @@
+import { PageScrollView } from '@/components/common/PageScrollView';
 import { useTranslation } from 'react-i18next';
-import { ScrollView } from 'react-native';
 
 import { OptionGroup } from '@/components/common/OptionGroup';
 import { AppScreen } from '@/components/common/AppScreen';
@@ -34,7 +34,7 @@ export default function LanguageSettings() {
 
   return (
     <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('settings.language')} />}>
-      <ScrollView
+      <PageScrollView
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
           paddingTop: titleClearance + spacing.sm,
@@ -50,7 +50,7 @@ export default function LanguageSettings() {
           }))}
           onChange={(value) => void setPreference(value)}
         />
-      </ScrollView>
+      </PageScrollView>
     </AppScreen>
   );
 }

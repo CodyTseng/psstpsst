@@ -1,3 +1,4 @@
+import { renderPageScroll } from '@/components/common/PageScrollView';
 import { memo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, View } from 'react-native';
@@ -176,6 +177,7 @@ export function ConversationRecipientList({
 
   return (
     <FlatList
+      renderScrollComponent={renderPageScroll}
       data={items}
       renderItem={renderItem}
       keyExtractor={(item) => shareTargetId(item.conversation)}

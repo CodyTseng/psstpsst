@@ -1,3 +1,4 @@
+import { PageScrollView } from '@/components/common/PageScrollView';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { scanQrFromLibrary } from '@/components/common/scan-qr-from-library';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -9,7 +10,7 @@ import { ChatSquare as MessageSquare } from '@solar-icons/react-native/category/
 import { Scanner } from '@solar-icons/react-native/category/security/Linear/Scanner';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, ScrollView, type TextInput, View } from 'react-native';
+import { ActivityIndicator, type TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionRow } from '@/components/common/ActionRow';
@@ -441,7 +442,7 @@ export default function WalletSendScreen() {
       floatingHeader={step !== 'scan' ? <ScreenHeader title={t('wallet.send')} /> : null}
     >
       {step === 'manual' ? (
-        <ScrollView
+        <PageScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             padding: spacing.lg,
@@ -469,7 +470,7 @@ export default function WalletSendScreen() {
             />
             <AppButton label={t('wallet.scan_invoice')} variant="secondary" onPress={resetScan} />
           </View>
-        </ScrollView>
+        </PageScrollView>
       ) : step === 'amount' && lnurlRequest ? (
         <View
           style={{
@@ -575,7 +576,7 @@ export default function WalletSendScreen() {
           />
         </View>
       ) : step === 'review' && reviewInvoice ? (
-        <ScrollView
+        <PageScrollView
           contentContainerStyle={{
             flexGrow: 1,
             padding: spacing.lg,
@@ -634,7 +635,7 @@ export default function WalletSendScreen() {
               )
             ) : null}
           </View>
-        </ScrollView>
+        </PageScrollView>
       ) : (
         <View style={{ flex: 1 }}>
           {resolving ? (

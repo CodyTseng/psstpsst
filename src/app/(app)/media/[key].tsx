@@ -6,6 +6,7 @@ import { FlatList, type ViewToken, View } from 'react-native';
 
 import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
+import { PageScrollView } from '@/components/common/PageScrollView';
 import { ChromeBackdrop } from '@/components/common/ChromeBackdrop';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
 import { SectionLabel } from '@/components/common/SectionLabel';
@@ -232,6 +233,15 @@ export default function ConversationMediaGallery() {
           style={{ flex: 1 }}
         >
           <FlatList
+            renderScrollComponent={(props) => (
+              <PageScrollView
+                {...props}
+                timeline={{
+                  top: titleClearance + (floatingMonth ? MONTH_HEADER_HEIGHT : 0),
+                  bottom: 0,
+                }}
+              />
+            )}
             {...measurementProps}
             ref={listRef}
             data={data}

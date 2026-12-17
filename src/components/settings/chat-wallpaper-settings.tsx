@@ -1,3 +1,4 @@
+import { renderPageScroll } from '@/components/common/PageScrollView';
 import { GalleryRemove } from '@solar-icons/react-native/category/video/Linear/GalleryRemove';
 import { GalleryWide } from '@solar-icons/react-native/category/video/Linear/GalleryWide';
 import * as ImagePicker from 'expo-image-picker';
@@ -215,6 +216,7 @@ export function ChatWallpaperSettings({ scope }: { scope?: WallpaperScope }) {
       <View style={{ flex: 1 }} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
         {ready && width > 0 ? (
           <FlatList
+            renderScrollComponent={renderPageScroll}
             key={columns}
             data={tiles}
             numColumns={columns}

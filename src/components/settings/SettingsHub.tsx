@@ -1,3 +1,4 @@
+import { PageScrollView } from '@/components/common/PageScrollView';
 import { usePageGutter } from '@/hooks/use-header-top-inset';
 import { router, useNavigation } from 'expo-router';
 import Constants from 'expo-constants';
@@ -21,7 +22,7 @@ import PanelsTopLeft from 'lucide-react-native/icons/panels-top-left';
 import { UserCircle as CircleUserRound } from '@solar-icons/react-native/category/users/Linear/UserCircle';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { type ScrollView, View } from 'react-native';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -113,7 +114,7 @@ export function SettingsHub() {
 
   return (
     <AppScreen edges={[]} floatingHeader={<ScreenHeader tabRoot title={t('tabs.me')} />}>
-      <ScrollView
+      <PageScrollView
         ref={scrollRef}
         contentContainerStyle={{
           paddingHorizontal: gutter,
@@ -322,7 +323,7 @@ export function SettingsHub() {
             active={selection.settingsItem === 'about'}
           />
         </ListGroup>
-      </ScrollView>
+      </PageScrollView>
 
       <NpubQrSheet
         toastTarget="primary"

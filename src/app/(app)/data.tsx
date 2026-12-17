@@ -1,3 +1,4 @@
+import { PageScrollView } from '@/components/common/PageScrollView';
 import { formatDateTime } from '@/lib/time';
 import { useDateTimePreferences } from '@/stores/date-time.store';
 import Download from 'lucide-react-native/icons/download';
@@ -8,7 +9,7 @@ import { Paperclip } from '@solar-icons/react-native/category/messages/Linear/Pa
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState, ScrollView, View } from 'react-native';
+import { AppState, View } from 'react-native';
 
 import { FileDropZone } from '@/components/common/FileDropZone';
 import { AppScreen } from '@/components/common/AppScreen';
@@ -310,7 +311,7 @@ export default function DataSettings() {
           );
         }}
       >
-        <ScrollView
+        <PageScrollView
           onScrollBeginDrag={() => closeOpenSwipeable()}
           contentContainerStyle={{
             paddingHorizontal: spacing.lg,
@@ -368,7 +369,7 @@ export default function DataSettings() {
               ) : null}
             </View>
           ) : null}
-        </ScrollView>
+        </PageScrollView>
       </FileDropZone>
 
       <BottomSheet

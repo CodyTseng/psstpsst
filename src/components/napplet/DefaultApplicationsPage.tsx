@@ -1,3 +1,4 @@
+import { renderPageScroll } from '@/components/common/PageScrollView';
 import Check from 'lucide-react-native/icons/check';
 import { useSheetBottomInset } from '@/components/common/use-sheet-bottom-inset';
 import { iconStrokeWidth } from '@/theme/icons';
@@ -68,6 +69,7 @@ export function DefaultApplicationsPage({ account }: { account: string }) {
   return (
     <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('applications.default_apps')} />}>
       <FlatList
+        renderScrollComponent={renderPageScroll}
         data={defaults.entries}
         keyExtractor={(entry) => JSON.stringify(entry.type)}
         contentContainerStyle={{

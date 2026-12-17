@@ -1,3 +1,4 @@
+import { PageScrollView } from '@/components/common/PageScrollView';
 import { router, useLocalSearchParams } from 'expo-router';
 import { formatDateTime } from '@/lib/time';
 import { useDateTimePreferences } from '@/stores/date-time.store';
@@ -5,7 +6,7 @@ import Check from 'lucide-react-native/icons/check';
 import { Copy } from '@solar-icons/react-native/category/ui/Linear/Copy';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionRow } from '@/components/common/ActionRow';
@@ -245,7 +246,7 @@ export default function WalletInvoiceScreen() {
           />
         </View>
       ) : (
-        <ScrollView
+        <PageScrollView
           contentContainerStyle={{
             padding: spacing.lg,
             paddingTop: titleClearance + spacing.lg,
@@ -345,7 +346,7 @@ export default function WalletInvoiceScreen() {
               {t('wallet.invalid_invoice')}
             </AppText>
           )}
-        </ScrollView>
+        </PageScrollView>
       )}
       <WalletPaymentConfirmSheet
         visible={paymentConfirmOpen}

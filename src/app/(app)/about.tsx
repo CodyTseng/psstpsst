@@ -1,9 +1,10 @@
+import { PageScrollView } from '@/components/common/PageScrollView';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { SquareArrowRightUp } from '@solar-icons/react-native/category/arrows/Linear/SquareArrowRightUp';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
 
@@ -80,7 +81,7 @@ export default function AboutSettings() {
 
   return (
     <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('settings.about')} />}>
-      <ScrollView
+      <PageScrollView
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
           paddingTop: titleClearance,
@@ -166,7 +167,7 @@ export default function AboutSettings() {
             />
           ))}
         </ListGroup>
-      </ScrollView>
+      </PageScrollView>
     </AppScreen>
   );
 }

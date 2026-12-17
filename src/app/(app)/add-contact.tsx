@@ -1,3 +1,4 @@
+import { renderPageScroll } from '@/components/common/PageScrollView';
 import { router } from 'expo-router';
 import { DirectionalChevron as ChevronRight } from '@/components/common/DirectionalChevron';
 import { DownloadMinimalistic as Download } from '@solar-icons/react-native/category/arrows-action/Linear/DownloadMinimalistic';
@@ -109,6 +110,7 @@ export default function SearchUser() {
     <AppScreen edges={['bottom']} floatingHeader={<ScreenHeader title={t('add_contact.title')} />}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_AVOIDING_BEHAVIOR}>
         <FlatList
+          renderScrollComponent={renderPageScroll}
           data={requestItems}
           style={{ flex: 1 }}
           keyboardShouldPersistTaps="handled"

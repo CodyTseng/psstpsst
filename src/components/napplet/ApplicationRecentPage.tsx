@@ -1,3 +1,4 @@
+import { renderPageScroll } from '@/components/common/PageScrollView';
 import { useErrorToast } from '@/hooks/use-error-toast';
 import { ActivityIndicator, FlatList, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -71,6 +72,7 @@ export function ApplicationRecentPage<T extends GridApp>({
           />
         ) : (
           <FlatList
+            renderScrollComponent={renderPageScroll}
             data={recent}
             keyExtractor={(app) => app.key}
             initialNumToRender={20}

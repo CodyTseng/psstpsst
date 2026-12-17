@@ -1,5 +1,5 @@
+import { PageScrollView } from '@/components/common/PageScrollView';
 import { useTranslation } from 'react-i18next';
-import { ScrollView } from 'react-native';
 
 import { AppButton } from '@/components/common/AppButton';
 import { AppScreen } from '@/components/common/AppScreen';
@@ -33,7 +33,7 @@ export default function QuickReactionsSettings() {
 
   return (
     <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('chats.quick_reactions')} />}>
-      <ScrollView
+      <PageScrollView
         contentContainerStyle={{
           paddingHorizontal: 16,
           paddingTop: titleClearance + 8,
@@ -58,7 +58,7 @@ export default function QuickReactionsSettings() {
           disabled={isDefault}
           onPress={() => setQuickEmojis(DEFAULT_QUICK_EMOJIS)}
         />
-      </ScrollView>
+      </PageScrollView>
     </AppScreen>
   );
 }

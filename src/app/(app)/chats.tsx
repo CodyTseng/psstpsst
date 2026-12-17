@@ -1,10 +1,11 @@
+import { PageScrollView } from '@/components/common/PageScrollView';
 import { router } from 'expo-router';
 import { DirectionalChevron as ChevronRight } from '@/components/common/DirectionalChevron';
 import { Reply as CornerDownLeft } from '@solar-icons/react-native/category/arrows-action/Linear/Reply';
 import { Box as Package } from '@solar-icons/react-native/category/ui/Linear/Box';
 import { StickerSmileCircle2 as SmilePlus } from '@solar-icons/react-native/category/faces/Linear/StickerSmileCircle2';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
@@ -30,7 +31,7 @@ export default function ChatsSettings() {
 
   return (
     <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('settings.chats')} />}>
-      <ScrollView
+      <PageScrollView
         contentContainerStyle={{
           padding: spacing.lg,
           paddingTop: titleClearance + spacing.sm,
@@ -72,7 +73,7 @@ export default function ChatsSettings() {
           <NostrEventUrlSetting />
           {accountPubkey ? <MessageExpirySetting accountPubkey={accountPubkey} /> : null}
         </ListGroup>
-      </ScrollView>
+      </PageScrollView>
     </AppScreen>
   );
 }

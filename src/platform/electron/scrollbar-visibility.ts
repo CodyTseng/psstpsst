@@ -1,3 +1,5 @@
+import { spacing } from '@/theme/spacing';
+
 const ACTIVE_CLASS = 'psstpsst-scroll-active';
 const INSTALL_MARKER = 'psstpsstScrollbarVisibility';
 const VERTICAL_SELECTOR = '[data-psstpsst-scrollbar-thumb="vertical"]';
@@ -96,8 +98,9 @@ function verticalOcclusionBoundary(
   rect: ScrollBounds,
   edge: 'top' | 'bottom',
 ): number {
-  const probeX = clamp(rect.right - EDGE_INSET_PX - THUMB_THICKNESS_PX / 2, rect.left, rect.right);
-  const probeY = edge === 'top' ? rect.top + 0.5 : rect.bottom - 0.5;
+  const offset = EDGE_INSET_PX + THUMB_THICKNESS_PX / 2;
+  const probeX = document.documentElement.dir === 'rtl' ? rect.left + offset : rect.right - offset;
+  const layers: ScrollBounds[] = [];
   let boundary = edge === 'top' ? rect.top : rect.bottom;
 
   for (const candidate of document.querySelectorAll(`[${OCCLUSION_ATTRIBUTE}="${edge}"]`)) {
@@ -110,20 +113,20 @@ function verticalOcclusionBoundary(
     const candidateRect = candidate.getBoundingClientRect();
     if (candidateRect.right <= probeX || candidateRect.left > probeX) continue;
 
-    if (
-      edge === 'top' &&
-      candidateRect.top <= probeY &&
-      candidateRect.bottom > probeY &&
-      candidateRect.bottom > boundary
-    ) {
-      boundary = Math.min(rect.bottom, candidateRect.bottom);
-    } else if (
-      edge === 'bottom' &&
-      candidateRect.bottom >= probeY &&
-      candidateRect.top < probeY &&
-      candidateRect.top < boundary
-    ) {
-      boundary = Math.max(rect.top, candidateRect.top);
+    layers.push(candidateRect);
+  }
+
+  // A pinned month can precede the title in the DOM. Only extend through
+  // contiguous chrome, starting at the physical edge of this viewport.
+  if (edge === 'top') {
+    for (const layer of layers.sort((a, b) => a.top - b.top)) {
+      if (layer.top > boundary + 0.5) break;
+      boundary = Math.max(boundary, Math.min(rect.bottom, layer.bottom));
+    }
+  } else {
+    for (const layer of layers.sort((a, b) => b.bottom - a.bottom)) {
+      if (layer.bottom < boundary - 0.5) break;
+      boundary = Math.min(boundary, Math.max(rect.top, layer.top));
     }
   }
 
@@ -157,8 +160,10 @@ function updateOverlayThumbs(target: Element, thumbs: OverlayThumbs): void {
 
   const hasVerticalOverflow = target.scrollHeight > clientHeight + 1 && visibleHeight > 0;
   if (hasVerticalOverflow) {
-    const trackTop = visibleTop + EDGE_INSET_PX;
-    const trackHeight = Math.max(0, visibleHeight - EDGE_INSET_PX * 2);
+    const trackTop = visibleTop + (visibleTop > viewportRect.top ? spacing.xs : EDGE_INSET_PX);
+    const trackBottom =
+      visibleBottom - (visibleBottom < viewportRect.bottom ? spacing.xs : EDGE_INSET_PX);
+    const trackHeight = Math.max(0, trackBottom - trackTop);
     const thumbHeight = Math.min(
       trackHeight,
       Math.max(MIN_THUMB_LENGTH_PX, trackHeight * (clientHeight / target.scrollHeight)),

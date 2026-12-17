@@ -4,6 +4,7 @@ import { BlurView } from 'expo-blur';
 import Svg, { LinearGradient, Stop } from 'react-native-svg';
 
 import { ChromeBackdrop, PageFooterBackdrop } from '../ChromeBackdrop';
+import { ReportHeaderFade } from '../scroll-indicator';
 import { ChromeBlurTarget } from '../ChromeBlurTarget';
 import { EdgeFade } from '../EdgeFade';
 import * as platform from '@/lib/platform';
@@ -159,6 +160,30 @@ describe('EdgeFade logical positioning', () => {
       { edge: 'top', height: 110 + (runtime === 'iOS' ? spacing.lg : spacing.sm) },
       { edge: 'bottom', height: 52 },
     ]);
+  });
+
+  it('updates the scrollbar boundary when blur switches to the shorter fade', () => {
+    jest.replaceProperty(platform, 'IS_IOS', true);
+    jest.replaceProperty(platform, 'IS_ELECTRON', false);
+    const report = jest.fn();
+    const header = () => (
+      <ReportHeaderFade.Provider value={report}>
+        <ChromeBackdrop scrollbarOcclusion="top" floatingFadeHeight={100} />
+      </ReportHeaderFade.Provider>
+    );
+    act(() => {
+      renderer = create(header());
+    });
+    expect(report).toHaveBeenLastCalledWith(116);
+    mockCanBlur = false;
+    act(() => {
+      renderer!.update(header());
+    });
+    expect(report).toHaveBeenLastCalledWith(100);
+    act(() => {
+      renderer!.update(<></>);
+    });
+    expect(report).toHaveBeenLastCalledWith(0);
   });
 
   it.each(['Android', 'Electron', 'iOS', 'Web'])(

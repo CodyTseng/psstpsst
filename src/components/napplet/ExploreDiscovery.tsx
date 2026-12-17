@@ -1,3 +1,4 @@
+import { renderPageScroll } from '@/components/common/PageScrollView';
 import X from 'lucide-react-native/icons/x';
 import { iconStrokeWidth } from '@/theme/icons';
 import { useErrorToast } from '@/hooks/use-error-toast';
@@ -266,6 +267,7 @@ export function ExploreDiscovery({
         </Animated.View>
       ) : null}
       <Animated.FlatList
+        renderScrollComponent={renderPageScroll}
         ref={list}
         data={data}
         keyExtractor={(app) => app.key}

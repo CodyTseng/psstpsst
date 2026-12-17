@@ -1,7 +1,7 @@
+import { PageScrollView } from '@/components/common/PageScrollView';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView } from 'react-native';
 
 import { AppButton } from '@/components/common/AppButton';
 import { AppInput } from '@/components/common/AppInput';
@@ -95,7 +95,7 @@ export default function AddWalletScreen() {
       edges={[]}
       floatingHeader={<ScreenHeader title={t('wallet.add')} onBack={backSafely} />}
     >
-      <ScrollView
+      <PageScrollView
         contentContainerStyle={{
           padding: spacing.lg,
           paddingTop: titleClearance + spacing.lg,
@@ -127,7 +127,7 @@ export default function AddWalletScreen() {
           disabled={!value.trim()}
           onPress={() => submit()}
         />
-      </ScrollView>
+      </PageScrollView>
     </AppScreen>
   );
 }

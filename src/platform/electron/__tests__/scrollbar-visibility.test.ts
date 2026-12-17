@@ -78,7 +78,7 @@ describe('Electron scrollbar visibility', () => {
       clientWidth: { value: 100 },
       scrollHeight: { value: 400 },
       scrollWidth: { value: 100 },
-      scrollTop: { value: 0 },
+      scrollTop: { value: 0, configurable: true },
     });
     jest.spyOn(invertedScroller, 'getBoundingClientRect').mockReturnValue({
       top: -10,
@@ -137,7 +137,32 @@ describe('Electron scrollbar visibility', () => {
     // An inverted list's scrollTop=0 is visually at its bottom. Overlapping
     // chrome keeps the thumb below the header and above the bottom bar without
     // the list declaring either height.
-    expect(vertical?.style.top).toBe('64px');
+    expect(vertical?.style.top).toBe('62px');
+
+    // The live blur extends beyond the title. At the other end of this
+    // inverted list, clear the artwork and the gap, even in a split pane.
+    const fade = topChrome.cloneNode() as HTMLElement;
+    jest.spyOn(fade, 'getBoundingClientRect').mockReturnValue({
+      ...topChrome.getBoundingClientRect(),
+      bottom: 28,
+      height: 28,
+    });
+    topChrome.appendChild(fade);
+    Object.defineProperty(invertedScroller, 'scrollTop', { value: 300 });
+    invertedScroller.dispatchEvent(new Event('scroll'));
+    expect(vertical?.style.top).toBe('32px');
+
+    // The album renders its sticky month before the floating page header.
+    const month = topChrome.cloneNode() as HTMLElement;
+    jest.spyOn(month, 'getBoundingClientRect').mockReturnValue({
+      ...topChrome.getBoundingClientRect(),
+      top: 20,
+      bottom: 40,
+    });
+    topChrome.before(month);
+    invertedScroller.dispatchEvent(new Event('scroll'));
+    expect(vertical?.style.top).toBe('44px');
+    month.remove();
 
     jest.advanceTimersByTime(300);
     invertedScroller.dispatchEvent(new Event('wheel'));

@@ -1,3 +1,4 @@
+import { PageScrollView } from '@/components/common/PageScrollView';
 import * as Linking from 'expo-linking';
 import { router, useFocusEffect } from 'expo-router';
 import { DirectionalChevron as ChevronRight } from '@/components/common/DirectionalChevron';
@@ -9,7 +10,6 @@ import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Keyboard,
-  ScrollView,
   type TextInput,
   useWindowDimensions,
   View,
@@ -372,7 +372,7 @@ function LiveNearbyPage() {
 
   return (
     <AppScreen edges={['bottom']} floatingHeader={<ScreenHeader title={t('nearby.title')} />}>
-      <ScrollView
+      <PageScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingTop: top + spacing.sm,
@@ -611,7 +611,7 @@ function LiveNearbyPage() {
             )}
           </>
         )}
-      </ScrollView>
+      </PageScrollView>
       {identity ? (
         <NearbyNameEditor
           key={`${identity.proximityPubkey}:${identity.updatedAt}`}

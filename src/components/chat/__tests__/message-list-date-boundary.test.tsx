@@ -1,5 +1,5 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { FlatList, Platform, StyleSheet, View } from 'react-native';
+import { FlatList, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { createRef, type ComponentProps } from 'react';
 
 import { MessageList, type MessageListHandle } from '../MessageList';
@@ -69,7 +69,11 @@ jest.mock('@/theme/motion', () => ({
 }));
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
-  default: { View: jest.requireActual('react-native').View },
+  default: {
+    View: jest.requireActual('react-native').View,
+    ScrollView: jest.requireActual('react-native').ScrollView,
+  },
+  useAnimatedProps: (callback: () => unknown) => callback(),
   Easing: {
     bezier: () => (value: number) => value,
     in: (easing: unknown) => easing,
@@ -777,6 +781,14 @@ describe('MessageList boundaries and reply navigation', () => {
     expect(getTimelineTransform()).toEqual([{ translateY: -160 }]);
     expect(historyHeight()).toBe(208);
     expect(tailHeight()).toBe(newestClearance + 90);
+    if (Platform.OS === 'ios') {
+      expect(
+        flatList().findByType(ScrollView).props.animatedProps.scrollIndicatorInsets,
+      ).toMatchObject({
+        top: 56 + 90 + 4,
+        bottom: 48 + 160 + 4,
+      });
+    }
 
     rowExtra.value = 0;
     composerInset.value = 40;

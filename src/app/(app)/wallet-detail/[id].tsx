@@ -1,8 +1,9 @@
+import { PageScrollView } from '@/components/common/PageScrollView';
 import { useLocalSearchParams } from 'expo-router';
 import Check from 'lucide-react-native/icons/check';
 import { Wallet } from '@solar-icons/react-native/category/money/Linear/Wallet';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
@@ -36,7 +37,7 @@ export default function WalletDetailScreen() {
 
   return (
     <AppScreen edges={['bottom']} floatingHeader={<ScreenHeader title={t('wallet.details')} />}>
-      <ScrollView
+      <PageScrollView
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
           paddingTop: topClearance + spacing.sm,
@@ -87,7 +88,7 @@ export default function WalletDetailScreen() {
             </AppText>
           </View>
         )}
-      </ScrollView>
+      </PageScrollView>
     </AppScreen>
   );
 }

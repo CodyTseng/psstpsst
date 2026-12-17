@@ -1,3 +1,4 @@
+import { PageScrollView, renderPageScroll } from '@/components/common/PageScrollView';
 import { useDateTimePreferences } from '@/stores/date-time.store';
 import { useErrorToast } from '@/hooks/use-error-toast';
 import { memo, useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -5,7 +6,6 @@ import {
   ActivityIndicator,
   FlatList,
   Platform,
-  ScrollView,
   StyleSheet,
   View,
   type TextInput,
@@ -61,7 +61,7 @@ export function ApplicationComments({
       header={header}
     />
   ) : (
-    <ScrollView>{header}</ScrollView>
+    <PageScrollView>{header}</PageScrollView>
   );
 }
 
@@ -91,6 +91,7 @@ function Discussion({
   );
   return (
     <FlatList
+      renderScrollComponent={renderPageScroll}
       data={state.rows}
       extraData={replyId}
       keyExtractor={(row) => row.comment.event.id}
