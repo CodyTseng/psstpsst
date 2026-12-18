@@ -9,6 +9,7 @@ type Props = {
   /** Defaults to `medium`; pass `semibold` for denser sticky headers. */
   weight?: FontWeight;
   style?: StyleProp<TextStyle>;
+  numberOfLines?: number;
 };
 
 // The one canonical "overline" treatment (uppercase + tracking) used for the
@@ -16,9 +17,15 @@ type Props = {
 // textTransform/letterSpacing live in exactly one place (DESIGN §8).
 const OVERLINE: TextStyle = { textTransform: 'uppercase', letterSpacing: 0.5 };
 
-export function SectionLabel({ children, weight = 'medium', style }: Props) {
+export function SectionLabel({ children, weight = 'medium', style, numberOfLines }: Props) {
   return (
-    <AppText variant="caption" tone="subtle" weight={weight} style={[OVERLINE, style]}>
+    <AppText
+      variant="caption"
+      tone="subtle"
+      weight={weight}
+      numberOfLines={numberOfLines}
+      style={[OVERLINE, style]}
+    >
       {children}
     </AppText>
   );

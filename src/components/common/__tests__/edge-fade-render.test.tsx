@@ -1,5 +1,5 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { Dimensions, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import Svg, { LinearGradient, Stop } from 'react-native-svg';
 
@@ -45,6 +45,7 @@ describe('EdgeFade logical positioning', () => {
     act(() => renderer?.unmount());
     renderer = undefined;
     jest.restoreAllMocks();
+    jest.useRealTimers();
     mockIsRTL = false;
     mockCanBlur = true;
     mockScheme = 'light';
@@ -111,27 +112,48 @@ describe('EdgeFade logical positioning', () => {
     },
   );
 
-  it('redraws the iPhone edge fade at the new display width without remounting its container', () => {
-    mockCanBlur = false;
-    jest.replaceProperty(platform, 'IS_IPHONE', true);
-    const original = Dimensions.get('window');
-    try {
+  it.each([
+    ['Android', true],
+    ['Android', false],
+    ['iOS', false],
+  ] as const)('refreshes only the %s layer on pane width changes (blur: %s)', (runtime, blur) => {
+    jest.useFakeTimers();
+    mockCanBlur = blur;
+    jest.replaceProperty(platform, 'IS_ANDROID', runtime === 'Android');
+    jest.replaceProperty(platform, 'IS_IOS', runtime === 'iOS');
+    act(() => {
+      renderer = create(<ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight={52} />);
+    });
+    const layer = () =>
+      blur ? renderer!.root.findByType(LiveBlur) : renderer!.root.findByType(EdgeFade);
+    const frame = layer().parent!;
+    const resize = (width: number) => {
       act(() => {
-        Dimensions.set({ window: { ...original, width: 466, height: 678 } });
-        renderer = create(<ChromeBackdrop scrollbarOcclusion="bottom" floatingFadeHeight={52} />);
+        frame.props.onLayout({ nativeEvent: { layout: { width } } });
       });
-      const fade = renderer!.root.findByType(EdgeFade);
-      const frame = renderer!.root.findAllByType(View)[0];
+    };
+    const advance = (ms: number) => {
       act(() => {
-        Dimensions.set({ window: { ...original, width: 669, height: 951 } });
+        jest.advanceTimersByTime(ms);
       });
-      expect(renderer!.root.findByType(EdgeFade)).not.toBe(fade);
-      expect(renderer!.root.findAllByType(View)[0]).toBe(frame);
-    } finally {
-      act(() => {
-        Dimensions.set({ window: original });
-      });
+    };
+    const first = layer();
+    resize(412);
+    resize(412);
+    advance(100);
+    expect(layer()).toBe(first);
+    for (let i = 1; i <= 30; i++) {
+      resize(412 + i * 5);
+      advance(16);
     }
+    expect(layer()).toBe(first);
+    advance(100);
+    const expanded = layer();
+    expect(expanded).not.toBe(first);
+    resize(412);
+    advance(100);
+    expect(layer()).not.toBe(expanded);
+    expect(layer().parent).toBe(frame);
   });
 
   it.each([

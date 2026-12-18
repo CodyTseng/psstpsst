@@ -1,8 +1,8 @@
-import { useContext, useLayoutEffect } from 'react';
+import { useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
 import { ReportHeaderFade } from './scroll-indicator';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { type LayoutChangeEvent, StyleSheet, View } from 'react-native';
 
-import { IS_ANDROID, IS_ELECTRON, IS_IOS, IS_IPHONE } from '@/lib/platform';
+import { IS_ANDROID, IS_ELECTRON, IS_IOS } from '@/lib/platform';
 import { spacing, useThemeColors } from '@/theme';
 
 import { useRailBackground } from './RailBackground';
@@ -50,13 +50,36 @@ export function ChromeBackdrop({
   topBlurExtension = IS_IOS ? spacing.lg : spacing.sm,
 }: Props) {
   const c = useThemeColors();
-  const { width } = useWindowDimensions();
   const railBackground = useRailBackground();
   const blurAvailable = useChromeEdgeBlurAvailable();
   const canBlur = frosted && blurAvailable;
   const edge = scrollbarOcclusion;
   const extension = edge === 'top' && canBlur ? topBlurExtension : 0;
   const fadeHeight = (floatingFadeHeight ?? 0) + extension;
+
+  // Android masks and native fallback SVGs can retain the old drawing width.
+  // A pane may resize without a window resize. Keep the first mount intact.
+  const width = useRef<number | null>(null);
+  const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [layerKey, setLayerKey] = useState(0);
+  const onLayout = useCallback(({ nativeEvent: { layout } }: LayoutChangeEvent) => {
+    if (width.current === layout.width) return;
+    const initial = width.current === null;
+    width.current = layout.width;
+    if (initial) return;
+    // Let a splitter drag settle before replacing the cached mask.
+    if (pending.current !== null) clearTimeout(pending.current);
+    pending.current = setTimeout(() => {
+      pending.current = null;
+      setLayerKey((key) => key + 1);
+    }, 64);
+  }, []);
+  useLayoutEffect(
+    () => () => {
+      if (pending.current !== null) clearTimeout(pending.current);
+    },
+    [],
+  );
 
   const reportHeader = useContext(ReportHeaderFade);
   useLayoutEffect(() => {
@@ -73,14 +96,14 @@ export function ChromeBackdrop({
       {floatingFadeHeight !== undefined && edge ? (
         <View
           {...scrollbarProps(edge === 'top' ? edge : undefined)}
+          onLayout={IS_ANDROID || (IS_IOS && !canBlur) ? onLayout : undefined}
           style={{ position: 'absolute', left: 0, right: 0, [edge]: 0, height: fadeHeight }}
         >
           {canBlur ? (
-            <ChromeEdgeBlur edge={edge} height={fadeHeight} />
+            <ChromeEdgeBlur key={layerKey} edge={edge} height={fadeHeight} />
           ) : (
-            // Redraw the fallback SVG at the new width when switching iPhone displays.
             <EdgeFade
-              key={IS_IPHONE ? width : undefined}
+              key={layerKey}
               edge={edge}
               color={c.background}
               height={fadeHeight}

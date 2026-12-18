@@ -411,7 +411,9 @@ export default function ChatPageRuntime() {
     if (!IS_ELECTRON) {
       // Give the native stack the chat shell before mounting the message list.
       // The list can render during the push without competing with its start.
-      const frame = requestAnimationFrame(() => setMessageRuntimeReady(true));
+      const frame = requestAnimationFrame(() => {
+        startTransition(() => setMessageRuntimeReady(true));
+      });
       return () => cancelAnimationFrame(frame);
     }
     const timer = setTimeout(() => setMessageRuntimeReady(true), 0);
@@ -807,6 +809,7 @@ export default function ChatPageRuntime() {
                   composerInsets={composerInsets}
                   composerOcclusionExtra={composerOcclusionExtra}
                   topInset={contentTopInset}
+                  opening={!IS_ELECTRON && !wide && !liveDataReady}
                   liveDataReady={liveDataReady}
                   secondaryDataReady={secondaryDataReady}
                   routeActive={routeActive}
@@ -909,6 +912,7 @@ type ChatPageContentProps = {
   composerInsets?: ComposerInsets;
   composerOcclusionExtra: SharedValue<number>;
   topInset: number;
+  opening: boolean;
   liveDataReady: boolean;
   secondaryDataReady: boolean;
   routeActive: boolean;
@@ -935,6 +939,7 @@ function ChatPageContent({
   composerInsets,
   composerOcclusionExtra,
   topInset,
+  opening,
   liveDataReady,
   secondaryDataReady,
   routeActive,
@@ -2640,6 +2645,7 @@ function ChatPageContent({
             bottomInset={composerClearance}
             topInset={topInset}
             liveDataEnabled={liveDataReady && routeActive}
+            opening={opening}
             interactive={liveDataReady}
             onDisappearingMessagesVisible={
               isGroup || isProximity ? undefined : markDisappearingMessagesSeen

@@ -2,20 +2,23 @@ import { useDateTimePreferences } from '@/stores/date-time.store';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, type ViewToken, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 
 import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
 import { PageScrollView } from '@/components/common/PageScrollView';
-import { ChromeBackdrop } from '@/components/common/ChromeBackdrop';
 import { ScreenHeader, useScreenHeaderClearance } from '@/components/common/ScreenHeader';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { MediaThumbnail } from '@/components/media/MediaThumbnail';
-import { mediaGridCellSize, mediaGridColumnCount } from '@/components/media/media-grid-layout';
+import {
+  mediaGridCellSize,
+  mediaGridColumnCount,
+  mediaGridMonthAtTop,
+  mediaGridOffsets,
+} from '@/components/media/media-grid-layout';
 import { InvalidRouteRedirect } from '@/components/navigation/InvalidRouteRedirect';
 import { useIsContact } from '@/hooks/use-contacts';
 import { useConversation } from '@/hooks/use-conversations';
-import { useScrolled } from '@/hooks/use-scrolled';
 import { type ConversationMediaItem, useConversationMedia } from '@/hooks/use-conversation-media';
 import {
   optionalRouteTextParam,
@@ -24,14 +27,21 @@ import {
 } from '@/lib/navigation/route-params';
 import { formatMonthLabel, monthKey } from '@/lib/time';
 import { useActiveAccount } from '@/stores/active-account.store';
-import { mediaGrid, spacing, typography, uiDensity } from '@/theme';
+import { mediaGrid, spacing, uiDensity } from '@/theme';
 
 const GAP = spacing.xs;
 const MONTH_HEADER_STYLE = {
   paddingHorizontal: spacing.lg,
   paddingVertical: spacing.sm,
 };
-const MONTH_HEADER_HEIGHT = typography.caption.lineHeight + spacing.sm * 2;
+
+function MonthLabel({ label }: { label: string }) {
+  return (
+    <SectionLabel weight="semibold" numberOfLines={1}>
+      {label}
+    </SectionLabel>
+  );
+}
 
 /** A month divider, or a responsive grid row. `monthLabel` rides on both
  * so the floating header can read it off the topmost visible item. */
@@ -49,7 +59,6 @@ type AlbumItem = MonthItem | RowItem;
  * ways. A floating month label pins the current month to the top.
  */
 export default function ConversationMediaGallery() {
-  const { scrolled, scrollProps, measurementProps } = useScrolled({ inverted: true });
   const { t } = useTranslation();
   const dateTimeFormatPreferences = useDateTimePreferences();
   const params = useLocalSearchParams<{
@@ -78,6 +87,7 @@ export default function ConversationMediaGallery() {
     ? conversation.hasReplied
     : isContact === true || conversationKey === accountPubkey;
   const [galleryWidth, setGalleryWidth] = useState(0);
+  const [monthHeight, setMonthHeight] = useState(0);
   const titleClearance = useScreenHeaderClearance();
 
   const anchor = useMemo(() => {
@@ -133,23 +143,18 @@ export default function ConversationMediaGallery() {
 
   // Precomputed offsets so `getItemLayout` is O(1) — lets `scrollToIndex` (the
   // anchor jump) land exactly without measuring rows first.
-  const offsets = useMemo(() => {
-    const out: number[] = [];
-    let off = 0;
-    for (const it of data) {
-      out.push(off);
-      off += it.type === 'month' ? MONTH_HEADER_HEIGHT : rowHeight;
-    }
-    return out;
-  }, [data, rowHeight]);
+  const offsets = useMemo(
+    () => mediaGridOffsets(data, rowHeight, monthHeight),
+    [data, rowHeight, monthHeight],
+  );
 
   const getItemLayout = useCallback(
     (_data: ArrayLike<AlbumItem> | null | undefined, index: number) => ({
-      length: data[index]?.type === 'month' ? MONTH_HEADER_HEIGHT : rowHeight,
-      offset: offsets[index] ?? 0,
+      length: offsets[index + 1] - offsets[index],
+      offset: offsets[index],
       index,
     }),
-    [data, offsets, rowHeight],
+    [offsets],
   );
 
   const listRef = useRef<FlatList<AlbumItem>>(null);
@@ -160,6 +165,7 @@ export default function ConversationMediaGallery() {
     if (
       didAnchorScroll.current ||
       galleryWidth === 0 ||
+      monthHeight === 0 ||
       !anchored ||
       !params.focus ||
       data.length === 0
@@ -177,34 +183,45 @@ export default function ConversationMediaGallery() {
     requestAnimationFrame(() =>
       listRef.current?.scrollToIndex({ index: idx, viewPosition: 0.5, animated: false }),
     );
-  }, [anchored, params.focus, params.focusUrl, data, galleryWidth]);
+  }, [anchored, params.focus, params.focusUrl, data, galleryWidth, monthHeight]);
 
-  // Floating month label = the topmost visible item's month (inverted, so the
-  // highest viewable index sits highest on screen).
-  const [floatingMonth, setFloatingMonth] = useState<string | null>(null);
-  // Stable identities (FlatList rejects changing these on the fly), without a
-  // ref read during render.
-  const onViewableItemsChanged = useCallback((info: { viewableItems: ViewToken[] }) => {
-    let top: AlbumItem | null = null;
-    let maxIndex = -1;
-    for (const v of info.viewableItems) {
-      if (v.index != null && v.index > maxIndex) {
-        maxIndex = v.index;
-        top = v.item as AlbumItem;
-      }
-    }
-    // Always show the topmost item's month — so the label stays continuously
-    // pinned (reads as a sticky header), only swapping text at a boundary. When
-    // an inline divider reaches the top it's the same month, with matching
-    // geometry. True sticky headers aren't available on an inverted list.
-    if (top) setFloatingMonth(top.monthLabel);
-  }, []);
-  const viewabilityConfig = useMemo(() => ({ itemVisiblePercentThreshold: 10 }), []);
+  // Inverted offsets start at the newest row. Ignore cells behind the title.
+  const scrollY = useRef(0);
+  const [viewportHeight, setViewportHeight] = useState(0);
+  const [month, setMonth] = useState<string | null>(null);
+  const updateMonth = useCallback(
+    (y: number) => {
+      setMonth(mediaGridMonthAtTop(data, offsets, y + viewportHeight - titleClearance));
+    },
+    [data, offsets, viewportHeight, titleClearance],
+  );
+  useEffect(() => {
+    updateMonth(scrollY.current);
+  }, [updateMonth]);
 
   if (invalidRoute) return <InvalidRouteRedirect />;
 
   return (
-    <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('media.title')} />}>
+    <AppScreen
+      edges={[]}
+      floatingHeader={
+        <ScreenHeader
+          title={t('media.title')}
+          titleControl={
+            month ? (
+              <View style={{ pointerEvents: 'none' }}>
+                <AppText variant="subtitle" weight="semibold" align="center" numberOfLines={1}>
+                  {t('media.title')}
+                </AppText>
+                <AppText variant="caption" tone="muted" align="center" numberOfLines={1}>
+                  {month}
+                </AppText>
+              </View>
+            ) : undefined
+          }
+        />
+      }
+    >
       {!loaded ? null : data.length === 0 ? (
         <View
           style={{
@@ -219,101 +236,87 @@ export default function ConversationMediaGallery() {
             {t('media.empty')}
           </AppText>
         </View>
-      ) : galleryWidth === 0 ? (
-        <View
-          onLayout={(event) => setGalleryWidth(event.nativeEvent.layout.width)}
-          style={{ flex: 1 }}
-        />
       ) : (
-        <View
-          onLayout={(event) => {
-            const nextWidth = event.nativeEvent.layout.width;
-            setGalleryWidth((current) => (current === nextWidth ? current : nextWidth));
-          }}
-          style={{ flex: 1 }}
-        >
-          <FlatList
-            renderScrollComponent={(props) => (
-              <PageScrollView
-                {...props}
-                timeline={{
-                  top: titleClearance + (floatingMonth ? MONTH_HEADER_HEIGHT : 0),
-                  bottom: 0,
-                }}
-              />
-            )}
-            {...measurementProps}
-            ref={listRef}
-            data={data}
-            inverted
-            keyExtractor={(item) => item.key}
-            getItemLayout={getItemLayout}
-            onScrollToIndexFailed={() => {}}
-            onViewableItemsChanged={onViewableItemsChanged}
-            viewabilityConfig={viewabilityConfig}
-            // Inverted lists pin content to the bottom; when it doesn't fill the
-            // viewport this top-aligns it instead (flex-end is the visual top once
-            // flipped) so a sparse album reads top-down like a photos grid, not
-            // stuck at the bottom. No effect once content overflows (then it
-            // scrolls, opening at the newest).
-            contentContainerStyle={{
-              flexGrow: 1,
-              justifyContent: 'flex-end',
-              paddingBottom: titleClearance,
+        <View style={{ flex: 1 }}>
+          {/* Measure the actual scaled label before the first anchored scroll. */}
+          <View
+            aria-hidden
+            style={{
+              ...MONTH_HEADER_STYLE,
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              opacity: 0,
+              pointerEvents: 'none',
             }}
-            onEndReached={() => {
-              if (hasMore) loadOlder();
+            onLayout={({ nativeEvent: { layout } }) => {
+              setGalleryWidth(layout.width);
+              setMonthHeight(layout.height);
             }}
-            onEndReachedThreshold={2}
-            onScroll={(e) => {
-              scrollProps.onScroll(e);
-              // Inverted: y == 0 is the bottom (newest). Scrolling down to it in
-              // anchored mode pages toward the live tail.
-              if (anchored && hasMoreNewer && e.nativeEvent.contentOffset.y < spacing.xl)
-                loadNewer();
-            }}
-            scrollEventThrottle={scrollProps.scrollEventThrottle}
-            renderItem={({ item }) =>
-              item.type === 'month' ? (
-                <View style={MONTH_HEADER_STYLE}>
-                  <SectionLabel weight="semibold">{item.monthLabel}</SectionLabel>
-                </View>
-              ) : (
-                <View style={{ flexDirection: 'row', gap: GAP, marginBottom: GAP }}>
-                  {item.items.map((media) => (
-                    <MediaThumbnail
-                      autoLoad={autoLoadRemote}
-                      key={media.mediaKey}
-                      item={media}
-                      size={cellSize}
-                      conversationKey={conversationKey}
-                    />
-                  ))}
-                </View>
-              )
-            }
-          />
-
-          {/* Sticky floating month label pinned to the top (the inverted-list
-              equivalent of a sticky section header, as in the chat). Its padding
-              matches the inline divider exactly so that when a divider scrolls to
-              the top the two coincide pixel-for-pixel — a seamless hand-off. */}
-          {floatingMonth ? (
-            <View
-              style={[
-                MONTH_HEADER_STYLE,
-                {
-                  position: 'absolute',
-                  top: titleClearance,
-                  start: 0,
-                  end: 0,
-                  pointerEvents: 'none',
-                },
-              ]}
-            >
-              <ChromeBackdrop frosted={scrolled} scrollbarOcclusion="top" />
-              <SectionLabel weight="semibold">{floatingMonth}</SectionLabel>
-            </View>
+          >
+            <MonthLabel label={data[0].monthLabel} />
+          </View>
+          {galleryWidth > 0 && monthHeight > 0 ? (
+            <FlatList
+              renderScrollComponent={(props) => (
+                <PageScrollView
+                  {...props}
+                  timeline={{
+                    top: titleClearance,
+                    bottom: 0,
+                  }}
+                />
+              )}
+              onLayout={(event) => setViewportHeight(event.nativeEvent.layout.height)}
+              ref={listRef}
+              data={data}
+              inverted
+              keyExtractor={(item) => item.key}
+              getItemLayout={getItemLayout}
+              onScrollToIndexFailed={() => {}}
+              // Inverted lists pin content to the bottom; when it doesn't fill the
+              // viewport this top-aligns it instead (flex-end is the visual top once
+              // flipped) so a sparse album reads top-down like a photos grid, not
+              // stuck at the bottom. No effect once content overflows (then it
+              // scrolls, opening at the newest).
+              contentContainerStyle={{
+                flexGrow: 1,
+                justifyContent: 'flex-end',
+                paddingBottom: titleClearance,
+              }}
+              onEndReached={() => {
+                if (hasMore) loadOlder();
+              }}
+              onEndReachedThreshold={2}
+              onScroll={(e) => {
+                scrollY.current = e.nativeEvent.contentOffset.y;
+                updateMonth(scrollY.current);
+                // Inverted: y == 0 is the bottom (newest). Scrolling down to it in
+                // anchored mode pages toward the live tail.
+                if (anchored && hasMoreNewer && e.nativeEvent.contentOffset.y < spacing.xl)
+                  loadNewer();
+              }}
+              scrollEventThrottle={16}
+              renderItem={({ item }) =>
+                item.type === 'month' ? (
+                  <View style={MONTH_HEADER_STYLE}>
+                    <MonthLabel label={item.monthLabel} />
+                  </View>
+                ) : (
+                  <View style={{ flexDirection: 'row', gap: GAP, marginBottom: GAP }}>
+                    {item.items.map((media) => (
+                      <MediaThumbnail
+                        autoLoad={autoLoadRemote}
+                        key={media.mediaKey}
+                        item={media}
+                        size={cellSize}
+                        conversationKey={conversationKey}
+                      />
+                    ))}
+                  </View>
+                )
+              }
+            />
           ) : null}
         </View>
       )}

@@ -314,6 +314,8 @@ type Props = {
   liveDataEnabled?: boolean;
   /** Keep the mounted gesture tree stable while subscriptions pause on blur. */
   interactive?: boolean;
+  /** Native push in progress. */
+  opening?: boolean;
 };
 
 /** Bound reply animations by loaded message distance. Never page to seek. */
@@ -410,6 +412,7 @@ export function MessageList({
   topInset,
   liveDataEnabled = true,
   interactive = true,
+  opening = false,
 }: Props) {
   const { t } = useTranslation();
   const dateTimeFormatPreferences = useDateTimePreferences();
@@ -2214,6 +2217,9 @@ export function MessageList({
       {loadingNewer ? <ActivityIndicator color={c.textMuted} /> : null}
     </View>
   );
+  // During a native push, spread bubble layout across frames. Restore full
+  // history batches for scrolling and keep direct jumps in a single batch.
+  const batchSize = activeFocusId != null ? 60 : opening ? 5 : MESSAGES_PAGE_SIZE;
   const timeline = waitingForFocus ? null : (
     <FlatList
       key={listWindowKey}
@@ -2261,8 +2267,8 @@ export function MessageList({
           ? ANCHORED_VISIBLE_POSITION
           : undefined
       }
-      initialNumToRender={activeFocusId != null ? 60 : MESSAGES_PAGE_SIZE}
-      maxToRenderPerBatch={activeFocusId != null ? 60 : MESSAGES_PAGE_SIZE}
+      initialNumToRender={batchSize}
+      maxToRenderPerBatch={batchSize}
       updateCellsBatchingPeriod={activeFocusId != null ? 0 : MESSAGE_CELL_RENDER_BATCH_PERIOD_MS}
       // Retain FlatList's full two-sided Android fling buffer. Database pages
       // are exposed incrementally, while FlatList owns view virtualization;

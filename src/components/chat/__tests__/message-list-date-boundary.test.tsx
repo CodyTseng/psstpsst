@@ -2,6 +2,7 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { FlatList, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { createRef, type ComponentProps } from 'react';
 
+import { MESSAGES_PAGE_SIZE } from '@/hooks/use-messages';
 import { MessageList, type MessageListHandle } from '../MessageList';
 import { prepareMessagePresentation } from '@/lib/chat/message-presentation';
 import { MessageBubble } from '../MessageBubble';
@@ -229,6 +230,21 @@ describe('MessageList boundaries and reply navigation', () => {
     mockReducedMotion = false;
     mockHasTimelineTouchView = false;
     jest.restoreAllMocks();
+  });
+
+  it('spreads native opening work across batches without replacing the timeline', () => {
+    const initial = props({ messages: loadedHistory(20) });
+    act(() => {
+      list = create(<MessageList {...initial} opening />);
+    });
+    const timeline = list.root.findByType(FlatList);
+    expect(list.root.findAllByType(MessageBubble)).toHaveLength(5);
+    expect(timeline.props.maxToRenderPerBatch).toBe(5);
+    act(() => {
+      list.update(<MessageList {...initial} />);
+    });
+    expect(list.root.findByType(FlatList)).toBe(timeline);
+    expect(timeline.props.maxToRenderPerBatch).toBe(MESSAGES_PAGE_SIZE);
   });
 
   function layoutTimedBubble(
