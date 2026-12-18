@@ -6,7 +6,6 @@ import { nappletService } from '@/services/napplet/service';
 import type { NappletRelease } from '@/services/napplet/protocol';
 import type { SigningSnapshot } from '@/services/signing/model';
 import { useNappletPermissionRevision } from '@/stores/napplet.store';
-import { useIsFocused } from 'expo-router/react-navigation';
 
 export function useNappletPermissions(
   accountPubkey: string,
@@ -15,7 +14,6 @@ export function useNappletPermissions(
   sourceId?: string,
 ) {
   const permissionsRevision = useNappletPermissionRevision();
-  const focused = useIsFocused();
   const [expiryTick, setExpiryTick] = useState(0);
   const [value, setValue] = useState<{ key: string; data?: SigningSnapshot; error?: boolean }>();
   const key = JSON.stringify([
@@ -24,7 +22,6 @@ export function useNappletPermissions(
     release?.hash,
     sourceId,
     permissionsRevision,
-    focused,
     enabled,
     expiryTick,
   ]);
@@ -38,7 +35,7 @@ export function useNappletPermissions(
   }, [accountPubkey, signingSource]);
   useEffect(() => {
     let active = true;
-    if (accountPubkey && focused && enabled)
+    if (accountPubkey && enabled)
       void (
         sourceId
           ? readPermissions({ accountPubkey, sourceId })
@@ -53,9 +50,9 @@ export function useNappletPermissions(
     return () => {
       active = false;
     };
-  }, [accountPubkey, release, sourceId, key, focused, enabled]);
+  }, [accountPubkey, release, sourceId, key, enabled]);
   useEffect(() => {
-    if (!focused || !enabled || value?.key !== key) return;
+    if (!enabled || value?.key !== key) return;
     const expiries =
       value.data?.rules.flatMap((rule) =>
         rule.duration === 'timed' && rule.expiresAt ? [rule.expiresAt] : [],
@@ -66,7 +63,7 @@ export function useNappletPermissions(
       Math.max(0, Math.min(...expiries) - Date.now()),
     );
     return () => clearTimeout(timer);
-  }, [value, key, focused, enabled]);
+  }, [value, key, enabled]);
   return {
     data: value?.key === key ? value.data : undefined,
     error: value?.key === key && value.error,

@@ -8,7 +8,6 @@ import { readPermissions } from '@/services/signing/management';
 import { readBrowserPermissions } from '@/services/explore/browser-permission-store';
 import type { SigningSnapshot } from '@/services/signing/model';
 
-jest.mock('expo-router/react-navigation', () => ({ useIsFocused: () => true }));
 // Opening Explore permissions must not require an activated Napplet runtime.
 jest.mock('@/stores/napplet.store', () => ({ useNappletPermissionRevision: () => 0 }));
 jest.mock('@/services/napplet/service', () => ({ nappletService: {} }));

@@ -1,4 +1,5 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { ApplicationTaskContext } from '../ApplicationTaskContext';
 import { NappletPermissions } from '../NappletPermissions';
 import { SigningRuleEditor } from '../SigningRuleEditor';
 import { platform } from '@/platform';
@@ -16,9 +17,13 @@ jest.mock('@/services/signing/management', () => ({
 }));
 jest.mock('@/components/common/Toggle', () => ({ Toggle: () => null }));
 jest.mock('@/platform', () => ({
-  platform: { confirmationDialog: { confirm: jest.fn(async () => true) } },
+  platform: {
+    confirmationDialog: { confirm: jest.fn(async () => true) },
+    napplet: { tasks: { active: () => mockActiveTask, onActive: () => () => {} } },
+  },
 }));
 
+let mockActiveTask: string | null = null;
 let mockFocused = true;
 let mockAccount = 'accountA';
 const source = {
@@ -29,7 +34,12 @@ const source = {
   createdAt: 100,
 };
 let mockData: SigningSnapshot;
-jest.mock('expo-router/react-navigation', () => ({ useIsFocused: () => mockFocused }));
+jest.mock('expo-router', () => ({
+  useIsFocused: () => {
+    if (mockActiveTask) throw new Error('Android tasks have no focus context');
+    return mockFocused;
+  },
+}));
 jest.mock('@/stores/napplet.store', () => ({ useNappletAccountPubkey: () => mockAccount }));
 jest.mock('@/hooks/use-napplet-permissions', () => ({
   useNappletPermissions: () => ({ data: mockData, accountPubkey: mockAccount }),
@@ -69,6 +79,7 @@ const rows = () =>
 beforeEach(() => {
   jest.clearAllMocks();
   mockFocused = true;
+  mockActiveTask = null;
   mockAccount = 'accountA';
   mockData = { authorization: { fullyTrusted: false }, rules: [source], activity: [] };
   jest
@@ -85,6 +96,33 @@ beforeEach(() => {
 });
 afterEach(() => {
   act(() => renderer.unmount());
+});
+
+it('uses the foreground Android task instead of route focus for website permissions', () => {
+  const task = () => (
+    <ApplicationTaskContext.Provider value="website">
+      <NappletPermissions
+        accountPubkey={mockAccount}
+        sourceId="https://example.com"
+        initiallyExpanded
+      />
+    </ApplicationTaskContext.Provider>
+  );
+  mockActiveTask = 'website';
+  act(() => renderer.update(task()));
+  expect(rows()).toHaveLength(1);
+  act(() => {
+    rows()[0].props.onPress();
+  });
+  expect(renderer.root.findByType(SigningRuleEditor).props.visible).toBe(true);
+
+  mockActiveTask = 'other';
+  act(() => renderer.update(task()));
+  expect(rows()).toHaveLength(0);
+  mockActiveTask = 'website';
+  act(() => renderer.update(task()));
+  expect(rows()).toHaveLength(1);
+  expect(renderer.root.findAllByType(SigningRuleEditor)).toHaveLength(0);
 });
 
 it('persists asking as an exception across visits', async () => {

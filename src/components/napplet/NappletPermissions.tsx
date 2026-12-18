@@ -4,8 +4,9 @@ import { useDateTimePreferences } from '@/stores/date-time.store';
 import { isApplicationAction } from '@/services/signing/action-request';
 import { useErrorToast } from '@/hooks/use-error-toast';
 import { setFullyTrusted, updatePermissions } from '@/services/signing/management';
-import { useState, type ReactNode } from 'react';
-import { useIsFocused } from 'expo-router/react-navigation';
+import { useContext, useState, type ReactNode } from 'react';
+import { useIsFocused } from 'expo-router';
+import { ApplicationTaskContext, useOwnsApplicationTaskOverlays } from './ApplicationTaskContext';
 import { ActivityIndicator, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
@@ -36,21 +37,32 @@ import { showToast } from '@/stores/toast.store';
 import { normalizeSigningSource } from '@/services/signing/source';
 import { SigningRuleEditor, type EditableSigningRule } from './SigningRuleEditor';
 
-/** Each focused account/source visit owns its editor state. */
-export function NappletPermissions(props: {
+type PermissionProps = {
   accountPubkey: string;
   release?: NappletRelease;
   sourceId?: string;
   initiallyExpanded?: boolean;
   access?: ReactNode | ((authorization?: AppAuthorization) => ReactNode);
-}) {
-  const focused = useIsFocused();
-  return focused ? (
-    <PermissionRules
+};
+
+/** Each focused account/source visit owns its editor state. Android tasks have no router. */
+export function NappletPermissions(props: PermissionProps) {
+  const taskId = useContext(ApplicationTaskContext);
+  const Permissions = taskId === null ? RoutePermissions : TaskPermissions;
+  return (
+    <Permissions
       key={`${props.accountPubkey}:${props.release?.eventKey ?? props.sourceId}:${props.release?.hash}`}
       {...props}
     />
-  ) : null;
+  );
+}
+
+function RoutePermissions(props: PermissionProps) {
+  return useIsFocused() ? <PermissionRules {...props} /> : null;
+}
+
+function TaskPermissions(props: PermissionProps) {
+  return useOwnsApplicationTaskOverlays() ? <PermissionRules {...props} /> : null;
 }
 
 function PermissionRules({
@@ -59,13 +71,7 @@ function PermissionRules({
   sourceId,
   initiallyExpanded = false,
   access,
-}: {
-  accountPubkey: string;
-  release?: NappletRelease;
-  sourceId?: string;
-  initiallyExpanded?: boolean;
-  access?: ReactNode | ((authorization?: AppAuthorization) => ReactNode);
-}) {
+}: PermissionProps) {
   const { t } = useTranslation();
   const dateTimeFormatPreferences = useDateTimePreferences();
   const c = useThemeColors();
