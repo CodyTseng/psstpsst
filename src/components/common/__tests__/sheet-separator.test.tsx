@@ -12,6 +12,12 @@ import { MATERIAL_TONES } from '@/theme/palette';
 import { ListGroup } from '../ListGroup';
 import { SheetFrame } from '../SheetFrame';
 
+jest.mock('react-native-reanimated', () => ({
+  default: { createAnimatedComponent: (node: unknown) => node },
+  Easing: { bezier: jest.fn() },
+  ReduceMotion: {},
+}));
+
 // The Web preset runs without Electron's preload bridge.
 jest.mock('@/lib/platform', () => {
   const platform = jest.requireActual('@/lib/platform');

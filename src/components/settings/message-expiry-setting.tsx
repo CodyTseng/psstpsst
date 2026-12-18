@@ -162,7 +162,7 @@ export function MessageExpirySetting({
               }
             : undefined
         }
-        scrollResetKey={editingCustom ? 'custom' : 'presets'}
+        stepKey={editingCustom ? 'custom' : 'presets'}
         onClose={unitMenu ? closeUnitMenu : () => setOpen(false)}
         modalOverlay={
           unitMenu && (

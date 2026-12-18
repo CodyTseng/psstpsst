@@ -4,6 +4,26 @@ import { FlatList, Modal, ScrollView, Text, View } from 'react-native';
 import { BottomSheetSurface } from '../BottomSheetSurface.ios';
 
 jest.mock('@/theme/floating-separator', () => ({ useFloatingSeparatorColor: () => 'separator' }));
+jest.mock('react-native-reanimated', () => {
+  const animation = {
+    duration: () => animation,
+    delay: () => animation,
+    easing: () => animation,
+    reduceMotion: () => animation,
+  };
+  return {
+    __esModule: true,
+    default: {
+      View: jest.requireActual('react-native').View,
+      createAnimatedComponent: (node: unknown) => node,
+    },
+    LayoutAnimationConfig: ({ children }: { children: React.ReactNode }) => children,
+    FadeIn: animation,
+    FadeOut: animation,
+    Easing: { bezier: jest.fn() },
+    ReduceMotion: { System: 'system' },
+  };
+});
 jest.mock('../Toast', () => ({ Toast: () => null }));
 jest.mock('../SheetHeader', () => ({ SheetHeader: () => null }));
 jest.mock('react-native-safe-area-context', () => {
@@ -180,4 +200,41 @@ it('does not allow a swipe to skip an explicit decision', () => {
   expect(modal.props.allowSwipeDismissal).toBe(false);
   void act(() => modal.props.onRequestClose());
   expect(onClose).not.toHaveBeenCalled();
+});
+
+it('keeps the last height until the next step reports its body in both directions', () => {
+  const step = (detail: boolean) => (
+    <BottomSheetSurface
+      visible
+      title={detail ? 'Permissions' : 'Details'}
+      stepKey={detail ? 'settings' : 'about'}
+      onHeaderBack={detail ? jest.fn() : undefined}
+      onClose={jest.fn()}
+      fixedFooter={detail ? undefined : <Text>Menu actions</Text>}
+    >
+      <Text>Body</Text>
+    </BottomSheetSurface>
+  );
+  const height = () =>
+    tree.root.findByProps({ pointerEvents: 'none', grabber: true }).props.contentHeight;
+  const measure = (h: number) =>
+    void act(() => tree.root.findByType(ScrollView).props.onContentSizeChange(300, h));
+  act(() => {
+    tree = create(step(false));
+  });
+  const footer = tree.root
+    .findAllByType(Text)
+    .find((node) => node.props.children === 'Menu actions')!.parent!;
+  void act(() => footer.props.onLayout({ nativeEvent: { layout: { height: 80 } } }));
+  measure(180);
+  const menu = height();
+  expect(menu).toBe(16 + 180 + 80);
+  act(() => tree.update(step(true)));
+  expect(height()).toBe(menu);
+  measure(100);
+  expect(height()).toBe(116);
+  act(() => tree.update(step(false)));
+  expect(height()).toBe(116);
+  measure(180);
+  expect(height()).toBe(menu);
 });

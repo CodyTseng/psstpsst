@@ -157,6 +157,10 @@ function NappletOverlayContent() {
   return (
     <BottomSheet<RuntimePromptChoice>
       visible={!approvalClosing && (!!prompt || !!configuration || !!panel)}
+      stepKey={showingPanel?.page}
+      onHeaderBack={
+        showingPanel?.page === 'settings' ? () => nappletService.openPanel('about') : undefined
+      }
       dismissOnBackdropPress={!prompt || !!selectingApplication}
       title={
         prompt?.walletAccess
@@ -267,9 +271,7 @@ function NappletOverlayContent() {
             }
           : undefined
       }
-      scrollResetKey={
-        prompt?.requestId ?? (configuration ? 'configuration' : (panel?.page ?? 'closed'))
-      }
+      scrollResetKey={prompt?.requestId ?? (configuration ? 'configuration' : undefined)}
       onClosed={() => {
         nappletService.overlayClosed();
         const work = pending.current;

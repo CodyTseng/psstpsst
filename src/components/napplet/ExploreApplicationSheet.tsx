@@ -68,7 +68,8 @@ export function ExploreApplicationSheet({
       }}
       title={t(page === 'settings' ? 'applications.permissions_manage' : 'applications.details')}
       headerAction={page === 'settings' ? <SigningAccountAvatar pubkey={account} /> : undefined}
-      scrollResetKey={page ?? 'closed'}
+      stepKey={page ?? undefined}
+      onHeaderBack={page === 'settings' ? () => onPageChange('about') : undefined}
       maxWidth={contentWidth.focused}
       fixedFooter={
         page === 'about' ? (

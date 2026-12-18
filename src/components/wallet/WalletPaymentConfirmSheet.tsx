@@ -35,8 +35,6 @@ type Props = {
   onSelectWallet: (walletId: string) => void;
 };
 
-type WalletPickerPhase = 'idle' | 'opening' | 'open' | 'closing';
-
 export function WalletPaymentConfirmSheet({
   visible,
   amount,
@@ -58,7 +56,8 @@ export function WalletPaymentConfirmSheet({
   const { t } = useTranslation();
   const c = useThemeColors();
   const floatingAccent = useFloatingAccentColor();
-  const [walletPickerPhase, setWalletPickerPhase] = useState<WalletPickerPhase>('idle');
+  const [picking, setPicking] = useState(false);
+  if (!visible && picking) setPicking(false);
   const selectedWallet =
     wallets.find((wallet) => wallet.id === selectedWalletId) ?? wallets[0] ?? null;
   const selectedWalletName = selectedWallet
@@ -66,119 +65,77 @@ export function WalletPaymentConfirmSheet({
     : t('wallet.none');
   const canSelectWallet = wallets.length > 1;
 
-  function closeSheet() {
-    onClose();
-  }
-
-  function confirmPayment() {
-    onConfirm();
-  }
-
-  function openWalletPicker() {
-    if (!canSelectWallet || walletPickerPhase !== 'idle') return;
-    setWalletPickerPhase('opening');
-  }
-
-  function handleConfirmClosed() {
-    if (walletPickerPhase === 'opening' && visible) {
-      setTimeout(() => setWalletPickerPhase('open'), 0);
-      return;
-    }
-    if (walletPickerPhase === 'opening') setWalletPickerPhase('idle');
-    onClosed?.();
-  }
-
-  function closeWalletPicker() {
-    if (walletPickerPhase === 'open') setWalletPickerPhase('closing');
-  }
-
-  function handleWalletPickerClosed() {
-    setTimeout(() => {
-      setWalletPickerPhase('idle');
-      if (!visible) onClosed?.();
-    }, 0);
-  }
-
   return (
-    <>
-      <BottomSheet
-        visible={visible && walletPickerPhase === 'idle'}
-        onClose={closeSheet}
-        onClosed={handleConfirmClosed}
-        title={title ?? t('wallet.confirm_payment')}
-        headerAction={headerAction}
-        dismissOnBackdropPress={dismissOnBackdropPress}
-        contentStyle={{ gap: spacing.lg }}
-        fixedFooter={
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      onClosed={onClosed}
+      stepKey={picking ? 'wallets' : 'confirm'}
+      onHeaderBack={picking ? () => setPicking(false) : undefined}
+      title={picking ? t('wallet.select_wallet') : (title ?? t('wallet.confirm_payment'))}
+      headerAction={picking ? undefined : headerAction}
+      dismissOnBackdropPress={dismissOnBackdropPress}
+      contentStyle={{ gap: spacing.lg }}
+      fixedFooter={
+        picking ? undefined : (
           <ActionRow
             layout="vertical"
             confirm={{
               label: confirmLabel ?? t('wallet.pay'),
               disabled: !selectedWallet || confirmDisabled,
-              onPress: confirmPayment,
+              onPress: onConfirm,
             }}
           />
-        }
-      >
-        {requester}
-        <WalletAmountDisplay amount={amount} />
-        {amountEditor}
-        {description ? (
-          <AppText variant="body" tone="muted" align="center" numberOfLines={2}>
-            {description}
-          </AppText>
-        ) : null}
-        <ListRow
-          variant="plain"
-          title={t('wallet.payment_method')}
-          value={selectedWalletName}
-          icon={<Wallet size={22} color={c.text} />}
-          trailing={
-            canSelectWallet ? (
-              <ChevronDown strokeWidth={iconStrokeWidth.default} size={18} color={c.textMuted} />
-            ) : null
-          }
-          onPress={canSelectWallet ? openWalletPicker : undefined}
-        />
-      </BottomSheet>
-
-      {walletPickerPhase === 'open' || walletPickerPhase === 'closing' ? (
-        <BottomSheet
-          visible={walletPickerPhase === 'open'}
-          onClose={closeWalletPicker}
-          onClosed={handleWalletPickerClosed}
-          title={t('wallet.select_wallet')}
-          dismissOnBackdropPress={dismissOnBackdropPress}
-          contentStyle={{ gap: spacing.lg }}
-        >
-          <View>
-            {wallets.map((wallet) => {
-              const selected = wallet.id === selectedWallet?.id;
-              return (
-                <ListRow
-                  key={wallet.id}
-                  variant="plain"
-                  title={wallet.customName || wallet.name}
-                  titleTone={selected ? 'accent' : 'default'}
-                  trailing={
-                    selected ? (
-                      <Check
-                        strokeWidth={iconStrokeWidth.default}
-                        size={18}
-                        color={floatingAccent}
-                      />
-                    ) : null
-                  }
-                  onPress={() => {
-                    onSelectWallet(wallet.id);
-                    closeWalletPicker();
-                  }}
-                />
-              );
-            })}
-          </View>
-        </BottomSheet>
-      ) : null}
-    </>
+        )
+      }
+    >
+      {picking ? (
+        <View>
+          {wallets.map((wallet) => {
+            const selected = wallet.id === selectedWallet?.id;
+            return (
+              <ListRow
+                key={wallet.id}
+                variant="plain"
+                title={wallet.customName || wallet.name}
+                titleTone={selected ? 'accent' : 'default'}
+                trailing={
+                  selected ? (
+                    <Check strokeWidth={iconStrokeWidth.default} size={18} color={floatingAccent} />
+                  ) : null
+                }
+                onPress={() => {
+                  onSelectWallet(wallet.id);
+                  setPicking(false);
+                }}
+              />
+            );
+          })}
+        </View>
+      ) : (
+        <>
+          {requester}
+          <WalletAmountDisplay amount={amount} />
+          {amountEditor}
+          {description ? (
+            <AppText variant="body" tone="muted" align="center" numberOfLines={2}>
+              {description}
+            </AppText>
+          ) : null}
+          <ListRow
+            variant="plain"
+            title={t('wallet.payment_method')}
+            value={selectedWalletName}
+            icon={<Wallet size={22} color={c.text} />}
+            trailing={
+              canSelectWallet ? (
+                <ChevronDown strokeWidth={iconStrokeWidth.default} size={18} color={c.textMuted} />
+              ) : null
+            }
+            onPress={canSelectWallet ? () => setPicking(true) : undefined}
+          />
+        </>
+      )}
+    </BottomSheet>
   );
 }

@@ -1,7 +1,9 @@
 import { useMemo, type ReactElement, type ReactNode } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector, type Gesture } from 'react-native-gesture-handler';
+import Animated, { FadeIn, FadeOut, LayoutAnimationConfig } from 'react-native-reanimated';
 
+import { manipulationTiming } from '@/theme/motion';
 import { spacing, ThemeColorsContext, useThemeColors } from '@/theme';
 import { useFloatingSeparatorColor } from '@/theme/floating-separator';
 import type { BottomSheetProps } from './BottomSheet';
@@ -11,6 +13,7 @@ import { SheetHeader } from './SheetHeader';
 type Pan = ReturnType<typeof Gesture.Pan>;
 type Props = Pick<
   BottomSheetProps,
+  | 'stepKey'
   | 'title'
   | 'onClose'
   | 'onHeaderBack'
@@ -42,7 +45,42 @@ function dragZone(gesture: Pan | undefined, child: ReactElement) {
 
 /** The presenter owns the outer material. Rows and groups use a quiet inset
  * fill inside it, without changing media, semantic actions or page palettes. */
-export function SheetFrame({
+export function SheetFrame(props: Props) {
+  if (props.stepKey == null) return <FrameContent {...props} />;
+  return <SteppedFrame {...props} />;
+}
+
+function SteppedFrame(props: Props) {
+  const enter = useMemo(
+    () =>
+      FadeIn.delay(manipulationTiming.duration / 4)
+        .duration(manipulationTiming.duration)
+        .easing(manipulationTiming.easing)
+        .reduceMotion(manipulationTiming.reduceMotion),
+    [],
+  );
+  const exit = useMemo(
+    () =>
+      FadeOut.duration(manipulationTiming.duration / 2)
+        .easing(manipulationTiming.easing)
+        .reduceMotion(manipulationTiming.reduceMotion),
+    [],
+  );
+  return (
+    <LayoutAnimationConfig skipEntering skipExiting>
+      <Animated.View
+        key={props.stepKey}
+        entering={enter}
+        exiting={exit}
+        style={{ flexGrow: 1, flexShrink: 1 }}
+      >
+        <FrameContent {...props} />
+      </Animated.View>
+    </LayoutAnimationConfig>
+  );
+}
+
+function FrameContent({
   title,
   onClose,
   onHeaderBack,

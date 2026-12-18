@@ -9,9 +9,7 @@ export type BottomSheetProps<ItemT = never> = {
   /** Allow interactive dismissal by backdrop or swipe. Default true. */
   dismissOnBackdropPress?: boolean;
   /** Input to focus after the native Modal becomes keyboard-ready. */
-  inputFocusRef?: RefObject<TextInput | null>;
-  /** Refocus `inputFocusRef` when an already-open sheet enters a new input step. */
-  inputFocusKey?: string | number | null;
+  inputFocusRef?: RefObject<Pick<TextInput, 'focus'> | null>;
   /** Runs after the entrance animation completes. */
   onOpened?: () => void;
   /** Fired once the exit animation finishes and the sheet has unmounted. Use
@@ -48,8 +46,10 @@ export type BottomSheetProps<ItemT = never> = {
   scrollOverlay?: ReactNode;
   /** Native inset shared by the floating control and the last scrollable row. */
   onScrollOverlayInsetChange?: (bottom: number) => void;
-  /** Reset the shared body offset when one mounted sheet replaces its body with
-   * another step (for example recipient picker -> confirmation preview). */
+  /** Stable page identity, including the root. Changes transition the whole step,
+   * reset scrolling and focus the new input. Supply onHeaderBack on child steps. */
+  stepKey?: string | number;
+  /** Reset only the scroller (e.g. search results), without a page transition. */
   scrollResetKey?: string | number;
   /** Full-screen content presented above the sheet, including on compact iPad sheets.
    * Use for an immersive child surface that must close back to this sheet. */
@@ -86,6 +86,9 @@ export type BottomSheetProps<ItemT = never> = {
   children?: ReactNode;
 };
 
+// Keep the back glyph in the exit snapshot without letting Back reopen the previous step.
+function ignoreBack() {}
+
 export function BottomSheet<ItemT = never>(props: BottomSheetProps<ItemT>) {
   const [snapshot, setSnapshot] = useState<BottomSheetProps<ItemT> | null>(
     props.visible ? props : null,
@@ -98,10 +101,12 @@ export function BottomSheet<ItemT = never>(props: BottomSheetProps<ItemT>) {
     setSnapshot(null);
     notifyClosed?.();
   }, [notifyClosed]);
-  if (!props.visible && !snapshot) return null;
+  const presented = props.visible ? props : snapshot;
+  if (!presented) return null;
   return (
     <BottomSheetSurface
-      {...(props.visible ? props : (snapshot ?? props))}
+      {...presented}
+      onHeaderBack={!props.visible && presented.onHeaderBack ? ignoreBack : presented.onHeaderBack}
       visible={props.visible}
       onClose={props.onClose}
       onClosed={onClosed}

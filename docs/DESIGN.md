@@ -459,7 +459,10 @@ restore the user's preferred width when the display flattens.
   for short decisions. On Electron use `InputDialog` for small value-entry
   tasks and sheets or pages for larger pickers and forms. Use fixed task-sheet
   chrome with close at logical start, a centred title, and at most one task
-  action. Use a shared circular button for fixed header actions. Apply floating
+  action. Keep related steps in one sheet. Fade the header, content and
+  actions in place as the height adjusts smoothly. Back returns to the
+  previous step. Keep searches and list refreshes in place.
+  Use a shared circular button for fixed header actions. Apply floating
   material to neutral controls and the semantic tint to the primary action.
   On iOS, let the system page sheet own its material, shape, placement, safe
   area and dismissal. Size short tasks to content and give long lists the

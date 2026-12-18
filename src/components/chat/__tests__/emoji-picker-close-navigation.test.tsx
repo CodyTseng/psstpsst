@@ -80,7 +80,10 @@ jest.mock('react-native-reanimated', () => {
       View,
       FlatList,
     },
+    LinearTransition: { duration: () => ({ easing: () => ({ reduceMotion: jest.fn() }) }) },
+    ReduceMotion: { System: 'system' },
     Easing: {
+      bezier: jest.fn(),
       cubic: jest.fn(),
       in: () => jest.fn(),
       out: () => jest.fn(),

@@ -45,7 +45,7 @@ export function BottomSheetSurface<ItemT = never>(props: BottomSheetProps<ItemT>
     onClosed,
     onOpened,
     inputFocusRef,
-    inputFocusKey,
+    stepKey,
     cardHeight,
     title,
     fixedFooter,
@@ -57,7 +57,7 @@ export function BottomSheetSurface<ItemT = never>(props: BottomSheetProps<ItemT>
     fixedBody,
     scrollOverlay,
     scrollStyle,
-    scrollResetKey,
+    scrollResetKey = stepKey,
     contentStyle,
     children,
     modalOverlay,
@@ -67,7 +67,7 @@ export function BottomSheetSurface<ItemT = never>(props: BottomSheetProps<ItemT>
   const [shown, setShown] = useState(false);
   const [top, setTop] = useState(0);
   const [footer, setFooter] = useState(0);
-  const [body, setBody] = useState<number>();
+  const [body, setBody] = useState<{ height: number; hasFooter: boolean }>();
   const [{ keyboard, clearRail }, setInsets] = useState<SheetInsets>({
     keyboard: 0,
     bottom: 0,
@@ -76,11 +76,14 @@ export function BottomSheetSurface<ItemT = never>(props: BottomSheetProps<ItemT>
   useOverlayPresentation(true);
   useEffect(() => {
     if (visible && shown && inputFocusRef) return scheduleBottomSheetInputFocus(inputFocusRef);
-  }, [visible, shown, inputFocusRef, inputFocusKey]);
+  }, [visible, shown, inputFocusRef, stepKey]);
 
   const grabberSpace = showHandle ? (title != null ? spacing.lg : spacing.xl) : 0;
   const maxHeight = StyleSheet.flatten(scrollStyle)?.maxHeight;
-  const measured = body !== undefined && (!fixedFooter || footer > 0);
+  // Keep the previous detent until the new scroll view reports its own body.
+  // Removing the old footer first would briefly request a third, shorter height.
+  const hasFooter = stepKey != null && body ? body.hasFooter : fixedFooter != null;
+  const measured = body !== undefined && (!hasFooter || footer > 0);
   const contentHeight =
     cardHeight ??
     (listProps || fixedBody
@@ -88,8 +91,8 @@ export function BottomSheetSurface<ItemT = never>(props: BottomSheetProps<ItemT>
       : measured
         ? grabberSpace +
           top +
-          (fixedFooter ? footer : 0) +
-          Math.min(body, typeof maxHeight === 'number' ? maxHeight : Infinity)
+          (hasFooter ? footer : 0) +
+          Math.min(body.height, typeof maxHeight === 'number' ? maxHeight : Infinity)
         : 320);
   // Ordinary lists let UIKit inset the vertical scroll range. Floating
   // pickers include the local bottom inset in their own switch clearance.
@@ -169,7 +172,9 @@ export function BottomSheetSurface<ItemT = never>(props: BottomSheetProps<ItemT>
                           key={scrollResetKey}
                           {...scrollProps}
                           style={[{ flex: 1 }, scrollStyle]}
-                          onContentSizeChange={(_, h) => setBody(h)}
+                          onContentSizeChange={(_, height) =>
+                            setBody({ height, hasFooter: fixedFooter != null })
+                          }
                           contentContainerStyle={[
                             sheetBodyStyle(
                               showHandle || title != null || fixedSubheader != null,

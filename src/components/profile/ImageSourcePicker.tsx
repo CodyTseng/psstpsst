@@ -45,10 +45,8 @@ export function ImageSourcePicker({
   const [urlRequested, setUrlRequested] = useState(false);
 
   useEffect(() => {
-    if (visible) {
-      setMode('options');
-      setUrl(currentUrl);
-    }
+    if (!visible) setMode('options');
+    else setUrl(currentUrl);
   }, [visible, currentUrl]);
 
   function submitUrl() {
@@ -85,7 +83,8 @@ export function ImageSourcePicker({
         visible={visible}
         onClose={onClose}
         inputFocusRef={mode === 'url' ? urlInputRef : undefined}
-        inputFocusKey={mode}
+        stepKey={IS_ELECTRON ? undefined : mode}
+        onHeaderBack={mode === 'url' ? () => setMode('options') : undefined}
         title={t(mode === 'url' ? 'profile_edit.url_title' : 'profile.edit_photo')}
         onClosed={() => {
           if (urlRequested) {

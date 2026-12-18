@@ -861,6 +861,28 @@ it('keeps app input blocked until the host sheet has finished exiting', async ()
   expect(nappletStore.getState().overlayActive).toBe(false);
 });
 
+it('returns to the menu while saved domain changes reload the same app', async () => {
+  const release = { ...app, optional: ['resource'] };
+  stored.set(key(scope, 'permissions', 'domains'), '["shell","storage"]');
+  await nappletService.open(release);
+  nappletService.openPanel('settings');
+  jest.mocked(loadArtifact).mockImplementationOnce(async () => {
+    expect(nappletStore.getState().running).toBeNull();
+    nappletService.openPanel('about');
+    expect(nappletStore.getState().panel?.page).toBe('about');
+    return '';
+  });
+  await nappletService.updateDomainPermissions(
+    release,
+    [{ domain: 'resource', enabled: true }],
+    'accountA',
+  );
+  expect(nappletStore.getState()).toMatchObject({
+    panel: { page: 'about', release },
+    overlayActive: true,
+  });
+});
+
 it('preserves required domains, reloads changed app access and isolates stale accounts', async () => {
   const release = { ...app, optional: ['resource'] };
   stored.set(key(scope, 'permissions', 'domains'), '["shell","storage"]');

@@ -6,6 +6,7 @@ import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-g
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import Animated, {
   Easing,
+  LinearTransition,
   runOnJS,
   useAnimatedScrollHandler,
   useAnimatedStyle,
@@ -14,6 +15,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { manipulationTiming } from '@/theme/motion';
 import { IS_ANDROID, IS_ELECTRON } from '@/lib/platform';
 import { isWideLayoutSize } from '@/lib/layout/wide-layout';
 import { useOverlayPresentation } from '@/hooks/use-overlay-presentation';
@@ -36,6 +38,10 @@ import { Toast } from './Toast';
 
 import type { BottomSheetProps } from './BottomSheet';
 import { SheetFrame, sheetBodyStyle } from './SheetFrame';
+
+const stepLayout = LinearTransition.duration(manipulationTiming.duration)
+  .easing(manipulationTiming.easing)
+  .reduceMotion(manipulationTiming.reduceMotion);
 
 const DISMISS_DISTANCE = 120;
 const DISMISS_VELOCITY = 800;
@@ -91,7 +97,7 @@ export function BottomSheetSurface<ItemT = never>({
   onClose,
   dismissOnBackdropPress = true,
   inputFocusRef,
-  inputFocusKey,
+  stepKey,
   onOpened,
   onClosed,
   showHandle = true,
@@ -106,7 +112,7 @@ export function BottomSheetSurface<ItemT = never>({
   fixedFooter,
   scrollStyle,
   scrollOverlay,
-  scrollResetKey,
+  scrollResetKey = stepKey,
   modalOverlay,
   contentStyle,
   fixedBody,
@@ -121,6 +127,7 @@ export function BottomSheetSurface<ItemT = never>({
   const wide = isWideLayoutSize(width, height);
   const insets = useSafeAreaInsets();
   const c = useThemeColors();
+  const animateSteps = stepKey != null;
   const sheetColor = useFloatingMaterialBackdropColor();
   const [mounted, setMounted] = useState(visible);
   useOverlayPresentation(visible || mounted);
@@ -203,7 +210,7 @@ export function BottomSheetSurface<ItemT = never>({
     if (!visible || !modalPresentedRef.current || inputFocusRef == null) return;
     scheduleInputFocus();
     return cancelInputFocus;
-  }, [cancelInputFocus, inputFocusKey, inputFocusRef, scheduleInputFocus, visible]);
+  }, [cancelInputFocus, stepKey, inputFocusRef, scheduleInputFocus, visible]);
 
   useEffect(
     () => () => {
@@ -248,7 +255,7 @@ export function BottomSheetSurface<ItemT = never>({
   }, [scrollY]);
   useEffect(() => {
     resetScroll();
-  }, [resetScroll, scrollResetKey]);
+  }, [resetScroll, scrollResetKey, stepKey]);
 
   // Drag-to-dismiss in two flavours so a downward pull always closes the sheet —
   // even when the body scrolls or is wall-to-wall Pressables with no bare drag zone:
@@ -550,19 +557,20 @@ export function BottomSheetSurface<ItemT = never>({
     bodyScrollView
   );
 
+  // Clip moving steps at the animated outline, not at the incoming content's
+  // final height. Otherwise the outgoing footer is cut off before it fades.
+  const surface = {
+    backgroundColor: sheetColor,
+    borderTopLeftRadius: sheetCornerRadius,
+    borderTopRightRadius: sheetCornerRadius,
+    overflow: 'hidden' as const,
+  };
   const card = (
     <View
       onLayout={
         onSheetWidthChange ? (e) => onSheetWidthChange(e.nativeEvent.layout.width) : undefined
       }
-      style={{
-        backgroundColor: sheetColor,
-        borderTopLeftRadius: sheetCornerRadius,
-        borderTopRightRadius: sheetCornerRadius,
-        maxHeight: maxCardHeight,
-        height: cardHeight,
-        overflow: 'hidden',
-      }}
+      style={[!animateSteps && surface, { maxHeight: maxCardHeight, height: cardHeight }]}
     >
       {showHandle ? (
         // A task header provides its own drag zone, so its grabber needs only a
@@ -589,6 +597,7 @@ export function BottomSheetSurface<ItemT = never>({
       <SheetFrame
         {...{
           title,
+          stepKey,
           onClose,
           onHeaderBack,
           headerAction,
@@ -616,7 +625,7 @@ export function BottomSheetSurface<ItemT = never>({
       animationType="none"
       hardwareAccelerated
       statusBarTranslucent
-      onRequestClose={onClose}
+      onRequestClose={modalOverlay ? onClose : (onHeaderBack ?? onClose)}
       onShow={handleModalShow}
     >
       <GestureHandlerRootView style={{ flex: 1 }}>
@@ -636,12 +645,18 @@ export function BottomSheetSurface<ItemT = never>({
               body (listGesture), so a body full
               of Pressables can't swallow the pull-down. */}
           <Animated.View
+            layout={animateSteps ? stepLayout : undefined}
             style={[
               {
                 width: '100%',
                 maxWidth: wide ? maxWidth : undefined,
                 alignSelf: 'center',
               },
+              // Leave the keyboard skirt inside the animated clipping boundary.
+              animateSteps && [
+                surface,
+                { paddingBottom: KEYBOARD_SKIRT, marginBottom: -KEYBOARD_SKIRT },
+              ],
               cardStyle,
             ]}
           >
@@ -650,17 +665,19 @@ export function BottomSheetSurface<ItemT = never>({
                 once the card lifts for the keyboard it fills the area *behind*
                 the keyboard — guaranteeing the rounded top corners are backed by
                 the sheet colour whatever their radius, so no seam shows. */}
-            <View
-              style={{
-                position: 'absolute',
-                top: '100%',
-                left: 0,
-                right: 0,
-                height: KEYBOARD_SKIRT,
-                backgroundColor: sheetColor,
-                pointerEvents: 'none',
-              }}
-            />
+            {!animateSteps && (
+              <View
+                style={{
+                  position: 'absolute',
+                  top: '100%',
+                  left: 0,
+                  right: 0,
+                  height: KEYBOARD_SKIRT,
+                  backgroundColor: sheetColor,
+                  pointerEvents: 'none',
+                }}
+              />
+            )}
           </Animated.View>
         </View>
         {modalOverlay}

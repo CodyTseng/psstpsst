@@ -768,9 +768,21 @@ export const nappletService = {
     approvals.setPaused(false);
   },
   openPanel(page: 'about' | 'settings') {
-    const running = nappletStore.getState().running;
-    if (running)
+    const { running, panel, launching, launch, prompt, configuration } = nappletStore.getState();
+    if (running) {
       nappletStore.setState({ panel: { page, release: running.release }, overlayActive: true });
+      return;
+    }
+    // Saving optional permissions keeps the panel open while the same release restarts.
+    if (
+      page === 'about' &&
+      panel?.page === 'settings' &&
+      launching &&
+      launch?.release === panel.release &&
+      !prompt &&
+      !configuration
+    )
+      nappletStore.setState({ panel: { ...panel, page } });
   },
   overlayClosed() {
     const { prompt, configuration, panel } = nappletStore.getState();

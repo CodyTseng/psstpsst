@@ -167,6 +167,7 @@ export function WalletPickerSheet({
     ).catch(reportUpdateFailure);
   }
 
+  const renameInSheet = renaming && !IS_ELECTRON;
   const headerAction =
     !renaming && wallets.length > 0 ? (
       <SheetHeaderButton
@@ -206,15 +207,16 @@ export function WalletPickerSheet({
             setRenaming(null);
           }
         }}
-        inputFocusRef={renameInputRef}
-        inputFocusKey={renaming?.id ?? null}
-        title={t(renaming && !IS_ELECTRON ? 'wallet.rename' : 'wallet.manage')}
+        stepKey={IS_ELECTRON ? undefined : renaming ? 'rename' : 'manage'}
+        onHeaderBack={renameInSheet ? () => setRenaming(null) : undefined}
+        inputFocusRef={renameInSheet ? renameInputRef : undefined}
+        title={t(renameInSheet ? 'wallet.rename' : 'wallet.manage')}
         headerAction={headerAction}
         contentStyle={
           renaming ? { gap: spacing.md } : wallets.length === 0 ? { gap: spacing.lg } : { gap: 0 }
         }
       >
-        {renaming && !IS_ELECTRON ? (
+        {renameInSheet ? (
           <>
             <AppInput
               ref={renameInputRef}

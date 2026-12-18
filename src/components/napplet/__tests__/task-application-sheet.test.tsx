@@ -105,3 +105,35 @@ it('uses the existing napplet permission panel for release-backed tasks', () => 
   );
   expect(renderer.root.findByType(BottomSheet).props.fixedFooter.type).toBe(NappletPanelActions);
 });
+
+it.each(['website', 'napplet'] as const)(
+  'navigates within the %s sheet without closing the task',
+  (kind) => {
+    const onPageChange = jest.fn();
+    const render = (page: 'about' | 'settings') => (
+      <ExploreApplicationSheet
+        entry={{
+          ...entry,
+          kind,
+          release: kind === 'napplet' ? ({ title: 'App' } as ExploreEntry['release']) : undefined,
+        }}
+        account="account"
+        page={page}
+        runId={1}
+        onPageChange={onPageChange}
+      />
+    );
+    act(() => {
+      renderer = create(render('about'));
+    });
+    const sheet = renderer.root.findByType(BottomSheet);
+    expect(sheet.props.stepKey).toBe('about');
+    expect(sheet.props.onHeaderBack).toBeUndefined();
+    void act(() => sheet.props.fixedFooter.props.onAction('settings'));
+    act(() => renderer.update(render('settings')));
+    expect(sheet.props.stepKey).toBe('settings');
+    expect(sheet.props.fixedFooter).toBeUndefined();
+    void act(() => sheet.props.onHeaderBack());
+    expect(onPageChange.mock.calls).toEqual([['settings'], ['about']]);
+  },
+);

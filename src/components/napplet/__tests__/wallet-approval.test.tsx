@@ -2,6 +2,7 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { StyleSheet, Text } from 'react-native';
 import { WalletApproval } from '../WalletApproval';
 import { ActionRow } from '@/components/common/ActionRow';
+import { ListRow } from '@/components/common/ListRow';
 import { AppText } from '@/components/common/AppText';
 import { AppInput } from '@/components/common/AppInput';
 import { BottomSheet } from '@/components/common/BottomSheet';
@@ -119,12 +120,29 @@ it.each(['light', 'dark'] as const)(
     );
   },
 );
-it('binds confirmation to the wallet selected in the existing picker', () => {
+it('switches wallets within the same sheet and waits for explicit confirmation', () => {
   render();
-  act(() => {
-    renderer.root.findByType(WalletPaymentConfirmSheet).props.onSelectWallet('first');
+  const sheet = renderer.root.findByType(BottomSheet);
+  const method = () => renderer.root.findByType(ListRow).props;
+  expect(sheet.props.stepKey).toBe('confirm');
+  void act(() => method().onPress());
+  expect(renderer.root.findAllByType(BottomSheet)).toHaveLength(1);
+  expect(sheet.props).toMatchObject({
+    visible: true,
+    stepKey: 'wallets',
+    dismissOnBackdropPress: false,
   });
-  confirm();
+  expect(sheet.props.fixedFooter).toBeUndefined();
+  void act(() => sheet.props.onHeaderBack());
+  expect(method().value).toBe('Second');
+  void act(() => method().onPress());
+  void act(() => renderer.root.findAllByType(ListRow)[0].props.onPress());
+  expect(method().value).toBe('First');
+  expect(sheet.props.stepKey).toBe('confirm');
+  expect(sheet.props.onHeaderBack).toBeUndefined();
+  expect(closed).not.toHaveBeenCalled();
+  expect(nappletService.answer).not.toHaveBeenCalled();
+  void act(() => sheet.props.fixedFooter.props.confirm.onPress());
   expect(nappletService.answer).toHaveBeenCalledWith(
     'payment',
     JSON.stringify({ walletId: 'first' }),

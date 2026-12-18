@@ -95,6 +95,7 @@ jest.mock('@/services/napplet/service', () => ({
     answer: jest.fn(),
     rejectAllRequests: jest.fn(),
     closeConfiguration: jest.fn(),
+    openPanel: jest.fn(),
     overlayClosed: jest.fn(),
   },
 }));
@@ -148,12 +149,15 @@ jest.mock('@/components/common/BottomSheet', () => ({
 }));
 let mockPrompt: QueuedPrompt | null = null;
 let mockApprovalClosing = false;
+let mockPanel: { page: 'settings'; release: NappletRelease } | undefined;
 jest.mock('../WalletApproval', () => ({ WalletApproval: () => null }));
 jest.mock('@/stores/napplet.store', () => ({
   getNappletAccountPubkey: () => mockActiveAccount,
   useNapplets: () => ({
     prompt: mockPrompt,
     approvalClosing: mockApprovalClosing,
+    panel: mockPanel,
+    accountPubkey: mockPanel ? mockActiveAccount : undefined,
     configuration: null,
   }),
 }));
@@ -178,6 +182,7 @@ afterEach(() => {
   act(() => renderer?.unmount());
   jest.clearAllMocks();
   mockApprovalClosing = false;
+  mockPanel = undefined;
   mockActiveAccount = 'a'.repeat(64);
   mockWindows = undefined;
   mockDiscovery = {
@@ -1567,3 +1572,20 @@ it.each(['allow-always', 'allow-1h', 'deny-always', 'deny-10m'])(
     mockPrompt = null;
   },
 );
+
+it('navigates back from napplet permissions but never treats an approval as a menu step', () => {
+  mockPrompt = null;
+  mockPanel = { page: 'settings', release: { eventKey: 'app', hash: 'hash' } as NappletRelease };
+  act(() => {
+    renderer = create(<NappletOverlays />);
+  });
+  const sheet = renderer.root.findByType(BottomSheet);
+  expect(sheet.props.stepKey).toBe('settings');
+  void act(() => sheet.props.onHeaderBack());
+  expect(nappletService.openPanel).toHaveBeenCalledWith('about');
+  mockPrompt = prompt;
+  act(() => renderer.update(<NappletOverlays />));
+  expect(sheet.props.stepKey).toBeUndefined();
+  expect(sheet.props.onHeaderBack).toBeUndefined();
+  mockPrompt = null;
+});

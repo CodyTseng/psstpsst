@@ -121,10 +121,14 @@ it('lists longest presets first and saves a custom per-conversation duration', a
         .find((row) => row.props.title === 'chat.disappearing.custom')!
         .props.onPress();
     };
+    const sheet = renderer.root.findByType(BottomSheet);
+    expect(sheet.props.stepKey).toBe('presets');
     act(openCustom);
+    expect(sheet.props.stepKey).toBe('custom');
     act(() => {
-      renderer.root.findByType(BottomSheet).props.onHeaderBack();
+      sheet.props.onHeaderBack();
     });
+    expect(sheet.props.stepKey).toBe('presets');
     expect(renderer.root.findAllByType(AppInput)).toHaveLength(0);
     expect(rows().some((row) => row.props.title === '4 weeks')).toBe(true);
     expect(setMessageExpirySetting).not.toHaveBeenCalled();
