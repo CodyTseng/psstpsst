@@ -67,17 +67,34 @@ export function ApplicationTaskControls({
   }, [active, expanded, setOpen]);
   const feedbackColor = processColor(c.interactionOverlay);
   useEffect(() => {
-    if (!taskId || !tags) return;
-    void platform.napplet.tasks
-      ?.configureDrawer(taskId, {
-        ...tags,
-        active,
-        expanded,
-        travel,
-        margin: spacing.sm,
-        feedbackColor: typeof feedbackColor === 'number' ? feedbackColor : 0,
-      })
-      .catch((error) => console.warn('[applications] Task drawer unavailable', error));
+    const tasks = platform.napplet.tasks;
+    if (!taskId || !tags || !tasks) return;
+    const options = {
+      ...tags,
+      active,
+      expanded,
+      travel,
+      margin: spacing.sm,
+      feedbackColor: typeof feedbackColor === 'number' ? feedbackColor : 0,
+    };
+    let cancelled = false;
+    let frame: number | undefined;
+    const configure = (retries: number) => {
+      void tasks.configureDrawer(taskId, options).catch((error: unknown) => {
+        if (cancelled) return;
+        // Fabric can deliver onLayout before the task Activity can find both views.
+        if (retries > 0 && /task-(drawer|handle)-unavailable/.test(String(error))) {
+          frame = requestAnimationFrame(() => configure(retries - 1));
+          return;
+        }
+        console.warn('[applications] Task drawer unavailable', error);
+      });
+    };
+    configure(2);
+    return () => {
+      cancelled = true;
+      if (frame !== undefined) cancelAnimationFrame(frame);
+    };
   }, [active, expanded, feedbackColor, tags, taskId, travel]);
   useEffect(() => {
     if (!taskId || !tags) return;

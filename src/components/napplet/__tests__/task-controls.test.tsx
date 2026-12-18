@@ -92,6 +92,70 @@ it('binds native direct manipulation only after both views have native layout', 
   expect(unsubscribe).toHaveBeenCalled();
 });
 
+describe('native task drawer attachment', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    configureDrawer.mockReset().mockResolvedValue(undefined);
+    jest.useRealTimers();
+  });
+
+  const missing = new Error(
+    'ExpoNapplet.configureTaskDrawerAsync rejected: java.lang.IllegalStateException: task-drawer-unavailable',
+  );
+
+  it('retries missing views on later frames with the same binding', async () => {
+    configureDrawer
+      .mockRejectedValueOnce(missing)
+      .mockRejectedValueOnce(new Error('task-handle-unavailable'));
+    mount();
+    await Promise.resolve();
+    expect(configureDrawer).toHaveBeenCalledTimes(1);
+    await jest.advanceTimersByTimeAsync(100);
+    expect(configureDrawer).toHaveBeenCalledTimes(3);
+    expect(configureDrawer.mock.calls[2]).toEqual(configureDrawer.mock.calls[0]);
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it('cancels the stale binding when the task becomes inactive', async () => {
+    configureDrawer.mockRejectedValueOnce(missing);
+    mount();
+    await Promise.resolve();
+    act(() => renderer!.update(render(false)));
+    await jest.advanceTimersByTimeAsync(100);
+    expect(configureDrawer).toHaveBeenCalledTimes(2);
+    expect(configureDrawer).toHaveBeenLastCalledWith(
+      'task',
+      expect.objectContaining({ active: false }),
+    );
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it('ignores a rejection arriving after the drawer is released', async () => {
+    configureDrawer.mockRejectedValueOnce(missing);
+    mount();
+    act(() => renderer!.unmount());
+    renderer = undefined;
+    await jest.advanceTimersByTimeAsync(100);
+    expect(configureDrawer).toHaveBeenCalledTimes(1);
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [missing, 3],
+    [new Error('applications.rebuild_required'), 1],
+  ] as const)('reports %s once after %i attempts', async (error, attempts) => {
+    for (let i = 0; i < attempts; i++) configureDrawer.mockRejectedValueOnce(error);
+    mount();
+    await jest.advanceTimersByTimeAsync(200);
+    expect(configureDrawer).toHaveBeenCalledTimes(attempts);
+    expect(console.warn).toHaveBeenCalledTimes(1);
+    expect(console.warn).toHaveBeenCalledWith('[applications] Task drawer unavailable', error);
+  });
+});
+
 it('dismisses native-opened chrome on an outside tap without forwarding the tap to the document', () => {
   mount();
   act(() => {
