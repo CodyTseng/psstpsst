@@ -95,6 +95,7 @@ jest.mock('@/services/napplet/service', () => ({
     answer: jest.fn(),
     rejectAllRequests: jest.fn(),
     closeConfiguration: jest.fn(),
+    closePanel: jest.fn(),
     openPanel: jest.fn(),
     overlayClosed: jest.fn(),
   },
@@ -149,7 +150,8 @@ jest.mock('@/components/common/BottomSheet', () => ({
 }));
 let mockPrompt: QueuedPrompt | null = null;
 let mockApprovalClosing = false;
-let mockPanel: { page: 'settings'; release: NappletRelease } | undefined;
+let mockRunning = false;
+let mockPanel: { page: 'about' | 'settings'; release: NappletRelease } | undefined;
 jest.mock('../WalletApproval', () => ({ WalletApproval: () => null }));
 jest.mock('@/stores/napplet.store', () => ({
   getNappletAccountPubkey: () => mockActiveAccount,
@@ -157,6 +159,7 @@ jest.mock('@/stores/napplet.store', () => ({
     prompt: mockPrompt,
     approvalClosing: mockApprovalClosing,
     panel: mockPanel,
+    running: mockRunning ? { release: mockPanel?.release } : null,
     accountPubkey: mockPanel ? mockActiveAccount : undefined,
     configuration: null,
   }),
@@ -183,6 +186,7 @@ afterEach(() => {
   jest.clearAllMocks();
   mockApprovalClosing = false;
   mockPanel = undefined;
+  mockRunning = false;
   mockActiveAccount = 'a'.repeat(64);
   mockWindows = undefined;
   mockDiscovery = {
@@ -1588,4 +1592,32 @@ it('navigates back from napplet permissions but never treats an approval as a me
   expect(sheet.props.stepKey).toBeUndefined();
   expect(sheet.props.onHeaderBack).toBeUndefined();
   mockPrompt = null;
+});
+
+it('keeps permissions accessible while the runtime restarts and restores its actions afterwards', () => {
+  mockPrompt = null;
+  mockPanel = {
+    page: 'about',
+    release: {
+      event: { kind: 5129, id: 'a'.repeat(64), pubkey: 'b'.repeat(64), tags: [] },
+      eventRelays: [],
+    } as unknown as NappletRelease,
+  };
+  act(() => {
+    renderer = create(<NappletOverlays />);
+  });
+  const actions = () => renderer.root.findByType(BottomSheet).props.fixedFooter.props;
+  expect(actions()).toMatchObject({ disableShare: true, disableReload: true });
+  void act(() => actions().onAction('share'));
+  void act(() => actions().onAction('reload'));
+  expect(nappletService.closePanel).not.toHaveBeenCalled();
+  void act(() => actions().onAction('settings'));
+  expect(nappletService.openPanel).toHaveBeenCalledWith('settings');
+  mockWindows = { isHost: true, action: jest.fn() };
+  act(() => renderer.update(<NappletOverlays />));
+  expect(actions()).toMatchObject({ disableShare: false, disableReload: true });
+  mockWindows = undefined;
+  mockRunning = true;
+  act(() => renderer.update(<NappletOverlays />));
+  expect(actions()).toMatchObject({ disableShare: false, disableReload: false });
 });

@@ -11,6 +11,7 @@ import Plus from 'lucide-react-native/icons/plus';
 import Trash from 'lucide-react-native/icons/trash-2';
 import { useApplicationFavorite } from '@/hooks/use-application-favorite';
 import { getExploreState, useExplore } from '@/stores/explore.store';
+import { useNapplets } from '@/stores/napplet.store';
 import { exploreService } from '@/services/explore/service';
 import { showToast } from '@/stores/toast.store';
 import {
@@ -89,11 +90,15 @@ export function NappletPanelActions({
   account,
   onAction,
   onOpenExternal,
+  disableShare = false,
+  disableReload = false,
 }: {
   entry: ExploreEntry;
   account: string | null;
   onAction: (action: 'share' | 'settings' | 'reload') => void;
   onOpenExternal?: () => void;
+  disableShare?: boolean;
+  disableReload?: boolean;
 }) {
   const { t } = useTranslation();
   const c = useThemeColors();
@@ -184,6 +189,9 @@ export function NappletPanelActions({
       {actions.map((action) => (
         <ProfileAction
           key={action.key}
+          disabled={
+            (action.key === 'share' && disableShare) || (action.key === 'reload' && disableReload)
+          }
           shape="square"
           layout="fixed"
           width={actionWidth}
@@ -220,6 +228,9 @@ function DomainPermissions({
   const [selected, setSelected] = useState<string[]>([]);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Reopening settings during a restart resets local state, but the runtime already read its grants.
+  const { launch, launching, running } = useNapplets();
+  const restarting = !running && launching && launch?.release === release;
   const required = [...new Set(['shell', ...nappletAccessDomains(release.required)])];
   const optional = nappletAccessDomains(release.optional).filter(
     (domain) => !required.includes(domain) && (NAP_DOMAINS as readonly string[]).includes(domain),
@@ -272,7 +283,7 @@ function DomainPermissions({
       optional={optional}
       selected={saved ? selected : undefined}
       failed={failed}
-      busy={busy}
+      busy={busy || restarting}
       changed={!!changed}
       automatic={optional.filter((domain) => automaticallyAllowsAccess(authorization, domain))}
       onToggle={(domain, enabled) =>

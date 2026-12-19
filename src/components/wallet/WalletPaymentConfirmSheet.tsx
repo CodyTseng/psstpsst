@@ -1,7 +1,7 @@
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import Check from 'lucide-react-native/icons/check';
 import { Wallet } from '@solar-icons/react-native/category/money/Linear/Wallet';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -56,14 +56,22 @@ export function WalletPaymentConfirmSheet({
   const { t } = useTranslation();
   const c = useThemeColors();
   const floatingAccent = useFloatingAccentColor();
-  const [picking, setPicking] = useState(false);
-  if (!visible && picking) setPicking(false);
+  const [step, setStep] = useState<'confirm' | 'wallets' | 'returning'>('confirm');
+  if (!visible && step !== 'confirm') setStep('confirm');
+  const picking = step === 'wallets';
+  useEffect(() => {
+    // The last wallet row can overlap Pay. Ignore the second click of a double-click.
+    if (step !== 'returning') return;
+    const timer = setTimeout(() => setStep('confirm'), 500);
+    return () => clearTimeout(timer);
+  }, [step]);
   const selectedWallet =
     wallets.find((wallet) => wallet.id === selectedWalletId) ?? wallets[0] ?? null;
   const selectedWalletName = selectedWallet
     ? selectedWallet.customName || selectedWallet.name
     : t('wallet.none');
   const canSelectWallet = wallets.length > 1;
+  const canConfirm = visible && step === 'confirm' && !!selectedWallet && !confirmDisabled;
 
   return (
     <BottomSheet
@@ -71,7 +79,7 @@ export function WalletPaymentConfirmSheet({
       onClose={onClose}
       onClosed={onClosed}
       stepKey={picking ? 'wallets' : 'confirm'}
-      onHeaderBack={picking ? () => setPicking(false) : undefined}
+      onHeaderBack={picking ? () => setStep('confirm') : undefined}
       title={picking ? t('wallet.select_wallet') : (title ?? t('wallet.confirm_payment'))}
       headerAction={picking ? undefined : headerAction}
       dismissOnBackdropPress={dismissOnBackdropPress}
@@ -82,8 +90,10 @@ export function WalletPaymentConfirmSheet({
             layout="vertical"
             confirm={{
               label: confirmLabel ?? t('wallet.pay'),
-              disabled: !selectedWallet || confirmDisabled,
-              onPress: onConfirm,
+              disabled: !canConfirm,
+              onPress: () => {
+                if (canConfirm) onConfirm();
+              },
             }}
           />
         )
@@ -106,7 +116,7 @@ export function WalletPaymentConfirmSheet({
                 }
                 onPress={() => {
                   onSelectWallet(wallet.id);
-                  setPicking(false);
+                  setStep('returning');
                 }}
               />
             );
@@ -132,7 +142,7 @@ export function WalletPaymentConfirmSheet({
                 <ChevronDown strokeWidth={iconStrokeWidth.default} size={18} color={c.textMuted} />
               ) : null
             }
-            onPress={canSelectWallet ? () => setPicking(true) : undefined}
+            onPress={canSelectWallet ? () => setStep('wallets') : undefined}
           />
         </>
       )}

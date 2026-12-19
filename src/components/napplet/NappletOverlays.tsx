@@ -59,7 +59,9 @@ function NappletOverlayContent() {
   const openPublisher = useOpenPublisher();
   const colors = useThemeColors();
   const bottomInset = useSheetBottomInset();
-  const { prompt, approvalClosing, configuration, panel, accountPubkey } = useNapplets();
+  const { prompt, approvalClosing, configuration, panel, accountPubkey, running } = useNapplets();
+  const disableReload = !running;
+  const disableShare = !running && !platform.napplet.windows?.isHost;
   const pending = useRef<(() => void) | null>(null);
   const [lastWalletPrompt, setLastWalletPrompt] = useState<QueuedPrompt | null>(null);
   const currentWalletPrompt = prompt?.wallet ? prompt : null;
@@ -109,6 +111,7 @@ function NappletOverlayContent() {
 
   function panelAction(action: NappletPanelAction | 'settings') {
     if (!panel || !accountPubkey) return;
+    if ((action === 'share' && disableShare) || (action === 'reload' && disableReload)) return;
     if (action === 'settings') {
       nappletService.openPanel('settings');
       return;
@@ -334,6 +337,8 @@ function NappletOverlayContent() {
         ) : showingPanel?.page === 'about' ? (
           <NappletPanelActions
             entry={fromNapplet(showingPanel.release)}
+            disableShare={disableShare}
+            disableReload={disableReload}
             account={accountPubkey}
             onAction={panelAction}
           />

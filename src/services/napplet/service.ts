@@ -774,14 +774,7 @@ export const nappletService = {
       return;
     }
     // Saving optional permissions keeps the panel open while the same release restarts.
-    if (
-      page === 'about' &&
-      panel?.page === 'settings' &&
-      launching &&
-      launch?.release === panel.release &&
-      !prompt &&
-      !configuration
-    )
+    if (panel && launching && launch?.release === panel.release && !prompt && !configuration)
       nappletStore.setState({ panel: { ...panel, page } });
   },
   overlayClosed() {

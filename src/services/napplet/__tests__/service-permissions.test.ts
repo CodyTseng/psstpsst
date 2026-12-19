@@ -870,6 +870,9 @@ it('returns to the menu while saved domain changes reload the same app', async (
     expect(nappletStore.getState().running).toBeNull();
     nappletService.openPanel('about');
     expect(nappletStore.getState().panel?.page).toBe('about');
+    nappletService.openPanel('settings');
+    expect(nappletStore.getState().panel?.page).toBe('settings');
+    nappletService.openPanel('about');
     return '';
   });
   await nappletService.updateDomainPermissions(

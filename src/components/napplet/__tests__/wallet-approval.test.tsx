@@ -73,6 +73,7 @@ afterEach(() => {
     renderer?.unmount();
   });
   jest.clearAllMocks();
+  jest.useRealTimers();
 });
 function render(value = prompt, visible = true) {
   act(() => {
@@ -121,6 +122,7 @@ it.each(['light', 'dark'] as const)(
   },
 );
 it('switches wallets within the same sheet and waits for explicit confirmation', () => {
+  jest.useFakeTimers();
   render();
   const sheet = renderer.root.findByType(BottomSheet);
   const method = () => renderer.root.findByType(ListRow).props;
@@ -142,7 +144,18 @@ it('switches wallets within the same sheet and waits for explicit confirmation',
   expect(sheet.props.onHeaderBack).toBeUndefined();
   expect(closed).not.toHaveBeenCalled();
   expect(nappletService.answer).not.toHaveBeenCalled();
-  void act(() => sheet.props.fixedFooter.props.confirm.onPress());
+  const pay = () => sheet.props.fixedFooter.props.confirm;
+  expect(pay().disabled).toBe(true);
+  act(() => {
+    jest.advanceTimersByTime(210);
+  });
+  void act(() => pay().onPress());
+  expect(nappletService.answer).not.toHaveBeenCalled();
+  act(() => {
+    jest.advanceTimersByTime(300);
+  });
+  expect(pay().disabled).toBeFalsy();
+  void act(() => pay().onPress());
   expect(nappletService.answer).toHaveBeenCalledWith(
     'payment',
     JSON.stringify({ walletId: 'first' }),
