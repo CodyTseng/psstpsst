@@ -88,6 +88,7 @@ const entry: ExploreEntry = {
 let receive: (id: string, raw: string) => void;
 const flush = () => new Promise<void>((r) => setTimeout(r, 0));
 let runtime: ExploreRuntime;
+const navigated = jest.fn();
 let confirm: jest.Mock;
 let debugLog: jest.SpyInstance;
 let warningLog: jest.SpyInstance;
@@ -183,7 +184,12 @@ beforeEach(async () => {
     return () => {};
   });
   confirm = jest.fn(async () => 'allow-always');
-  runtime = new ExploreRuntime('account', entry, { confirm, close: () => {}, link: () => {} });
+  runtime = new ExploreRuntime('account', entry, {
+    confirm,
+    close: () => {},
+    link: () => {},
+    navigated,
+  });
   await runtime.start();
   receive(
     'container',
@@ -1286,4 +1292,16 @@ it('keeps the container alive without forward history and rejects navigation aft
   expect(platform.napplet.close).not.toHaveBeenCalled();
   await runtime.stop();
   await expect(runtime.goForward()).rejects.toThrow();
+});
+
+it('tracks same-document website history only for the active document and origin', () => {
+  const history = (url: string, document = 'one') =>
+    receive(
+      'container',
+      JSON.stringify({ type: 'explore.history', document, origin: 'https://site.example', url }),
+    );
+  history('https://site.example/old', 'previous');
+  history('https://other.example/');
+  history('https://site.example/path?page=two#tab');
+  expect(navigated.mock.calls).toEqual([['https://site.example/path?page=two#tab']]);
 });

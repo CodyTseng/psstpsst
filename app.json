@@ -159,6 +159,7 @@
       "./plugins/with-device-orientation-policy",
       "./plugins/with-pointer-hover",
       "./plugins/with-application-back-gesture",
+      "./plugins/with-application-shortcuts",
       "./plugins/with-ios-warning-cleanup",
       "./plugins/with-third-party-notices",
       [

@@ -3,7 +3,9 @@ import { Compass } from '@solar-icons/react-native/category/map/Linear/Compass';
 import { useOpenPublisher } from '@/hooks/use-open-publisher';
 import { platform } from '@/platform';
 import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { View, type TextInput } from 'react-native';
+import { ApplicationOpenSetting } from './ApplicationOpenSetting';
+import { ApplicationShortcutEditor } from './ApplicationShortcutEditor';
 import { ListRow } from '@/components/common/ListRow';
 import { Toggle } from '@/components/common/Toggle';
 import { useApplicationChoices } from '@/hooks/use-application-choices';
@@ -62,6 +64,7 @@ function NappletOverlayContent() {
   const { prompt, approvalClosing, configuration, panel, accountPubkey, running } = useNapplets();
   const disableReload = !running;
   const disableShare = !running && !platform.napplet.windows?.isHost;
+  const shortcutInput = useRef<TextInput>(null);
   const pending = useRef<(() => void) | null>(null);
   const [lastWalletPrompt, setLastWalletPrompt] = useState<QueuedPrompt | null>(null);
   const currentWalletPrompt = prompt?.wallet ? prompt : null;
@@ -113,7 +116,7 @@ function NappletOverlayContent() {
     if (!panel || !accountPubkey) return;
     if ((action === 'share' && disableShare) || (action === 'reload' && disableReload)) return;
     if (action === 'settings') {
-      nappletService.openPanel('settings');
+      nappletService.openPanel(action);
       return;
     }
     const release = panel.release;
@@ -161,8 +164,11 @@ function NappletOverlayContent() {
     <BottomSheet<RuntimePromptChoice>
       visible={!approvalClosing && (!!prompt || !!configuration || !!panel)}
       stepKey={showingPanel?.page}
+      inputFocusRef={showingPanel?.page === 'shortcut' ? shortcutInput : undefined}
       onHeaderBack={
-        showingPanel?.page === 'settings' ? () => nappletService.openPanel('about') : undefined
+        showingPanel && showingPanel.page !== 'about'
+          ? () => nappletService.openPanel('about')
+          : undefined
       }
       dismissOnBackdropPress={!prompt || !!selectingApplication}
       title={
@@ -197,7 +203,9 @@ function NappletOverlayContent() {
                               ? t('applications.details')
                               : showingPanel?.page === 'settings'
                                 ? t('applications.permissions_manage')
-                                : t('applications.settings')))
+                                : showingPanel?.page === 'shortcut'
+                                  ? t('applications.add_to_home')
+                                  : t('applications.settings')))
       }
       headerAction={
         requestAccount && !selectingApplication ? (
@@ -415,6 +423,12 @@ function NappletOverlayContent() {
         </>
       ) : configuration ? (
         <ConfigEditor key={configuration.requestId ?? 'napplet'} configuration={configuration} />
+      ) : panel?.page === 'shortcut' ? (
+        <ApplicationShortcutEditor
+          entry={fromNapplet(panel.release)}
+          inputRef={shortcutInput}
+          onClose={() => nappletService.closePanel()}
+        />
       ) : panel && accountPubkey ? (
         <NappletPanel
           key={`${accountPubkey}:${panel.release.eventKey}:${panel.release.hash}:${panel.page}`}
@@ -422,6 +436,13 @@ function NappletOverlayContent() {
           page={panel.page}
           accountPubkey={accountPubkey}
           onAction={panelAction}
+        />
+      ) : null}
+      {showingPanel?.page === 'about' && accountPubkey ? (
+        <ApplicationOpenSetting
+          entry={fromNapplet(showingPanel.release)}
+          account={accountPubkey}
+          onShortcut={() => nappletService.openPanel('shortcut')}
         />
       ) : null}
     </BottomSheet>

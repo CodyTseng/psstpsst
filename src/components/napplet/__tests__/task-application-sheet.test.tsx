@@ -1,4 +1,5 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { ApplicationOpenSetting } from '../ApplicationOpenSetting';
 import { ExploreApplicationSheet } from '../ExploreApplicationSheet';
 import { BottomSheet } from '@/components/common/BottomSheet';
 import { NappletPanel, NappletPanelActions } from '../NappletPanel';
@@ -11,6 +12,7 @@ jest.mock('@/platform', () => ({ platform: {} }));
 jest.mock('@/components/common/BottomSheet', () => ({ BottomSheet: () => null }));
 jest.mock('@/components/common/AppButton', () => ({ AppButton: () => null }));
 jest.mock('@/stores/toast.store', () => ({ showToast: jest.fn() }));
+jest.mock('../ApplicationIcon', () => ({ ApplicationIcon: () => null }));
 jest.mock('../NappletPanel', () => ({ NappletPanel: () => null, NappletPanelActions: () => null }));
 jest.mock('../SigningRequestDetails', () => ({ SigningAccountAvatar: () => null }));
 jest.mock('../ApplicationOpenSetting', () => ({ ApplicationOpenSetting: () => null }));
@@ -110,7 +112,7 @@ it.each(['website', 'napplet'] as const)(
   'navigates within the %s sheet without closing the task',
   (kind) => {
     const onPageChange = jest.fn();
-    const render = (page: 'about' | 'settings') => (
+    const render = (page: 'about' | 'settings' | 'shortcut') => (
       <ExploreApplicationSheet
         entry={{
           ...entry,
@@ -134,6 +136,14 @@ it.each(['website', 'napplet'] as const)(
     expect(sheet.props.stepKey).toBe('settings');
     expect(sheet.props.fixedFooter).toBeUndefined();
     void act(() => sheet.props.onHeaderBack());
-    expect(onPageChange.mock.calls).toEqual([['settings'], ['about']]);
+    act(() => renderer.update(render('about')));
+    expect(sheet.props.children[1].type).toBe(ApplicationOpenSetting);
+    void act(() => sheet.props.children[1].props.onShortcut());
+    act(() => renderer.update(render('shortcut')));
+    expect(sheet.props.title).toBe('applications.add_to_home');
+    expect(sheet.props.children[0].props.entry.kind).toBe(kind);
+    expect(sheet.props.inputFocusRef).toBeDefined();
+    void act(() => sheet.props.onHeaderBack());
+    expect(onPageChange.mock.calls).toEqual([['settings'], ['about'], ['shortcut'], ['about']]);
   },
 );

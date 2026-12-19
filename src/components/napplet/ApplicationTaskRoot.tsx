@@ -8,6 +8,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { applicationTasks, applicationTaskStore } from '@/services/explore/application-tasks';
 import { applicationPresentation } from '@/services/explore/model';
+import type { ApplicationPanelPage } from '@/services/napplet/service';
 import { useNapplets } from '@/stores/napplet.store';
 import { NappletSurface } from '@/platform/napplet-surface';
 import { SystemColorSchemeProvider } from '@/theme';
@@ -37,16 +38,13 @@ function ApplicationTaskContent({ id }: { id: string }) {
   const state = useStore(applicationTaskStore, (value) => value.sessions.get(id));
   const foreground = useOwnsApplicationTaskOverlays();
   const { prompt, configuration, panel, overlayActive } = useNapplets();
-  const [page, setPage] = useState<'about' | 'settings' | null>(null);
+  const [page, setPage] = useState<ApplicationPanelPage | null>(null);
   const [sheetActive, setSheetActive] = useState(false);
   const obscured = !!prompt || !!configuration || !!panel || overlayActive || sheetActive;
   const direction = useLanguageDirection();
   const backPending = useRef(false);
   useEffect(() => {
-    const timer = setTimeout(() => {
-      void applicationTasks.start(id);
-    }, 0);
-    return () => clearTimeout(timer);
+    void applicationTasks.start(id);
   }, [id]);
   useEffect(() => {
     if (!foreground || obscured) return;

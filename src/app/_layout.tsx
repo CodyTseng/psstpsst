@@ -10,6 +10,7 @@ import '@/i18n';
 import { connectSigningWindows } from '@/services/signing/changes';
 import { connectApplicationWindows } from '@/services/explore/application-changes';
 import { readChangedApplicationMetadata } from '@/services/explore/application-cache';
+import { useApplicationShortcut } from '@/hooks/use-application-shortcut';
 import { useApplicationWindowActions } from '@/hooks/use-application-window-actions';
 import { ApplicationWindowRoot } from '@/components/napplet/ApplicationWindowRoot';
 import { nappletService } from '@/services/napplet/service';
@@ -31,7 +32,15 @@ import {
 import type { Theme } from 'expo-router/react-navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { I18nManager, Platform, Text, View, type ViewProps } from 'react-native';
+import {
+  ActivityIndicator,
+  I18nManager,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+  type ViewProps,
+} from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -272,6 +281,12 @@ function RootLayoutContent() {
   // Expo Go owns the host process and cannot persist a project's forced native
   // direction. The root `dir`/`direction` still gives it a usable preview.
   const nativeDirectionReady = Platform.OS === 'web' || isExpoGo || nativeDirectionMatches;
+  const preferencesReady =
+    layoutReady && themeLoaded && languageLoaded && dateTimeLoaded && nativeDirectionReady;
+  const shortcut = useApplicationShortcut(
+    activePubkey,
+    secureStorageReady && migrationsApplied && preferencesReady,
+  );
 
   useEffect(() => {
     if (!languageLoaded || Platform.OS === 'web' || isExpoGo || nativeDirectionMatches) return;
@@ -532,11 +547,8 @@ function RootLayoutContent() {
   if (
     (!migrationsApplied ||
       !secureStorageReady ||
-      !layoutReady ||
-      !themeLoaded ||
-      !languageLoaded ||
-      !dateTimeLoaded ||
-      !nativeDirectionReady ||
+      !preferencesReady ||
+      shortcut === 'cold' ||
       status === 'idle' ||
       status === 'loading') &&
     !switchingTo
@@ -546,14 +558,7 @@ function RootLayoutContent() {
     // (falling back to the same generic "preparing" before the first phase lands —
     // both are local work, so one calm line covers them without alarming copy).
     const phase =
-      !migrationsApplied ||
-      !layoutReady ||
-      !themeLoaded ||
-      !languageLoaded ||
-      !dateTimeLoaded ||
-      !nativeDirectionReady
-        ? 'preparing'
-        : (bootPhase ?? 'preparing');
+      !migrationsApplied || !preferencesReady ? 'preparing' : (bootPhase ?? 'preparing');
     return <AppBootScreen message={t(`boot.${phase}`)} />;
   }
 
@@ -579,6 +584,19 @@ function RootLayoutContent() {
           />
         )}
       </ThemeProvider>
+      {shortcut === 'warm' ? (
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: c.background, justifyContent: 'center' },
+          ]}
+        >
+          <ActivityIndicator
+            color={c.textMuted}
+            accessibilityLabel={t('applications.runtime_loading')}
+          />
+        </View>
+      ) : null}
       {/* Global toast overlay — above the navigator so it survives the
           back-navigation that triggers it (e.g. after forwarding). */}
       <Toast />

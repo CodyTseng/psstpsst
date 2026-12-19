@@ -1,7 +1,9 @@
+import type { ApplicationPanelPage } from '@/services/napplet/service';
 import { useOpenPublisher } from '@/hooks/use-open-publisher';
 import { platform } from '@/platform';
 import { useRef } from 'react';
-import { View } from 'react-native';
+import { View, type TextInput } from 'react-native';
+import { ApplicationShortcutEditor } from './ApplicationShortcutEditor';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '@/components/common/BottomSheet';
 import { AppButton } from '@/components/common/AppButton';
@@ -29,8 +31,8 @@ export function ExploreApplicationSheet({
 }: {
   entry: ExploreEntry;
   account: string;
-  page: 'about' | 'settings' | null;
-  onPageChange(page: 'about' | 'settings' | null): void;
+  page: ApplicationPanelPage | null;
+  onPageChange(page: ApplicationPanelPage | null): void;
   onClosed?(): void;
   onOpenWindow?(): void;
 } & (
@@ -47,6 +49,7 @@ export function ExploreApplicationSheet({
   const { t } = useTranslation();
   const openPublisher = useOpenPublisher();
   const share = useExploreShare(account);
+  const shortcutInput = useRef<TextInput>(null);
   const pending = useRef<(() => void) | null>(null);
   const close = () => onPageChange(null);
   const schedule = (action: () => void) => {
@@ -66,10 +69,17 @@ export function ExploreApplicationSheet({
         onClosed?.();
         action?.();
       }}
-      title={t(page === 'settings' ? 'applications.permissions_manage' : 'applications.details')}
+      inputFocusRef={page === 'shortcut' ? shortcutInput : undefined}
+      title={t(
+        page === 'shortcut'
+          ? 'applications.add_to_home'
+          : page === 'settings'
+            ? 'applications.permissions_manage'
+            : 'applications.details',
+      )}
       headerAction={page === 'settings' ? <SigningAccountAvatar pubkey={account} /> : undefined}
       stepKey={page ?? undefined}
-      onHeaderBack={page === 'settings' ? () => onPageChange('about') : undefined}
+      onHeaderBack={page && page !== 'about' ? () => onPageChange('about') : undefined}
       maxWidth={contentWidth.focused}
       fixedFooter={
         page === 'about' ? (
@@ -93,7 +103,7 @@ export function ExploreApplicationSheet({
                 : undefined
             }
             onAction={(action) => {
-              if (action === 'settings') onPageChange('settings');
+              if (action === 'settings') onPageChange(action);
               else if (action === 'share') schedule(() => share(entry));
               else
                 schedule(() => {
@@ -110,7 +120,14 @@ export function ExploreApplicationSheet({
         ) : undefined
       }
     >
-      {entry.release ? (
+      {page === 'shortcut' ? (
+        <ApplicationShortcutEditor
+          key={entry.address}
+          entry={entry}
+          inputRef={shortcutInput}
+          onClose={close}
+        />
+      ) : entry.release ? (
         <NappletPanel
           release={entry.release}
           page={page ?? 'about'}
@@ -175,6 +192,7 @@ export function ExploreApplicationSheet({
           entry={entry}
           account={account}
           onOpenWindow={onOpenWindow ? () => schedule(onOpenWindow) : undefined}
+          onShortcut={() => onPageChange('shortcut')}
         />
       ) : null}
     </BottomSheet>

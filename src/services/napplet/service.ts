@@ -61,6 +61,8 @@ import {
   type SigningRuleChange,
 } from './signing-permissions';
 
+export type ApplicationPanelPage = 'about' | 'settings' | 'shortcut';
+
 type State = {
   accountPubkey: string | null;
   loaded: boolean;
@@ -82,7 +84,7 @@ type State = {
   approvalClosing: boolean;
   overlayActive: boolean;
   sharing: boolean;
-  panel: { page: 'about' | 'settings'; release: NappletRelease } | null;
+  panel: { page: ApplicationPanelPage; release: NappletRelease } | null;
   configuration: {
     schema: ConfigSchema;
     values: Record<string, unknown>;
@@ -767,7 +769,7 @@ export const nappletService = {
     nappletStore.setState({ sharing: false });
     approvals.setPaused(false);
   },
-  openPanel(page: 'about' | 'settings') {
+  openPanel(page: ApplicationPanelPage) {
     const { running, panel, launching, launch, prompt, configuration } = nappletStore.getState();
     if (running) {
       nappletStore.setState({ panel: { page, release: running.release }, overlayActive: true });

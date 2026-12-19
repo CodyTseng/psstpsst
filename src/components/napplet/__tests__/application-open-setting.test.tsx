@@ -2,6 +2,8 @@ import { useToastStore } from '@/stores/toast.store';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { ApplicationOpenSetting } from '../ApplicationOpenSetting';
 import { Toggle } from '@/components/common/Toggle';
+import { ListGroup } from '@/components/common/ListGroup';
+import { platform } from '@/platform';
 import { ListRow } from '@/components/common/ListRow';
 import { getData, setData } from '@/services/napplet/repository';
 import type { ExploreEntry } from '@/services/explore/model';
@@ -22,7 +24,12 @@ jest.mock('@/components/common/AppText', () => ({
   AppText: ({ children }: { children: React.ReactNode }) => children,
 }));
 jest.mock('@/components/common/Toggle', () => ({ Toggle: () => null }));
-jest.mock('@/theme', () => ({ spacing: { sm: 8 } }));
+jest.mock('@/components/common/DirectionalChevron', () => ({ DirectionalChevron: () => null }));
+jest.mock('@/theme', () => ({
+  spacing: { lg: 16 },
+  uiDensity: { listRowHorizontalPadding: 18 },
+  useThemeColors: () => ({ textMuted: 'gray' }),
+}));
 
 const website: ExploreEntry = {
   key: 'https://example.com/page',
@@ -118,5 +125,38 @@ it.each(['napp', 'napplet'] as const)(
     });
     expect(renderer.toJSON()).toBeNull();
     expect(getData).not.toHaveBeenCalled();
+  },
+);
+
+it.each(['website', 'napp', 'napplet'] as const)(
+  'keeps the %s shortcut in one opening options group',
+  async (kind) => {
+    const onShortcut = jest.fn();
+    const tasks = platform.napplet.tasks!;
+    tasks.shortcuts = { request: jest.fn(), consume: jest.fn(), onLaunch: jest.fn() };
+    try {
+      await act(async () => {
+        renderer = create(
+          <ApplicationOpenSetting
+            entry={{ ...website, kind }}
+            account="account"
+            onShortcut={onShortcut}
+          />,
+        );
+      });
+      const group = renderer.root.findByType(ListGroup);
+      const rows = group.findAllByType(ListRow);
+      expect(rows.map((row) => row.props.title)).toEqual(
+        kind === 'website'
+          ? ['applications.default_open_in_new_window', 'applications.add_to_home']
+          : ['applications.add_to_home'],
+      );
+      if (kind !== 'website') expect(getData).not.toHaveBeenCalled();
+      rows.at(-1)!.props.onPress();
+      expect(onShortcut).toHaveBeenCalledTimes(1);
+      expect(setData).not.toHaveBeenCalled();
+    } finally {
+      delete tasks.shortcuts;
+    }
   },
 );

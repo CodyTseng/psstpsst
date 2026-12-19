@@ -199,6 +199,15 @@ internal class NappletWebView(context: Context, private val onNavigationState: (
       }
       override fun doUpdateVisitedHistory(view: WebView, value: String?, isReload: Boolean) {
         publishNavigationState()
+        // A fragment or History API change keeps the current document and its grants.
+        val previous = committedPageUrl ?: return
+        if (page?.has("url") != true || documentNavigating || document != committedDocument ||
+          value == null || value == previous || origin(value) != origin(previous)
+        ) {
+          return
+        }
+        committedPageUrl = value
+        onMessage(JSONObject(envelope("explore.history")).put("url", value).put("origin", origin(value)).toString())
       }
       override fun onPageFinished(view: WebView, value: String) {
         publishNavigationState()

@@ -10,6 +10,11 @@ export type ApplicationTaskDrawerOptions = {
 
 /** Independent Android document tasks share the trusted JS host, not page authority. */
 export interface ApplicationTasksPort {
+  shortcuts?: {
+    request(address: string, name: string, iconBase64: string | null): Promise<boolean>;
+    consume(): Promise<string | null>;
+    onLaunch(listener: () => void): () => void;
+  };
   open(id: string, title: string): Promise<void>;
   focus(id: string): Promise<void>;
   close(id: string): Promise<void>;

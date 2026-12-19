@@ -4,7 +4,7 @@ import { platform } from '@/platform';
 import { useExplore } from '@/stores/explore.store';
 import { useNapplets } from '@/stores/napplet.store';
 import { exploreService } from '@/services/explore/service';
-import { nappletService } from '@/services/napplet/service';
+import { nappletService, type ApplicationPanelPage } from '@/services/napplet/service';
 import { applicationPresentation, fromNapplet } from '@/services/explore/model';
 import { ApplicationRuntimePage } from '@/components/napplet/ApplicationRuntimePage';
 import { ExploreApplicationSheet } from '@/components/napplet/ExploreApplicationSheet';
@@ -14,7 +14,7 @@ export default function ApplicationWindowScreen() {
   const explore = useExplore(),
     napplet = useNapplets(),
     focused = useIsFocused();
-  const [panel, setPanel] = useState<'about' | 'settings' | null>(null);
+  const [panel, setPanel] = useState<ApplicationPanelPage | null>(null);
   const release = napplet.running?.release ?? napplet.launch?.release;
   const app = release ?? explore.entry;
   const containerId = napplet.running?.containerId ?? explore.containerId;

@@ -7,6 +7,12 @@ import type {
 
 type NativeTasks = {
   supportsApplicationTasks?(): boolean;
+  requestApplicationShortcutAsync?(
+    address: string,
+    name: string,
+    image: string | null,
+  ): Promise<boolean>;
+  consumeApplicationShortcutAsync?(): Promise<string | null>;
   activeTask(): string | null;
   openTaskAsync(id: string, title: string): Promise<void>;
   focusTaskAsync(id: string): Promise<void>;
@@ -31,6 +37,18 @@ if (native?.supportsApplicationTasks?.())
 export const applicationTasksAdapter: ApplicationTasksPort | undefined =
   native?.supportsApplicationTasks?.()
     ? {
+        shortcuts:
+          native.requestApplicationShortcutAsync && native.consumeApplicationShortcutAsync
+            ? {
+                request: (address, name, image) =>
+                  native.requestApplicationShortcutAsync!(address, name, image),
+                consume: () => native.consumeApplicationShortcutAsync!(),
+                onLaunch(listener) {
+                  const subscription = native.addListener('onApplicationShortcut', listener);
+                  return () => subscription.remove();
+                },
+              }
+            : undefined,
         open: (id, title) => native.openTaskAsync(id, title),
         focus: (id) => native.focusTaskAsync(id),
         close: (id) => native.closeTaskAsync(id),

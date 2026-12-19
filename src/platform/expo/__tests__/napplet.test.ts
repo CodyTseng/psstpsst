@@ -96,6 +96,19 @@ it('keeps Explore hidden until its document reports its first frame', async () =
       JSON.stringify({ type: 'explore.request', raw: JSON.stringify({ method: 'ready' }) }),
     );
     expect(nativeSurface.get(id)?.ready).toBe(true);
+    const listener = jest.fn();
+    const stop = nappletAdapter.addMessageListener(listener);
+    try {
+      const next = JSON.stringify({
+        type: 'explore.request',
+        document: 'next',
+        raw: JSON.stringify({ method: 'ready' }),
+      });
+      nativeSurface.message(id, next);
+      expect(listener).toHaveBeenCalledWith(id, next);
+    } finally {
+      stop();
+    }
     await nappletAdapter.close(id);
   } finally {
     mockExploreAvailable = false;

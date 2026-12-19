@@ -22,7 +22,12 @@ export type ExploreBootstrap = {
 };
 /** Origin and document are attached by the platform, never by page JavaScript. */
 export type ExploreMessage = {
-  type: 'explore.request' | 'explore.navigation' | 'explore.error' | 'explore.browser';
+  type:
+    | 'explore.request'
+    | 'explore.navigation'
+    | 'explore.history'
+    | 'explore.error'
+    | 'explore.browser';
   phase?: 'start' | 'commit' | 'resume';
   previousDocument?: string;
   policyDocument?: string;

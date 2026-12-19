@@ -63,6 +63,11 @@ export const applicationTaskStore = createStore(() => ({
 }));
 const sessions = new Map<string, Session>();
 let subscribed = false;
+function clearPresenceIfUnused(account: string, sourceId: string) {
+  for (const session of sessions.values())
+    if (session.account === account && session.sourceId === sourceId) return;
+  applicationPresence.set(account, sourceId, false);
+}
 function rememberAlias(session: Session, alias: string) {
   session.aliases.delete(alias);
   session.aliases.add(alias);
@@ -108,7 +113,10 @@ export const applicationTasks = {
         try {
           await session.opened;
           if (isCurrent?.() === false) return false;
-          if (sessions.get(id) !== session)
+          if (
+            sessions.get(id) !== session ||
+            (entry.kind === 'website' && session.sourceId !== sourceId)
+          )
             return this.open(entry, account, reviewed, delivery, isCurrent);
           await tasks.focus(id);
           if (delivery) {
@@ -434,10 +442,18 @@ export const applicationTasks = {
               else void this.close(id).catch(() => {});
             },
             navigated: (address) => {
-              if (isCurrent())
-                patch(id, {
-                  entry: { ...entry, key: address, address, title: new URL(address).host },
-                });
+              if (!isCurrent() || entry.kind !== 'website') return;
+              const page = websiteEntry(address);
+              // A shortcut targets the current URL, never a URL this window has left.
+              if (session.sourceId !== page.address) {
+                const previous = session.sourceId;
+                session.sourceId = page.address;
+                clearPresenceIfUnused(account, previous);
+                applicationPresence.set(account, page.address, true);
+              }
+              patch(id, {
+                entry: { ...entry, key: page.key, address: page.address, title: page.title },
+              });
             },
           },
         );
@@ -541,7 +557,7 @@ export const applicationTasks = {
   async close(id: string, native = true) {
     const session = sessions.get(id);
     sessions.delete(id);
-    if (session) applicationPresence.set(session.account, session.sourceId, false);
+    if (session) clearPresenceIfUnused(session.account, session.sourceId);
     session?.life.abort();
     try {
       if (session?.runtime instanceof ExploreRuntime) await session.runtime.stop();

@@ -1,5 +1,9 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { ExploreApplicationSheet } from '../ExploreApplicationSheet';
+import { ApplicationShortcutEditor } from '../ApplicationShortcutEditor';
+import { AppInput } from '@/components/common/AppInput';
+import { AppButton } from '@/components/common/AppButton';
+import type { TextInput } from 'react-native';
 import { platform } from '@/platform';
 import { showToast } from '@/stores/toast.store';
 import { BottomSheet } from '@/components/common/BottomSheet';
@@ -9,7 +13,10 @@ import { ApplicationOpenSetting } from '../ApplicationOpenSetting';
 import { ApplicationPanel } from '../ApplicationPanel';
 
 jest.mock('@/platform', () => ({
-  platform: { urlOpener: { openExternalUrl: jest.fn(async () => true) } },
+  platform: {
+    napplet: { tasks: { shortcuts: { request: jest.fn() } } },
+    urlOpener: { openExternalUrl: jest.fn(async () => true) },
+  },
 }));
 jest.mock('@/hooks/use-open-publisher', () => ({ useOpenPublisher: () => jest.fn() }));
 jest.mock('@/hooks/use-explore-share', () => ({ useExploreShare: () => jest.fn() }));
@@ -24,13 +31,19 @@ jest.mock('@/services/explore/service', () => ({
 jest.mock('@/stores/toast.store', () => ({ showToast: jest.fn() }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 jest.mock('@/components/common/BottomSheet', () => ({ BottomSheet: () => null }));
+jest.mock('@/components/common/AppInput', () => ({ AppInput: () => null }));
+jest.mock('@/components/common/AppButton', () => ({ AppButton: () => null }));
+jest.mock('../ApplicationIcon', () => ({ ApplicationIcon: () => null }));
 jest.mock('../NappletPanel', () => ({ NappletPanelActions: () => null }));
 jest.mock('../SigningRequestDetails', () => ({ SigningAccountAvatar: () => null }));
 jest.mock('../ApplicationPanel', () => ({ ApplicationPanel: () => null }));
 jest.mock('../ApplicationOpenSetting', () => ({ ApplicationOpenSetting: () => null }));
 jest.mock('../ApplicationSettings', () => ({ ApplicationSettings: () => null }));
 jest.mock('../ApplicationAccessControls', () => ({ ApplicationAccessControls: () => null }));
-jest.mock('@/theme', () => ({ spacing: { lg: 16 }, contentWidth: { focused: 600 } }));
+jest.mock('@/theme', () => ({
+  spacing: { lg: 16 },
+  contentWidth: { focused: 600 },
+}));
 
 const website: ExploreEntry = {
   key: 'https://example.com/current?page=2',
@@ -205,3 +218,38 @@ it.each(['unavailable', 'failure'] as const)(
     act(() => renderer.unmount());
   },
 );
+
+it('defaults to the title, rejects blank names and retries if the launcher cannot pin', async () => {
+  let renderer!: ReactTestRenderer;
+  const request = jest.mocked(platform.napplet.tasks!.shortcuts!.request);
+  request.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  const onClose = jest.fn();
+  act(() => {
+    renderer = create(
+      <ApplicationShortcutEditor
+        entry={website}
+        inputRef={{ current: {} as TextInput }}
+        onClose={onClose}
+      />,
+    );
+  });
+  const input = renderer.root.findByType(AppInput);
+  const save = renderer.root.findByType(AppButton);
+  expect(input.props.value).toBe(website.title);
+  act(() => {
+    input.props.onChangeText('   ');
+  });
+  expect(save.props.disabled).toBe(true);
+  await act(async () => input.props.onSubmitEditing());
+  expect(request).not.toHaveBeenCalled();
+  act(() => {
+    input.props.onChangeText('  My site  ');
+  });
+  await act(async () => save.props.onPress());
+  expect(request).toHaveBeenCalledWith(website.address, 'My site', null);
+  expect(input.props.error).toBe('applications.shortcut_unavailable');
+  expect(onClose).not.toHaveBeenCalled();
+  await act(async () => input.props.onSubmitEditing());
+  expect(onClose).toHaveBeenCalledTimes(1);
+  act(() => renderer.unmount());
+});

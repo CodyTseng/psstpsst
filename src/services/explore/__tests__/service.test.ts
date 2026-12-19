@@ -1887,3 +1887,22 @@ it('keeps a root task open for header Back while system Back still closes it', a
   expect(platform.napplet.tasks!.close).toHaveBeenCalledWith(id);
   expect(applicationTaskStore.getState().sessions.has(id)).toBe(false);
 });
+
+it.each(['https://other.example/', 'https://site.example/path?page=2#tab'])(
+  'reuses the current website address after navigation to %s and reopens the original shortcut separately',
+  async (address) => {
+    await applicationTasks.open(website, 'account');
+    const id = [...applicationTaskStore.getState().sessions.keys()][0];
+    await applicationTasks.start(id);
+    jest.mocked(ExploreRuntime).mock.calls.at(-1)![2].navigated?.(address);
+    const current = applicationTaskStore.getState().sessions.get(id)!.entry;
+    expect(current.address).toBe(address);
+    await applicationTasks.open(current, 'account');
+    expect(platform.napplet.tasks!.focus).toHaveBeenCalledWith(id);
+    await applicationTasks.open(website, 'account');
+    expect(platform.napplet.tasks!.open).toHaveBeenCalledTimes(2);
+    expect(platform.napplet.tasks!.focus).toHaveBeenCalledTimes(1);
+    expect(applicationTaskStore.getState().sessions.get(id)?.entry.address).toBe(address);
+    await expect(applicationTasks.restart(id, current)).resolves.toBeUndefined();
+  },
+);

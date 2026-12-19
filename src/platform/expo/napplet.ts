@@ -90,12 +90,11 @@ export const nativeSurface = {
         /* Presentation hints never affect application protocol handling. */
       }
     if (raw === NAPPLET_FRAME_READY_MESSAGE || exploreReady) {
+      // Reveal the surface once, but forward the ready request for each new page.
       if (!surface.ready) {
         surfaces.set(id, { ...surface, ready: true });
         updates.forEach((fn) => fn());
-        for (const listener of messages) listener(id, raw);
-      }
-      return;
+      } else if (!exploreReady) return;
     }
     for (const listener of messages) listener(id, raw);
   },

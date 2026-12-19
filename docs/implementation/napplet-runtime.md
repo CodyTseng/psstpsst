@@ -39,6 +39,16 @@ non-exported tasks, with only the foreground task presenting shared approvals.
 Task intents carry opaque in-memory IDs and cannot restore authority after
 process death.
 
+Android home screen shortcuts store the application address or full website URL
+with a user-editable label and icon. The launcher handles pin confirmation.
+The main activity accepts a shortcut ID and looks up its target in Android's
+pinned shortcuts for this package. After unlock and account startup, the root
+hands the target to the usual task flow before mounting the inbox. A warm
+launch preserves the existing navigation stack. A shortcut grants no permissions
+and does not switch accounts or change favorites. Android tracks fragment and
+History API changes within the active document and reuses a website window only
+when its current URL matches the shortcut.
+
 A trusted wrapper signals readiness after the app document loads and crosses a
 paint boundary. Mobile can keep the surface hidden until that signal.
 Electron must first give its WebContentsView visible bounds because a hidden

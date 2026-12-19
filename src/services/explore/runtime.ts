@@ -240,9 +240,13 @@ export class ExploreRuntime {
         return;
       }
       if (
-        !['explore.navigation', 'explore.request', 'explore.error', 'explore.browser'].includes(
-          message.type,
-        ) ||
+        ![
+          'explore.navigation',
+          'explore.history',
+          'explore.request',
+          'explore.error',
+          'explore.browser',
+        ].includes(message.type) ||
         typeof message.document !== 'string' ||
         typeof message.origin !== 'string'
       )
@@ -300,6 +304,19 @@ export class ExploreRuntime {
           message.origin !== this.origin)
       )
         return;
+      if (message.type === 'explore.history') {
+        if (this.entry.kind !== 'website' || !message.url) return;
+        let address: string;
+        try {
+          address = websiteAddress(message.url);
+        } catch {
+          return;
+        }
+        if (new URL(address).origin !== this.origin || address === this.url) return;
+        this.url = address;
+        this.options.navigated?.(address);
+        return;
+      }
       if (message.type === 'explore.browser' && message.browser) {
         const request = message.browser,
           document = message.document,

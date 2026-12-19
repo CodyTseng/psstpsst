@@ -34,6 +34,7 @@ private object LocalRelayEvents {
 
 class ExpoNappletModule : Module() {
   private val relayListener: (String) -> Unit = { message -> sendEvent("onLocalRelayEvent", mapOf("message" to message)) }
+  private val shortcuts = ApplicationShortcuts()
   private var websiteNotification = 0
   private val views = mutableMapOf<String, WeakReference<NappletView>>()
   private val executor = Executors.newFixedThreadPool(4)
@@ -167,15 +168,26 @@ class ExpoNappletModule : Module() {
         temporary.delete()
       }
     }
-    Events("onTaskActive", "onTaskClosed", "onTaskDrawerChange", "onLocalRelayEvent", "onResourceProgress")
+    Events("onApplicationShortcut", "onTaskActive", "onTaskClosed", "onTaskDrawerChange", "onLocalRelayEvent", "onResourceProgress")
     AsyncFunction("broadcastLocalRelayEventAsync") { message: String -> LocalRelayEvents.publish(message) }
     OnActivityResult { _, result -> BrowserPickers.result(result.requestCode, result.resultCode, result.data) }
     OnCreate {
       ApplicationTasks.emit = { event, payload -> sendEvent(event, payload) }
       LocalRelayEvents.listeners.add(relayListener)
     }
+    OnNewIntent { intent ->
+      if (shortcuts.receive(intent)) sendEvent("onApplicationShortcut", emptyMap<String, Any>())
+    }
     OnActivityEntersForeground {
+      if (shortcuts.receive(appContext.currentActivity?.intent)) sendEvent("onApplicationShortcut", emptyMap<String, Any>())
       ApplicationTasks.foreground((appContext.currentActivity as? ApplicationTaskActivity)?.applicationTaskId)
+    }
+    AsyncFunction("requestApplicationShortcutAsync") { address: String, name: String, image: String? ->
+      shortcuts.request(appContext.reactContext ?: error("context-unavailable"), address, name, image)
+    }
+    AsyncFunction("consumeApplicationShortcutAsync") {
+      shortcuts.receive(appContext.currentActivity?.intent)
+      shortcuts.consume(appContext.reactContext ?: error("context-unavailable"))
     }
     Function("supportsApplicationTasks") { true }
     Function("activeTask") { ApplicationTasks.active }

@@ -7,6 +7,7 @@ import { isPrimaryPaneResetAction } from '@/components/navigation/responsive-sta
 import { NappletSurface } from '@/platform/napplet-surface';
 import { exploreService } from '@/services/explore/service';
 import { useExplore } from '@/stores/explore.store';
+import type { ApplicationPanelPage } from '@/services/napplet/service';
 import { useNapplets } from '@/stores/napplet.store';
 import { ApplicationRuntimePage } from '@/components/napplet/ApplicationRuntimePage';
 import { applicationPresentation } from '@/services/explore/model';
@@ -19,7 +20,7 @@ export default function ExploreRunScreen() {
   const { t } = useTranslation();
   const openingWindow = useRef(false);
   const [windowPending, setWindowPending] = useState(false);
-  const [panel, setPanel] = useState<'about' | 'settings' | null>(null);
+  const [panel, setPanel] = useState<ApplicationPanelPage | null>(null);
   const state = useExplore();
   const focused = useIsFocused();
   const { runId } = useLocalSearchParams<{
