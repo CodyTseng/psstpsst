@@ -15,6 +15,7 @@ type NativeTasks = {
   consumeApplicationShortcutAsync?(): Promise<string | null>;
   activeTask(): string | null;
   openTaskAsync(id: string, title: string): Promise<void>;
+  setTaskTitleAsync?(id: string, title: string): Promise<void>;
   focusTaskAsync(id: string): Promise<void>;
   closeTaskAsync(id: string): Promise<void>;
   showTaskHostAsync(): Promise<void>;
@@ -50,6 +51,7 @@ export const applicationTasksAdapter: ApplicationTasksPort | undefined =
               }
             : undefined,
         open: (id, title) => native.openTaskAsync(id, title),
+        setTitle: (id, title) => native.setTaskTitleAsync?.(id, title) ?? Promise.resolve(),
         focus: (id) => native.focusTaskAsync(id),
         close: (id) => native.closeTaskAsync(id),
         showHost: () => native.showTaskHostAsync(),

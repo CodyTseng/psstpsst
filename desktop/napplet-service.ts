@@ -651,6 +651,18 @@ export function registerNappletHandlers(
         }),
       );
     });
+    view.webContents.on('did-navigate-in-page', (_event, target, main) => {
+      const committed = entry.committed;
+      if (!page.url || !main || entry.navigating || !committed || committed.url === target) return;
+      const origin = new URL(target).origin;
+      if (origin !== new URL(committed.url).origin) return;
+      committed.url = target;
+      owner.webContents.send(
+        IPC.nappletMessage,
+        id,
+        JSON.stringify({ type: 'explore.history', document: entry.document, origin, url: target }),
+      );
+    });
     view.webContents.on('did-frame-navigate', (_event, target, _code, _status, main) => {
       if (!main) return;
       entry.navigating = false;

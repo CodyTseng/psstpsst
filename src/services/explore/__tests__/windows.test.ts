@@ -2,6 +2,7 @@ import { naddrEncode, neventEncode } from 'nostr-tools/nip19';
 import { platform } from '@/platform';
 import { canReceiveForAccount } from '@/services/account/account-receive-guard';
 import { resolveFavoriteMetadata } from '../favorite-metadata';
+import { websiteEntry } from '../model';
 import { applicationEntryFromAddress } from '../application-address';
 import { openApplicationWindow, readApplicationWindowLaunch } from '../windows';
 
@@ -63,6 +64,15 @@ it.each([35130, 35128, 35129, 5129])(
     );
   },
 );
+
+it('passes the live website title to the new window before the web view loads', async () => {
+  const page = websiteEntry('https://site.example/one', 'Current article');
+  await openApplicationWindow(page, accountPubkey);
+  jest
+    .mocked(platform.napplet.windows!.launch)
+    .mockResolvedValueOnce(jest.mocked(platform.napplet.windows!.open).mock.calls[0][0]);
+  expect((await readApplicationWindowLaunch()).entry).toEqual(page);
+});
 
 it('preserves website launch handling', async () => {
   const address = 'https://site.example/path';

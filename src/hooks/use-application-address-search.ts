@@ -28,8 +28,8 @@ export function useApplicationAddressSearch(
   const localEntries = useMemo(
     () => [
       ...entries,
-      ...(cache.account === account ? cache.entries : []),
       ...(saved.account === account ? saved.entries : []),
+      ...(cache.account === account ? cache.entries : []),
     ],
     [entries, cache, account, saved.account, saved.entries],
   );

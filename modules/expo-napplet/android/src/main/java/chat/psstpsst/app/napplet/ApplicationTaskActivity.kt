@@ -87,8 +87,14 @@ class ApplicationTaskActivity : ReactActivity() {
     super.onCreate(null)
     installApplicationBackGesture(this)
     ApplicationTasks.activities[applicationTaskId] = WeakReference(this)
-    @Suppress("DEPRECATION")
-    setTaskDescription(ActivityManager.TaskDescription(intent.getStringExtra("taskTitle") ?: "PsstPsst"))
+    updateTaskTitle(intent.getStringExtra("taskTitle") ?: "PsstPsst")
+  }
+
+  @Suppress("DEPRECATION")
+  fun updateTaskTitle(title: String) {
+    require(title.length <= 200)
+    intent.putExtra("taskTitle", title)
+    setTaskDescription(ActivityManager.TaskDescription(title))
   }
   override fun onResume() {
     super.onResume()

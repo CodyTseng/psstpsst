@@ -6,10 +6,12 @@ import { parseApplicationAddressQuery } from './address-query';
 export const SEARCH_HISTORY_LIMIT = 200;
 export const SEARCH_SUGGESTION_LIMIT = 5;
 
+export type VisitedWebsite = { address: string; title: string };
+
 /** Suggestions derive only from committed website visits, never address lookups. */
-export async function readSearchHistory(account: string): Promise<string[]> {
-  const rows = await db
-    .select({ address: exploreEntries.address })
+export async function readSearchHistory(account: string): Promise<VisitedWebsite[]> {
+  return db
+    .select({ address: exploreEntries.address, title: exploreEntries.title })
     .from(exploreHistory)
     .innerJoin(
       exploreEntries,
@@ -21,11 +23,13 @@ export async function readSearchHistory(account: string): Promise<string[]> {
     .where(and(eq(exploreHistory.accountPubkey, account), eq(exploreEntries.kind, 'website')))
     .orderBy(desc(exploreHistory.lastUsedAt), asc(exploreHistory.sourceId))
     .limit(SEARCH_HISTORY_LIMIT);
-  return rows.map((row) => row.address);
 }
 
-/** Match host/path fragments without a scheme, excluding the complete current URL. */
-export function matchSearchHistory(addresses: readonly string[], value: string): string[] {
+/** Match a title or host/path fragments without a scheme, excluding the complete current URL. */
+export function matchSearchHistory(
+  pages: readonly VisitedWebsite[],
+  value: string,
+): VisitedWebsite[] {
   const input = value.trim();
   if (!input) return [];
   const parsed = parseApplicationAddressQuery(input);
@@ -35,17 +39,18 @@ export function matchSearchHistory(addresses: readonly string[], value: string):
     .replace(/^www\./i, '')
     .toLowerCase();
   if (!term) return [];
-  const matches: string[] = [];
-  for (const address of addresses) {
+  const matches: VisitedWebsite[] = [];
+  for (const page of pages) {
+    if (page.address === exact) continue;
     if (
-      address !== exact &&
-      address
+      page.title.toLowerCase().includes(term) ||
+      page.address
         .replace(/^https?:\/\//i, '')
         .replace(/^www\./i, '')
         .toLowerCase()
         .includes(term)
     )
-      matches.push(address);
+      matches.push(page);
     if (matches.length === SEARCH_SUGGESTION_LIMIT) break;
   }
   return matches;

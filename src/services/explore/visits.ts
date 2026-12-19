@@ -1,6 +1,6 @@
-type Visit = { accountPubkey: string; key: string };
+type Visit = { accountPubkey: string; key: string; websiteTitle?: string };
 const listeners = new Set<(visit: Visit) => void>();
-/** Only committed visits are broadcast to other application hosts. */
+/** A websiteTitle signals a committed rename without a new visit. */
 export function notifyExploreVisit(visit: Visit) {
   for (const listener of listeners) listener(visit);
 }

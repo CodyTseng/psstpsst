@@ -637,6 +637,14 @@ final class NappletView: ExpoView, WKNavigationDelegate, WKUIDelegate, WKDownloa
     historyObservers = [
       web.observe(\.canGoBack, options: [.initial, .new], changeHandler: update),
       web.observe(\.canGoForward, options: [.initial, .new], changeHandler: update),
+      web.observe(\.url, options: [.new]) { [weak self] view, _ in
+        guard let self, self.pageRemote, view === self.web, !self.documentNavigating,
+          self.committedDocument == self.document, let previous = self.committedURL,
+          let next = view.url, next != previous, self.origin(next) == self.origin(previous)
+        else { return }
+        self.committedURL = next
+        self.emit("explore.history", sourceURL: next)
+      },
     ]
   }
   private let proxy = MessageProxy()

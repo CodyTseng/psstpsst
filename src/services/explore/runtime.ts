@@ -23,7 +23,8 @@ import {
   recordArtifactVersion,
   type ArtifactProgress,
 } from '@/services/napplet/artifacts';
-import { applicationPresentation, websiteAddress, type ExploreEntry } from './model';
+import { truncateTitle } from '@/lib/page-title';
+import { applicationPresentation, websiteAddress, websiteEntry, type ExploreEntry } from './model';
 import type { RuntimePrompt } from '@/services/napplet/runtime';
 import { localRelay } from '@/services/local-relay';
 import { ExploreStreams } from './streams';
@@ -57,6 +58,8 @@ export class ExploreRuntime {
   private permissions?: SigningPermissions;
   private document = '';
   private documentActive = false;
+  private pageTitle?: string;
+  private pageReady = false;
   private suspendedDocument?: { document: string; origin: string; url: string; nonce: string };
   private origin = '';
   private url = '';
@@ -85,7 +88,7 @@ export class ExploreRuntime {
       confirm: (prompt: RuntimePrompt, signal: AbortSignal) => Promise<string | false>;
       close: () => void;
       link: (url: string) => void;
-      navigated?: (url: string) => void;
+      navigated?: (page: ExploreEntry, titleOnly?: boolean) => void;
       configure?: (
         schema: ConfigSchema,
         values: Record<string, unknown>,
@@ -314,7 +317,7 @@ export class ExploreRuntime {
         }
         if (new URL(address).origin !== this.origin || address === this.url) return;
         this.url = address;
-        this.options.navigated?.(address);
+        this.options.navigated?.(this.currentWebsite());
         return;
       }
       if (message.type === 'explore.browser' && message.browser) {
@@ -389,6 +392,11 @@ export class ExploreRuntime {
     }
     return this.containerId;
   }
+  private currentWebsite() {
+    // Ready can precede the observer. Only an explicit empty title clears a saved name.
+    const cached = this.url === this.entry.address ? this.entry.title : undefined;
+    return websiteEntry(this.url, this.pageTitle ?? cached);
+  }
   private enterDocument(message: ExploreMessage) {
     this.capabilitiesClosed = Promise.all([
       this.capabilitiesClosed,
@@ -410,6 +418,8 @@ export class ExploreRuntime {
     this.document = message.document;
     this.origin = message.origin;
     this.url = message.url ?? message.origin;
+    this.pageTitle = undefined;
+    this.pageReady = message.phase === 'resume';
     const sourceId = this.entry.kind === 'website' ? this.origin : this.entry.key;
     if (this.entry.kind === 'website' && !/^https:\/\//.test(sourceId)) {
       this.permissions = undefined;
@@ -471,6 +481,17 @@ export class ExploreRuntime {
     };
     try {
       const request = JSON.parse(message.raw ?? '');
+      if (request.type === 'psst.title') {
+        if (this.entry.kind !== 'website' || typeof request.title !== 'string') return;
+        current();
+        const title = truncateTitle(request.title, 256)
+          .replace(/[\s\p{Cc}]+/gu, ' ')
+          .trim();
+        if (title === this.pageTitle) return;
+        this.pageTitle = title;
+        if (this.pageReady) this.options.navigated?.(this.currentWebsite(), true);
+        return;
+      }
       if (
         typeof request.nonce !== 'string' ||
         typeof request.id !== 'string' ||
@@ -534,18 +555,7 @@ export class ExploreRuntime {
           : applicationPresentation(this.entry),
       open: async (address) => {
         if (!this.options.launch) throw new Error('window-unavailable');
-        const url = websiteAddress(address);
-        await this.options.launch({
-          key: url,
-          address: url,
-          title: new URL(url).host,
-          description: '',
-          kind: 'website',
-          servers: [],
-          required: [],
-          desktopPosition: null,
-          lastUsedAt: null,
-        });
+        await this.options.launch(websiteEntry(address));
       },
     });
   }
@@ -603,7 +613,10 @@ export class ExploreRuntime {
     if (method === 'ready') {
       this.presented = true;
       this.options.presented?.();
-      if (this.entry.kind === 'website') this.options.navigated?.(this.url);
+      if (this.entry.kind === 'website') {
+        this.pageReady = true;
+        this.options.navigated?.(this.currentWebsite());
+      }
       return true;
     }
     if (method === 'log') {

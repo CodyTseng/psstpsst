@@ -16,6 +16,7 @@ export interface ApplicationTasksPort {
     onLaunch(listener: () => void): () => void;
   };
   open(id: string, title: string): Promise<void>;
+  setTitle?(id: string, title: string): Promise<void>;
   focus(id: string): Promise<void>;
   close(id: string): Promise<void>;
   showHost(): Promise<void>;

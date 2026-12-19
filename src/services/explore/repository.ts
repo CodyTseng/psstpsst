@@ -260,8 +260,7 @@ export async function readEntries(account: string, sourceId?: string): Promise<E
           .update(entries)
           .set({ manifest: null })
           .where(and(eq(entries.accountPubkey, account), eq(entries.sourceId, entry.sourceId)));
-      } else if (entry.kind === 'website')
-        app = { ...websiteEntry(entry.address), title: entry.title };
+      } else if (entry.kind === 'website') app = websiteEntry(entry.address, entry.title);
       else if (!app)
         app = {
           ...parseFavoriteReference(

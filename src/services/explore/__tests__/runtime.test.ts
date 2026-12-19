@@ -1294,6 +1294,93 @@ it('keeps the container alive without forward history and rejects navigation aft
   await expect(runtime.goForward()).rejects.toThrow();
 });
 
+it('keeps the cached title through ready until the same URL reports its actual title', () => {
+  receive(
+    'container',
+    JSON.stringify({
+      type: 'explore.navigation',
+      phase: 'commit',
+      document: 'cached',
+      origin: 'https://site.example',
+      url: entry.address,
+    }),
+  );
+  const send = (message: object) =>
+    receive(
+      'container',
+      JSON.stringify({
+        type: 'explore.request',
+        document: 'cached',
+        origin: 'https://site.example',
+        raw: JSON.stringify(message),
+      }),
+    );
+  send({ id: 'ready', nonce: 'test-document', method: 'ready', args: [] });
+  expect(navigated).toHaveBeenLastCalledWith(expect.objectContaining({ title: entry.title }));
+  send({ type: 'psst.title', title: 'New name' });
+  expect(navigated).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'New name' }), true);
+  send({ type: 'psst.title', title: '' });
+  expect(navigated).toHaveBeenLastCalledWith(
+    expect.objectContaining({ title: 'site.example' }),
+    true,
+  );
+});
+
+it('shares the current document title across navigation, ignores stale titles and falls back to the host', () => {
+  const send = (message: object, document = 'one') =>
+    receive(
+      'container',
+      JSON.stringify({
+        type: 'explore.request',
+        document,
+        origin: 'https://site.example',
+        raw: JSON.stringify(message),
+      }),
+    );
+  const title = (value: string, document?: string) =>
+    send({ type: 'psst.title', title: value }, document);
+  const ready = { id: 'ready', nonce: 'test-document', method: 'ready', args: [] };
+  title('  First   article ');
+  send(ready);
+  expect(navigated).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'First article' }));
+  title('Stale', 'old');
+  expect(navigated).toHaveBeenCalledTimes(1);
+  title('Updated');
+  expect(navigated).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Updated' }), true);
+  receive(
+    'container',
+    JSON.stringify({
+      type: 'explore.history',
+      document: 'one',
+      origin: 'https://site.example',
+      url: 'https://site.example/article#top',
+    }),
+  );
+  expect(navigated).toHaveBeenLastCalledWith(
+    expect.objectContaining({ title: 'Updated', address: 'https://site.example/article#top' }),
+  );
+  title(' ');
+  expect(navigated).toHaveBeenLastCalledWith(
+    expect.objectContaining({ title: 'site.example' }),
+    true,
+  );
+  title('Old title');
+  receive(
+    'container',
+    JSON.stringify({
+      type: 'explore.navigation',
+      phase: 'commit',
+      document: 'two',
+      origin: 'https://site.example',
+      url: 'https://site.example/next',
+    }),
+  );
+  send(ready, 'two');
+  expect(navigated).toHaveBeenLastCalledWith(
+    expect.objectContaining({ title: 'site.example', address: 'https://site.example/next' }),
+  );
+});
+
 it('tracks same-document website history only for the active document and origin', () => {
   const history = (url: string, document = 'one') =>
     receive(
@@ -1303,5 +1390,7 @@ it('tracks same-document website history only for the active document and origin
   history('https://site.example/old', 'previous');
   history('https://other.example/');
   history('https://site.example/path?page=two#tab');
-  expect(navigated.mock.calls).toEqual([['https://site.example/path?page=two#tab']]);
+  expect(navigated.mock.calls).toEqual([
+    [expect.objectContaining({ address: 'https://site.example/path?page=two#tab' })],
+  ]);
 });

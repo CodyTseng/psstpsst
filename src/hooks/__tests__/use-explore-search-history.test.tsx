@@ -20,6 +20,7 @@ jest.mock('@/services/explore/search-history', () => ({
   ...jest.requireActual('@/services/explore/search-history'),
   readSearchHistory: jest.fn(async () => []),
 }));
+const page = (address: string) => ({ address, title: 'Article' });
 let current: ReturnType<typeof useExploreSearchHistory>;
 let renderer: ReactTestRenderer;
 function Probe({
@@ -50,7 +51,7 @@ afterEach(() => {
 it('reads once per activation and matches keystrokes in memory, hiding empty and exact input', async () => {
   jest
     .mocked(readSearchHistory)
-    .mockResolvedValue(['https://example.com/Notes', 'https://other.com/']);
+    .mockResolvedValue(['https://example.com/Notes', 'https://other.com/'].map(page));
   await act(async () => {
     renderer = create(<Probe active={false} />);
   });
@@ -62,7 +63,7 @@ it('reads once per activation and matches keystrokes in memory, hiding empty and
   await act(async () => {
     renderer.update(<Probe query="EXAMPLE.COM/no" />);
   });
-  expect(current.suggestions).toEqual(['https://example.com/Notes']);
+  expect(current.suggestions).toEqual(['https://example.com/Notes'].map(page));
   for (const query of ['   ', 'https://example.com/Notes']) {
     await act(async () => {
       renderer.update(<Probe query={query} />);
@@ -73,7 +74,7 @@ it('reads once per activation and matches keystrokes in memory, hiding empty and
 });
 
 it('refreshes committed visits and removals while discarding stale pending reads', async () => {
-  let finish!: (addresses: string[]) => void;
+  let finish!: (pages: Awaited<ReturnType<typeof readSearchHistory>>) => void;
   jest
     .mocked(readSearchHistory)
     .mockReturnValueOnce(
@@ -81,7 +82,7 @@ it('refreshes committed visits and removals while discarding stale pending reads
         finish = resolve;
       }),
     )
-    .mockResolvedValueOnce(['https://opened.example/']);
+    .mockResolvedValueOnce(['https://opened.example/'].map(page));
   await act(async () => {
     renderer = create(<Probe query="example" />);
   });
@@ -95,9 +96,9 @@ it('refreshes committed visits and removals while discarding stale pending reads
     await jest.advanceTimersByTimeAsync(40);
   });
   await act(async () => {
-    finish(['https://stale.example/']);
+    finish(['https://stale.example/'].map(page));
   });
-  expect(current.suggestions).toEqual(['https://opened.example/']);
+  expect(current.suggestions).toEqual(['https://opened.example/'].map(page));
   jest.mocked(readSearchHistory).mockResolvedValueOnce([]);
   await act(async () => {
     mockDatabaseListener({ tableName: 'explore_history' });
@@ -107,7 +108,7 @@ it('refreshes committed visits and removals while discarding stale pending reads
 });
 
 it('hides the previous account history and discards late reads after switching', async () => {
-  let finish!: (addresses: string[]) => void;
+  let finish!: (pages: Awaited<ReturnType<typeof readSearchHistory>>) => void;
   jest
     .mocked(readSearchHistory)
     .mockReturnValueOnce(
@@ -115,7 +116,7 @@ it('hides the previous account history and discards late reads after switching',
         finish = resolve;
       }),
     )
-    .mockResolvedValueOnce(['https://other.example/']);
+    .mockResolvedValueOnce(['https://other.example/'].map(page));
   await act(async () => {
     renderer = create(<Probe query="example" />);
   });
@@ -123,9 +124,9 @@ it('hides the previous account history and discards late reads after switching',
     renderer.update(<Probe account="other" query="example" />);
   });
   await act(async () => {
-    finish(['https://private.example/']);
+    finish(['https://private.example/'].map(page));
   });
-  expect(current.suggestions).toEqual(['https://other.example/']);
+  expect(current.suggestions).toEqual(['https://other.example/'].map(page));
   await act(async () => {
     renderer.update(<Probe account="other" active={false} />);
   });

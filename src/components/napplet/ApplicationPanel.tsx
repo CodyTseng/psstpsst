@@ -22,7 +22,7 @@ export function ApplicationPanel({
         <ApplicationInfo release={application} onPublisher={onPublisher} />
       ) : (
         <>
-          <ApplicationIdentity release={application} compact />
+          <ApplicationIdentity release={application} subtitle={application.origin} compact />
           {settings}
         </>
       )}

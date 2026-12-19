@@ -3,6 +3,7 @@ import { finalizeEvent, generateSecretKey, getPublicKey } from 'nostr-tools';
 import { parseFavoriteReference } from '../favorites-protocol';
 import { resolveFavoriteMetadata } from '../favorite-metadata';
 import { cacheFavoriteMetadata, readEntries } from '../repository';
+import { readWebsiteTitle } from '../website-titles';
 import { subscribeFavoritesChanged } from '../favorites-events';
 import { ApplicationNetwork } from '@/services/applications/network';
 import { websiteEntry } from '../model';
@@ -18,6 +19,7 @@ jest.mock(
   '@/services/nostr/cached-events.service',
   () => jest.requireActual('../testing/memory-cache').immutableCache,
 );
+jest.mock('../website-titles', () => ({ readWebsiteTitle: jest.fn(async () => undefined) }));
 jest.mock('../repository', () => ({
   cacheFavoriteMetadata: jest.fn(async () => {}),
   readEntries: jest.fn(async () => []),
@@ -42,7 +44,21 @@ beforeEach(() => {
       () => ({ query, routes, destroy, mediaServers }) as unknown as ApplicationNetwork,
     );
 });
-it('does no metadata work for ordinary websites', async () => {
+it('reopens a website with its saved title and never replaces a live title with a cached one', async () => {
+  const app = websiteEntry('https://example.com/path?q=one#two');
+  const signal = new AbortController().signal;
+  jest.mocked(readWebsiteTitle).mockResolvedValueOnce('Last article');
+  expect(await resolveFavoriteMetadata('account', app, signal)).toEqual({
+    ...app,
+    title: 'Last article',
+  });
+  expect(readWebsiteTitle).toHaveBeenCalledWith('account', app.key);
+  const live = { ...app, title: 'New article' };
+  expect(await resolveFavoriteMetadata('account', live, signal)).toBe(live);
+  expect(readWebsiteTitle).toHaveBeenCalledTimes(1);
+  expect(ApplicationNetwork).not.toHaveBeenCalled();
+});
+it('keeps the domain on a cache miss without fetching the website', async () => {
   const app = websiteEntry('https://example.com/');
   expect(await resolveFavoriteMetadata('account', app, new AbortController().signal)).toBe(app);
   expect(ApplicationNetwork).not.toHaveBeenCalled();

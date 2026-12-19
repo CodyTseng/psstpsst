@@ -112,6 +112,13 @@ URL. Stage replacement artwork before publishing metadata and remove the old
 file only after the new record is committed. Keep usable local artwork on a
 failed refresh. Bound refresh and decoding work.
 
+The document observer reads the website title once and reports changes to
+the runtime. All display names and shortcut defaults use the resulting
+entry title, falling back to the host. Store it per account and full URL.
+Restore a saved title before opening a window and keep it until the page
+reports its current title. A title change alone must not reorder visits.
+Keep permission prompts and security decisions tied to the origin.
+
 ## Explore integration
 
 - Share verified metadata and relay transport across address lookup,

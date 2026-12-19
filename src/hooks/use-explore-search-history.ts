@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
-import { matchSearchHistory, readSearchHistory } from '@/services/explore/search-history';
+import {
+  matchSearchHistory,
+  readSearchHistory,
+  type VisitedWebsite,
+} from '@/services/explore/search-history';
 import { subscribeExploreVisits } from '@/services/explore/visits';
 import { platform } from '@/platform';
 
 export function useExploreSearchHistory(account: string | null, active: boolean, query: string) {
-  const [history, setHistory] = useState<{ account: string | null; addresses: string[] }>({
+  const [history, setHistory] = useState<{ account: string | null; pages: VisitedWebsite[] }>({
     account: null,
-    addresses: [],
+    pages: [],
   });
   useEffect(() => {
     if (!account || !active) return;
@@ -16,8 +20,8 @@ export function useExploreSearchHistory(account: string | null, active: boolean,
     const read = () => {
       const started = ++revision;
       void readSearchHistory(account)
-        .then((addresses) => {
-          if (!cancelled && started === revision) setHistory({ account, addresses });
+        .then((pages) => {
+          if (!cancelled && started === revision) setHistory({ account, pages });
         })
         .catch((error) => console.warn('[explore] Failed to read website history', error));
     };
@@ -42,8 +46,7 @@ export function useExploreSearchHistory(account: string | null, active: boolean,
     };
   }, [account, active]);
   const suggestions = useMemo(
-    () =>
-      active && history.account === account ? matchSearchHistory(history.addresses, query) : [],
+    () => (active && history.account === account ? matchSearchHistory(history.pages, query) : []),
     [active, history, account, query],
   );
   return { suggestions };

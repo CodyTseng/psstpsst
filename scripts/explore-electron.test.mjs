@@ -35,7 +35,7 @@ test(
    const wait=ms=>new Promise(r=>setTimeout(r,ms));
    app.setPath('userData',${JSON.stringify(path.join(dir, 'profile'))});
    app.whenReady().then(async()=>{
-    const server=createServer((req,res)=>{res.setHeader('Content-Type','text/html');if(req.url==='/attachment'){res.setHeader('Content-Disposition','attachment; filename=report.txt');res.end('report');return;}if(req.url==='/child'){res.end('<p>Child</p>');return;}const html='<script>window.result=nostr.getPublicKey();window.walletResult=webln.getInfo();</script><iframe src="/child"></iframe>';if(req.url==='/next'){setTimeout(()=>res.end(html),300);return;}res.end(html);});
+    const server=createServer((req,res)=>{res.setHeader('Content-Type','text/html');if(req.url==='/attachment'){res.setHeader('Content-Disposition','attachment; filename=report.txt');res.end('report');return;}if(req.url==='/child'){res.end('<p>Child</p>');return;}const html='<title>First article</title><script>window.result=nostr.getPublicKey();window.walletResult=webln.getInfo();</script><iframe src="/child"></iframe>';if(req.url==='/next'){setTimeout(()=>res.end(html),300);return;}res.end(html);});
     await new Promise(r=>server.listen(0,'127.0.0.1',r));const port=server.address().port;
     const owner=new BrowserWindow({show:false,webPreferences:{preload:${JSON.stringify(path.join(dir, 'owner-preload.js'))},sandbox:true,contextIsolation:true,nodeIntegration:false}});
     registerNappletHandlers(e=>e.sender===owner.webContents&&e.senderFrame===owner.webContents.mainFrame,()=>owner);
@@ -135,6 +135,29 @@ test(
     const beforeCancel=await guest.executeJavaScript('window.__exploreNativeDocumentToken');
     for(let i=0;i<100&&!await appearanceFor(beforeCancel,'#154c79');i++)await wait(20);
     assert(await appearanceFor(beforeCancel,'#154c79'));
+    const latestTitle=async()=>(await events()).filter(e=>e.id===website).map(e=>JSON.parse(e.raw))
+      .filter(e=>e.document===beforeCancel&&e.type==='explore.request').map(e=>JSON.parse(e.raw))
+      .findLast(e=>e.type==='psst.title')?.title;
+    const expectTitle=async title=>{
+      for(let i=0;i<100&&await latestTitle()!==title;i++)await wait(20);
+      assert.equal(await latestTitle(),title);
+    };
+    await expectTitle('First article');
+    await guest.executeJavaScript("(()=>{const {get,set}=Object.getOwnPropertyDescriptor(Document.prototype,'title');window.titleReads=0;Object.defineProperty(document,'title',{get(){window.titleReads++;return get.call(this)},set,configurable:true});document.body.className='theme-change'})()");
+    await wait(120);
+    assert.equal(await guest.executeJavaScript('window.titleReads'),0,'style changes must not read the title');
+    await guest.executeJavaScript("history.pushState(null,'','/article?part=2#top');document.title='Pushed article'");
+    await expectTitle('Pushed article');
+    const messages=(await events()).filter(e=>e.id===website).map(e=>JSON.parse(e.raw)).filter(e=>e.document===beforeCancel);
+    const pushedAt=messages.findIndex(e=>e.type==='explore.history'&&e.url.endsWith('/article?part=2#top'));
+    assert(pushedAt>=0&&pushedAt<messages.findIndex(e=>e.type==='explore.request'&&JSON.parse(e.raw).title==='Pushed article'));
+    await guest.executeJavaScript("history.replaceState(null,'','/next');delete document.title");
+    await guest.executeJavaScript("document.head.replaceWith(document.head.cloneNode(true));document.title='New head'");
+    await expectTitle('New head');
+    for(const title of ['Second article','x'.repeat(255)+'😀','']){
+      await guest.executeJavaScript('document.title='+JSON.stringify(title));
+      await expectTitle(title.length>256?'x'.repeat(255):title);
+    }
     // Update the retained DOM from its own timer: executeJavaScript during loading
     // can wait for the destination instead of evaluating in the retained page.
     await guest.executeJavaScript("setTimeout(()=>{document.querySelector('meta[name=theme-color]').content='#facc15'},20);location.href='/next';void 0");

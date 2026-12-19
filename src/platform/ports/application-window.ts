@@ -4,13 +4,14 @@ import type { ApplicationMessagingPort } from './application-messaging';
 export type ApplicationWindowLaunch = {
   accountPubkey: string;
   address: string;
+  websiteTitle?: string;
   manifest?: Event;
   servers?: string[];
   reviewedRequired?: string[];
 };
 export type ApplicationWindowAction =
   | { type: 'discover'; accountPubkey: string; name: string; auxiliary: boolean }
-  | { type: 'visited'; accountPubkey: string; key: string }
+  | { type: 'visited'; accountPubkey: string; key: string; websiteTitle?: string }
   | { type: 'profile'; pubkey: string }
   | { type: 'publisher'; pubkey: string }
   | { type: 'share'; accountPubkey: string; title: string; address: string };

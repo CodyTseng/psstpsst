@@ -101,7 +101,15 @@ function ApplicationTaskContent({ id }: { id: string }) {
               entry={state.entry}
               account={state.account}
               runtime={{
-                isCurrent: () => applicationTaskStore.getState().sessions.get(id) === state,
+                isCurrent: () => {
+                  const current = applicationTaskStore.getState().sessions.get(id);
+                  return (
+                    current === state ||
+                    (state.entry.kind === 'website' &&
+                      current?.entry.key === state.entry.key &&
+                      current.containerId === state.containerId)
+                  );
+                },
                 reload: () => applicationTasks.restart(id, state.entry),
                 configure: () => applicationTasks.configure(id),
               }}

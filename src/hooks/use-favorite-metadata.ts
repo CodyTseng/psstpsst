@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { ExploreEntry } from '@/services/explore/model';
+import { needsWebsiteTitle, type ExploreEntry } from '@/services/explore/model';
 import {
   needsFavoriteMetadata,
   resolveFavoriteMetadata,
@@ -9,7 +9,7 @@ import {
 export function useFavoriteMetadata(entry: ExploreEntry | undefined, account: string | null) {
   const key = `${account}:${entry?.key}`;
   const [result, setResult] = useState<{ key: string; entry?: ExploreEntry; error?: string }>();
-  const pending = !!entry && needsFavoriteMetadata(entry);
+  const pending = !!entry && (needsFavoriteMetadata(entry) || needsWebsiteTitle(entry));
   useEffect(() => {
     if (!entry || !account || !pending) return;
     const controller = new AbortController();

@@ -74,6 +74,26 @@ export class ExploreHistory {
     return work;
   }
 
+  renameWebsite(key: string, title: string) {
+    const apply = () =>
+      this.store.setState((state) => {
+        const index = state.entries.findIndex(
+          (entry) => entry.key === key && entry.kind === 'website',
+        );
+        if (index < 0 || state.entries[index].title === title) return state;
+        const entries = state.entries.slice();
+        entries[index] = { ...entries[index], title };
+        return { entries };
+      });
+    // A page already being fetched can contain the pre-rename title.
+    if (this.pending) {
+      const generation = this.generation;
+      void this.pending.then(() => {
+        if (generation === this.generation) apply();
+      });
+    } else apply();
+  }
+
   async remove(entry: ExploreEntry) {
     const generation = this.generation;
     this.removed.add(entry.key);

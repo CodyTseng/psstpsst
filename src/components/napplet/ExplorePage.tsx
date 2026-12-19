@@ -126,7 +126,7 @@ function AccountExplore({
   );
   const [query, setQuery] = useTabSearchField('exploreQuery', '');
   const [searchActive, setSearchActive] = useTabSearchField('exploreActive', false);
-  const [scan, setScan] = useState<{ value: string } | null>(() =>
+  const [scan, setScan] = useState<{ value: string; title?: string } | null>(() =>
     initialAddress ? { value: initialAddress } : null,
   );
   const { suggestions } = useExploreSearchHistory(account, searchActive, query);
@@ -197,6 +197,7 @@ function AccountExplore({
         stage = 'open-window';
         if (await tryOpenApplicationWindow(app, account ?? '')) return;
         stage = 'prepare-inline';
+        if (app.kind === 'website') app = await exploreService.resolveFavorite(app, account ?? '');
         if (app.release) {
           await nappletService.activateAccount(account ?? '');
           const runId = nappletService.prepareOpen(app.release, account ?? '');
@@ -226,40 +227,42 @@ function AccountExplore({
     },
     [openRoute],
   );
-  const resolveScan = useEffectEvent(async (request: { value: string }, signal: AbortSignal) => {
-    const address = parseApplicationAddressQuery(request.value);
-    if (!account || !address || address.type === 'invalid') {
-      showError('applications.invalid_manifest');
-      setSettledScan(request);
-      return;
-    }
-    try {
-      if (address.type === 'website') {
-        await open(websiteEntry(address.key));
-      } else {
-        const discovery = discoveryStore.getState();
-        const entries = [
-          ...state.entries,
-          ...discovery.entries,
-          ...(discovery.addressCache.account === account ? discovery.addressCache.entries : []),
-        ];
-        const app = await resolveApplicationAddress(account, address, entries, signal);
-        if (signal.aborted) return;
-        cacheApplicationAddress(account, app);
-        showSearchDetails(app);
+  const resolveScan = useEffectEvent(
+    async (request: NonNullable<typeof scan>, signal: AbortSignal) => {
+      const address = parseApplicationAddressQuery(request.value);
+      if (!account || !address || address.type === 'invalid') {
+        showError('applications.invalid_manifest');
+        setSettledScan(request);
+        return;
       }
-    } catch (error) {
-      if (!signal.aborted)
-        showError(
-          error instanceof Error &&
-            ['applications.not_found', 'applications.invalid_manifest'].includes(error.message)
-            ? error.message
-            : 'applications.request_failed',
-        );
-    } finally {
-      if (!signal.aborted) setSettledScan(request);
-    }
-  });
+      try {
+        if (address.type === 'website') {
+          await open(websiteEntry(address.key, request.title));
+        } else {
+          const discovery = discoveryStore.getState();
+          const entries = [
+            ...state.entries,
+            ...discovery.entries,
+            ...(discovery.addressCache.account === account ? discovery.addressCache.entries : []),
+          ];
+          const app = await resolveApplicationAddress(account, address, entries, signal);
+          if (signal.aborted) return;
+          cacheApplicationAddress(account, app);
+          showSearchDetails(app);
+        }
+      } catch (error) {
+        if (!signal.aborted)
+          showError(
+            error instanceof Error &&
+              ['applications.not_found', 'applications.invalid_manifest'].includes(error.message)
+              ? error.message
+              : 'applications.request_failed',
+          );
+      } finally {
+        if (!signal.aborted) setSettledScan(request);
+      }
+    },
+  );
   useEffect(() => {
     if (!scan || !account || !state.loaded || state.account !== account) return;
     const controller = new AbortController();
@@ -316,11 +319,12 @@ function AccountExplore({
   const restingHeader = <View style={{ height: clearance }} />;
   const history = suggestions.length ? (
     <View style={{ paddingHorizontal: gutter }}>
-      {suggestions.map((address) => (
+      {suggestions.map(({ address, title }) => (
         <ListRow
           key={address}
           variant="search"
-          title={address}
+          title={title}
+          subtitle={address}
           icon={
             <RotateCcwClock
               size={searchFieldLayout.iconSize}
@@ -330,7 +334,7 @@ function AccountExplore({
           }
           onPress={() => {
             closeSearch();
-            setScan({ value: address });
+            setScan({ value: address, title });
           }}
           trailing={
             <IconButton

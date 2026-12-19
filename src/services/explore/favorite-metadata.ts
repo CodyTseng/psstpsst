@@ -12,7 +12,7 @@ export async function resolveFavoriteMetadata(
   signal: AbortSignal,
 ): Promise<ExploreEntry> {
   const resolved = await resolveApplicationMetadata(account, entry, signal);
-  if (resolved === entry) return entry;
+  if (resolved === entry || entry.kind === 'website') return resolved;
   await cacheFavoriteMetadata(account, resolved);
   notifyFavoritesChanged(account, resolved.key);
   return resolved;

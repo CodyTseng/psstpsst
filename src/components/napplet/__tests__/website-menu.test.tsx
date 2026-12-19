@@ -72,6 +72,10 @@ it('shows the webpage preference after its information alongside the browser act
   });
   const sheet = renderer.root.findByType(BottomSheet);
   expect(sheet.props.children[0].type).toBe(ApplicationPanel);
+  expect(sheet.props.children[0].props.application).toMatchObject({
+    title: website.title,
+    origin: 'https://example.com',
+  });
   expect(sheet.props.children[1].type).toBe(ApplicationOpenSetting);
   expect(sheet.props.fixedFooter.props.onOpenExternal).toEqual(expect.any(Function));
   act(() => renderer.unmount());
@@ -218,6 +222,31 @@ it.each(['unavailable', 'failure'] as const)(
     act(() => renderer.unmount());
   },
 );
+
+it('follows late page titles only until the shortcut name is edited', () => {
+  const editor = (title: string) => (
+    <ApplicationShortcutEditor
+      entry={{ ...website, title }}
+      inputRef={{ current: null }}
+      onClose={jest.fn()}
+    />
+  );
+  let renderer!: ReactTestRenderer;
+  act(() => {
+    renderer = create(editor('example.com'));
+  });
+  const input = renderer.root.findByType(AppInput);
+  act(() => renderer.update(editor('x'.repeat(79) + '😀')));
+  expect(input.props.value).toBe('x'.repeat(79));
+  act(() => renderer.update(editor('Article')));
+  expect(input.props.value).toBe('Article');
+  act(() => {
+    input.props.onChangeText('Personal label');
+  });
+  act(() => renderer.update(editor('New title')));
+  expect(input.props.value).toBe('Personal label');
+  act(() => renderer.unmount());
+});
 
 it('defaults to the title, rejects blank names and retries if the launcher cannot pin', async () => {
   let renderer!: ReactTestRenderer;

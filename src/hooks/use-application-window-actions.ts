@@ -5,6 +5,7 @@ import { platform } from '@/platform';
 import { KIND_CHAT } from '@/services/crypto/nip17-gift-wrap';
 import { useActiveAccount } from '@/stores/active-account.store';
 import { useForwardDraftStore } from '@/stores/forward-draft.store';
+import { notifyFavoritesChanged } from '@/services/explore/favorites-events';
 import { notifyExploreVisit } from '@/services/explore/visits';
 import { applicationPresence } from '@/services/explore/application-presence';
 import { useInlineApplicationLaunch } from './use-inline-application-launch';
@@ -19,6 +20,8 @@ export function useApplicationWindowActions() {
         if (useActiveAccount.getState().status !== 'ready') return;
         if (action.type === 'visited') {
           notifyExploreVisit(action);
+          if (/^https?:\/\//i.test(action.key))
+            notifyFavoritesChanged(action.accountPubkey, action.key);
         } else if (action.type === 'profile') {
           router.push(`/profile/${action.pubkey}`);
         } else if (action.type === 'publisher') {

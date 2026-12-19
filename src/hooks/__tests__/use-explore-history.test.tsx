@@ -1,5 +1,6 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { useLayoutEffect } from 'react';
+import { notifyExploreVisit } from '@/services/explore/visits';
 import { useExploreHistory } from '../use-explore-history';
 import { readHistoryPage, type HistoryPage } from '@/services/explore/repository';
 import { websiteEntry } from '@/services/explore/model';
@@ -117,6 +118,17 @@ it('keeps loaded history pages when unrelated table or coarse database notificat
     });
     expect(current.entries).toBe(before);
     expect(current.entries).toHaveLength(100);
+    await act(async () => {
+      notifyExploreVisit({
+        accountPubkey: 'account',
+        key: entries[84].key,
+        websiteTitle: 'Renamed page',
+      });
+      await jest.advanceTimersByTimeAsync(100);
+    });
+    expect(current.entries).toHaveLength(100);
+    expect(current.entries[84]).toEqual({ ...entries[84], title: 'Renamed page' });
+    expect(current.entries[0]).toBe(before[0]);
     expect(readHistoryPage).toHaveBeenCalledTimes(2);
   } finally {
     jest.useRealTimers();

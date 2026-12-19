@@ -22,7 +22,9 @@ export function useExploreHistory(account: string | null) {
       }, 40);
     };
     const stopVisits = subscribeExploreVisits((visit) => {
-      if (visit.accountPubkey === account) refresh();
+      if (visit.accountPubkey !== account) return;
+      if (visit.websiteTitle !== undefined) history.renameWebsite(visit.key, visit.websiteTitle);
+      else refresh();
     });
     const stopDatabase = platform.database?.addChangeListener?.((event) => {
       if (event.external && event.tableName === 'explore_history') refresh();

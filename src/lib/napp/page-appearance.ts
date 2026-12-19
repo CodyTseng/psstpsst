@@ -1,6 +1,13 @@
+import { truncateTitle } from '../page-title';
+
 /** Runs in the displayed document, including opaque napplet frames.
- * The returned refresh re-reads current styles and republishes unchanged colors. */
-export function observePageAppearance(report: (color: string | null) => void) {
+ * The returned refresh re-reads current styles and republishes unchanged hints. */
+export function observePageAppearance(
+  report: (color: string | null) => void,
+  reportTitle?: (title: string) => void,
+) {
+  let previousTitle: string | undefined;
+  let titleDirty = true;
   let previous: string | null | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let forceReport = false;
@@ -37,28 +44,56 @@ export function observePageAppearance(report: (color: string | null) => void) {
     const forced = forceReport;
     forceReport = false;
     if (forced || changed) report(color);
+    if (reportTitle && (titleDirty || forced)) {
+      const title = titleDirty ? truncateTitle(document.title, 256) : previousTitle!;
+      titleDirty = false;
+      if (forced || title !== previousTitle) reportTitle(title);
+      previousTitle = title;
+    }
   };
   const schedule = () => {
     timer ??= setTimeout(read, 50);
   };
   const start = () => {
     // Watch metadata and root styling, never the potentially huge application subtree.
-    const observer = new MutationObserver(schedule);
-    if (document.head)
-      observer.observe(document.head, {
-        subtree: true,
-        childList: true,
-        characterData: true,
-        attributes: true,
-        attributeFilter: ['name', 'content', 'media', 'href', 'rel'],
-      });
-    for (const root of [document.documentElement, document.body]) {
-      if (root)
-        observer.observe(root, {
+    const observer = new MutationObserver((records) => {
+      if (reportTitle && !titleDirty)
+        titleDirty = records.some(
+          (record) =>
+            record.target.nodeName === 'TITLE' ||
+            record.target.parentElement?.nodeName === 'TITLE' ||
+            (record.type === 'childList' &&
+              [...record.addedNodes, ...record.removedNodes].some(
+                (node) => node.nodeName === 'TITLE',
+              )),
+        );
+      schedule();
+    });
+    const bind = () => {
+      titleDirty = true;
+      observer.disconnect();
+      if (document.head)
+        observer.observe(document.head, {
+          subtree: true,
+          childList: true,
+          characterData: true,
           attributes: true,
-          attributeFilter: ['style', 'class', 'data-theme'],
+          attributeFilter: ['name', 'content', 'media', 'href', 'rel'],
         });
-    }
+      for (const root of [document.documentElement, document.body]) {
+        if (root)
+          observer.observe(root, {
+            attributes: true,
+            attributeFilter: ['style', 'class', 'data-theme'],
+          });
+      }
+    };
+    bind();
+    // Client-side navigation can replace the entire head or body.
+    new MutationObserver(() => {
+      bind();
+      schedule();
+    }).observe(document.documentElement, { childList: true });
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', schedule);
     document.addEventListener('load', schedule, true);
     addEventListener('pageshow', schedule);
@@ -67,7 +102,7 @@ export function observePageAppearance(report: (color: string | null) => void) {
   if (document.readyState === 'loading')
     addEventListener('DOMContentLoaded', start, { once: true });
   else start();
-  // A retained document gets a new host identity even when its color is unchanged.
+  // A retained document gets a new host identity even when its hints are unchanged.
   return () => {
     forceReport = true;
     schedule();

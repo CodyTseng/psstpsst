@@ -243,6 +243,9 @@ class ExpoNappletModule : Module() {
     AsyncFunction("openTaskAsync") { id: String, title: String ->
       ApplicationTasks.open(appContext.reactContext ?: error("context-unavailable"), id, title)
     }.runOnQueue(Queues.MAIN)
+    AsyncFunction("setTaskTitleAsync") { id: String, title: String ->
+      ApplicationTasks.activities[id]?.get()?.updateTaskTitle(title)
+    }.runOnQueue(Queues.MAIN)
     AsyncFunction("configureTaskDrawerAsync") { id: String, options: ApplicationTaskDrawerOptions ->
       ApplicationTasks.activities[id]?.get()?.configureDrawer(options)
     }.runOnQueue(Queues.MAIN)

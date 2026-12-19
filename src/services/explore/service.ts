@@ -27,6 +27,7 @@ import {
   visit,
   forget,
 } from './repository';
+import { updateWebsiteTitle } from './website-titles';
 import {
   FAVORITES_PAGE_SIZE,
   fromNapplet,
@@ -870,7 +871,7 @@ function createRuntime(
     launch: async (app) => {
       current();
       if (await tryOpenApplicationWindow(app, account)) return;
-      if (app.local) {
+      if (app.local || app.kind === 'website') {
         app = await resolveFavoriteMetadata(account, app, launchLife.signal);
         current();
       }
@@ -955,7 +956,7 @@ function createRuntime(
           surfaces: [...parents.map((frame) => frame.containerId), containerId],
           loading: !child.presented,
         });
-        await exploreService.remember(app, account);
+        await exploreService.remember(exploreStore.getState().entry ?? app, account);
       } catch (error) {
         await child.stop();
         if (runtime === child) exploreService.close(runId);
@@ -991,12 +992,25 @@ function createRuntime(
         }
       }
     },
-    navigated: (url) => {
-      if (epoch !== generation || runtime !== instance) return;
-      const address = websiteAddress(url),
-        current = { ...entry, key: address, address, title: new URL(address).host };
-      exploreStore.setState({ entry: current });
-      void exploreService.remember(current, account).catch(() => {});
+    navigated: (page, titleOnly) => {
+      if (epoch !== generation) return;
+      if (runtime === instance) exploreStore.setState({ entry: page });
+      else {
+        const parent = parents.find((frame) => frame.runtime === instance);
+        if (!parent) return;
+        parent.entry = page;
+      }
+      if (!titleOnly) {
+        void exploreService.remember(page, account).catch(() => {});
+        return;
+      }
+      applyMetadata([page]);
+      writes = writes
+        .then(() => {
+          check(account, generation);
+          return updateWebsiteTitle(account, page);
+        })
+        .catch(() => {});
     },
     close: () => {
       if (runtime === instance) exploreService.close(runId);

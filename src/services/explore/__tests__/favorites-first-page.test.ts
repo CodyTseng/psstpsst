@@ -1,4 +1,5 @@
 import { readFavoriteEntries, readHistoryPage } from '../repository';
+import { readWebsiteTitle, updateWebsiteTitle } from '../website-titles';
 import { readLocalFavoriteSnapshot } from '../favorites-snapshot';
 import { readApplicationCache } from '../application-cache';
 import { websiteEntry } from '../model';
@@ -65,6 +66,31 @@ it('returns an empty resolved grid without reading metadata when there are no fa
   jest.mocked(readLocalFavoriteSnapshot).mockResolvedValue([]);
   await expect(readFavoriteEntries('account')).resolves.toEqual([]);
   expect(readApplicationCache).not.toHaveBeenCalled();
+});
+
+it('reuses a saved page title in favorites and history without moving the visit', async () => {
+  const page = websiteEntry('https://example.com/one', 'Article');
+  jest
+    .mocked(readLocalFavoriteSnapshot)
+    .mockResolvedValue([{ entry: websiteEntry(page.address), tag: [] }]);
+  jest.mocked(readApplicationCache).mockResolvedValue(new Map());
+  mockDatabase.sqlite
+    .prepare(
+      'INSERT INTO explore_entries(account_pubkey,source_id,address,title,kind) VALUES (?,?,?,?,?)',
+    )
+    .run('account', page.key, page.address, 'example.com', 'website');
+  mockDatabase.sqlite
+    .prepare('INSERT INTO explore_history VALUES (?,?,?)')
+    .run('account', page.key, 123);
+  await updateWebsiteTitle('account', page);
+  expect(await readWebsiteTitle('account', page.address)).toBe('Article');
+  expect(await readWebsiteTitle('other', page.address)).toBeUndefined();
+  expect(await readWebsiteTitle('account', page.address + '?q=another')).toBeUndefined();
+  expect((await readFavoriteEntries('account'))[0].title).toBe('Article');
+  expect((await readHistoryPage('account')).entries[0]).toMatchObject({
+    title: 'Article',
+    lastUsedAt: 123,
+  });
 });
 
 it('pages history in timestamp/key order without skipping rows after a deletion', async () => {

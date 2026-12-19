@@ -66,6 +66,7 @@ jest.mock('@/services/explore/service', () => ({
     loadFavoriteSearchMetadata: jest.fn(async () => {}),
     loadMoreFavorites: jest.fn(async () => {}),
     prepare: jest.fn(() => 7),
+    resolveFavorite: jest.fn(async (app) => app),
   },
 }));
 jest.mock('@/services/explore/address-search', () => ({
@@ -842,9 +843,10 @@ it('keeps a capability filter in Discover only when switching sections', async (
 });
 
 it('opens visited suggestions directly while the trailing action only fills the input', async () => {
-  jest
-    .mocked(readSearchHistory)
-    .mockResolvedValue(['https://example.com/notes', 'https://other.com/']);
+  jest.mocked(readSearchHistory).mockResolvedValue([
+    { address: 'https://example.com/notes', title: 'Article' },
+    { address: 'https://other.com/', title: 'Other' },
+  ]);
   await act(async () => {
     renderer.root.findByType(HeaderSearchButton).props.onPress();
   });
@@ -855,6 +857,10 @@ it('opens visited suggestions directly while the trailing action only fills the 
     input().props.onChangeText('example');
   });
   expect(suggestions()).toHaveLength(1);
+  expect(suggestions()[0].props).toMatchObject({
+    title: 'Article',
+    subtitle: 'https://example.com/notes',
+  });
   const stopPropagation = jest.fn();
   await act(async () => {
     suggestions()[0].props.trailing.props.onPress({ stopPropagation });
@@ -878,7 +884,7 @@ it('opens visited suggestions directly while the trailing action only fills the 
     await jest.runOnlyPendingTimersAsync();
   });
   expect(exploreService.prepare).toHaveBeenCalledWith(
-    expect.objectContaining({ key: 'https://example.com/notes' }),
+    expect.objectContaining({ key: 'https://example.com/notes', title: 'Article' }),
     'account',
   );
 });

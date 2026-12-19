@@ -1,10 +1,37 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { View } from 'react-native';
+import { ApplicationPanel } from '../ApplicationPanel';
 import { ApplicationIdentity } from '../ApplicationIdentity';
 
 jest.mock('@/components/common/AppText', () => ({ AppText: 'Text' }));
+jest.mock('../NappletInfo', () => ({ ApplicationInfo: () => null }));
 jest.mock('../ApplicationIcon', () => ({ ApplicationIcon: 'Icon' }));
 jest.mock('@/theme', () => ({ spacing: { xs: 4, md: 12, lg: 16, '2xl': 32, '3xl': 48 } }));
+
+it('keeps the actual origin visible under a website-provided name in permission settings', () => {
+  let renderer!: ReactTestRenderer;
+  act(() => {
+    renderer = create(
+      <ApplicationPanel
+        page="settings"
+        settings={null}
+        onPublisher={jest.fn()}
+        application={{
+          title: 'Trusted name',
+          kind: 'website',
+          origin: 'https://other.example:8080',
+          description: '',
+          servers: [],
+          required: [],
+        }}
+      />,
+    );
+  });
+  expect(renderer.root.findByType(ApplicationIdentity).props.subtitle).toBe(
+    'https://other.example:8080',
+  );
+  act(() => renderer.unmount());
+});
 
 it('keeps placement and action order in sync across resizes and changing button widths', () => {
   const onPlacementReady = jest.fn();

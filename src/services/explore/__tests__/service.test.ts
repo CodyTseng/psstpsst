@@ -15,8 +15,9 @@ import {
   reorder,
   visit,
 } from '../repository';
+import { updateWebsiteTitle } from '../website-titles';
 import { ExploreRuntime } from '../runtime';
-import type { ExploreEntry } from '../model';
+import { websiteEntry, type ExploreEntry } from '../model';
 import { naddrEncode, neventEncode } from 'nostr-tools/nip19';
 import { normalizeEventKey } from '@/lib/nostr/event-key';
 import { applicationPresenceStore } from '../application-presence';
@@ -59,6 +60,7 @@ jest.mock('@/platform', () => ({
     napplet: {
       tasks: {
         open: jest.fn(async () => {}),
+        setTitle: jest.fn(async () => {}),
         focus: jest.fn(async () => {}),
         close: jest.fn(async () => {}),
         onClosed: jest.fn(),
@@ -112,6 +114,7 @@ jest.mock('../favorite-metadata', () => ({
   ),
   resolveFavoriteMetadata: jest.fn(async (_account: string, entry: ExploreEntry) => entry),
 }));
+jest.mock('../website-titles', () => ({ updateWebsiteTitle: jest.fn(async () => {}) }));
 jest.mock('../repository', () => ({
   queueFavoritesPublication: jest.fn(),
   readEntries: jest.fn(async () => []),
@@ -350,6 +353,13 @@ it('removes only the uninstalled entry when its account session remains active',
   expect(exploreStore.getState().entries).toEqual([website]);
 });
 
+it('opens a website task with the saved title before the first render', async () => {
+  jest.mocked(resolveFavoriteMetadata).mockResolvedValueOnce(website);
+  await applicationTasks.open(websiteEntry(website.address), 'account');
+  const id = [...applicationTaskStore.getState().sessions.keys()].at(-1)!;
+  expect(platform.napplet.tasks!.open).toHaveBeenCalledWith(id, website.title);
+  expect(applicationTaskStore.getState().sessions.get(id)?.entry.title).toBe(website.title);
+});
 it('keeps websites inline by default and opens a task for an explicit window choice', async () => {
   expect(await tryOpenApplicationWindow(website, 'account')).toBe(false);
   expect(platform.napplet.tasks!.open).not.toHaveBeenCalled();
@@ -1367,7 +1377,7 @@ it('ignores retiring task callbacks while a replacement runtime starts', async (
   await new Promise((resolve) => setTimeout(resolve, 0));
   callbacks.presented?.();
   callbacks.failed?.();
-  callbacks.navigated?.('https://unrelated.example/');
+  callbacks.navigated?.(websiteEntry('https://unrelated.example/'));
   callbacks.close?.();
   expect(applicationTaskStore.getState().sessions.get(id)).toMatchObject({
     entry: { title: 'Updated' },
@@ -1724,6 +1734,20 @@ it('does not close a newer inline child when an old startup cleanup runs', async
   }
 });
 
+it('shares title updates with the live page and saved app without recording another visit', async () => {
+  exploreStore.setState({ entries: [{ ...website, desktopPosition: 0 }] });
+  await exploreService.start(exploreService.prepare(website, 'account'));
+  const callbacks = jest.mocked(ExploreRuntime).mock.calls.at(-1)![2];
+  const previous = exploreStore.getState().entries[0];
+  const page = websiteEntry(website.address, 'Article');
+  callbacks.navigated?.(page, true);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(exploreStore.getState().entry).toEqual(page);
+  expect(exploreStore.getState().entries[0]).toEqual({ ...previous, title: 'Article' });
+  expect(updateWebsiteTitle).toHaveBeenCalledWith('account', page);
+  expect(visit).toHaveBeenCalledTimes(1);
+});
+
 it('opens websites without reading levels or requesting launch access', async () => {
   const app = { ...website, required: ['network'] };
   expect(await exploreService.access(app, 'account')).toBe(true);
@@ -1836,6 +1860,11 @@ it('traverses child history before restoring its caller and stops the full stack
     };
     await callbacks.launch!(childEntry);
     const child = jest.mocked(ExploreRuntime).mock.instances.at(-1)!;
+    const renamed = { ...website, title: 'Background title' };
+    callbacks.navigated?.(renamed, true);
+    expect(exploreStore.getState().entry?.key).toBe(childEntry.key);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(updateWebsiteTitle).toHaveBeenCalledWith('account', renamed);
     child.goBack = jest.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false);
     await exploreService.goBack(id);
     expect(exploreStore.getState().entry?.key).toBe(childEntry.key);
@@ -1845,7 +1874,7 @@ it('traverses child history before restoring its caller and stops the full stack
     expect(child.stop).toHaveBeenCalledTimes(1);
     expect(parent.stop).not.toHaveBeenCalled();
     expect(exploreStore.getState()).toMatchObject({
-      entry: website,
+      entry: renamed,
       containerId: 'parent-container',
       surfaces: ['parent-container'],
     });
@@ -1894,9 +1923,14 @@ it.each(['https://other.example/', 'https://site.example/path?page=2#tab'])(
     await applicationTasks.open(website, 'account');
     const id = [...applicationTaskStore.getState().sessions.keys()][0];
     await applicationTasks.start(id);
-    jest.mocked(ExploreRuntime).mock.calls.at(-1)![2].navigated?.(address);
+    jest
+      .mocked(ExploreRuntime)
+      .mock.calls.at(-1)![2]
+      .navigated?.(websiteEntry(address, 'New page'));
     const current = applicationTaskStore.getState().sessions.get(id)!.entry;
     expect(current.address).toBe(address);
+    expect(current.title).toBe('New page');
+    expect(platform.napplet.tasks!.setTitle).toHaveBeenCalledWith(id, 'New page');
     await applicationTasks.open(current, 'account');
     expect(platform.napplet.tasks!.focus).toHaveBeenCalledWith(id);
     await applicationTasks.open(website, 'account');

@@ -179,12 +179,15 @@ export function websiteAddress(value: string): string {
     throw new Error('applications.invalid_manifest');
   return url.href;
 }
-export function websiteEntry(value: string): ExploreEntry {
+export function needsWebsiteTitle(entry: ExploreEntry) {
+  return entry.kind === 'website' && entry.title === new URL(entry.address).host;
+}
+export function websiteEntry(value: string, title?: string): ExploreEntry {
   const address = websiteAddress(value);
   return {
     key: address,
     address,
-    title: new URL(address).host,
+    title: title || new URL(address).host,
     kind: 'website',
     description: '',
     servers: [],

@@ -17,7 +17,7 @@ import { BackHandler, View } from 'react-native';
 import { ApplicationTaskControls } from '../ApplicationTaskControls';
 import { ExploreApplicationSheet } from '../ExploreApplicationSheet';
 
-const mockWebsite = websiteEntry('example.com');
+const mockWebsite = websiteEntry('example.com', 'Article');
 let mockKind: ExploreKind = 'website';
 let mockAndroidTaskSupported = false;
 
@@ -294,6 +294,8 @@ it.each([true, false])(
       });
       const { left, right } = renderer!.root.findByType(ScreenHeader).props;
       expect(left.props.children[1].props.enabled).toBe(false);
+      expect(renderer!.root.findByType(ScreenHeader).props.title).toBe('Article');
+      expect(renderer!.root.findByType(ExploreApplicationSheet).props.entry.title).toBe('Article');
       expect(renderer!.root.findByType(ExploreApplicationSheet).props.onOpenWindow).toBeUndefined();
       if (supported) {
         const open = right.props.children[0];

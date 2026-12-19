@@ -1,5 +1,6 @@
 import { useRef, useState, type RefObject } from 'react';
 import { View, type TextInput } from 'react-native';
+import { truncateTitle } from '@/lib/page-title';
 import { captureRef } from 'react-native-view-shot';
 import { useTranslation } from 'react-i18next';
 import { AppInput } from '@/components/common/AppInput';
@@ -22,7 +23,8 @@ export function ApplicationShortcutEditor({
 }) {
   const { t } = useTranslation();
   const icon = useRef<View>(null);
-  const [name, setName] = useState(() => entry.title.trim().slice(0, MAX_NAME));
+  const [editedName, setName] = useState<string>();
+  const name = editedName ?? truncateTitle(entry.title.trim(), MAX_NAME);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const label = name.trim();

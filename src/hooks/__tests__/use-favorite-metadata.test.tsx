@@ -31,6 +31,19 @@ afterEach(() => {
   act(() => renderer?.unmount());
   jest.clearAllMocks();
 });
+it('uses the saved website title in details until the live page has a title', async () => {
+  const address = 'https://example.com/notes';
+  const site = { ...app, key: address, address, title: 'example.com', kind: 'website' as const };
+  jest.mocked(resolveFavoriteMetadata).mockResolvedValueOnce({ ...site, title: 'Saved article' });
+  await act(async () => {
+    renderer = create(<Probe entry={site} />);
+  });
+  expect(state.entry?.title).toBe('Saved article');
+  await act(async () => renderer.update(<Probe entry={{ ...site, title: 'New article' }} />));
+  expect(state.entry?.title).toBe('New article');
+  expect(resolveFavoriteMetadata).toHaveBeenCalledTimes(1);
+});
+
 it('keeps a signed reference unresolved until verified metadata arrives', async () => {
   let finish!: (entry: ExploreEntry) => void;
   jest.mocked(resolveFavoriteMetadata).mockImplementationOnce(

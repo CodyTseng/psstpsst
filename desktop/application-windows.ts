@@ -248,7 +248,9 @@ export class ApplicationWindows {
         if (
           action.accountPubkey !== launch.accountPubkey ||
           typeof action.key !== 'string' ||
-          action.key.length > 8192
+          action.key.length > 8192 ||
+          (action.websiteTitle !== undefined &&
+            (typeof action.websiteTitle !== 'string' || action.websiteTitle.length > 512))
         )
           throw new Error('invalid-window-action');
         this.options.parent()?.webContents.send(IPC.applicationWindowAction, action);

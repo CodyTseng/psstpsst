@@ -1,3 +1,4 @@
+import { readWebsiteTitle } from './website-titles';
 import { notifyApplicationChange } from './application-changes';
 import { assertNotAborted } from '@/platform/abort';
 import { parseNostrEventReference } from '@/lib/nostr/event-reference';
@@ -16,7 +17,7 @@ import {
   readApplicationCache,
   withApplicationMetadata,
 } from './application-cache';
-import type { ExploreEntry } from './model';
+import { needsWebsiteTitle, type ExploreEntry } from './model';
 import { applicationEntryFromAddress } from './application-address';
 import { readCachedEventRecords, storeCachedEvent } from '@/services/nostr/cached-events.service';
 
@@ -147,7 +148,14 @@ export async function resolveApplicationMetadata(
     if (!local) throw new Error('applications.not_found');
     return withApplicationMetadata(entry, local);
   }
-  if (entry.kind === 'website') return known ?? entry;
+  if (entry.kind === 'website') {
+    const page = known ?? entry;
+    if (!needsWebsiteTitle(page)) return page;
+    // Search and launch share this local lookup. A cache miss must never block a URL.
+    const title = await readWebsiteTitle(account, page.key).catch(() => undefined);
+    assertNotAborted(signal);
+    return title && title !== page.title ? { ...page, title } : page;
+  }
   assertNotAborted(signal);
   if (entry.manifest) await cacheApplicationEvent(entry);
   const cached = options.refresh

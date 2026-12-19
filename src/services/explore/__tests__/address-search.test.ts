@@ -4,6 +4,7 @@ import { naddrEncode, neventEncode } from 'nostr-tools/nip19';
 import { parseApplicationAddressQuery, resolveApplicationAddress } from '../address-search';
 import { parseSite, websiteEntry } from '../model';
 import { readEntries } from '../repository';
+import { readWebsiteTitle } from '../website-titles';
 import { ApplicationNetwork } from '@/services/applications/network';
 import { cacheApplicationEvent } from '../application-cache';
 import { resolveApplicationMetadata } from '../application-metadata';
@@ -23,7 +24,10 @@ jest.mock(
 jest.mock('../local-applications', () => ({
   readLocalApplication: jest.fn(async () => undefined),
 }));
-jest.mock('../repository', () => ({ readEntries: jest.fn() }));
+jest.mock('../website-titles', () => ({ readWebsiteTitle: jest.fn(async () => undefined) }));
+jest.mock('../repository', () => ({
+  readEntries: jest.fn(),
+}));
 jest.mock('@/services/applications/network', () => ({ ApplicationNetwork: jest.fn() }));
 const secret = generateSecretKey(),
   author = getPublicKey(secret);
@@ -159,6 +163,15 @@ it('rejects signed events for a different application and forged manifests', asy
   await expect(resolveApplicationAddress('account', target(), [], signal())).rejects.toThrow(
     'applications.invalid_manifest',
   );
+});
+
+it('uses the saved title when looking up the exact URL before opening it', async () => {
+  const address = parseApplicationAddressQuery('https://example.com/path')!;
+  jest.mocked(readWebsiteTitle).mockResolvedValueOnce('Saved article');
+  expect(await resolveApplicationAddress('account', address, [], signal())).toEqual(
+    websiteEntry('https://example.com/path', 'Saved article'),
+  );
+  expect(ApplicationNetwork).not.toHaveBeenCalled();
 });
 
 it('constructs a website result without inventing a publisher or relay lookup', async () => {

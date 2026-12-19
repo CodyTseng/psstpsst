@@ -106,8 +106,9 @@ export function install(options: {
     refreshAppearance?.();
   };
   if (typeof MutationObserver !== 'undefined')
-    refreshAppearance = observePageAppearance((color) =>
-      post(JSON.stringify({ type: 'psst.appearance', color })),
+    refreshAppearance = observePageAppearance(
+      (color) => post(JSON.stringify({ type: 'psst.appearance', color })),
+      options.napp ? undefined : (title) => post(JSON.stringify({ type: 'psst.title', title })),
     );
   const receive = (raw: unknown) => {
     try {

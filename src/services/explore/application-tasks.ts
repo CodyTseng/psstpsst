@@ -31,7 +31,10 @@ import {
   websiteEntry,
   type ExploreEntry,
 } from './model';
+import { truncateTitle } from '@/lib/page-title';
+import { notifyFavoritesChanged } from './favorites-events';
 import { visit } from './repository';
+import { updateWebsiteTitle } from './website-titles';
 import { readApplicationHandlers } from './application-handlers';
 import { applicationPresence } from './application-presence';
 import { applicationSourceId } from '@/lib/application-identity';
@@ -101,6 +104,8 @@ export const applicationTasks = {
     const tasks = platform.napplet.tasks;
     if (!tasks) throw new Error('applications.rebuild_required');
     const accountAvailable = await canReceiveForAccount(account);
+    if (accountAvailable && entry.kind === 'website')
+      entry = await resolveFavoriteMetadata(account, entry, new AbortController().signal);
     if (isCurrent?.() === false) return false;
     if (!accountAvailable) throw new Error('account-unavailable');
     if (nappletStore.getState().accountPubkey !== account) throw new Error('session-closed');
@@ -157,7 +162,7 @@ export const applicationTasks = {
       await this.close(id, false);
       return false;
     }
-    session.opened = tasks.open(id, entry.title.slice(0, 200));
+    session.opened = tasks.open(id, truncateTitle(entry.title, 200));
     try {
       await session.opened;
     } catch (error) {
@@ -188,6 +193,7 @@ export const applicationTasks = {
       assertNotAborted(requestSignal);
       return nappletService.requestApproval(prompt, requestSignal ?? signal);
     };
+    let visits: Promise<void> | undefined;
     const start = async () => {
       if (session.cleanup) {
         await session.cleanup;
@@ -201,7 +207,7 @@ export const applicationTasks = {
         if (windowed) await this.open(app, account, undefined, delivery);
         else await openInlineApplication({ entry: app, account });
       };
-      entry = await resolveFavoriteMetadata(account, entry, signal);
+      if (entry.kind !== 'website') entry = await resolveFavoriteMetadata(account, entry, signal);
       current();
       const canonicalSource = applicationSourceId(entry.address);
       if (canonicalSource !== session.sourceId) {
@@ -441,9 +447,8 @@ export const applicationTasks = {
               if (app) void this.restart(id, app).catch(() => {});
               else void this.close(id).catch(() => {});
             },
-            navigated: (address) => {
+            navigated: (page, titleOnly) => {
               if (!isCurrent() || entry.kind !== 'website') return;
-              const page = websiteEntry(address);
               // A shortcut targets the current URL, never a URL this window has left.
               if (session.sourceId !== page.address) {
                 const previous = session.sourceId;
@@ -451,9 +456,21 @@ export const applicationTasks = {
                 clearPresenceIfUnused(account, previous);
                 applicationPresence.set(account, page.address, true);
               }
-              patch(id, {
-                entry: { ...entry, key: page.key, address: page.address, title: page.title },
-              });
+              const previous = applicationTaskStore.getState().sessions.get(id)?.entry;
+              patch(id, { entry: page });
+              if (previous?.title !== page.title)
+                void platform.napplet.tasks
+                  ?.setTitle?.(id, truncateTitle(page.title, 200))
+                  .catch(() => {});
+              if (!visits) return;
+              visits = visits
+                .then(async () => {
+                  if (titleOnly || previous?.key === page.key)
+                    await updateWebsiteTitle(account, page);
+                  else await visit(account, page);
+                  notifyFavoritesChanged(account, page.key);
+                })
+                .catch(() => {});
             },
           },
         );
@@ -462,7 +479,12 @@ export const applicationTasks = {
         current();
         patch(id, { containerId });
       }
-      await visit(account, entry);
+      const latest =
+        entry.kind === 'website'
+          ? applicationTaskStore.getState().sessions.get(id)?.entry
+          : undefined;
+      visits = visit(account, latest ?? entry);
+      await visits;
     };
     session.starting = start()
       .catch(async (error) => {

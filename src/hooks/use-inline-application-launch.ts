@@ -16,6 +16,10 @@ export function useInlineApplicationLaunch() {
       current();
       await exploreService.activate(account);
       current();
+      if (entry.kind === 'website') {
+        entry = await exploreService.resolveFavorite(entry, account);
+        current();
+      }
       const runId = exploreService.prepare(entry, account);
       pushOnce({ pathname: '/explore-run', params: { runId } });
     });

@@ -43,6 +43,7 @@ export async function openApplicationWindow(
     await platform.napplet.windows!.open({
       accountPubkey,
       address: entry.address,
+      websiteTitle: entry.kind === 'website' ? entry.title : undefined,
       manifest: entry.manifest,
       servers: entry.servers,
       reviewedRequired: reviewedRequired ? [...reviewedRequired] : undefined,
@@ -70,7 +71,11 @@ export async function readApplicationWindowLaunch(): Promise<{
     const local = await readLocalApplication(launch.accountPubkey, launch.address);
     if (!local) throw new Error('applications.not_found');
     entry = local;
-  } else if (/^https?:\/\//i.test(launch.address)) entry = websiteEntry(launch.address);
+  } else if (/^https?:\/\//i.test(launch.address))
+    entry = websiteEntry(
+      launch.address,
+      typeof launch.websiteTitle === 'string' ? launch.websiteTitle : undefined,
+    );
   else if (launch.manifest)
     entry = [5129, 15129, 35129].includes(launch.manifest.kind)
       ? fromNapplet(parseManifest(launch.manifest))
