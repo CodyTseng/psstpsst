@@ -298,3 +298,51 @@ test('bulk peer requests coalesce by relay and never mix their cached authors', 
   expect(row('help', author)?.pubkey).toBe(author);
   expect(row('ping', other.pubkey)?.pubkey).toBe(other.pubkey);
 });
+
+test('a profile visit sharing an older query picks up changed write relays before reconciliation', async () => {
+  const added = definition(2, 'ping');
+  mockQuery.mockImplementation(async ({ relays }) =>
+    relays.includes('wss://new.example/') ? [added] : [],
+  );
+  const pending = fetchCommandDeclarations([author]);
+  await Promise.resolve();
+  mockOutbox.mockResolvedValue({ write: ['wss://new.example/'] });
+  await Promise.all([pending, fetchCommandDeclarations([author], [], { force: true })]);
+  expect(row('ping')?.id).toBe(added.id);
+});
+
+test('rechecks the write list after yielding during command verification', async () => {
+  const help = definition();
+  await storeReplaceableEvent(help);
+  const old = definition(1, 'old');
+  const batch = Array.from({ length: 32 }, () => old);
+  mockQuery.mockImplementation(async ({ relays }) => {
+    if (relays.includes('wss://new.example/')) return [help];
+    if (!relays.includes('wss://relay.example/')) return [];
+    setTimeout(() => mockOutbox.mockResolvedValue({ write: ['wss://new.example/'] }), 0);
+    return batch;
+  });
+  await fetchCommandDeclarations([author]);
+  expect(row()?.id).toBe(help.id);
+  expect(row('old')).toBeNull();
+});
+
+test('a forced visit during a previous commit checks the actual sources afterwards', async () => {
+  const help = definition();
+  mockQuery.mockImplementation(async ({ relays }) =>
+    relays.includes('wss://new.example/') ? [help] : [],
+  );
+  const exec = mockFixture.sqlite.exec.bind(mockFixture.sqlite);
+  let visit: Promise<void> | undefined;
+  jest.spyOn(mockFixture.sqlite, 'exec').mockImplementation((sql) => {
+    if (sql === 'BEGIN' && !visit) {
+      mockOutbox.mockResolvedValue({ write: ['wss://new.example/'] });
+      visit = fetchCommandDeclarations([author], [], { force: true });
+    }
+    exec(sql);
+  });
+  await fetchCommandDeclarations([author]);
+  expect(visit).toBeDefined();
+  await visit;
+  expect(row()?.id).toBe(help.id);
+});

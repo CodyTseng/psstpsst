@@ -127,16 +127,21 @@ export async function fetchProfiles(pubkeys: string[], relays: string[] = []): P
     return fetchedAt == null || now - fetchedAt > PROFILE_TTL_SECONDS;
   });
   if (stalePubkeys.length === 0) return;
+  return refreshProfiles(stalePubkeys, relays);
+}
 
+/** Query kind 0 directly when the caller owns freshness and command discovery. */
+export async function refreshProfiles(pubkeys: string[], relays: string[] = []): Promise<void> {
+  const now = Math.floor(Date.now() / 1000);
   const extra = relays.map(normalizeRelayUrl);
 
   // Two phases so the loader actually coalesces: resolve every peer's outbox
   // first (those 10002 lookups all hit discovery, so they batch into one REQ),
   // THEN fire all the profile fetches synchronously in a single tick — same-
   // relay-set ones merge into one REQ instead of opening one per pubkey.
-  const metaRelaysList = await Promise.all(stalePubkeys.map((pk) => peerMetaRelays(pk)));
+  const metaRelaysList = await Promise.all(pubkeys.map((pk) => peerMetaRelays(pk)));
   const events = await Promise.all(
-    stalePubkeys.map((pubkey, i) => {
+    pubkeys.map((pubkey, i) => {
       const metaRelays = metaRelaysList[i];
       const targets = extra.length ? Array.from(new Set([...extra, ...metaRelays])) : metaRelays;
       return fetchReplaceable(targets, KIND_PROFILE, pubkey);
@@ -156,7 +161,7 @@ export async function fetchProfiles(pubkeys: string[], relays: string[] = []): P
   // row as "no profile") or bump the existing row's fetchedAt; the conflict
   // path deliberately touches only fetchedAt so a profile stored concurrently
   // is never clobbered.
-  const missedPubkeys = stalePubkeys.filter((pubkey) => !fetchedPubkeys.has(pubkey));
+  const missedPubkeys = pubkeys.filter((pubkey) => !fetchedPubkeys.has(pubkey));
   await Promise.all(
     missedPubkeys.map((pubkey) =>
       db

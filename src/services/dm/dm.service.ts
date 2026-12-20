@@ -141,6 +141,7 @@ import {
 import { relayMessageOutbox } from './relay-message-outbox';
 import { groupReceiveService } from '../group/group-receive.service';
 import { groupService } from '../group/group.service';
+import { isValidKeyAnnouncement } from './encryption-key-announcement';
 import { observedPeerKeyService } from './observed-peer-key.service';
 import {
   resolvePeerMessagingMetadata,
@@ -2359,7 +2360,8 @@ export class DmService {
             if (
               !isCurrent() ||
               event.pubkey !== accountPubkey ||
-              !isNewerAnnouncement(event, latest)
+              !isNewerAnnouncement(event, latest) ||
+              !isValidKeyAnnouncement(event)
             )
               return;
             const pubkey = getEncryptionPubkeyFromEvent(event);
@@ -2817,7 +2819,8 @@ export class DmService {
     for (const l of this.keyTransferListeners) l(event);
   }
 
-  private handleEncryptionKeyAnnouncement(event: Event): string | null {
+  handleEncryptionKeyAnnouncement(event: Event): string | null {
+    if (event.pubkey !== this.accountPubkey || !isValidKeyAnnouncement(event)) return null;
     if (!this.encryptionKeypair || !isNewerAnnouncement(event, this.latestKeyAnnouncement))
       return null;
     const previousPubkey =

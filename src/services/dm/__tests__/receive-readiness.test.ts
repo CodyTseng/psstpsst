@@ -1,4 +1,4 @@
-import type { Event } from 'nostr-tools';
+import { generateSecretKey, getPublicKey, type Event } from 'nostr-tools';
 import type { AppStateStatus } from '@/platform';
 import type { Rumor } from '@/db/schema/types';
 
@@ -130,8 +130,8 @@ jest.mock('../../crypto/nip17-gift-wrap', () => ({
 }));
 
 const self = 'a'.repeat(64);
-const oldKey = 'b'.repeat(64);
-const newKey = 'c'.repeat(64);
+const oldKey = getPublicKey(generateSecretKey());
+const newKey = getPublicKey(generateSecretKey());
 const unsubscribe = jest.fn();
 const resolveMetadata = jest.mocked(resolveMessagingMetadata);
 function announcement(pubkey: string, time = 10): Event {
@@ -567,6 +567,14 @@ it('stops immediately on an unknown key, even if its timestamp predates this lau
   live().onEvent({ id: 'late', tags: [['p', self]], kind: 1059 } as Event, 'wss://fresh.example');
   await flush();
   expect(unwrapGiftWrapForAccount).not.toHaveBeenCalled();
+});
+
+it('ignores a non-point without suppressing a valid rotation delivered later', async () => {
+  await dmService.init(options);
+  dmService.handleEncryptionKeyAnnouncement(announcement('0'.repeat(64), 30));
+  expect(receiveSessionStore.getState().status).toBe('ready');
+  dmService.handleEncryptionKeyAnnouncement(announcement(newKey, 20));
+  expect(receiveSessionStore.getState().status).toBe('key-required');
 });
 
 it('does not pause on an older announcement replay', async () => {

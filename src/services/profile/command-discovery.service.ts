@@ -14,25 +14,35 @@ import {
 export const COMMAND_TTL_SECONDS = REPLACEABLE_DEFAULT_TTL_SECONDS;
 const MAX_DISCOVERY_AUTHORS = 4096;
 const checkedAt = new Map<string, number>();
-const inflight = new Map<string, Promise<void>>();
+const inflight = new Map<string, Promise<string>>();
 
 /** Discover a peer's kind-14 command declarations and persist them in the shared cache.
  * Collection freshness is session-scoped because unseen d values have no cache key. */
 export async function fetchCommandDeclarations(
   pubkeys: string[],
   extraRelays: string[] = [],
+  options: { force?: boolean } = {},
 ): Promise<void> {
   const authors = [...new Set(pubkeys)].filter((pubkey) => /^[a-f0-9]{64}$/.test(pubkey));
   const results = await Promise.allSettled(
-    authors.map((pubkey) => {
+    authors.map(async (pubkey) => {
       const active = inflight.get(pubkey);
-      if (active) return active;
+      if (active) {
+        if (!options.force) return active;
+        // A visit may arrive after the previous query started committing.
+        const queried = await active.catch(() => null);
+        if (queried === (await commandOutbox(pubkey)).join('\n')) return;
+        const retry = inflight.get(pubkey);
+        if (retry) return retry;
+      }
       const lastChecked = checkedAt.get(pubkey);
       if (
+        !options.force &&
         lastChecked !== undefined &&
         Math.floor(Date.now() / 1000) - lastChecked < COMMAND_TTL_SECONDS
       )
         return;
+      checkedAt.delete(pubkey);
       const task = refresh(pubkey, extraRelays).finally(() => inflight.delete(pubkey));
       inflight.set(pubkey, task);
       return task;
@@ -42,9 +52,17 @@ export async function fetchCommandDeclarations(
   if (failure?.status === 'rejected') throw failure.reason;
 }
 
-async function refresh(pubkey: string, extraRelays: string[]): Promise<void> {
+async function commandOutbox(pubkey: string) {
   const { write } = await resolvePeerOutbox(pubkey);
-  const outbox = [...new Set(pickPeerRelays(write).map(normalizeRelayUrl))];
+  return [...new Set(pickPeerRelays(write).map(normalizeRelayUrl))];
+}
+
+async function refresh(
+  pubkey: string,
+  extraRelays: string[],
+  rerouted?: string[],
+): Promise<string> {
+  const outbox = rerouted ?? (await commandOutbox(pubkey));
   const relays = [
     ...new Set([...outbox, ...extraRelays, ...DISCOVERY_RELAYS].map(normalizeRelayUrl)),
   ];
@@ -56,7 +74,6 @@ async function refresh(pubkey: string, extraRelays: string[]): Promise<void> {
   const completed = results.flatMap((result, index) =>
     result.status === 'fulfilled' ? [relays[index]] : [],
   );
-  if (!completed.length) throw new Error('Command discovery did not complete on any relay');
   const now = Math.floor(Date.now() / 1000);
   const seen = new Set<string>();
   const latest = new Map<string, Event>();
@@ -86,6 +103,15 @@ async function refresh(pubkey: string, extraRelays: string[]): Promise<void> {
       }
     }
   }
+  // Verification yields to the UI. Recheck the sources after the last yield,
+  // before treating missing commands as removals.
+  const sourceKey = outbox.join('\n');
+  const current = await commandOutbox(pubkey);
+  if (sourceKey !== current.join('\n')) {
+    if (rerouted) throw new Error('Command sources changed again during discovery');
+    return refresh(pubkey, extraRelays, current);
+  }
+  if (!completed.length) throw new Error('Command discovery did not complete on any relay');
   // A failed write source can still hold commands absent from responding replicas.
   // Keep partial discoveries, but only a completed source set may remove old rows.
   const sources = outbox.length ? outbox : relays;
@@ -94,7 +120,7 @@ async function refresh(pubkey: string, extraRelays: string[]): Promise<void> {
     throw new Error('Command discovery did not complete on every source relay');
   }
   await reconcileReplaceableEventCollection(pubkey, COMMAND_KIND, [...latest.values()]);
-  checkedAt.delete(pubkey);
   if (checkedAt.size >= MAX_DISCOVERY_AUTHORS) checkedAt.delete(checkedAt.keys().next().value!);
   checkedAt.set(pubkey, now);
+  return sourceKey;
 }

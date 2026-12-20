@@ -1,3 +1,4 @@
+import { finalizeEvent, generateSecretKey, getPublicKey } from 'nostr-tools';
 import { encryptionKeyWatcher } from '../encryption-key-watcher';
 import { relayPool } from '../../relay/relay-pool';
 
@@ -95,4 +96,39 @@ it('queries relays once and advances the local fetch time when the row is stale'
   expect(relayPool.query).toHaveBeenCalledTimes(1);
   expect(mockUpdateWhere).toHaveBeenCalledTimes(1);
   expect(encryptionKeyWatcher.peekAnnouncement('a'.repeat(64))?.fetchedAt).toBe(now);
+});
+
+it('a delayed freshness write cannot roll back a key fetched from the profile', async () => {
+  const key = generateSecretKey();
+  const next = finalizeEvent(
+    { kind: 10044, created_at: 2, tags: [['n', getPublicKey(generateSecretKey())]], content: '' },
+    key,
+  );
+  mockGetAnnouncement.mockResolvedValue({
+    encryptionPubkey: 'b'.repeat(64),
+    createdAt: 1,
+    eventId: 'previous',
+    fetchedAt: 1,
+  });
+  await encryptionKeyWatcher.init({ dmRelays: ['wss://own.example'] });
+  let release!: () => void;
+  const updating = new Promise<void>((started) => {
+    mockUpdateWhere.mockImplementationOnce(
+      () =>
+        new Promise<void>((done) => {
+          release = done;
+          started();
+        }),
+    );
+  });
+  jest.mocked(relayPool.query).mockResolvedValueOnce([]).mockResolvedValueOnce([next]);
+  const stale = encryptionKeyWatcher.refreshAnnouncementIfStale(next.pubkey, 0);
+  await updating;
+  try {
+    await encryptionKeyWatcher.forceRefreshAnnouncement(next.pubkey);
+  } finally {
+    release();
+  }
+  await stale;
+  expect(encryptionKeyWatcher.peekAnnouncement(next.pubkey)?.eventId).toBe(next.id);
 });

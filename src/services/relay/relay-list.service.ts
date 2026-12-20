@@ -74,6 +74,7 @@ export function applyDmRelayListEvent(event: Event): void {
 export async function applyOwnDmRelayListEvent(
   accountPubkey: string,
   event: Event,
+  isCurrent?: () => boolean,
 ): Promise<boolean> {
   if (event.kind !== KIND_DM_RELAY_LIST || event.pubkey !== accountPubkey) return false;
   const rows = await db
@@ -91,6 +92,7 @@ export async function applyOwnDmRelayListEvent(
     return false;
   const applied = await db.transaction(async (tx) => {
     if (!(await canApplyConfigurationEvent(accountPubkey, event.kind, '', event, tx))) return false;
+    if (isCurrent && !isCurrent()) return false;
     await persistRoutingSettingsEvent(event, tx);
     return true;
   });
@@ -188,17 +190,15 @@ export async function fetchDmRelays(opts: {
     return [];
   }
   await storeReplaceableEvent(event);
-  const relays = parseRelayTags(event);
-
-  if (relays.length > 0) {
-    const current = dmRelaysCache.get(opts.pubkey);
-    if (current && current.createdAt >= event.created_at) return current.relays;
-    dmRelaysCache.set(opts.pubkey, {
-      relays,
-      createdAt: event.created_at,
-      at: Date.now(),
-    });
-  }
+  // Forced queries skip the initial local read. Use the winning signed list,
+  // including an explicit empty list, even when a relay returned an older one.
+  const stored = await getReplaceableEvent(key);
+  if (!stored) return [];
+  const current = dmRelaysCache.get(opts.pubkey);
+  if (current && current.createdAt > stored.created_at) return current.relays;
+  const relays = parseRelayTags(stored);
+  if (relays.length === 0) dmRelaysCache.delete(opts.pubkey);
+  else dmRelaysCache.set(opts.pubkey, { relays, createdAt: stored.created_at, at: Date.now() });
   return relays;
 }
 

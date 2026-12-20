@@ -61,7 +61,7 @@ async function resolvePeerEncryptionKey(peerPubkey: string): Promise<PeerEncrypt
 }
 
 /** Populate a missing row, or explicitly refresh it, from kind-10044. */
-async function preparePeerEncryptionKey(opts: {
+export async function preparePeerEncryptionKey(opts: {
   peerPubkey: string;
   forcePublicRefresh?: boolean;
   onRelayQuery?: () => void;

@@ -18,7 +18,13 @@ import {
 import { DISCOVERY_RELAYS } from '@/lib/nostr/relay-url';
 import { publicUrl } from '../napplet/protocol';
 import { fetchReplaceable, peerMetaRelays } from '../relay/relay-router';
-import { loadCachedReplaceableEvent } from '../relay/replaceable-events.service';
+import { ownMetaRelays } from '../relay/relay-list.service';
+import {
+  getReplaceableEvent,
+  loadCachedReplaceableEvent,
+  markReplaceableFetched,
+  storeReplaceableEvent,
+} from '../relay/replaceable-events.service';
 import {
   persistRoutingSettingsEvent,
   readRoutingSettingsEdit,
@@ -46,25 +52,39 @@ export async function loadAccountMediaServers(accountPubkey: string): Promise<st
   return normalizeBlossomUrls(rows.map((r) => r.serverUrl));
 }
 
+async function senderMediaRelays(senderPubkey: string) {
+  const hints = await peerMetaRelays(senderPubkey).catch(() => []);
+  return [
+    ...new Set(
+      [...hints, ...DISCOVERY_RELAYS].flatMap((hint) => {
+        try {
+          return [publicUrl(hint, true)];
+        } catch {
+          return [];
+        }
+      }),
+    ),
+  ];
+}
+
+/** Reuse the same bounded sender lookup, bypassing the day-old cache on focus. */
+export async function refreshMediaServerList(pubkey: string, isCurrentAccount?: () => boolean) {
+  const key = { pubkey, kind: KIND_BLOSSOM_SERVER_LIST };
+  const relays = await (isCurrentAccount ? ownMetaRelays(pubkey) : senderMediaRelays(pubkey));
+  const event = await fetchReplaceable(relays, key.kind, pubkey);
+  if (event) await storeReplaceableEvent(event);
+  else await markReplaceableFetched(key);
+  if (isCurrentAccount?.()) {
+    await applyMediaServersEvent(pubkey, await getReplaceableEvent(key), isCurrentAccount);
+  }
+}
+
 /** Resolve the sender's published list, never the receiving account's settings. */
 export async function loadSenderMediaServers(senderPubkey: string): Promise<string[]> {
   if (!/^[0-9a-f]{64}$/.test(senderPubkey)) return [];
   const key = { pubkey: senderPubkey, kind: KIND_BLOSSOM_SERVER_LIST };
   const event = await loadCachedReplaceableEvent(key, {
-    relays: async () => {
-      const hints = await peerMetaRelays(senderPubkey).catch(() => []);
-      return [
-        ...new Set(
-          [...hints, ...DISCOVERY_RELAYS].flatMap((hint) => {
-            try {
-              return [publicUrl(hint, true)];
-            } catch {
-              return [];
-            }
-          }),
-        ),
-      ];
-    },
+    relays: () => senderMediaRelays(senderPubkey),
     query: async (relays) => {
       const fetched = await fetchReplaceable(relays, key.kind, key.pubkey);
       return fetched ? [fetched] : [];
@@ -121,6 +141,7 @@ export async function saveMediaServers(accountPubkey: string, servers: string[])
 export async function applyMediaServersEvent(
   accountPubkey: string,
   event: Event | null,
+  isCurrentAccount?: () => boolean,
 ): Promise<void> {
   if (!event || event.kind !== KIND_BLOSSOM_SERVER_LIST || event.pubkey !== accountPubkey) return;
   const servers = parseServerTags(event);
@@ -141,6 +162,7 @@ export async function applyMediaServersEvent(
 
   await db.transaction(async (tx) => {
     if (!(await canApplyConfigurationEvent(accountPubkey, event.kind, '', event, tx))) return;
+    if (isCurrentAccount && !isCurrentAccount()) return;
     await persistRoutingSettingsEvent(event, tx);
   });
 }

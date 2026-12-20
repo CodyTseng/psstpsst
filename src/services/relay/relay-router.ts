@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import type { Event } from 'nostr-tools';
 
+import { isNewerEvent } from '@/lib/nostr/event-version';
 import { db } from '@/db/client';
 import { replaceableEvents } from '@/db/schema';
 import { DISCOVERY_RELAYS, normalizeRelayUrl } from '@/lib/nostr/relay-url';
@@ -335,7 +336,7 @@ function isRelayMetadataEvent(event: Event | null, pubkey: string): event is Eve
   return event?.kind === KIND_RELAY_LIST_METADATA && event.pubkey === pubkey;
 }
 
-async function refreshPeerOutbox(pubkey: string): Promise<OutboxEntry> {
+export async function refreshPeerOutbox(pubkey: string): Promise<OutboxEntry> {
   const existing = outboxInflight.get(pubkey);
   if (existing) return existing;
 
@@ -346,11 +347,10 @@ async function refreshPeerOutbox(pubkey: string): Promise<OutboxEntry> {
     // peer isn't re-queried until the TTL lapses.
     if (fetched) await storeReplaceableEvent(fetched);
     else await markReplaceableFetched({ pubkey, kind: KIND_RELAY_LIST_METADATA });
-    const current = outboxCache.get(pubkey);
-    const event =
-      current?.event && (!fetched || current.event.created_at >= fetched.created_at)
-        ? current.event
-        : fetched;
+    // A forced lookup can run before the persisted outbox has been read.
+    const stored = await getReplaceableEvent({ pubkey, kind: KIND_RELAY_LIST_METADATA });
+    const current = outboxCache.get(pubkey)?.event;
+    const event = current && (!stored || isNewerEvent(current, stored)) ? current : stored;
     const entry = outboxEntry(event, Date.now());
     outboxCache.set(pubkey, entry);
     return entry;

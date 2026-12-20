@@ -47,7 +47,7 @@ import { useIsBlocked } from '@/hooks/use-blocked';
 import { useContact } from '@/hooks/use-contacts';
 import { useConversation } from '@/hooks/use-conversations';
 import { useCommonGroups } from '@/hooks/use-common-groups';
-import { useProfile } from '@/hooks/use-profile';
+import { useProfileDetails } from '@/hooks/use-profile-details';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { resolveName } from '@/lib/nostr/display-name';
 import { pubkeyToNpub } from '@/lib/nostr/keys';
@@ -86,7 +86,7 @@ export function PeerProfile({ pubkey }: { pubkey: string }) {
   // the ones that can't apply to yourself (add/remove contact, nickname, block).
   const isSelf = !!accountPubkey && pubkey === accountPubkey;
 
-  const profile = useProfile(pubkey);
+  const profile = useProfileDetails(pubkey);
   const contact = useContact(accountPubkey, pubkey);
   const saved = !!contact;
 

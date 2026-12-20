@@ -18,10 +18,7 @@ import {
 
 export { getSessionCachedProfile };
 
-export function useProfile(
-  pubkey: string | null | undefined,
-  liveDataEnabled = true,
-): ProfileRow | null {
+export function useLocalProfile(pubkey: string | null | undefined, liveDataEnabled = true) {
   const safePubkey = pubkey ?? '__none__';
   const queryEnabled = liveDataEnabled && !!pubkey;
   const query = useLiveQuery(
@@ -45,6 +42,14 @@ export function useProfile(
   // A cold cache is not a profile miss. Avoid redundant TTL and command
   // lookups for every inbox row while its local subscription is starting.
   const pendingLocalRead = !profile && !query.isResolved && !query.error;
+  return { profile, pendingLocalRead };
+}
+
+export function useProfile(
+  pubkey: string | null | undefined,
+  liveDataEnabled = true,
+): ProfileRow | null {
+  const { profile, pendingLocalRead } = useLocalProfile(pubkey, liveDataEnabled);
   useEffect(() => {
     if (!pubkey || !liveDataEnabled || pendingLocalRead) return;
     // A warm profile can predate command support. Discovery owns its own equal

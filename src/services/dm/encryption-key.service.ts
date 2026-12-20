@@ -11,6 +11,7 @@ import {
   KIND_ENCRYPTION_KEY_ANNOUNCEMENT,
   KIND_KEY_TRANSFER,
 } from '../crypto/nip17-gift-wrap';
+import { isValidKeyAnnouncement, latestKeyAnnouncement } from './encryption-key-announcement';
 import { publishConfiguration } from '../relay/configuration-publish.service';
 import { relayPool } from '../relay/relay-pool';
 import type { Signer } from '../signer/signer.interface';
@@ -86,12 +87,7 @@ export function getEncryptionPubkeyFromEvent(event: Event): string | null {
 }
 
 export function getEncryptionKeyAnnouncementCreatedAt(event: Event | null): number | null {
-  return event?.kind === KIND_ENCRYPTION_KEY_ANNOUNCEMENT &&
-    Number.isSafeInteger(event.created_at) &&
-    event.created_at > 0 &&
-    /^[0-9a-f]{64}$/i.test(getEncryptionPubkeyFromEvent(event) ?? '')
-    ? event.created_at
-    : null;
+  return event && isValidKeyAnnouncement(event) ? event.created_at : null;
 }
 
 /** NIP draft uses the `P` tag; coop uses `pubkey`. Accept either. */
@@ -126,10 +122,7 @@ export async function queryEncryptionKeyAnnouncement(
     filter: { kinds: [KIND_ENCRYPTION_KEY_ANNOUNCEMENT], authors: [pubkey] },
   });
   try {
-    if (events.length === 0) return null;
-    return profileSync(profile, 'selectLatest', () =>
-      events.reduce((a, b) => (b.created_at > a.created_at ? b : a)),
-    );
+    return profileSync(profile, 'selectLatest', () => latestKeyAnnouncement(pubkey, events));
   } finally {
     profile?.end({ events: events.length, result: events.length === 0 ? 'empty' : 'found' });
   }

@@ -5,6 +5,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/common/AppText';
 import { VerificationBadge } from '@/components/common/VerificationBadge';
+import { refreshNip05Verification } from '@/hooks/use-nip05-verification';
 import { queryNip05Profile } from '@/lib/nostr/nip05';
 import { darkPalette, lightPalette, ThemeColorsContext } from '@/theme';
 
@@ -37,6 +38,7 @@ describe('Nip05Label layout', () => {
   let renderer: ReactTestRenderer | undefined;
 
   beforeEach(() => {
+    jest.useFakeTimers();
     jest
       .mocked(queryNip05Profile)
       .mockReset()
@@ -46,6 +48,53 @@ describe('Nip05Label layout', () => {
   afterEach(() => {
     act(() => renderer?.unmount());
     renderer = undefined;
+    jest.useRealTimers();
+  });
+
+  it('allows a fresh verification after a timeout and ignores late results', async () => {
+    const identifier = 'timeout@example.org';
+    let resolve!: (value: null) => void;
+    jest.mocked(queryNip05Profile).mockImplementationOnce(
+      () =>
+        new Promise((done) => {
+          resolve = done;
+        }),
+    );
+    await act(async () => {
+      renderer = create(<Nip05Label nip05={identifier} pubkey="pubkey" />);
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(10_000);
+    });
+    expect(renderer!.root.findAllByType(DangerCircle)).toHaveLength(1);
+    jest.mocked(queryNip05Profile).mockResolvedValueOnce({ identifier, pubkey: 'pubkey' });
+    await act(async () => refreshNip05Verification(identifier, 'pubkey'));
+    await act(async () => resolve(null));
+    expect(renderer!.root.findAllByType(SolidBadge)).toHaveLength(1);
+  });
+
+  it('shares overlapping lookups and reflects both revocation and recovery without remounting', async () => {
+    const identifier = 'return@example.org';
+    const match = { identifier, pubkey: 'pubkey' };
+    jest
+      .mocked(queryNip05Profile)
+      .mockResolvedValueOnce(match)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(match);
+    await act(async () => {
+      renderer = create(<Nip05Label nip05={identifier} pubkey="pubkey" />);
+    });
+    expect(renderer!.root.findAllByType(SolidBadge)).toHaveLength(1);
+    await act(async () => {
+      await Promise.all([
+        refreshNip05Verification(identifier, 'pubkey'),
+        refreshNip05Verification(identifier, 'pubkey'),
+      ]);
+    });
+    expect(renderer!.root.findAllByType(DangerCircle)).toHaveLength(1);
+    await act(async () => refreshNip05Verification(identifier, 'pubkey'));
+    expect(renderer!.root.findAllByType(SolidBadge)).toHaveLength(1);
+    expect(queryNip05Profile).toHaveBeenCalledTimes(3);
   });
 
   it.each([

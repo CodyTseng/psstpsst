@@ -31,7 +31,8 @@ import { Nip05Label } from '@/components/profile/Nip05Label';
 import { Nip05ClaimForm } from '@/components/nip05/Nip05ClaimForm';
 import { resolveProfileNip05Action } from '@/components/nip05/profile-nip05-action';
 import { NpubQrSheet } from '@/components/profile/NpubQrSheet';
-import { useProfile } from '@/hooks/use-profile';
+import { changedProfileFields, type ProfileFields } from './profile-fields';
+import { useProfileDetails } from '@/hooks/use-profile-details';
 import { resolveName } from '@/lib/nostr/display-name';
 import { pubkeyToNpub } from '@/lib/nostr/keys';
 import { normalizeNip05Identifier } from '@/lib/nostr/nip05';
@@ -68,14 +69,15 @@ export function ProfileView({ pubkey }: { pubkey: string }) {
     resetCopied,
   } = useClipboard<CopyField>({ toastTarget: 'detail' });
   const c = useThemeColors();
-  const profile = useProfile(pubkey);
+  const profile = useProfileDetails(pubkey);
   const titleClearance = useScreenHeaderClearance();
 
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pendingSource, setPendingSource] = useState<'library' | 'camera' | null>(null);
   const [qrOpen, setQrOpen] = useState(false);
   const [photoCaptureOpen, setPhotoCaptureOpen] = useState(false);
-  const [editing, setEditing] = useState(false);
+  const [editStart, setEditStart] = useState<ProfileFields | null>(null);
+  const editing = editStart !== null;
   const [draftName, setDraftName] = useState('');
   const [draftNip05, setDraftNip05] = useState('');
   const [nip05InputErrorVisible, setNip05InputErrorVisible] = useState(false);
@@ -194,12 +196,12 @@ export function ProfileView({ pubkey }: { pubkey: string }) {
     resetCopied();
     // Ownership is remote state and may have changed since the previous edit session.
     setOwnedNip05(null);
-    setEditing(true);
+    setEditStart({ name, nip05, lightningAddress });
   }
 
   function leaveEditing() {
     if (savingProfile) return;
-    setEditing(false);
+    setEditStart(null);
     setNip05InputErrorVisible(false);
     setDraftPicture(null);
     setPickerOpen(false);
@@ -212,25 +214,20 @@ export function ProfileView({ pubkey }: { pubkey: string }) {
   }
 
   async function saveEdits() {
-    if (!editing || savingProfile) return;
+    if (!editStart || savingProfile) return;
 
-    const nextName = draftName.trim();
-    const nextNip05 = draftNip05.trim();
-    const nextLightningAddress = draftLightningAddress.trim();
-    if (
-      nextNip05 !== nip05 &&
-      nextNip05.length > 0 &&
-      normalizeNip05Identifier(nextNip05) === null
-    ) {
+    const metadata = changedProfileFields(editStart, {
+      name: draftName,
+      nip05: draftNip05,
+      lightningAddress: draftLightningAddress,
+    });
+    if (metadata.nip05 && normalizeNip05Identifier(metadata.nip05) === null) {
       setNip05InputErrorVisible(true);
       nip05InputRef.current?.focus();
       return;
     }
-    const textChanged =
-      nextName !== name || nextNip05 !== nip05 || nextLightningAddress !== lightningAddress;
-
-    if (!textChanged && !draftPicture) {
-      setEditing(false);
+    if (!Object.keys(metadata).length && !draftPicture) {
+      setEditStart(null);
       return;
     }
 
@@ -261,16 +258,10 @@ export function ProfileView({ pubkey }: { pubkey: string }) {
         }
       }
 
-      const metadata: ProfileMetadataInput = {
-        name: nextName,
-        nip05: nextNip05,
-        lud16: nextLightningAddress,
-        lud06: '',
-      };
       if (pictureUrl !== undefined) metadata.picture = pictureUrl;
 
       await persist(metadata);
-      setEditing(false);
+      setEditStart(null);
       setDraftPicture(null);
     } catch {
       await platform.confirmationDialog.notify({

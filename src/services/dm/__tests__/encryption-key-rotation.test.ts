@@ -1,4 +1,4 @@
-import type { Event } from 'nostr-tools';
+import { getPublicKey, generateSecretKey, type Event } from 'nostr-tools';
 
 import { platform, type AppStateStatus } from '@/platform';
 import {
@@ -53,7 +53,7 @@ jest.mock('../encryption-key.service', () => ({
 }));
 
 const account = 'a'.repeat(64);
-const pubkey = 'b'.repeat(64);
+const pubkey = getPublicKey(generateSecretKey());
 const day = 86400;
 const now = 40 * day;
 const currentKey = {
@@ -92,7 +92,7 @@ it.each([
   ['a recent announcement', announcement(now - day), false],
   ['an announcement exactly at the interval', announcement(now - 7 * day), true],
   ['a missing announcement', null, false],
-  ['a different key', announcement(now - 8 * day, 'c'.repeat(64)), false],
+  ['a different key', announcement(now - 8 * day, getPublicKey(generateSecretKey())), false],
 ] as const)('uses the declaration date with %s', async (_case, event, due) => {
   jest.mocked(getReplaceableEvent).mockResolvedValue(event);
   await expect(rotateEncryptionKeyIfDue(context)).resolves.toBe(due);

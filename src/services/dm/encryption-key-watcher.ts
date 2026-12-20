@@ -6,6 +6,7 @@ import { encryptionKeyAnnouncements } from '@/db/schema';
 import { DISCOVERY_RELAYS, normalizeRelayUrl } from '@/lib/nostr/relay-url';
 
 import { KIND_ENCRYPTION_KEY_ANNOUNCEMENT } from '../crypto/nip17-gift-wrap';
+import { latestKeyAnnouncement } from './encryption-key-announcement';
 import { fetchDmRelays } from '../relay/relay-list.service';
 import { relayPool } from '../relay/relay-pool';
 import { capDeliveryRelays, pickPeerRelays, resolvePeerOutbox, uniq } from '../relay/relay-router';
@@ -135,12 +136,13 @@ class EncryptionKeyWatcher {
     const generation = this.subGen;
     const relays = await this.peerKeyRelays(identity);
     if (relays.length === 0) return;
-    const events = await relayPool.query({
+    const candidates = await relayPool.query({
       relays,
       filter: { kinds: [KIND_ENCRYPTION_KEY_ANNOUNCEMENT], authors: [identity], limit: 1 },
       timeoutMs,
     });
-    if (events.length === 0) {
+    const latest = latestKeyAnnouncement(identity, candidates);
+    if (!latest) {
       if (generation !== this.subGen) return;
       const existing = this.cache.get(identity);
       if (!existing) return;
@@ -148,15 +150,10 @@ class EncryptionKeyWatcher {
         .update(encryptionKeyAnnouncements)
         .set({ fetchedAt })
         .where(eq(encryptionKeyAnnouncements.pubkey, identity));
-      this.cache.set(identity, { ...existing, fetchedAt });
+      if (this.cache.get(identity) === existing)
+        this.cache.set(identity, { ...existing, fetchedAt });
       return;
     }
-    const latest = events.reduce((current, candidate) =>
-      candidate.created_at > current.created_at ||
-      (candidate.created_at === current.created_at && candidate.id < current.id)
-        ? candidate
-        : current,
-    );
     await this.handleAnnouncement(latest, generation, fetchedAt);
   }
 
@@ -166,12 +163,11 @@ class EncryptionKeyWatcher {
     fetchedAt = Math.floor(Date.now() / 1000),
   ): Promise<void> {
     if (generation !== this.subGen) return;
-    if (event.kind !== KIND_ENCRYPTION_KEY_ANNOUNCEMENT) return;
-    const nTag = event.tags.find((t) => t[0] === 'n');
-    if (!nTag || !nTag[1]) return;
+    const nTag = event.tags.find((t) => t[0] === 'n')!;
 
     const identity = event.pubkey;
     await this.loadStoredAnnouncement(identity);
+    if (generation !== this.subGen) return;
     const encryptionPubkey = nTag[1];
     const createdAt = event.created_at;
 
@@ -185,7 +181,8 @@ class EncryptionKeyWatcher {
         .update(encryptionKeyAnnouncements)
         .set({ fetchedAt })
         .where(eq(encryptionKeyAnnouncements.pubkey, identity));
-      this.cache.set(identity, { ...existing, fetchedAt });
+      if (this.cache.get(identity) === existing)
+        this.cache.set(identity, { ...existing, fetchedAt });
       return;
     }
 

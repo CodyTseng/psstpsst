@@ -1,10 +1,9 @@
 import { DangerCircle } from '@solar-icons/react-native/category/ui/Bold/DangerCircle';
-import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { AppText } from '@/components/common/AppText';
 import { VerificationBadge } from '@/components/common/VerificationBadge';
-import { queryNip05Profile } from '@/lib/nostr/nip05';
+import { useNip05Verification } from '@/hooks/use-nip05-verification';
 import { spacing, useThemeColors, type FontWeight } from '@/theme';
 
 type Props = {
@@ -18,49 +17,14 @@ const BADGE_SIZE = 14;
 // React Native's small indicator is 20 units on all three runtimes.
 const SPINNER_SCALE = BADGE_SIZE / 20;
 
-/** Memoize results for the session so we verify each (nip05, pubkey) pair once. */
-const cache = new Map<string, boolean>();
-
 /**
  * Renders a NIP-05 identifier with a verification badge: it resolves
  * `domain/.well-known/nostr.json?name=…` and checks the returned pubkey matches
  * the profile's. The spinner, check and warning share one fixed slot.
  */
-export function Nip05Label(props: Props) {
-  // Uppercase local parts fail validation and must not share a cached result.
-  const cacheKey = `${props.nip05}|${props.pubkey}`;
-  // Reset verification before rendering a different identifier or account.
-  return <Nip05LabelContent key={cacheKey} cacheKey={cacheKey} {...props} />;
-}
-
-function Nip05LabelContent({
-  cacheKey,
-  nip05,
-  pubkey,
-  weight,
-  nameTone = 'muted',
-}: Props & { cacheKey: string }) {
+export function Nip05Label({ nip05, pubkey, weight, nameTone = 'muted' }: Props) {
   const c = useThemeColors();
-  const [verified, setVerified] = useState(() => cache.get(cacheKey));
-
-  useEffect(() => {
-    if (verified !== undefined) return;
-    let active = true;
-    void (async () => {
-      let ok = false;
-      try {
-        const res = await queryNip05Profile(nip05);
-        ok = res?.pubkey === pubkey.toLowerCase();
-      } catch {
-        ok = false;
-      }
-      cache.set(cacheKey, ok);
-      if (active) setVerified(ok);
-    })();
-    return () => {
-      active = false;
-    };
-  }, [cacheKey, nip05, pubkey, verified]);
+  const verified = useNip05Verification(nip05, pubkey);
 
   // Display as `@local ⟨badge⟩ domain` — the badge stands in for the inner `@`.
   // Only a verified domain takes the accent colour.

@@ -17,6 +17,9 @@ at `(author,31992,d)`, using its newest-wins ordering and memory mirror. Discove
 tracks successful author queries, including empty results, with a bounded
 session-memory 24-hour freshness cache and concurrent-call deduplication. A new
 session discovers the author again so previously unseen coordinates can be found.
+Focusing a profile bypasses this freshness window. It refreshes the author's
+read/write relay list first, then requests the profile, DM relay list and
+commands in parallel without blocking the cached view.
 Each completed refresh reconciles the union of received declarations with the
 author's cached collection: add new coordinates, update existing ones and delete
 missing ones, including clearing all commands after a completed empty result.
