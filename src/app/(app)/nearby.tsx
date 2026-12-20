@@ -14,6 +14,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
 
@@ -84,7 +85,7 @@ function NearbyPeerRows({
 
   return (
     <View style={{ marginHorizontal: -spacing.lg }}>
-      {peers.map((peer, index) => {
+      {peers.map((peer) => {
         const isTrusted = peer.relationshipStatus === 'trusted';
         const isConnected = isTrusted && peer.connectionStatus === 'connected';
         const secondaryText = isConnected
@@ -109,7 +110,6 @@ function NearbyPeerRows({
             pubkey={peer.proximityPubkey}
             displayName={peer.displayName}
             secondaryText={secondaryText}
-            secondaryTone="muted"
             value={value}
             valueTone={
               peer.connectionStatus === 'connected'
@@ -121,7 +121,6 @@ function NearbyPeerRows({
             infoIcon={isTrusted ? <DangerCircle size={22} color={c.textMuted} /> : undefined}
             infoAccessibilityLabel={t('nearby.view_details')}
             onInfoPress={isTrusted ? () => onOpenProfile(peer) : undefined}
-            showSeparator={index < peers.length - 1}
             onPress={() => void onOpenPeer(peer)}
           />
         );
@@ -141,6 +140,7 @@ function LiveNearbyPage() {
   const { width, height } = useWindowDimensions();
   const wideElectron = IS_ELECTRON && isWideLayoutSize(width, height);
   const top = useScreenHeaderClearance();
+  const { bottom } = useSafeAreaInsets();
   const accountPubkey = useActiveAccount((state) => state.activePubkey) ?? '';
   const sessionPeers = useProximityStore((state) => state.peers);
   const discoveries = useProximityStore((state) => state.discoveries);
@@ -371,13 +371,13 @@ function LiveNearbyPage() {
   const firstUse = starting || (identityLoaded && identity == null && !permissionRequested);
 
   return (
-    <AppScreen edges={['bottom']} floatingHeader={<ScreenHeader title={t('nearby.title')} />}>
+    <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('nearby.title')} />}>
       <PageScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingTop: top + spacing.sm,
           paddingHorizontal: spacing.lg,
-          paddingBottom: spacing.xl,
+          paddingBottom: bottom + spacing.xl,
           gap: spacing.lg,
         }}
       >

@@ -5,6 +5,7 @@ import { DownloadMinimalistic as Download } from '@solar-icons/react-native/cate
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, KeyboardAvoidingView } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { InteractivePressable as Pressable } from '@/components/common/InteractivePressable';
 
@@ -35,6 +36,7 @@ export default function SearchUser() {
   const { t } = useTranslation();
   const c = useThemeColors();
   const titleClearance = useScreenHeaderClearance();
+  const { bottom } = useSafeAreaInsets();
   const accountPubkey = useActiveAccount((s) => s.activePubkey);
   const deleteConversation = useRequestConversationDeletion(accountPubkey);
   const { conversations: requestItems } = useRequestConversations(accountPubkey ?? '');
@@ -107,7 +109,7 @@ export default function SearchUser() {
   }
 
   return (
-    <AppScreen edges={['bottom']} floatingHeader={<ScreenHeader title={t('add_contact.title')} />}>
+    <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('add_contact.title')} />}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_AVOIDING_BEHAVIOR}>
         <FlatList
           renderScrollComponent={renderPageScroll}
@@ -233,7 +235,7 @@ export default function SearchUser() {
               />
             );
           }}
-          contentContainerStyle={{ flexGrow: 1, paddingBottom: spacing.lg }}
+          contentContainerStyle={{ flexGrow: 1, paddingBottom: bottom + spacing.lg }}
         />
       </KeyboardAvoidingView>
     </AppScreen>

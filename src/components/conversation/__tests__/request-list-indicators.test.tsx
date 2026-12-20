@@ -1,11 +1,15 @@
+import { FlatList } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 import SearchUser from '@/app/(app)/add-contact';
 import { AppButton } from '@/components/common/AppButton';
+import { AppScreen } from '@/components/common/AppScreen';
+import { spacing } from '@/theme';
 import { ConversationListItem } from '../ConversationListItem';
 
 let mockQuiet = false;
 let mockIndicatorsEnabled = true;
+let mockBottom = 0;
 const mockRequests = [
   {
     conversation: { conversationKey: 'stranger', unreadCount: 7, muted: false, updatedAt: 100 },
@@ -15,6 +19,9 @@ const mockRequests = [
   },
 ];
 jest.mock('expo-router', () => ({ router: {} }));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ bottom: mockBottom }),
+}));
 jest.mock(
   '@solar-icons/react-native/category/arrows-action/Linear/DownloadMinimalistic',
   () => ({ DownloadMinimalistic: () => null }),
@@ -72,6 +79,19 @@ jest.mock('@/components/common/ScreenHeader', () => ({
   useScreenHeaderClearance: () => 48,
 }));
 jest.mock('../ConversationListItem', () => ({ ConversationListItem: () => null }));
+
+it.each([0, 34])('keeps the bottom inset (%i) inside the scrolling request list', (bottom) => {
+  mockBottom = bottom;
+  let renderer!: ReactTestRenderer;
+  act(() => {
+    renderer = create(<SearchUser />);
+  });
+  expect(renderer.root.findByType(AppScreen).props.edges).toEqual([]);
+  expect(renderer.root.findByType(FlatList).props.contentContainerStyle.paddingBottom).toBe(
+    bottom + spacing.lg,
+  );
+  act(() => renderer.unmount());
+});
 
 it.each([
   [true, false],

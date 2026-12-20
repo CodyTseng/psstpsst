@@ -64,8 +64,9 @@ decoration. Reserve expressive media and emoji for user content.
   trailing actions so changes in text, state, or selection do not move them.
   Accessibility labels carry the full text when the display truncates it.
 - Use semibold body text for conversation names, regular body text for
-  previews, and captions for timestamps. Use row spacing to separate Chats
-  inbox rows on every platform. Align the visible bounds of group
+  previews, and captions for timestamps. Use the same name and preview
+  typography for Nearby device rows. Separate inbox and Nearby device rows
+  with spacing on every platform. Align the visible bounds of group
   avatar clusters with single avatars in Electron conversation rows.
 
 ## 4. Spacing and layout

@@ -1,6 +1,7 @@
 import { PageScrollView } from '@/components/common/PageScrollView';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
@@ -28,16 +29,17 @@ export function ScreenshotNearby() {
   const { t } = useTranslation();
   const c = useThemeColors();
   const top = useScreenHeaderClearance();
+  const { bottom } = useSafeAreaInsets();
   const anchor = useScreenshotPreviewStore((state) => state.timelineAnchorMs);
   const avatar = useScreenshotPreviewAvatar();
   const peers = buildScreenshotConversations(anchor).slice(0, 4);
   return (
-    <AppScreen edges={['bottom']} floatingHeader={<ScreenHeader title={t('nearby.title')} />}>
+    <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('nearby.title')} />}>
       <PageScrollView
         contentContainerStyle={{
           paddingTop: top + spacing.sm,
           paddingHorizontal: spacing.lg,
-          paddingBottom: spacing.xl,
+          paddingBottom: bottom + spacing.xl,
           gap: spacing.lg,
         }}
       >
@@ -102,7 +104,6 @@ export function ScreenshotNearby() {
                 picture={peer.picture}
                 displayName={peer.name}
                 secondaryText={t('nearby.signal_strength', { rssi: -43 - index * 5 })}
-                showSeparator={index < peers.length - 1}
                 onPress={noAction}
               />
             ))}

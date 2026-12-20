@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { ForbiddenCircle } from '@solar-icons/react-native/category/ui/Linear/ForbiddenCircle';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppScreen } from '@/components/common/AppScreen';
 import { AppText } from '@/components/common/AppText';
@@ -17,24 +18,22 @@ export function NearbyBlockedDevices() {
   const { t } = useTranslation();
   const c = useThemeColors();
   const top = useScreenHeaderClearance();
+  const { bottom } = useSafeAreaInsets();
   const accountPubkey = useActiveAccount((state) => state.activePubkey) ?? '';
   const { peers, loaded } = useBlockedProximityPeers(accountPubkey);
 
   return (
-    <AppScreen
-      edges={['bottom']}
-      floatingHeader={<ScreenHeader title={t('nearby.blocked_devices')} />}
-    >
+    <AppScreen edges={[]} floatingHeader={<ScreenHeader title={t('nearby.blocked_devices')} />}>
       <ScrollView
         contentContainerStyle={{
           flexGrow: 1,
           paddingTop: top,
-          paddingBottom: spacing.xl,
+          paddingBottom: bottom + spacing.xl,
         }}
         showsVerticalScrollIndicator={false}
       >
         {peers && peers.length > 0 ? (
-          peers.map((peer, index) => {
+          peers.map((peer) => {
             const name = peer.nickname || peer.displayName;
             return (
               <NearbyPeerListItem
@@ -42,7 +41,6 @@ export function NearbyBlockedDevices() {
                 pubkey={peer.proximityPubkey}
                 displayName={name}
                 secondaryText={t('nearby.blocked_device')}
-                showSeparator={index < peers.length - 1}
                 onPress={() =>
                   router.push({
                     pathname: '/nearby-contact/[pubkey]',
