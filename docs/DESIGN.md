@@ -237,7 +237,10 @@ state. Respect Reduce Transparency by falling back to the page surface.
 
 - Use Lucide for foundational controls and Solar Linear for domain and
   descriptive icons. Use Solar Bold for selected states and muted conversation
-  status marks. Use Solar Bold in the primary foreground colour for attachment
+  status marks. Keep a fixed slot for NIP-05 verification. Show a muted spinner
+  while checking, a solid Solar Bold accent badge with the paired foreground
+  check on success, and a solid warning-coloured alert if verification fails.
+  Use Solar Bold in the primary foreground colour for attachment
   tray buttons. Match the Lucide outline weight to Solar Linear by default.
   Use shared sizes and semantic colours. App-owned title-bar glyphs use the
   same artwork on every runtime, including the trigger of a native iOS menu.
