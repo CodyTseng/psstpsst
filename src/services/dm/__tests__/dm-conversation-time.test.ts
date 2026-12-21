@@ -6,6 +6,8 @@ import type { Rumor } from '@/db/schema';
 import { platform } from '@/platform';
 import { buildFileTags } from '@/lib/nostr/file-tags';
 import { createChatArchiveManifest } from '../dm-backup-format';
+import { relayPool } from '@/services/relay/relay-pool';
+import { isGiftWrapProcessed } from '../sync-store';
 import { buildRumor, unwrapGiftWrapForAccount } from '@/services/crypto/nip17-gift-wrap';
 import { watchReactionPreviewWhileViewing } from '@/services/conversation/reaction-preview.service';
 import { takeNotificationEvents } from '@/services/notifications/notification-events.service';
@@ -143,6 +145,13 @@ jest.mock('@/services/crypto/nip17-gift-wrap', () => ({
   KIND_FILE: 15,
   KIND_REACTION: 7,
   KIND_MESSAGE_DELETION: 5,
+  createGiftWrappedMessage: jest.fn(async ({ recipientIdentityPubkey: recipient }) => ({
+    giftWrap: {
+      id: jest.requireActual('node:crypto').randomUUID(),
+      kind: 1059,
+      tags: [['p', recipient]],
+    },
+  })),
   unwrapGiftWrapForAccount: jest.fn(),
   buildRumor: (template: Omit<Rumor, 'id' | 'pubkey'>, pubkey: string) => {
     const rumor = { ...template, pubkey };
@@ -158,7 +167,7 @@ jest.mock('@/services/files/file-attachment.service', () => ({
   deleteConversationAttachments: jest.fn(async () => {}),
 }));
 jest.mock('@/services/relay/relay-list.service', () => ({}));
-jest.mock('@/services/relay/relay-pool', () => ({ relayPool: {} }));
+jest.mock('@/services/relay/relay-pool', () => ({ relayPool: { publishEvent: jest.fn() } }));
 jest.mock('@/services/self-events/self-event-stream.service', () => ({}));
 jest.mock('@/services/dm/encryption-key-watcher', () => ({}));
 jest.mock('@/services/dm/encryption-key.service', () => ({}));
@@ -170,7 +179,12 @@ jest.mock('@/services/dm/relay-message-outbox', () => ({
 jest.mock('@/services/dm/observed-peer-key.service', () => ({
   observedPeerKeyService: { rememberVerifiedSealKey: jest.fn() },
 }));
-jest.mock('@/services/dm/peer-encryption-key.service', () => ({}));
+jest.mock('@/services/dm/peer-encryption-key.service', () => ({
+  resolvePeerMessagingMetadata: async () => ({
+    encryptionPubkey: 'peer-key',
+    dmRelays: ['wss://peer.example/'],
+  }),
+}));
 jest.mock('@/services/group/group-receive.service', () => ({}));
 jest.mock('@/services/group/group.service', () => ({}));
 jest.mock('@/services/proximity/proximity.service', () => ({}));
@@ -1998,4 +2012,95 @@ describe('direct reaction previews', () => {
     expect(readReactionPreview()?.reaction_preview_event_id).toBe(muted.id);
     expect(hasEvent(muted)).toBe(false);
   });
+});
+
+it('stores the outgoing message and skips only its own gift wrap before the relay can echo it', async () => {
+  const { relayMessageOutbox } =
+    jest.requireActual<typeof import('../relay-message-outbox')>('../relay-message-outbox');
+  const accountPubkey = '12'.repeat(32);
+  const sqlite = mockDatabase!.sqlite;
+  sqlite
+    .prepare(
+      "INSERT INTO accounts (pubkey, signer_type, added_at, sort_order) VALUES (?, 'nsec', 1, 1)",
+    )
+    .run(accountPubkey);
+  const { rumorId } = await dmService.sendMessage({
+    accountPubkey,
+    recipientPubkeys: [PEER],
+    content: 'before publish',
+  });
+  expect(
+    sqlite
+      .prepare('SELECT content FROM messages WHERE account_pubkey = ? AND id = ?')
+      .get(accountPubkey, rumorId),
+  ).toEqual({ content: 'before publish' });
+
+  const encryptionKeypair = {
+    pubkey: 'self-key',
+    createdAt: 1,
+    key: { account: accountPubkey, role: 'messaging' as const },
+  };
+  const dmRelays = ['wss://self.example/'];
+  const unwrap = jest
+    .mocked(unwrapGiftWrapForAccount)
+    .mockReset()
+    .mockResolvedValue({ status: 'failed' });
+  const selfCopies = new Set<string>();
+  const peerCopies = new Set<string>();
+  const context = {
+    accountPubkey,
+    encryptionKeypair,
+    sourceRelays: dmRelays,
+    userPresent: true,
+    activeConversation: null,
+    isCurrent: () => true,
+  };
+  jest.mocked(relayPool.publishEvent).mockImplementation(async ({ event, relays, onRelay }) => {
+    if (event.tags[0][1] === accountPubkey) {
+      selfCopies.add(event.id);
+      await dmService.receiveGiftWrap(event, context);
+    } else {
+      peerCopies.add(event.id);
+    }
+    for (const relay of relays) onRelay?.(relay, { ok: true });
+    return [];
+  });
+  mockUserPresent = true;
+  try {
+    relayMessageOutbox.activate({
+      accountPubkey,
+      encryptionKeypair,
+      dmRelays,
+      signSeal: jest.fn(),
+    });
+    await relayMessageOutbox.waitForIdle();
+    await relayMessageOutbox.enqueueResend(accountPubkey, rumorId);
+    await relayMessageOutbox.waitForIdle();
+    expect(selfCopies.size).toBe(2);
+    expect(peerCopies.size).toBe(2);
+    for (const id of selfCopies) expect(await isGiftWrapProcessed(id, accountPubkey)).toBe(true);
+    for (const id of peerCopies) expect(await isGiftWrapProcessed(id)).toBe(false);
+    expect(unwrap).not.toHaveBeenCalled();
+    const other = { id: 'another-device', kind: 1059, tags: [['p', accountPubkey]] } as Event;
+    const rumor = buildRumor(
+      { kind: 14, created_at: 100, tags: [['p', PEER]], content: 'sent elsewhere' },
+      accountPubkey,
+    );
+    unwrap.mockResolvedValueOnce({
+      status: 'decrypted',
+      value: {
+        giftWrap: other,
+        seal: other,
+        rumor,
+        senderEncryptionPubkey: encryptionKeypair.pubkey,
+      },
+    });
+    expect(await dmService.receiveGiftWrap(other, context)).toEqual([rumor]);
+    expect(unwrap).toHaveBeenCalledTimes(1);
+  } finally {
+    relayMessageOutbox.deactivate();
+    mockUserPresent = false;
+    jest.mocked(relayPool.publishEvent).mockReset();
+    unwrap.mockReset();
+  }
 });

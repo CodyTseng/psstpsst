@@ -1,11 +1,9 @@
 import { sqliteTable, text, integer, index } from 'drizzle-orm/sqlite-core';
 
 /**
- * Gift-wrap (kind 1059) event ids we've already unwrapped, so we never decrypt
- * the same one twice. On (re)connect a relay replays its whole history matching
- * our subscription; NIP-44 + schnorr decryption is CPU-heavy, so we skip any id
- * recorded here *before* decrypting. Keyed by the gift-wrap event id (globally
- * unique); `accountPubkey` is carried so the rows can be purged with an account.
+ * Skip decryption for processed incoming gift wraps (kind 1059) and self copies
+ * created by this device. The outer event id is globally unique. Keep the
+ * account pubkey so the rows can be purged with the account.
  */
 export const processedGiftWraps = sqliteTable(
   'processed_gift_wraps',

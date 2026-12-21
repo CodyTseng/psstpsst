@@ -43,6 +43,7 @@ import {
 import type { EncryptionKeypair } from './encryption-key.service';
 import { isSelfAddressedMessageDeletion, withoutDeletionSource } from './message-deletions';
 import { resolvePeerMessagingMetadata } from './peer-encryption-key.service';
+import { persistProcessedGiftWrap } from './sync-store';
 
 const PUBLISH_TIMEOUT_MS = 10_000;
 const RECIPIENT_PREPARATION_CONCURRENCY = 4;
@@ -917,10 +918,18 @@ class RelayMessageOutbox {
             .where(eq(relayOutboxJobs.id, job.id))
             .get();
           if (!pending) return;
-          await tx
+          const insert = tx
             .insert(relayOutboxPayloads)
             .values({ jobId: job.id, recipientPubkey, giftWrap })
             .onConflictDoNothing();
+          if (recipientPubkey !== job.accountPubkey) {
+            await insert;
+            return;
+          }
+          // The rumor is already local. Mark only the self wrap that won the insert
+          // before a relay can echo it, even if the worker restarts before publishing.
+          const inserted = await insert.returning({ jobId: relayOutboxPayloads.jobId }).get();
+          if (inserted) await persistProcessedGiftWrap(tx, giftWrap.id, job.accountPubkey);
         });
       } catch (error) {
         if (!this.isCurrent(session, generation) || !this.online || retryDeletion) throw error;

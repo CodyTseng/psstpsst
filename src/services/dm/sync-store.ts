@@ -289,7 +289,7 @@ export function setBackwardUntil(
   return upsertCursor(accountPubkey, relayUrl, { backwardUntil: until });
 }
 
-/** True if this gift-wrap id was already unwrapped (so we can skip decryption). */
+/** Skip decryption for processed incoming wraps and locally created self copies. */
 export async function isGiftWrapProcessed(id: string, accountPubkey?: string): Promise<boolean> {
   const [row] = await db
     .select({ id: processedGiftWraps.id })
@@ -317,22 +317,29 @@ export async function getProcessedGiftWrapIds(ids: string[]): Promise<Set<string
   return processed;
 }
 
+export async function persistProcessedGiftWrap(
+  tx: typeof db,
+  id: string,
+  accountPubkey: string,
+): Promise<void> {
+  await tx
+    .insert(processedGiftWraps)
+    .values({ id, accountPubkey, processedAt: Math.floor(Date.now() / 1000) })
+    .onConflictDoNothing();
+}
+
 export async function markGiftWrapProcessed(
   id: string,
   accountPubkey: string,
   checkAccountOwnership = false,
 ): Promise<void> {
-  const persist = async (tx: typeof db) => {
-    await tx
-      .insert(processedGiftWraps)
-      .values({ id, accountPubkey, processedAt: Math.floor(Date.now() / 1000) })
-      .onConflictDoNothing();
-  };
   if (checkAccountOwnership) {
     await db.transaction(async (tx) => {
-      if (await canReceiveForAccount(accountPubkey, tx)) await persist(tx);
+      if (await canReceiveForAccount(accountPubkey, tx)) {
+        await persistProcessedGiftWrap(tx, id, accountPubkey);
+      }
     });
-  } else await persist(db);
+  } else await persistProcessedGiftWrap(db, id, accountPubkey);
 }
 
 /** True if this kind-4454 key-sync request id was already handled — sent,

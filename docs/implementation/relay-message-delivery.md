@@ -15,6 +15,11 @@ skips targets whose durable result is already `ok`, except for an explicit
 the original rumor and prior successful delivery results. Repeated requests
 coalesce while a resend job for that account and message remains unfinished.
 
+The sending device records the outer event ID of its own sync copy as processed
+in the same transaction that saves the signed payload. The rumor is already
+local, so the first relay echo can skip decryption. Other devices still process
+the copy normally. The marker has no effect on delivery status or retries.
+
 A target row means unfinished work. Recipient metadata is prepared with bounded
 parallelism and committed as one complete result: successful recipients gain
 targets, while a missing key or relay list becomes a copy-level error without
