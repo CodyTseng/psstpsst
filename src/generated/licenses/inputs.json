@@ -21,5 +21,5 @@
   "licenses/third-party/snapshots.json": "66bf96c324ec66dd01a254386f90823933e9de6cdb3a8e51b5e1b866095fc162",
   "licenses/zxing-cpp/LICENSE": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
   "licenses/zxing-cpp/NOTICE": "4d77d6803e97fbd30e85b8cae6423adf00bb2bcace8839ece265db2532178ce0",
-  "package-lock.json": "5ebfbef1d2fb7ae8f43285bb8d4639c4c687c59192fd7d6008417480cae80b22"
+  "package-lock.json": "db2631dbd0eb2f5e43a33f41cca912ccdb0151570aadec16844773a2bb3cf17f"
 }

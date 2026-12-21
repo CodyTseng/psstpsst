@@ -1,1 +1,1 @@
-PsstPsst
+PsstPsst: Encrypted Messaging

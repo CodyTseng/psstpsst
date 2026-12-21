@@ -1,1 +1,1 @@
-Decentralized, end-to-end encrypted messaging
+Decentralized messenger with end-to-end encryption.

@@ -1,5 +1,21 @@
 # Changelog
 
+## [26.12.2]
+
+- Sync skips duplicate copies of messages sent from this device.
+- History sync stops looking further back after a long run of messages this device can’t decrypt.
+- Profiles refresh when you open them.
+- Made the verification status of NIP-05 addresses clearer.
+- Improved how web page titles are displayed.
+- Multi-step menus now transition smoothly within the same panel.
+- Fixed the month label jumping as you scroll through shared media.
+
+### Android
+
+- Add mini apps and web pages to your home screen.
+- Fixed a crash when opening permissions in a separate browser window.
+- Fixed navigation controls sometimes failing to respond in new windows.
+
 ## [26.12.1]
 
 - Redesigned PsstPsst on mobile and desktop.

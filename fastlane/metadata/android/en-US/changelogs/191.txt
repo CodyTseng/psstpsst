@@ -1,0 +1,10 @@
+PsstPsst 26.12.2
+
+- Add mini apps and web pages to your home screen.
+- Sync skips duplicates of messages sent from this device.
+- History sync can stop early after many unreadable messages.
+- Profiles refresh when you open them.
+- Made the verification status of NIP-05 addresses clearer.
+- Improved how web page titles are displayed.
+- Smoother transitions in multi-step menus.
+- Fixed a crash when opening permissions in a separate browser window.

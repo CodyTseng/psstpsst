@@ -530,6 +530,9 @@ Changelog conventions:
 
 - Android Fastlane changelogs include only changes that affect Android users.
   Omit iOS-only, Electron-only, and other platform-specific changes.
+- Compare the release candidate with the previous published tag. Describe only
+  changes users will notice when upgrading. Omit changes reverted before release
+  and fixes for regressions introduced and resolved within the same cycle.
 - Write concise English for users, describing visible changes and benefits.
   Avoid implementation details, internal terminology, and commit-by-commit lists.
 - Order entries by type: additions, improvements, then fixes. Keep entries of

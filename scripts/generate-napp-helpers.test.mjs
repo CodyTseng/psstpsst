@@ -18,6 +18,7 @@ test('Napp helpers build from a checkout path containing URL-encoded characters'
       join(directory, 'scripts/generate-napp-helpers.mjs'),
     );
     cpSync(join(root, 'src/lib/napp'), join(directory, 'src/lib/napp'), { recursive: true });
+    cpSync(join(root, 'src/lib/page-title.ts'), join(directory, 'src/lib/page-title.ts'));
     symlinkSync(join(root, 'node_modules'), join(directory, 'node_modules'), 'junction');
     const outputs = [
       ['ui-styles', 'nappUiStyles'],
