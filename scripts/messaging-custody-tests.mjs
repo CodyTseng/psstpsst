@@ -77,10 +77,12 @@ export async function exerciseMessagingDecryption(call) {
         kind: 1059,
         created_at: rumor.created_at,
         tags: [['p', account]],
-        content: nip44.v2.encrypt(
-          JSON.stringify(seal),
-          nip44.v2.utils.getConversationKey(ephemeral, recipient),
-        ),
+        content:
+          options.outerContent ??
+          nip44.v2.encrypt(
+            options.sealJson ?? JSON.stringify(seal),
+            nip44.v2.utils.getConversationKey(ephemeral, recipient),
+          ),
       },
       ephemeral,
     );
@@ -105,13 +107,19 @@ export async function exerciseMessagingDecryption(call) {
     await decrypt(fixture(current.pubkey, { tags: [], content: 'never decrypt this' })),
     { status: 'unsupported', reason: 'missing-encryption-key-tag' },
   );
+  const unmatched = { status: 'failed', reason: 'outer-auth-failed' };
+  for (const recipient of [getPublicKey(generateSecretKey()), account])
+    assert.deepEqual(await decrypt(fixture(recipient)), unmatched);
   for (const event of [
-    fixture(getPublicKey(generateSecretKey())),
-    fixture(account),
+    fixture(current.pubkey, { sealJson: '{' }),
     fixture(current.pubkey, { tags: [['n']] }),
     fixture(current.pubkey, { content: 'invalid ciphertext' }),
     fixture(current.pubkey, { badSignature: true, tags: [] }),
     fixture(historical.pubkey, { innerRecipient: current.pubkey }),
+  ])
+    assert.deepEqual(await decrypt(event), { status: 'failed', reason: 'inner-invalid' });
+  for (const event of [
+    fixture(current.pubkey, { outerContent: 'malformed' }),
     { ...fixture(current.pubkey), sig: '0'.repeat(128) },
   ])
     assert.deepEqual(await decrypt(event), { status: 'failed' });
@@ -147,7 +155,7 @@ export async function exerciseMessagingDecryption(call) {
       (await call({ method: 'hasMessagingKey', account, pubkey: key.pubkey })).value,
       true,
     );
-  assert.deepEqual(await decrypt(retainedEvent), { status: 'failed' });
+  assert.deepEqual(await decrypt(retainedEvent), unmatched);
   assert.equal((await decrypt(fixture(current.pubkey))).status, 'decrypted');
   await call({ method: 'removeMessaging', account });
   assert.equal((await call({ method: 'getCurrentMessagingKey', account })).value, null);

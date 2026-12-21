@@ -255,11 +255,14 @@ internal class NativeKeyVault(
   private suspend fun decryptMessaging(account: String, event: JSONObject?): JSONObject {
     val records = keys(account)
     val failed = JSONObject().put("status", "failed")
+    var mismatches = 0
+    var outerDecrypted = false
     if (event == null || !runCatching { verifyPairingEvent(event, 1059) }.getOrDefault(false)) return failed
     for (record in records) {
       try {
         val secret = record.getString("privkey")
-        val outer = crypt(secret, event.getString("pubkey"), event.getString("content"), "nip44", "decrypt", false)
+        val outer = crypt(secret, event.getString("pubkey"), event.getString("content"), "nip44", "decrypt", false) { mismatches++ }
+        outerDecrypted = true
         val seal = JSONObject(outer)
         if (!verifyPairingEvent(seal, 13)) continue
         val tags = seal.getJSONArray("tags")
@@ -270,6 +273,8 @@ internal class NativeKeyVault(
         return JSONObject().put("status", "decrypted").put("seal", seal).put("rumorJson", rumor).put("senderEncryptionPubkey", peer)
       } catch (_: Exception) { /* Try the next retained key for malformed or unrelated ciphertext. */ }
     }
+    if (outerDecrypted) return failed.put("reason", "inner-invalid")
+    if (mismatches > 0 && mismatches == records.size) failed.put("reason", "outer-auth-failed")
     return failed
   }
   private suspend fun add(account: String, secret: String, created: Long, generatedLocally: Boolean = false): JSONObject {
@@ -339,7 +344,7 @@ internal class NativeKeyVault(
     val chunk = if (next <= 256) 32 else next / 8
     return chunk * ((size - 1) / chunk + 1)
   }
-  private fun crypt(secret: String, peer: String, text: String, algorithm: String, operation: String, cache: Boolean = true): String {
+  private fun crypt(secret: String, peer: String, text: String, algorithm: String, operation: String, cache: Boolean = true, onMismatch: (() -> Unit)? = null): String {
     require(operation == "encrypt" || operation == "decrypt")
     if (algorithm == "nip04") {
       val shared = sharedX(secret, peer)
@@ -389,7 +394,10 @@ internal class NativeKeyVault(
       val keys = expanded(conversation, nonce)
       try {
         val expected = hmac(keys.copyOfRange(44, 76), nonce + ciphertext)
-        require(MessageDigest.isEqual(expected, payload.copyOfRange(payload.size - 32, payload.size)))
+        if (!MessageDigest.isEqual(expected, payload.copyOfRange(payload.size - 32, payload.size))) {
+          onMismatch?.invoke()
+          throw IllegalArgumentException()
+        }
         val padded = chacha(keys.copyOfRange(0, 32), keys.copyOfRange(32, 44), ciphertext)
         try {
           require(padded.size >= 2)

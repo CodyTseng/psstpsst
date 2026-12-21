@@ -17,6 +17,18 @@ Resume interrupted forward windows before scanning deep history. Both scans
 share processed IDs, so deep history could otherwise store a recent reaction
 silently before forward recovery sees it.
 
+Only unfinished deep history may end early. Within one relay pass, count
+distinct verified wraps for which every retained messaging key fails outer
+authentication. Measure the run from its first failure using descending wrap
+timestamps, across completed pages. Any successful outer decryption resets
+the run, even if parsing, verifying or decrypting the inner message fails.
+Reused results and previously processed wraps follow the same rule.
+Malformed timestamps, impossible payload lengths and storage errors do not
+count. Once both the failure count and elapsed-time thresholds are met, stop
+processing the page and commit the normal backward completion marker. This can
+skip older readable messages. It does not reopen completed history or apply
+to forward scans, live intake, reconnects, or notification polling.
+
 Verify and store each history envelope as it is processed. Keep authenticated
 deletion requests with absent targets pending and check them in the target's
 insert transaction. A deletion received after its target can hide a message

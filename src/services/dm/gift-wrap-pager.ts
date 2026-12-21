@@ -16,7 +16,7 @@ type GiftWrapPageOptions = {
   isCurrent(): boolean;
   signAuth?: (event: EventTemplate) => Promise<Event>;
   onReceived(relayUrl: string, id: string): void;
-  onPage(events: Event[]): Promise<void>;
+  onPage(events: Event[], completed: boolean): Promise<void>;
 };
 
 type GiftWrapPageResult =
@@ -62,7 +62,7 @@ export async function readGiftWrapPage(options: GiftWrapPageOptions): Promise<Gi
         .map((event) => [event.id, event]),
     ).values(),
   ).sort((a, b) => b.created_at - a.created_at);
-  await options.onPage(page);
+  await options.onPage(page, completed);
   if (!current()) return { status: 'aborted' };
   if (!completed) return { status: 'interrupted' };
   if (page.length === 0) return { status: 'drained' };

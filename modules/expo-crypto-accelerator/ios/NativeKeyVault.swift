@@ -582,6 +582,8 @@ final class NativeKeyVault {
 
   private func decryptMessaging(_ account: String, _ event: [String: Any]) throws -> [String: Any] {
     let records = try keys(account)
+    var mismatches = 0
+    var outerDecrypted = false
     guard (try? verifyPairingEvent(event, expectedKind: 1059)) == true else {
       return ["status": "failed"]
     }
@@ -590,7 +592,9 @@ final class NativeKeyVault {
         let secret = try string(record["privkey"])
         let outer = try crypt(
           secret, string(event["pubkey"]), string(event["content"]), "nip44", "decrypt",
-          cache: false)
+          cache: false
+        ) { mismatches += 1 }
+        outerDecrypted = true
         guard let seal = try JSONSerialization.jsonObject(with: Data(outer.utf8)) as? [String: Any],
           try verifyPairingEvent(seal, expectedKind: 13), let tags = seal["tags"] as? [[String]]
         else { continue }
@@ -604,6 +608,10 @@ final class NativeKeyVault {
           "status": "decrypted", "seal": seal, "rumorJson": rumor, "senderEncryptionPubkey": tag[1],
         ]
       } catch { continue }
+    }
+    if outerDecrypted { return ["status": "failed", "reason": "inner-invalid"] }
+    if mismatches > 0 && mismatches == records.count {
+      return ["status": "failed", "reason": "outer-auth-failed"]
     }
     return ["status": "failed"]
   }
@@ -720,7 +728,7 @@ final class NativeKeyVault {
   }
   private func crypt(
     _ secret: String, _ peer: String, _ text: String, _ algorithm: String, _ operation: String,
-    cache: Bool = true
+    cache: Bool = true, onMismatch: (() -> Void)? = nil
   ) throws -> String {
     guard operation == "encrypt" || operation == "decrypt" else { throw fail() }
     if algorithm == "nip04" {
@@ -780,7 +788,10 @@ final class NativeKeyVault {
     let expected = hmac(Data(keys[44..<76]), nonce + ciphertext)
     var difference: UInt8 = 0
     for i in 0..<32 { difference |= expected[i] ^ payload[payload.count - 32 + i] }
-    guard difference == 0 else { throw fail() }
+    guard difference == 0 else {
+      onMismatch?()
+      throw fail()
+    }
     let padded = chacha(ciphertext, keys); guard padded.count >= 2 else { throw fail() }
     var length = Int(padded[0]) * 256 + Int(padded[1]); var prefix = 2
     if length == 0 {

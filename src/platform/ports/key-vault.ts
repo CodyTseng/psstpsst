@@ -17,7 +17,9 @@ export type MessagingKey = {
 export type MessagingDecryption =
   | { status: 'decrypted'; seal: Event; rumorJson: string; senderEncryptionPubkey: string }
   | { status: 'unsupported'; reason: 'missing-encryption-key-tag' }
-  | { status: 'failed' };
+  // 'inner-invalid' means outer decryption succeeded. An unclassified failure
+  // gives no evidence either way (for example, a malformed outer envelope).
+  | { status: 'failed'; reason?: 'outer-auth-failed' | 'inner-invalid' };
 export type BunkerPairing = { session: string; clientPubkey: string; uri: string | null };
 export type PairedBunker = {
   pubkey: string;

@@ -5,6 +5,7 @@ import {
   KIND_GIFT_WRAP,
   KIND_REACTION,
   createGiftWrappedMessage,
+  hasPlausibleGiftWrapLength,
   unwrapGiftWrap,
   unwrapGiftWrapForAccount,
 } from '../nip17-gift-wrap';
@@ -14,6 +15,16 @@ import { vaultAccess } from '@/platform/vault-access';
 jest.mock('@/platform/vault-access', () => ({ vaultAccess: { execute: jest.fn() } }));
 
 describe('NIP-17 gift wraps', () => {
+  test.each([1, 500, 65535, 65536, 65537])(
+    'checks the encoded length for a %i-byte NIP-44 payload',
+    (size) => {
+      const payload = nip44.v2.encrypt('x'.repeat(size), generateSecretKey());
+      expect(hasPlausibleGiftWrapLength(payload)).toBe(true);
+      const truncated = Buffer.from(payload, 'base64').subarray(0, -1).toString('base64');
+      expect(hasPlausibleGiftWrapLength(truncated)).toBe(false);
+    },
+  );
+
   test('round-trips a unified proximity identity without duplicate routing tags', async () => {
     const senderSecret = generateSecretKey();
     const recipientSecret = generateSecretKey();
@@ -233,6 +244,8 @@ describe('relay split-key intake', () => {
 
   test.each([
     { status: 'failed' },
+    { status: 'failed', reason: 'outer-auth-failed' },
+    { status: 'failed', reason: 'inner-invalid' },
     { status: 'unsupported', reason: 'missing-encryption-key-tag' },
   ])('preserves the vault outcome $status without retrying in business code', async (outcome) => {
     const { wrapped } = await splitKeyFixture();
@@ -256,6 +269,7 @@ describe('relay split-key intake', () => {
       });
       expect(await unwrapGiftWrapForAccount(wrapped.giftWrap, 'account')).toEqual({
         status: 'failed',
+        reason: 'inner-invalid',
       });
     },
   );

@@ -168,17 +168,25 @@ export class LocalKeyVault {
     } catch {
       return { status: 'failed' };
     }
+    let mismatches = 0;
+    let outerDecrypted = false;
     for (const stored of keys) {
       const ref = this.metadata(account, stored).key;
       const bytes = hexToBytes(stored.privkey);
       try {
         const outerKey = nip44.v2.utils.getConversationKey(bytes, event.pubkey);
-        let seal: import('nostr-tools').Event;
+        let outer: string;
         try {
-          seal = JSON.parse(nip44.v2.decrypt(event.content, outerKey));
+          outer = nip44.v2.decrypt(event.content, outerKey);
+        } catch (error) {
+          // nostr-tools has no typed MAC error. Unknown failures must not end history.
+          if (error instanceof Error && error.message === 'invalid MAC') mismatches++;
+          continue;
         } finally {
           outerKey.fill(0);
         }
+        outerDecrypted = true;
+        const seal = JSON.parse(outer) as import('nostr-tools').Event;
         if (seal.kind !== 13 || !verifyEvent(seal)) continue;
         const tag = seal.tags.find((tag) => tag[0] === 'n');
         if (!tag) return { status: 'unsupported', reason: 'missing-encryption-key-tag' };
@@ -191,7 +199,10 @@ export class LocalKeyVault {
         bytes.fill(0);
       }
     }
-    return { status: 'failed' };
+    if (outerDecrypted) return { status: 'failed', reason: 'inner-invalid' };
+    return mismatches > 0 && mismatches === keys.length
+      ? { status: 'failed', reason: 'outer-auth-failed' }
+      : { status: 'failed' };
   }
 
   private async add(

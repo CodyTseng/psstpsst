@@ -205,8 +205,19 @@ export type UnwrapResult = {
  * Only verified, decrypted seals can be classified by their private tags. */
 export type GiftWrapUnwrapOutcome =
   | { status: 'decrypted'; value: UnwrapResult }
-  | { status: 'unsupported'; reason: 'missing-encryption-key-tag' }
-  | { status: 'failed' };
+  | Exclude<MessagingDecryption, { status: 'decrypted' }>;
+
+/** An outer authentication failure implies the vault already decoded the
+ * payload, but it cannot check the encrypted length prefix or padding. */
+export function hasPlausibleGiftWrapLength(content: string): boolean {
+  if (content.length % 4 !== 0 || /[^A-Za-z0-9+/=]/.test(content)) return false;
+  const padding = content.endsWith('==') ? 2 : content.endsWith('=') ? 1 : 0;
+  // Remove the version byte, nonce and MAC, then the standard or extended prefix.
+  const ciphertext = (content.length / 4) * 3 - padding - 1 - 32 - 32;
+  const extended = ciphertext > 65536 + 2;
+  const padded = ciphertext - (extended ? 6 : 2);
+  return padded >= (extended ? 65536 : 32) && nip44.v2.utils.calcPaddedLen(padded) === padded;
+}
 
 function isValidWrappedRumor(rumor: Rumor, seal: Event, giftWrap: Event): boolean {
   return (
@@ -322,7 +333,8 @@ export async function unwrapGiftWrapForAccount(
   if (result.status !== 'decrypted') return result;
   try {
     const rumor = JSON.parse(result.rumorJson) as Rumor;
-    if (!isValidWrappedRumor(rumor, result.seal, giftWrap)) return { status: 'failed' };
+    if (!isValidWrappedRumor(rumor, result.seal, giftWrap))
+      return { status: 'failed', reason: 'inner-invalid' };
     return {
       status: 'decrypted',
       value: {
@@ -333,6 +345,6 @@ export async function unwrapGiftWrapForAccount(
       },
     };
   } catch {
-    return { status: 'failed' };
+    return { status: 'failed', reason: 'inner-invalid' };
   }
 }

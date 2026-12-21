@@ -120,12 +120,7 @@ jest.mock('../messaging-metadata', () => ({
   resolveMessagingMetadata: jest.fn(),
 }));
 jest.mock('../../crypto/nip17-gift-wrap', () => ({
-  KIND_GIFT_WRAP: 1059,
-  KIND_CHAT: 14,
-  KIND_FILE: 15,
-  KIND_REACTION: 7,
-  KIND_MESSAGE_DELETION: 5,
-  KIND_ENCRYPTION_KEY_ANNOUNCEMENT: 10044,
+  ...jest.requireActual('../../crypto/nip17-gift-wrap'),
   unwrapGiftWrapForAccount: jest.fn(),
 }));
 
@@ -1411,6 +1406,203 @@ it('continues past a full timestamp boundary without expanding requests', async 
   } finally {
     clock.mockRestore();
   }
+});
+
+describe('deep history decryption cutoff', () => {
+  const relay = 'wss://fresh.example';
+  const start = 1_700_000_000;
+  const month = 30 * 86400;
+  const content = Buffer.alloc(579).toString('base64');
+  const wrap = (id: string, created_at: number) =>
+    ({ id, created_at, kind: 1059, tags: [['p', self]], content }) as Event;
+  const failures = (count: number) =>
+    Array.from({ length: count }, (_, i) => wrap(String(i), start - i));
+  const mismatch = { status: 'failed', reason: 'outer-auth-failed' } as const;
+
+  beforeEach(() => {
+    mockAppState = 'active';
+    jest.mocked(getRelaySyncCursor).mockResolvedValue({ forwardSince: null, backwardUntil: null });
+    jest.mocked(unwrapGiftWrapForAccount).mockResolvedValue(mismatch);
+  });
+
+  function page(events: Event[], complete = true) {
+    jest.mocked(relayPool.query).mockImplementationOnce(async (opts) => {
+      mockAppState = 'background'; // Avoid foreground UI timers during the admitted pass.
+      if (complete)
+        opts.onComplete?.({
+          eosed: true,
+          status: 'complete',
+          relays: [{ url: opts.relays[0], status: 'eose', received: events.length }],
+        });
+      return events;
+    });
+  }
+
+  async function runHistory() {
+    await dmService.init(options);
+    await Promise.all(
+      (dmService as unknown as { inFlightHistoryTasks: Set<Promise<void>> }).inFlightHistoryTasks,
+    );
+  }
+
+  it('counts distinct failures across inclusive pages and stops on the 100th without another request', async () => {
+    const first = failures(98);
+    page(first);
+    page([
+      first[97],
+      wrap('99', start - month - 1),
+      wrap('100', start - month - 2),
+      wrap('older', start - month - 3),
+    ]);
+    await runHistory();
+    expect(unwrapGiftWrapForAccount).toHaveBeenCalledTimes(100);
+    expect(relayPool.query).toHaveBeenCalledTimes(2);
+    expect(setBackwardUntil).toHaveBeenCalledTimes(2);
+    expect(setBackwardUntil).toHaveBeenLastCalledWith(self, relay, 0);
+  });
+
+  it('requires strictly more than 30 days even after 100 failures', async () => {
+    page([
+      ...failures(99),
+      wrap('exact', start - month),
+      wrap('over', start - month - 1),
+      wrap('older', start - month - 2),
+    ]);
+    await runHistory();
+    expect(unwrapGiftWrapForAccount).toHaveBeenCalledTimes(101);
+    expect(relayPool.query).toHaveBeenCalledTimes(1);
+    expect(setBackwardUntil).toHaveBeenCalledWith(self, relay, 0);
+  });
+
+  it.each([
+    ['truncated payload', { content: Buffer.alloc(578).toString('base64') }],
+    ['fractional timestamp', { created_at: start - month - 0.5 }],
+  ] as const)('skips a %s when checking the 100th failure', async (_, fields) => {
+    page([
+      ...failures(99),
+      { ...wrap('malformed', start - month - 1), ...fields },
+      wrap('100', start - month - 2),
+      wrap('older', start - month - 3),
+    ]);
+    await runHistory();
+    expect(jest.mocked(unwrapGiftWrapForAccount).mock.calls.at(-1)?.[0].id).toBe('100');
+    expect(relayPool.query).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['processed', 'decrypted', 'unsupported', 'inner-invalid', 'invalid'] as const)(
+    'handles an envelope classified as %s within a failure run',
+    async (kind) => {
+      const middle = wrap('middle', start - month);
+      if (kind === 'processed') mockProcessedIds.add(middle.id);
+      jest.mocked(unwrapGiftWrapForAccount).mockImplementation(async (event) => {
+        if (event.id !== middle.id) return mismatch;
+        if (kind === 'invalid') return { status: 'failed' };
+        if (kind === 'inner-invalid') return { status: 'failed', reason: 'inner-invalid' };
+        if (kind === 'unsupported')
+          return { status: 'unsupported', reason: 'missing-encryption-key-tag' };
+        return {
+          status: 'decrypted',
+          value: {
+            giftWrap: event,
+            seal: event,
+            senderEncryptionPubkey: oldKey,
+            rumor: { created_at: Math.floor(Date.now() / 1000) + 86400 } as Rumor,
+          },
+        };
+      });
+      page([
+        ...failures(kind === 'invalid' ? 98 : 99),
+        middle,
+        wrap('next', start - month - 1),
+        wrap('last', start - month - 2),
+      ]);
+      await runHistory();
+      expect(jest.mocked(unwrapGiftWrapForAccount).mock.calls.at(-1)?.[0].id).toBe('last');
+      expect(relayPool.query).toHaveBeenCalledTimes(kind === 'invalid' ? 1 : 2);
+    },
+  );
+
+  it('resets on a cached outer success even when the inner message was rejected', async () => {
+    jest.mocked(getRelaySyncCursor).mockResolvedValue({ forwardSince: 1, backwardUntil: start });
+    const readable = wrap('bad-seal', start - month);
+    jest
+      .mocked(unwrapGiftWrapForAccount)
+      .mockResolvedValueOnce({ status: 'failed', reason: 'inner-invalid' });
+    page([readable]);
+    page([]);
+    page([
+      ...failures(99),
+      readable,
+      wrap('next', start - month - 1),
+      wrap('last', start - month - 2),
+    ]);
+    await runHistory();
+    expect(jest.mocked(unwrapGiftWrapForAccount).mock.calls.at(-1)?.[0].id).toBe('last');
+    expect(unwrapGiftWrapForAccount).toHaveBeenCalledTimes(102);
+    expect(mockProcessedIds.has(readable.id)).toBe(false);
+  });
+
+  it('counts cached failures once per relay even when a forward scan decoded them first', async () => {
+    jest.mocked(getRelaySyncCursor).mockResolvedValue({ forwardSince: 1, backwardUntil: start });
+    const events = [...failures(99), wrap('100', start - month - 1)];
+    page(events);
+    page([]);
+    page([...events, wrap('older', start - month - 2)]);
+    await runHistory();
+    expect(unwrapGiftWrapForAccount).toHaveBeenCalledTimes(100);
+    expect(relayPool.query).toHaveBeenCalledTimes(3);
+    expect(setBackwardUntil).toHaveBeenCalledTimes(1);
+    expect(setBackwardUntil).toHaveBeenCalledWith(self, relay, 0);
+  });
+
+  it('keeps the count independent for each relay', async () => {
+    const other = 'wss://other.example';
+    resolveMetadata.mockResolvedValue({ ...metadata(), dmRelays: [relay, other] });
+    const queries = new Map<string, number>();
+    jest.mocked(relayPool.query).mockImplementation(async (opts) => {
+      mockAppState = 'background';
+      const url = opts.relays[0];
+      const count = queries.get(url) ?? 0;
+      queries.set(url, count + 1);
+      const events = count
+        ? []
+        : [
+            ...failures(60).map((event) => ({ ...event, id: url + event.id })),
+            wrap(url + 'tail', start - month - 1),
+          ];
+      opts.onComplete?.({
+        eosed: true,
+        status: 'complete',
+        relays: [{ url, status: 'eose', received: events.length }],
+      });
+      return events;
+    });
+    await runHistory();
+    expect(queries.get(relay)).toBe(2);
+    expect(queries.get(other)).toBe(2);
+    expect(setBackwardUntil).toHaveBeenCalledWith(self, relay, 0);
+    expect(setBackwardUntil).toHaveBeenCalledWith(self, other, 0);
+  });
+
+  it('never cuts short a forward gap or reopens completed deep history', async () => {
+    jest.mocked(getRelaySyncCursor).mockResolvedValue({ forwardSince: 1, backwardUntil: 0 });
+    page([...failures(99), wrap('100', start - month - 1), wrap('older', start - month - 2)]);
+    await runHistory();
+    expect(unwrapGiftWrapForAccount).toHaveBeenCalledTimes(101);
+    expect(relayPool.query).toHaveBeenCalledTimes(2);
+    expect(setForwardSince).toHaveBeenCalledTimes(1);
+    expect(setBackwardUntil).not.toHaveBeenCalled();
+  });
+
+  it('processes the rest of an interrupted page without declaring completion', async () => {
+    page(
+      [...failures(99), wrap('100', start - month - 1), wrap('older', start - month - 2)],
+      false,
+    );
+    await runHistory();
+    expect(unwrapGiftWrapForAccount).toHaveBeenCalledTimes(101);
+    expect(setBackwardUntil).not.toHaveBeenCalled();
+  });
 });
 
 it('resumes deep history from the last completed page after an interrupted page', async () => {

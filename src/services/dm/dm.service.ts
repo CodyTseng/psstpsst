@@ -50,6 +50,7 @@ import { getPTags, getReplyToId, getSubject } from '@/lib/nostr/tags';
 
 import {
   buildRumor,
+  hasPlausibleGiftWrapLength,
   KIND_CHAT,
   KIND_FILE,
   KIND_GIFT_WRAP,
@@ -58,6 +59,7 @@ import {
   KIND_REACTION,
   KIND_MESSAGE_DELETION,
   unwrapGiftWrapForAccount,
+  type GiftWrapUnwrapOutcome,
   type SignSeal,
 } from '../crypto/nip17-gift-wrap';
 import { nextRumorTimestamp, rumorTimestampFromOrderAt, type RumorTimestamp } from './rumor-clock';
@@ -153,6 +155,51 @@ const FORWARD_OVERLAP_SECONDS = 2 * 24 * 60 * 60 + 60 * 60; // 2 days + 1h margi
 const FOREGROUND_HISTORY_INTERVAL_SECONDS = 15 * 60;
 /** `backwardUntil` sentinel meaning history is fully backfilled. */
 const BACKFILL_DONE = 0;
+const BACKFILL_FAILURE_COUNT = 100;
+const BACKFILL_FAILURE_SPAN_SECONDS = 30 * 24 * 60 * 60;
+
+/** One relay's newest-to-oldest pass. Only the boundary second can repeat. */
+class BackfillFailures {
+  private first: number | null = null;
+  private count = 0;
+  private second: number | null = null;
+  private ids = new Set<string>();
+  done = false;
+
+  seen(event: Event): boolean {
+    if (this.second !== event.created_at) {
+      this.second = event.created_at;
+      this.ids.clear();
+    }
+    if (this.ids.has(event.id)) return true;
+    this.ids.add(event.id);
+    return false;
+  }
+
+  reset() {
+    this.first = null;
+    this.count = 0;
+  }
+
+  observe({ created_at: timestamp, content }: Event, result: GiftWrapUnwrapOutcome) {
+    // Once the outer layer opened, nothing inside it can extend a failure run.
+    if (result.status !== 'failed' || result.reason === 'inner-invalid') {
+      this.reset();
+      return;
+    }
+    if (result.reason !== 'outer-auth-failed') return;
+    if (!Number.isSafeInteger(timestamp) || timestamp < 0 || !hasPlausibleGiftWrapLength(content))
+      return;
+    this.first ??= timestamp;
+    this.count++;
+    this.done =
+      this.count >= BACKFILL_FAILURE_COUNT &&
+      this.first - timestamp > BACKFILL_FAILURE_SPAN_SECONDS;
+  }
+}
+
+type HistoryOptions = { previewSince?: number; backfill?: BackfillFailures };
+
 function yieldToUi(): Promise<void> {
   // There is no frame to protect while backgrounded, and some Android vendors
   // suspend RN timers there. Waiting for setTimeout(0) would strand the live
@@ -331,7 +378,7 @@ export class DmService {
   }[] = [];
   private drainingGiftWraps = false;
   /** Retry failures after key reload; bound repeated work within one receive session. */
-  private failedGiftWrapIds = new Set<string>();
+  private failedGiftWraps = new Map<string, Extract<GiftWrapUnwrapOutcome, { status: 'failed' }>>();
   /** Gift-wrap jobs that have crossed an async boundary. Account removal waits
    * for this set after invalidating the session so no stale write can race the
    * deletion of that account's rows. */
@@ -600,7 +647,7 @@ export class DmService {
     }
     this.giftWrapQueue = [];
     this.giftWrapSeenOn.clear();
-    this.failedGiftWrapIds.clear();
+    this.failedGiftWraps.clear();
     this.rumorToGiftWrap.clear();
     this.signAuth = null;
     this.signSeal = null;
@@ -2019,7 +2066,7 @@ export class DmService {
     giftWrap: Event,
     intake: RumorIntake,
     syncCursor?: ReturnType<typeof peekSyncCursor>,
-    previewSince?: number,
+    history?: HistoryOptions,
   ): Promise<Rumor[] | null> {
     const accountPubkey = this.accountPubkey;
     if (!accountPubkey) return Promise.resolve(null);
@@ -2036,7 +2083,7 @@ export class DmService {
         isCurrent: () => this.syncEpoch === epoch && this.accountPubkey === accountPubkey,
       },
       syncCursor,
-      previewSince,
+      history,
     );
     this.inFlightGiftWrapTasks.add(task);
     const forget = () => this.inFlightGiftWrapTasks.delete(task);
@@ -2055,8 +2102,9 @@ export class DmService {
     intake: RumorIntake,
     context: GiftWrapReceiveContext,
     syncCursor?: ReturnType<typeof peekSyncCursor>,
-    previewSince?: number,
+    history?: HistoryOptions,
   ): Promise<Rumor[] | null> {
+    const { previewSince, backfill } = history ?? {};
     const profile = createPerfSpan('dm.processGiftWrap', { kind: giftWrap.kind });
     let outcome = 'unknown';
     try {
@@ -2077,6 +2125,7 @@ export class DmService {
         return null;
       }
       if (alreadyProcessed) {
+        backfill?.reset();
         outcome = 'duplicate';
         return null;
       }
@@ -2084,7 +2133,10 @@ export class DmService {
         outcome = 'wrong-recipient';
         return null;
       }
-      if (this.failedGiftWrapIds.has(giftWrap.id)) {
+      const failure = this.failedGiftWraps.get(giftWrap.id);
+      if (failure) {
+        // A different relay or a forward scan may have tried this envelope first.
+        backfill?.observe(giftWrap, failure);
         outcome = 'failed-in-session';
         return null;
       }
@@ -2096,11 +2148,12 @@ export class DmService {
         outcome = 'stale';
         return null;
       }
+      backfill?.observe(giftWrap, unwrap);
       if (unwrap.status === 'failed') {
         // Missing or rotated keys are retryable; an unsuccessful decode is not completion.
-        this.failedGiftWrapIds.add(giftWrap.id);
-        if (this.failedGiftWrapIds.size > GIFT_WRAP_SEEN_LIMIT) {
-          this.failedGiftWrapIds.delete(this.failedGiftWrapIds.values().next().value!);
+        this.failedGiftWraps.set(giftWrap.id, unwrap);
+        if (this.failedGiftWraps.size > GIFT_WRAP_SEEN_LIMIT) {
+          this.failedGiftWraps.delete(this.failedGiftWraps.keys().next().value!);
         }
         outcome = 'decrypt-failed';
         return null;
@@ -2684,6 +2737,7 @@ export class DmService {
       BACKFILL_DONE,
       epoch,
       (until) => setBackwardUntil(accountPubkey, relayUrl, until),
+      { backfill: new BackfillFailures() },
     );
     if (this.syncEpoch !== epoch || backward !== 'drained') return false;
     await setBackwardUntil(accountPubkey, relayUrl, BACKFILL_DONE);
@@ -2729,7 +2783,7 @@ export class DmService {
               epoch,
               (nextUntil) =>
                 setPendingForwardScan(accountPubkey, relayUrl, { ...window, nextUntil }),
-              forwardSince ?? undefined,
+              { previewSince: forwardSince ?? undefined },
             );
       if (this.syncEpoch !== epoch || result !== 'drained') return false;
       await setForwardSince(accountPubkey, relayUrl, window.through);
@@ -2747,12 +2801,19 @@ export class DmService {
     page: Event[],
     epoch: number,
     previewSince?: number,
+    backfill?: BackfillFailures,
   ): Promise<void> {
     const processedIds = await getProcessedGiftWrapIds(page.map((event) => event.id));
     for (const event of page) {
       if (this.syncEpoch !== epoch) return;
-      if (processedIds.has(event.id)) continue;
-      await this.processGiftWrap(event, 'history', undefined, previewSince);
+      if (backfill?.seen(event)) continue;
+      if (processedIds.has(event.id)) {
+        // Processed IDs include readable wraps from other relays and local sends.
+        backfill?.reset();
+        continue;
+      }
+      await this.processGiftWrap(event, 'history', undefined, { previewSince, backfill });
+      if (backfill?.done) return;
       await yieldToUi();
     }
   }
@@ -2766,8 +2827,8 @@ export class DmService {
     until: number,
     floor: number,
     epoch: number,
-    onPageAdvance?: (until: number) => void | Promise<void>,
-    previewSince?: number,
+    onPageAdvance: (until: number) => void | Promise<void>,
+    { previewSince, backfill }: HistoryOptions,
   ): Promise<'drained' | 'interrupted' | 'aborted'> {
     while (this.syncEpoch === epoch && until >= floor) {
       const result = await readGiftWrapPage({
@@ -2780,11 +2841,13 @@ export class DmService {
         isCurrent: () => this.syncEpoch === epoch,
         signAuth: this.signAuth ?? undefined,
         onReceived: (url, id) => this.recordGiftWrapSeen(id, url),
-        onPage: (page) => this.persistHistoryPage(page, epoch, previewSince),
+        onPage: (page, completed) =>
+          this.persistHistoryPage(page, epoch, previewSince, completed ? backfill : undefined),
       });
       if (result.status !== 'page') return result.status;
+      if (backfill?.done) return 'drained';
       until = result.nextUntil;
-      await onPageAdvance?.(until);
+      await onPageAdvance(until);
     }
     return this.syncEpoch === epoch ? 'drained' : 'aborted';
   }
