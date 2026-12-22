@@ -54,7 +54,7 @@ final class NotificationRuntime: NSObject, URLSessionDataDelegate, URLSessionWeb
 
   func start(payload: [AnyHashable: Any], completion: @escaping ([String: Any]?) -> Void) {
     deadline = Date().addingTimeInterval(24)
-    queue.async {
+    queue.async { [self] in
       self.complete = completion
       guard
         Self.executionGate.wait(timeout: .now() + max(0, self.deadline.timeIntervalSinceNow))

@@ -10,18 +10,18 @@ public final class ExpoLocalNotificationsModule: Module {
 
   public func definition() -> ModuleDefinition {
     Name("ExpoLocalNotifications")
-    Constants([
-      "sharedKeychainGroup": SharedNotificationStorage.keychainGroup as Any,
-      "notificationProcessorVersion": Bundle.main.builtInPlugInsURL.map {
+    Constant("sharedKeychainGroup") { SharedNotificationStorage.keychainGroup }
+    Constant("notificationProcessorVersion") {
+      Bundle.main.builtInPlugInsURL.map {
         FileManager.default.fileExists(
           atPath: $0.appendingPathComponent("PsstPsstNotificationService.appex").path) ? 1 : 0
-      } ?? 0,
-    ])
+      } ?? 0
+    }
     AsyncFunction("sharedDatabaseDirectoryAsync") { (legacyDirectory: String) throws -> String in
       try SharedNotificationStorage.databaseDirectory(legacyDirectory: legacyDirectory)
     }
     Events("onPushTokenChanged", "onSharedDatabaseChanged")
-    OnCreate {
+    OnCreate { [self] in
       CFNotificationCenterAddObserver(
         CFNotificationCenterGetDarwinNotifyCenter(),
         Unmanaged.passUnretained(self).toOpaque(),

@@ -437,7 +437,7 @@ public class ExpoNappletModule: Module {
   public func definition() -> ModuleDefinition {
     Name("ExpoNapplet")
     Events("onLocalRelayEvent", "onResourceProgress")
-    OnCreate {
+    OnCreate { [self] in
       self.relayObserver = LocalRelayEvents.subscribe { [weak self] message in
         self?.sendEvent("onLocalRelayEvent", ["message": message])
       }
@@ -470,6 +470,7 @@ public class ExpoNappletModule: Module {
     Function("isExploreAvailable") { true }
     Function("supportsResourceProgress") { true }
     AsyncFunction("fetchResourceAsync") {
+      [self]
       (id: String, url: String, max: Int, accept: String?, promise: Promise) in
       self.lock.lock()
       guard self.requests.count < 12 else {
@@ -490,6 +491,7 @@ public class ExpoNappletModule: Module {
       request.start(url, max: max, accept: accept ?? "*/*")
     }
     AsyncFunction("fetchResourceResponseAsync") {
+      [self]
       (id: String, url: String, max: Int, etag: String?, lastModified: String?, promise: Promise) in
       self.lock.lock()
       guard self.requests.count < 12 else {
