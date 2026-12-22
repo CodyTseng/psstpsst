@@ -110,8 +110,10 @@ export function useApplicationChoices(prompt: ApplicationChoiceRequest | null) {
   );
   // Relay pages include incompatible apps and may already be buffered. Keep
   // advancing until this picker has a full matching window or reaches the end.
-  const needsPage =
-    enabled && !scanEnded && state.hasMore && matches.length < count && !state.error;
+  const canFetch = enabled && !scanEnded && state.hasMore && !state.error;
+  const needsPage = canFetch && matches.length < count;
+  const hasMore = (enabled && matches.length > count) || canFetch;
+  const error = enabled && state.error && !hasMore;
   useEffect(() => {
     if (needsPage && account && state.loaded && !state.loading && !state.loadingMore && !pending)
       void loadMoreApplications(account, 'napps');
@@ -132,15 +134,11 @@ export function useApplicationChoices(prompt: ApplicationChoiceRequest | null) {
       needsPage ||
       (!state.loaded && !state.error));
   const canDiscover = !!filter && !!account && !enabled;
-  useErrorToast(enabled && state.error ? 'applications.request_failed' : undefined);
+  useErrorToast(error ? 'applications.request_failed' : undefined);
   return {
     choices,
     canDiscover,
-    footerAction: loading
-      ? (pending?.action ?? 'discover')
-      : enabled && state.error
-        ? 'retry'
-        : 'discover',
+    footerAction: loading ? (pending?.action ?? 'discover') : error ? 'retry' : 'discover',
     discover: () => {
       if (!prompt || !account) return;
       setDiscoveryRequest({ id: prompt.requestId, account });
@@ -148,17 +146,10 @@ export function useApplicationChoices(prompt: ApplicationChoiceRequest | null) {
     },
     loading,
     manualLoading: !!pending,
-    error: enabled && state.error,
-    hasMore: enabled && (matches.length > count || (!scanEnded && state.hasMore)),
+    error,
+    hasMore,
     more: () => {
-      if (
-        prompt &&
-        account &&
-        enabled &&
-        !loading &&
-        !state.error &&
-        (matches.length > count || (!scanEnded && state.hasMore))
-      )
+      if (prompt && account && !loading && hasMore)
         setChoiceWindow({ id: prompt.requestId, account, count: count + CHOICE_PAGE_SIZE });
     },
     retry: () => {

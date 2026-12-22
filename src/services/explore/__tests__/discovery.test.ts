@@ -203,6 +203,52 @@ function setup(data: Record<string, ReturnType<typeof manifest>[]>) {
   return { query, destroy, discovery: new ApplicationDiscovery() };
 }
 
+it('fills pages and advances the healthy relay cursor when the other directory is down', async () => {
+  const unsupported = withRequirements(uniqueManifest(35129, 100), ['future-api']);
+  const apps = Array.from({ length: 42 }, (_, i) => uniqueManifest(35129, 90 - i));
+  const { discovery, query } = setup({ [nappletRelay]: apps });
+  query.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({
+    events: [unsupported, ...apps.slice(0, 25)],
+    incomplete: false,
+  });
+
+  await discovery.load('account');
+  expect(discovery.store.getState()).toMatchObject({ error: false, hasMore: true });
+  expect(discovery.store.getState().visibleEntries).toHaveLength(20);
+  await discovery.loadMore('account');
+  expect(query.mock.calls[2].slice(0, 2)).toEqual([
+    [nappletRelay],
+    [{ kinds: [15129, 35129], limit: 200, until: 66 }],
+  ]);
+  expect(discovery.store.getState().visibleEntries).toHaveLength(40);
+  await discovery.loadMore('account');
+  expect(discovery.store.getState().visibleEntries.map((app) => app.manifest!.id)).toEqual(
+    apps.map((event) => event.id),
+  );
+  expect(discovery.store.getState().hasMore).toBe(false);
+  expect(query.mock.calls.filter(([[relay]]) => relay === nappRelay)).toHaveLength(1);
+
+  await discovery.load('account', true);
+  expect(query.mock.calls.filter(([[relay]]) => relay === nappRelay)).toHaveLength(2);
+  expect(discovery.store.getState().error).toBe(false);
+});
+
+it('keeps paging the other directory after a relay goes offline on its second request', async () => {
+  const recent = Array.from({ length: 20 }, (_, i) => uniqueManifest(35129, 100 - i));
+  const older = Array.from({ length: 25 }, (_, i) => uniqueManifest(35130, 50 - i));
+  const { discovery, query } = setup({ [nappletRelay]: recent, [nappRelay]: older });
+  await discovery.load('account');
+  query.mockResolvedValueOnce({ events: [], incomplete: true });
+  await discovery.loadMore('account');
+  expect(query.mock.calls[2][0]).toEqual([nappletRelay]);
+  expect(discovery.store.getState()).toMatchObject({ error: false, hasMore: true, queryPages: 2 });
+  await discovery.loadMore('account');
+  expect(discovery.store.getState().visibleEntries.map((app) => app.manifest!.id)).toEqual(
+    [...recent, ...older].map((event) => event.id),
+  );
+  expect(discovery.store.getState()).toMatchObject({ hasMore: false, error: true });
+});
+
 it('fills visible pages with supported applications and filters the searchable catalogue', async () => {
   const unsupported = Array.from({ length: 25 }, (_, i) =>
     withRequirements(uniqueManifest(35130, 1000 - i), ['future-api']),
@@ -314,7 +360,7 @@ it('stops at a saturated timestamp boundary instead of skipping undiscovered eve
   const { query, discovery } = setup({ [nappRelay]: events });
   await discovery.load('account');
   for (let i = 0; i < 10; i++) await discovery.loadMore('account');
-  expect(discovery.store.getState()).toMatchObject({ error: true, hasMore: true });
+  expect(discovery.store.getState()).toMatchObject({ error: true, hasMore: false });
   expect(discovery.store.getState().visibleEntries).toHaveLength(200);
   expect(query).toHaveBeenCalledTimes(3);
 });

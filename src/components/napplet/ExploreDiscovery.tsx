@@ -197,10 +197,10 @@ export function ExploreDiscovery({
         { action: actionFilter.name },
       )
     : '';
+  const shouldLoad = scope === 'discover' && !address.active && (!searching || !state.loaded);
   useEffect(() => {
-    if (scope === 'discover' && !address.active)
-      void discoverApplications(account, false, discoveryScope);
-  }, [account, address.active, scope, discoveryScope]);
+    if (shouldLoad) void discoverApplications(account, false, discoveryScope);
+  }, [account, shouldLoad, discoveryScope]);
   useEffect(() => {
     if (
       actionFilter &&

@@ -219,14 +219,15 @@ export class ApplicationDiscovery {
           this.timeline.dispose();
           this.timeline = createTimeline(this.scope, sources);
         }
-        let error = false;
+        let incomplete = false;
         let hasMore = true;
-        while (page.length < DISPLAY_PAGE_SIZE && hasMore && !error) {
+        while (page.length < DISPLAY_PAGE_SIZE && hasMore) {
           const result = await this.timeline.next(async (relay, filter, signal) => {
             network ??= new ApplicationNetwork(account);
             const result = await network.query([relay], [filter], signal);
             queried++;
-            this.queryPages++;
+            // A failed read without events spends no part of the picker's empty-page budget.
+            if (!result.error && (!result.incomplete || result.events.length)) this.queryPages++;
             await this.remember(
               result.events.filter((event) => matchFilters([filter], event)),
               result.eventRelays,
@@ -245,11 +246,13 @@ export class ApplicationDiscovery {
               page.push(entry);
             }
           }
-          error = result.incomplete;
+          incomplete = result.incomplete;
           hasMore = result.hasMore;
           // Return control even when remote pages contain only invalid manifests.
           if (queried >= MAX_QUERY_PAGES_PER_READ) break;
         }
+        // A failed source needs a refresh only once all usable streams and buffers run out.
+        const error = incomplete && !hasMore;
         if (!refresh || page.length || !error) {
           const visibleEntries = refresh
             ? page
@@ -262,7 +265,7 @@ export class ApplicationDiscovery {
             hasMore,
             queryPages: this.queryPages,
           });
-          if (!error) this.updatedAt = Date.now();
+          this.updatedAt = incomplete ? 0 : Date.now();
         } else this.store.setState({ error: true });
       } catch {
         this.store.setState({ error: true });

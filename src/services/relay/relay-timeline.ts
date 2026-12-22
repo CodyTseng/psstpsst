@@ -154,7 +154,7 @@ export class RelayTimeline {
         events,
         incomplete: this.streams.some((source) => source.failed),
         hasMore: this.streams.some(
-          (source) => source.offset < source.events.length || !source.exhausted,
+          (source) => source.offset < source.events.length || (!source.exhausted && !source.failed),
         ),
       };
     } catch (error) {

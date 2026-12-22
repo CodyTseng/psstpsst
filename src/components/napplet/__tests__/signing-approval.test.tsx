@@ -1227,6 +1227,34 @@ it('reveals cached compatible apps in windows on scroll, without redundant reque
   });
 });
 
+it('reveals cached matches before offering retry when the last query was incomplete', () => {
+  mockDiscovery.entries = Array.from({ length: 19 }, (_, i) => choiceApp(i));
+  mockDiscovery.hasMore = true;
+  mockPrompt = automaticChoicePrompt();
+  act(() => {
+    renderer = create(<NappletOverlays />);
+  });
+  expect(loadMoreApplications).toHaveBeenCalledTimes(1);
+  mockDiscovery = {
+    ...mockDiscovery,
+    entries: Array.from({ length: 24 }, (_, i) => choiceApp(i)),
+    hasMore: false,
+    error: true,
+  };
+  act(() => {
+    renderer.update(<NappletOverlays />);
+  });
+  const list = () => renderer.root.findByType(BottomSheet).props.listProps;
+  expect(list().data).toHaveLength(20);
+  expect(list().ListFooterComponent.props.children).toBeNull();
+  act(() => {
+    list().onEndReached();
+  });
+  expect(list().data).toHaveLength(24);
+  expect(list().ListFooterComponent.props.children.props.label).toBe('common.retry');
+  expect(loadMoreApplications).toHaveBeenCalledTimes(1);
+});
+
 it('automatically advances incompatible pages until the requested matching window fills', () => {
   const first = Array.from({ length: 20 }, (_, i) => choiceApp(i));
   mockDiscovery = { ...mockDiscovery, entries: first, hasMore: true };

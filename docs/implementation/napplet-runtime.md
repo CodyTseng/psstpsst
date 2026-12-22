@@ -128,11 +128,13 @@ Keep permission prompts and security decisions tied to the origin.
   references, the verified event determines its kind and author. Optional
   pointer hints do not constrain the lookup or turn it into a coordinate.
 - Catalogue pagination retains independent cursors and buffers for each
-  relay/query. Merge verified batches incrementally. Search the loaded
-  catalogue without advancing its cursors. An exhausted same-second query
-  boundary can stop pagination because fixed-size NIP-01 filters cannot skip
-  already returned IDs. Full discovery and capability discovery retain
-  independent pagination even when they share exact-address metadata.
+  relay/query. Merge verified batches incrementally. A failed query stops
+  only its own cursor. Drain verified buffers and keep paging other relays
+  until a refresh retries failed sources. Search the loaded catalogue without
+  advancing its cursors. A saturated same-second boundary can stop a cursor
+  because fixed-size NIP-01 filters cannot skip already returned IDs.
+  Full discovery and capability discovery retain independent pagination
+  even when they share exact-address metadata.
 - Installed apps, saved apps, visits, and live endpoints have independent
   lifetimes. Eligibility for an intent or live handoff is rechecked at
   dispatch. An unavailable remembered handler can return to selection once.

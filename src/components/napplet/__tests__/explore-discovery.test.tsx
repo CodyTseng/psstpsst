@@ -374,6 +374,22 @@ it('searches all cached app names and descriptions without querying relays', asy
   expect(renderer.root.findByType(FlatList).props.data).toEqual([shown]);
 });
 
+it('opens search over a partial catalogue without resetting its later pages', async () => {
+  mockQuery = 'photo 43';
+  mockState.error = true;
+  mockState.hasMore = false;
+  mockState.entries = Array.from(
+    { length: 44 },
+    (_, i) => ({ key: String(i), title: `Photo ${i}`, description: 'Album' }) as ExploreEntry,
+  );
+  await act(async () => {
+    renderer = create(screen());
+  });
+  expect(renderer.root.findByType(FlatList).props.data).toEqual([mockState.entries[43]]);
+  expect(discoverApplications).not.toHaveBeenCalled();
+  expect(loadMoreApplications).not.toHaveBeenCalled();
+});
+
 it('reveals cached search results in batches of 20 without fetching more', async () => {
   mockState.entries = Array.from(
     { length: 45 },
@@ -497,7 +513,7 @@ it('searches only saved Favorites and keeps relay discovery dormant in that scop
     renderer.update(screen());
   });
   expect(renderer.root.findByType(FlatList).props.data).toEqual([discovered]);
-  expect(discoverApplications).toHaveBeenCalledWith('account', false, 'all');
+  expect(discoverApplications).not.toHaveBeenCalled();
 });
 
 it('uses the saved favorite set instead of stale catalogue positions for row menus', async () => {

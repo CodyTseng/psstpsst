@@ -73,14 +73,21 @@ it('keeps two different filters on the same relay independent and preserves filt
   });
 });
 
-it('retains healthy relay results while reporting a failed source as incomplete', async () => {
-  const one = event(1, 50);
-  const query: RelayTimelineQuery = async (relay) => {
+it('drains buffered partial results without repeatedly querying failed relays', async () => {
+  const one = event(1, 50),
+    two = event(2, 40);
+  const query = jest.fn(async (relay: string) => {
     if (relay === a) throw new Error('offline');
-    return { events: [one], incomplete: true };
-  };
+    return { events: [one, two], incomplete: true };
+  });
   const timeline = new RelayTimeline([{ urls: [a, b], filter: { kinds: [1] } }]);
-  expect(await timeline.next(query)).toEqual({ events: [one], incomplete: true, hasMore: true });
+  expect(await timeline.next(query, 1)).toEqual({ events: [one], incomplete: true, hasMore: true });
+  expect(await timeline.next(query, 1)).toEqual({
+    events: [two],
+    incomplete: true,
+    hasMore: false,
+  });
+  expect(query).toHaveBeenCalledTimes(2);
 });
 
 it('shares in-flight calls and rolls back cursor progress when an external signal cancels a read', async () => {
